@@ -6,7 +6,7 @@ from fake_ssh import target
 
 from vast_engine.command_runner import CommandResult
 from vast_engine.openssh_options import scp_command, ssh_command
-from vast_engine.openssh_transport import OpenSshTransport, detach
+from vast_engine.openssh_transport import OpenSshTransport
 from vast_engine.ssh_diagnosis import diagnose
 from vast_engine.ssh_fingerprints import fingerprint_in
 from vast_engine.ssh_transport import Reachability
@@ -57,13 +57,6 @@ def test_copying_a_file_spells_the_port_the_way_scp_expects() -> None:
     command = scp_command(target(), KNOWN_HOSTS, Path("input.txt"), "/root/in.txt")
     assert "-P" in command
     assert command[-1] == "root@ssh5.vast.ai:/root/in.txt"
-
-
-def test_a_detached_command_outlives_the_connection_that_started_it() -> None:
-    wrapped = detach("speakjump4 --input in.txt")
-    assert wrapped.startswith("nohup setsid sh -c ")
-    assert wrapped.endswith("&")
-    assert "</dev/null >/dev/null 2>&1" in wrapped
 
 
 def test_a_refused_key_is_told_apart_from_an_instance_still_booting() -> None:

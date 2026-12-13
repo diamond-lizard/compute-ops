@@ -30,8 +30,8 @@ def test_a_bounded_wait_is_shown_against_its_bound() -> None:
         advance(150.0)
         drawn = terminal.getvalue()
     assert "50%" in drawn
-# The elapsed/total/rate tail is gone on purpose: seconds against seconds
-# say nothing, so this line ends at the wait's remaining time alone.
+    # The elapsed/total/rate tail is gone on purpose: seconds against seconds
+    # say nothing, so this line ends at the wait's remaining time alone.
     assert "/300" not in drawn
     assert "[" not in drawn
     assert "s/s" not in drawn

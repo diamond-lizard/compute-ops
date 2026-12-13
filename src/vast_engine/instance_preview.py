@@ -1,13 +1,7 @@
-"""What destroying one instance means, assembled from records and account.
+"""Assemble the destruction warning from local and provider evidence.
 
-The confirmation before destroying must say what the thing is, how long
-it has been costing money, what that comes to, and whether a run was
-launched on it that nothing knows to have finished --- every part of
-that taken from evidence, and left out honestly where the evidence is
-missing: an instance no workflow claims has no accepted price to charge
-against, and saying nothing about a number is not guessing at one.
-
-What vast.ai itself has billed for bandwidth is fetched, never estimated.
+Local records supply the accepted price and label. Callers can identify work
+on any live instance, independently of those records.
 """
 
 from collections.abc import Sequence
@@ -15,7 +9,7 @@ from pathlib import Path
 
 from vast_engine.cost_report import started_at
 from vast_engine.costs import describe_cost, elapsed_hours
-from vast_engine.destroy_preview import UNCLAIMED, DestructionPreview, unfinished_runs
+from vast_engine.destroy_preview import UNCLAIMED, DestructionPreview, RunningWork
 from vast_engine.instance_states import InstanceAbsentError
 from vast_engine.reconcile_sources import claiming
 from vast_engine.vast_charges import BandwidthCharges, bandwidth_charges
@@ -31,6 +25,8 @@ def instance_preview_for(
     areas: Sequence[Path],
     instance_vast_id: int,
     now: float,
+    *,
+    running_work: RunningWork | None = None,
 ) -> DestructionPreview:
     """Return what destroying one instance means, priced where possible.
 
@@ -38,14 +34,6 @@ def instance_preview_for(
     before anything is shown or asked.
     """
     claimed = claiming(areas, instance_vast_id)
-    if claimed is None:
-        price = None
-        label = UNCLAIMED
-        runs: tuple[str, ...] = ()
-    else:
-        price = claimed[1].price_per_hour
-        label = claimed[1].label
-        runs = unfinished_runs(claimed[0], instance_vast_id)
     record = get_instance(client, instance_vast_id)
     if record is None:
         raise InstanceAbsentError(
@@ -54,9 +42,13 @@ def instance_preview_for(
             f"stale record for it, 'speakjump-ops forget "
             f"{instance_vast_id}' discards it",
         )
+    price = claimed[1].price_per_hour if claimed else None
+    label = claimed[1].label if claimed else UNCLAIMED
+    work = () if running_work is None else running_work(instance_vast_id)
     started = started_at(record)
     bandwidth = (
-        None if started is None
+        None
+        if started is None
         else bandwidth_charges(client, instance_vast_id, int(started), int(now))
     )
     detail = _detail(record, price, now, bandwidth)
@@ -64,7 +56,7 @@ def instance_preview_for(
         what=f"instance {instance_vast_id}",
         label=label,
         detail=detail,
-        runs_in_progress=runs,
+        work_in_progress=work,
     )
 
 
@@ -88,12 +80,17 @@ def _detail(
         )
     else:
         cost = describe_cost(
-            price, elapsed_hours(started, now),
+            price,
+            elapsed_hours(started, now),
             inet_down_cost=optional_number(record, "inet_down_cost"),
             inet_up_cost=optional_number(record, "inet_up_cost"),
         )
-    bill = "" if bandwidth is None else (
-        f"; vast.ai has billed ${bandwidth.down_dollars:.2f} downloading "
-        f"and ${bandwidth.up_dollars:.2f} uploading so far"
+    bill = (
+        ""
+        if bandwidth is None
+        else (
+            f"; vast.ai has billed ${bandwidth.down_dollars:.2f} downloading "
+            f"and ${bandwidth.up_dollars:.2f} uploading so far"
+        )
     )
     return f"{cost}{bill}; {HOST_KEY_NOTE}"

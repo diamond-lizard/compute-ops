@@ -45,9 +45,7 @@ def accepted(access: Access, probe: Probe) -> str:
     return record.fingerprint
 
 
-def stop_if_hopeless(
-    access: Access, probe: Probe, *, has_been_running: bool
-) -> None:
+def stop_if_hopeless(access: Access, probe: Probe, *, has_been_running: bool) -> None:
     """Stop waiting for something no amount of waiting will change."""
     if probe.outcome is Reachability.REFUSED and has_been_running:
         raise SshAuthenticationError(

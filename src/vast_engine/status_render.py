@@ -53,16 +53,14 @@ def _commands(
     views: Sequence[ResourceView],
     rows: Sequence[Mapping[str, object]],
 ) -> list[str]:
-    """Return the reach-and-retrieve block for every instance that has one."""
-    grouped = [
-        (view, row)
-        for view, row in zip(views, rows, strict=True)
-        if row.get("reach")
-    ]
-    if not grouped:
-        return []
-    lines = ["", "reach or retrieve:"]
-    for view, row in grouped:
+    """Show only instances with a reach command."""
+    lines: list[str] = []
+    for view, row in zip(views, rows, strict=True):
+        reach = row.get("reach")
+        if not reach:
+            continue
+        if not lines:
+            lines.extend(["", "reach:"])
         lines.append(f"{view.kind} {view.vast_id}:")
-        lines += [f"  {row[key]}" for key in ("reach", "fetch") if row.get(key)]
+        lines.append(f"  {reach}")
     return lines

@@ -58,8 +58,7 @@ def run_checks(env: Mapping[str, str]) -> list[CheckResult]:
     else:
         key_report = passed(
             API_KEY,
-            f"the API key was read from pass entry "
-            f"'{config.vast_api_key_pass_entry}'",
+            f"the API key was read from pass entry '{config.vast_api_key_pass_entry}'",
         )
     probe = (
         check_vast_ai(config, key)

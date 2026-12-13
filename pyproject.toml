@@ -4,6 +4,8 @@ version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
     "click>=8.4.2",
+    "httpx>=0.29.0",
+    "pydantic>=2,<3",
     "pyyaml>=6.0.3",
     "tqdm>=4.70.0",
 ]
@@ -42,6 +44,7 @@ enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 dev = [
     "ansible-core>=2.21.3",
     "ansible-lint>=26.8.0",
+    "hypothesis>=6.173.2",
     "mypy>=2.3.1",
     "pytest>=9.1.1",
     "ruff>=0.16.3",

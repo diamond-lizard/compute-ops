@@ -9,9 +9,6 @@ and which recorded host keys belong to instances that are gone.
 It only reads. Nothing here adopts, creates or destroys anything, and nothing is
 written to either workflow's records, so running it can never disturb the
 bookkeeping it is examining.
-
-Runs are deliberately absent: a run is local bookkeeping with no counterpart on
-vast.ai, so there is nothing about it for two sides to disagree over.
 """
 
 from collections.abc import Sequence

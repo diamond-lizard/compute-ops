@@ -26,7 +26,6 @@ class ScriptedSsh:
         self.results = list(results)
         self.commands: list[str] = []
         self.uploads: list[tuple[Path, str]] = []
-        self.detached: list[str] = []
 
     def probe(self, target: SshTarget) -> Probe:
         """Return the next scripted probe answer, repeating the last one."""
@@ -45,12 +44,6 @@ class ScriptedSsh:
         """Record a file that would have been copied onto the instance."""
         del target
         self.uploads.append((source, destination))
-
-    def launch_detached(self, target: SshTarget, command: str) -> CommandResult:
-        """Record a command that would have been left running."""
-        del target
-        self.detached.append(command)
-        return CommandResult(0, "", "")
 
 
 def ready(fingerprint: str = "SHA256:first") -> Probe:

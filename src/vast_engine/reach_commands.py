@@ -1,11 +1,4 @@
-"""Ready-to-use commands for reaching an instance and fetching its output.
-
-Rendered here, once, so every place that tells the operator how to reach
-what they rented says exactly what the system itself would dial. These are
-strings for the operator to run, never something speakjump-ops executes:
-fetching a run's output stays a deliberate, manual action, and this only
-spares them rebuilding the address by hand.
-"""
+"""Render SSH and SCP commands for callers without executing them."""
 
 import shlex
 from pathlib import Path

@@ -1,10 +1,4 @@
-"""Assembling the status listing: what is live, what it costs, how to reach it.
-
-One row per live resource. Every row names its machine, because that is what
-decides where a cached volume can be used again; an instance's row also says
-what it has cost so far and gives the commands that reach it and copy its
-latest run's output back.
-"""
+"""List live resources, their costs and how to reach claimed instances."""
 
 from collections.abc import Sequence
 from pathlib import Path
@@ -42,7 +36,7 @@ def instance_status(
     instance_vast_id: int,
     now: float,
 ) -> dict[str, object]:
-    """Return one instance's cost and its commands, from a single read."""
+    """Return cost and reach information from a single instance read."""
     record = get_instance(client, instance_vast_id)
     if record is None:
         return {"note": "vast.ai no longer lists this instance"}

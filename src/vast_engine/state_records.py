@@ -1,18 +1,15 @@
-"""The typed records speakjump-ops keeps of what it has created.
+"""Provisioning records stored as JSON-native fields.
 
-Every field is JSON-native, so that a record round-trips through the state files
-without any bespoke conversion. Fields whose type varies at runtime --- an
-identifier vast.ai has not issued yet, a marker not captured yet --- say so
-explicitly rather than leaving it to be inferred from a default.
+Optional identifiers distinguish pending requests from resources for which
+Vast has returned an identifier.
 """
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 
 
 class AttemptStatus(StrEnum):
-    """How sure speakjump-ops is about one attempt to create a resource.
+    """How certain the outcome of a resource creation attempt is.
 
     ``UNCLEAR`` is its own status rather than a kind of failure: an attempt
     whose outcome could not be determined might well have succeeded, and
@@ -87,20 +84,3 @@ class HostKeyRecord:
     instance_vast_id: int
     fingerprint: str
     recorded_at: str
-
-
-@dataclass(frozen=True)
-class RunRecord:
-    """One launched run, and what it was asked to produce.
-
-    Kept so that a run whose outcome later comes back undetermined can still be
-    investigated without first reconnecting to the instance to remember what it
-    was even supposed to do. Unlike the others, this has no counterpart on
-    vast.ai, and so is never part of the reconciliation check.
-    """
-
-    run_id: str
-    instance_vast_id: int
-    launched_at: str
-    requested: Mapping[str, object] = field(default_factory=dict)
-    restart_marker: str | None = None

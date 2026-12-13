@@ -22,8 +22,7 @@ class ConfigFileMissingError(ConfigError):
         self.path = path
         self.create_command = create_command
         message = (
-            f"no configuration file at {path}; create one by running "
-            f"'{create_command}'"
+            f"no configuration file at {path}; create one by running '{create_command}'"
         )
         super().__init__(message)
 
@@ -60,8 +59,7 @@ class WrongTypeError(ConfigError):
         """Record the setting, what it should hold, and what it held."""
         self.setting = setting
         message = (
-            f"setting {setting} should be {expected}, but holds "
-            f"{type(found).__name__}"
+            f"setting {setting} should be {expected}, but holds {type(found).__name__}"
         )
         super().__init__(message)
 

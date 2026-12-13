@@ -63,9 +63,7 @@ def test_vanished_records_become_a_table_carrying_the_whole_label() -> None:
 
 def test_live_resources_show_price_cost_and_a_count_in_the_summary() -> None:
     text = reconcile_markdown(payload(live=[LIVE]))
-    assert text.startswith(
-        "reconcile — account and records agree; 1 live resource"
-    )
+    assert text.startswith("reconcile — account and records agree; 1 live resource")
     assert "\nlive\n" in text
     assert "$0.300/h" in text
     assert "$0.60 so far" in text

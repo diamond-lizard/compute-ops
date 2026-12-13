@@ -9,7 +9,7 @@ from vast_engine.record_store import (
     read_record,
     save_record,
 )
-from vast_engine.state_records import InstanceRecord, RunRecord, VolumeRecord
+from vast_engine.state_records import HostKeyRecord, InstanceRecord, VolumeRecord
 
 INSTANCE = InstanceRecord(
     attempt_id="a1",
@@ -26,11 +26,10 @@ VOLUME = VolumeRecord(
     machine_id=41207,
 )
 
-RUN = RunRecord(
-    run_id="r1",
+HOST_KEY = HostKeyRecord(
     instance_vast_id=9964217,
-    launched_at="2026-08-17T11:02:44+00:00",
-    requested={"inputs": ["chapter-01.txt"]},
+    fingerprint="SHA256:example",
+    recorded_at="2026-08-17T11:02:44+00:00",
 )
 
 
@@ -44,9 +43,9 @@ def test_a_volume_record_survives_a_round_trip(tmp_path: Path) -> None:
     assert read_record(tmp_path, VolumeRecord, "v1") == VOLUME
 
 
-def test_a_run_record_survives_a_round_trip(tmp_path: Path) -> None:
-    save_record(tmp_path, RUN)
-    assert read_record(tmp_path, RunRecord, "r1") == RUN
+def test_a_host_key_is_retrieved_by_instance_id(tmp_path: Path) -> None:
+    save_record(tmp_path, HOST_KEY)
+    assert read_record(tmp_path, HostKeyRecord, "9964217") == HOST_KEY
 
 
 def test_reading_an_unknown_record_gives_nothing(tmp_path: Path) -> None:

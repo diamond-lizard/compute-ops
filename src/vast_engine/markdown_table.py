@@ -22,10 +22,7 @@ def markdown_table(headers: Sequence[str], rows: Sequence[Sequence[object]]) -> 
 
 def _line(cells: Sequence[str], widths: Sequence[int]) -> str:
     """Return one padded table line."""
-    padded = (
-        cell.ljust(width)
-        for cell, width in zip(cells, widths, strict=True)
-    )
+    padded = (cell.ljust(width) for cell, width in zip(cells, widths, strict=True))
     return "| " + " | ".join(padded) + " |"
 
 
