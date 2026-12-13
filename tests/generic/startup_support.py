@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+# Build disposable startup records with separate commit boundaries for make pytest.
+"""Local evidence for a rental whose original bootstrap intent is durable."""
+
+import sqlite3
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Final
+
+from attempt_support import INSTANCE, POLICY, VOLUME, identified, prepared
+from state_support import ACCOUNT, PrivateWriter, observed, staged
+
+from vast_engine.identity import ResourceId
+from vast_engine.state.bootstrap import record_ssh
+from vast_engine.state.confirmation import record_result
+from vast_engine.state.database import change
+from vast_engine.state.dispatch import record_dispatch, start_rental
+from vast_engine.state.pin_evidence import PendingPin, PinFile, PinRequest, PinTarget
+from vast_engine.state.pin_settlement import settle_pin
+from vast_engine.state.pin_writes import begin_pin
+from vast_engine.state.rental import Rental
+
+INSTANCE_ID: Final = ResourceId(ACCOUNT.provider, "0009")
+VOLUME_ID: Final = ResourceId(ACCOUNT.provider, "0011")
+
+
+@dataclass(frozen=True, slots=True)
+class Startup:
+    """Persist each fact independently on the original disposable database."""
+
+    path: Path
+    owner: PrivateWriter
+    attempt_id: str
+    target: PinTarget
+    pending: PendingPin
+
+    def write(self) -> AbstractContextManager[sqlite3.Connection]:
+        """Open a fresh writer against the most recent observed revision."""
+        return change(self.path, self.owner, observed(self.path), ACCOUNT)
+
+    def ssh(self) -> None:
+        """Persist the original successful SSH observation."""
+        with self.write() as db:
+            record_ssh(db, ACCOUNT, self.pending, 6)
+
+    def pin(self) -> PinFile:
+        """Persist the independently inspected bootstrap file."""
+        file = PinFile(self.target, "SHA256:first")
+        with self.write() as db:
+            settle_pin(db, ACCOUNT, self.pending, file, 7)
+        return file
+
+
+def startup(directory: Path, policy: Rental = POLICY) -> Startup:
+    """Create the requested attachment, instance and pending bootstrap."""
+    path, owner, first = staged(directory)
+    fresh = policy.attachment is not None and policy.attachment.existing is None
+    request = prepared(VOLUME if fresh else INSTANCE)
+    with change(path, owner, first, ACCOUNT) as db:
+        attempt = start_rental(db, ACCOUNT, policy, request, 1)
+    if fresh:
+        disk = identified(attempt, VOLUME_ID.native_id, 2)
+        record_result(path, owner, observed(path), ACCOUNT, disk)
+        with change(path, owner, observed(path), ACCOUNT) as db:
+            attempt = record_dispatch(
+                db, attempt.op_id, policy.prefix, prepared(INSTANCE), 3
+            )
+    created = identified(attempt, INSTANCE_ID.native_id, 4)
+    instance = record_result(path, owner, observed(path), ACCOUNT, created)
+    assert instance.slot is not None
+    target = PinTarget(INSTANCE_ID, instance.slot, "example.invalid:22")
+    intent = PinRequest(target, attempt_id=attempt.attempt_id)
+    with change(path, owner, observed(path), ACCOUNT) as db:
+        pending = begin_pin(db, ACCOUNT, intent, PinFile(target, None), 5)
+    return Startup(path, owner, attempt.attempt_id, target, pending)

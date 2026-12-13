@@ -60,6 +60,8 @@ RESOURCE_SCHEMA: Final = (
     BEGIN SELECT RAISE(ABORT, 'remove the recorded instance first'); END""",
     """CREATE TABLE readiness (
         attempt_id TEXT NOT NULL PRIMARY KEY REFERENCES instance_terms(attempt_id),
+        bootstrap_started_at INTEGER CHECK (bootstrap_started_at >= 0),
+        evidence_revision INTEGER CHECK (evidence_revision > 0),
         ssh_at INTEGER CHECK (ssh_at >= 0),
         bootstrap_endpoint TEXT CHECK (bootstrap_endpoint <> ''),
         pin_confirmed_at INTEGER CHECK (pin_confirmed_at >= 0),
@@ -67,7 +69,10 @@ RESOURCE_SCHEMA: Final = (
         mount_at INTEGER CHECK (mount_at >= 0),
         achieved_level TEXT CHECK (achieved_level IN ('attachment_mount', 'exact')),
         completed_at INTEGER CHECK (completed_at >= 0),
-        CHECK ((ssh_at IS NULL) = (bootstrap_endpoint IS NULL)),
+        CHECK ((bootstrap_started_at IS NULL) = (bootstrap_endpoint IS NULL)),
+        CHECK ((ssh_at IS NULL AND pin_confirmed_at IS NULL)
+            OR bootstrap_started_at IS NOT NULL),
+        CHECK ((pin_confirmed_at IS NULL) = (evidence_revision IS NULL)),
         CHECK ((pin_confirmed_at IS NULL) = (bootstrap_fingerprint IS NULL)),
         CHECK ((mount_at IS NULL) = (achieved_level IS NULL)),
         CHECK ((mount_at IS NULL AND completed_at IS NULL)
