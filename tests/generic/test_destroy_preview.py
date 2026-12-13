@@ -30,11 +30,11 @@ def test_preview_warns_about_each_workload_on_the_selected_instance() -> None:
     assert "unrelated" not in shown
 
 
-def test_deleting_a_volume_says_what_is_cached_on_it_and_where_it_lives() -> None:
+def test_deleting_a_volume_warns_of_data_loss_and_names_the_machine() -> None:
     shown = describe_preview(volume_preview(9, "speakjump_ops_abc", 20))
     assert "volume 9" in shown
     assert "machine 20" in shown
-    assert "model weights" in shown
+    assert "permanently erases all its data" in shown
 
 
 def test_an_unclaimed_heading_does_not_nest_parentheses() -> None:

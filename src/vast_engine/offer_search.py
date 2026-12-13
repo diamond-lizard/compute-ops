@@ -5,9 +5,8 @@ first, so that a listing is easy to read --- but the order is information and
 nothing more. Nothing here selects an offer, not the cheapest and not by any
 other rule: which machine to rent, at what price, is the operator's judgement.
 
-Where the workflow already has a volume, the offers on that volume's machine are
-marked, so the operator can see for themselves where their cached environment
-and weights remain usable, without those offers being chosen for them.
+When a volume is selected, mark offers on its machine so the operator can
+see where it can be reused.
 """
 
 from vast_engine.offer_query import OfferFilters, Requirement, build_query

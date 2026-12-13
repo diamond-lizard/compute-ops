@@ -25,10 +25,12 @@ def record_volume(area: Path, vast_id: int) -> None:
     )
 
 
-def test_an_unclaimed_volume_does_not_invent_contents(tmp_path: Path) -> None:
+def test_unclaimed_volume_warns_of_data_loss(tmp_path: Path) -> None:
     preview = volume_preview_for(areas(tmp_path), 66)
     assert preview.label == UNCLAIMED
-    assert "not known here" in preview.detail
+    assert preview.what == "volume 66"
+    assert "no local record" in preview.detail
+    assert "permanently erases all its data" in preview.detail
 
 
 def test_a_claimed_volume_names_its_machine(tmp_path: Path) -> None:
@@ -36,3 +38,4 @@ def test_a_claimed_volume_names_its_machine(tmp_path: Path) -> None:
     preview = volume_preview_for(areas(tmp_path), 55)
     assert preview.label == "volume-55"
     assert "machine 20" in preview.detail
+    assert "permanently erases all its data" in preview.detail

@@ -65,14 +65,16 @@ def instance_preview(
 def volume_preview(
     volume_vast_id: int,
     label: str,
-    machine_id: int,
+    machine_id: int | None,
 ) -> DestructionPreview:
-    """Return what deleting one volume would delete."""
+    """Warn about data loss without assuming what the volume contains."""
+    location = (
+        "no local record identifies its machine"
+        if machine_id is None
+        else f"on machine {machine_id}"
+    )
     return DestructionPreview(
         what=f"volume {volume_vast_id}",
         label=label,
-        detail=(
-            f"on machine {machine_id}; everything cached on it --- the Python "
-            f"environment and the model weights --- goes with it"
-        ),
+        detail=f"{location}; deleting this volume permanently erases all its data",
     )
