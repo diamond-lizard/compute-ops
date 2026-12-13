@@ -15,17 +15,17 @@ ROW = {
 }
 
 
-def test_one_instance_renders_a_table_then_its_commands() -> None:
+def test_one_instance_renders_a_table_then_only_its_reach_command() -> None:
     text = status_markdown([INSTANCE], [ROW])
     assert text.startswith("status — 1 live resource")
     assert "| instance" in text
     assert "| 9 " in text
     assert "$0.300/h" in text
     assert "$0.60 so far" in text
-    assert "reach or retrieve:" in text
+    assert "reach:" in text
     assert "instance 9:" in text
     assert "\n  ssh -i /keys/to the machine -p 100 root@proxy" in text
-    assert "\n  scp -i /keys/to the machine proxy:/runs/a.wav ." in text
+    assert "scp " not in text
 
 
 def test_labels_are_never_truncated() -> None:
@@ -39,7 +39,7 @@ def test_a_volume_row_shows_neither_price_nor_commands() -> None:
     text = status_markdown([view], [row])
     assert "| volume" in text
     assert "- |" in text
-    assert "reach or retrieve" not in text
+    assert "reach:" not in text
 
 
 def test_nothing_live_is_one_honest_line() -> None:

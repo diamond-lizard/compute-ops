@@ -80,6 +80,7 @@ def test_rows_carry_machine_cost_and_commands(tmp_path: Path) -> None:
     assert isinstance(estimate, str)
     assert "2.0h" in estimate
     assert "$0.60 so far" in estimate
+    assert "fetch" not in row
     reach = row["reach"]
     assert isinstance(reach, str)
     assert "/keys/to the machine" in reach
@@ -100,6 +101,7 @@ def test_an_instance_nobody_claims_shows_neither_cost_nor_commands(
     )
     row = rows[0]
     assert row["reach"] is None
+    assert "fetch" not in row
     assert "price_per_hour" not in row
     assert "cost_estimate" not in row
 

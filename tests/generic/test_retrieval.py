@@ -1,16 +1,18 @@
 """Tests for turning records into reach and fetch commands."""
 
+import shlex
 from pathlib import Path
 
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport
 
 from vast_engine.config_schema import GenericConfig, RetryConfig
+from vast_engine.host_keys import known_hosts_dir
 from vast_engine.http_types import HttpResponse
 from vast_engine.record_store import save_record
-from vast_engine.retrieval import commands_for, instance_commands
-from vast_engine.state_records import InstanceRecord, RunRecord
-from vast_engine.vast_instances import get_instance
+from vast_engine.retrieval import commands_for, commands_for_target, instance_commands
+from vast_engine.ssh_target import SshTarget
+from vast_engine.state_records import InstanceRecord
 
 INSTANCE_ANSWER = (
     '{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100, '
@@ -43,7 +45,7 @@ def record_instance(area: Path, vast_id: int) -> None:
         area,
         InstanceRecord(
             attempt_id=f"attempt-{vast_id}",
-            label=f"speakjump_ops_a{vast_id}",
+            label=f"instance-{vast_id}",
             offer_id=5,
             price_per_hour=0.3,
             vast_id=vast_id,
@@ -51,85 +53,42 @@ def record_instance(area: Path, vast_id: int) -> None:
     )
 
 
-def record_run(area: Path, instance_vast_id: int, template: str) -> None:
-    """Record one launched run asked for the given output template."""
-    save_record(
-        area,
-        RunRecord(
-            run_id=f"run-{template}",
-            instance_vast_id=instance_vast_id,
-            launched_at="2026-08-22T00:00:00",
-            requested={"output_template": template},
-        ),
-    )
-
-
-def test_commands_name_the_key_and_the_run_output(tmp_path: Path) -> None:
+def test_reach_uses_the_claiming_area_and_configured_key(tmp_path: Path) -> None:
     area = areas(tmp_path)[1]
     record_instance(area, 9)
-    record_run(area, 9, "/runs/prod/out-0001.wav")
-    client = scripted_client(ScriptedTransport([HttpResponse(200, INSTANCE_ANSWER)]))
-    record = get_instance(client, 9)
-    assert record is not None
     commands = instance_commands(
-        config(),
-        areas(tmp_path),
-        9,
-        record,
+        config(), areas(tmp_path), 9, {"ssh_host": "proxy", "ssh_port": 100}
     )
-    assert commands["reach"] is not None
-    assert commands["reach"].startswith("ssh ")
-    assert "/keys/to the machine" in commands["reach"]
-    assert commands["fetch"] is not None
-    assert commands["fetch"].endswith("root@proxy:/runs/prod/out-0001.wav .")
+    reach = commands["reach"]
+    assert reach is not None
+    parts = shlex.split(reach)
+    assert parts[0] == "ssh"
+    assert parts[parts.index("-i") + 1] == "/keys/to the machine"
+    assert f"UserKnownHostsFile={known_hosts_dir(area) / '9'}" in parts
+    assert "fetch" not in commands
 
 
 def test_an_instance_no_record_claims_gives_no_commands(tmp_path: Path) -> None:
+    commands = instance_commands(config(), areas(tmp_path), 9, {})
+    assert commands == {"reach": None}
+
+
+def test_target_copy_uses_the_explicit_remote_path(tmp_path: Path) -> None:
+    target = SshTarget(9, "proxy", 100, config().ssh_private_key_path)
+    hosts = tmp_path / "known_hosts"
+    commands = commands_for_target(target, hosts, remote_path="/data/my report.csv")
+    fetch = commands["fetch"]
+    assert fetch is not None
+    assert shlex.split(fetch)[-2:] == ["root@proxy:/data/my report.csv", "."]
+    assert "fetch" not in commands_for_target(target, hosts, remote_path="")
+
+
+def test_commands_for_looks_up_the_target_for_copying(tmp_path: Path) -> None:
     client = scripted_client(ScriptedTransport([HttpResponse(200, INSTANCE_ANSWER)]))
-    record = get_instance(client, 9)
-    assert record is not None
-    commands = instance_commands(
-        config(),
-        areas(tmp_path),
-        9,
-        record,
-    )
-    assert commands == {"reach": None, "fetch": None}
-
-
-def test_a_run_without_a_template_fetches_nothing(tmp_path: Path) -> None:
-    area = areas(tmp_path)[0]
-    record_instance(area, 9)
-    save_record(
-        area,
-        RunRecord(
-            run_id="run-x",
-            instance_vast_id=9,
-            launched_at="2026-08-22T00:00:00",
-        ),
-    )
-    client = scripted_client(ScriptedTransport([HttpResponse(200, INSTANCE_ANSWER)]))
-    record = get_instance(client, 9)
-    assert record is not None
-    commands = instance_commands(
-        config(),
-        areas(tmp_path),
-        9,
-        record,
-    )
-    assert commands["reach"] is not None
-    assert commands["fetch"] is None
-
-
-def test_commands_for_still_fetches_its_own_record(tmp_path: Path) -> None:
-    area = areas(tmp_path)[1]
-    record_instance(area, 9)
-    commands = commands_for(
-        scripted_client(ScriptedTransport([HttpResponse(200, INSTANCE_ANSWER)])),
-        config(),
-        area,
-        9,
-        None,
-    )
-    assert commands["reach"] is not None
-    assert commands["fetch"] is None
+    commands = commands_for(client, config(), tmp_path, 9, remote_path="/data/summary")
+    reach = commands["reach"]
+    fetch = commands["fetch"]
+    assert reach is not None
+    assert fetch is not None
+    assert shlex.split(reach)[-1] == "root@proxy"
+    assert shlex.split(fetch)[-2] == "root@proxy:/data/summary"
