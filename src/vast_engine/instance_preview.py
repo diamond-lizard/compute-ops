@@ -1,7 +1,7 @@
 """Assemble the destruction warning from local and provider evidence.
 
-Only claimed instances have local price and workload information. Obtain
-bandwidth charges from the provider rather than estimating them.
+Local records supply the accepted price and label. Callers can identify work
+on any live instance, independently of those records.
 """
 
 from collections.abc import Sequence
@@ -44,9 +44,7 @@ def instance_preview_for(
         )
     price = claimed[1].price_per_hour if claimed else None
     label = claimed[1].label if claimed else UNCLAIMED
-    work: tuple[str, ...] = ()
-    if claimed is not None and running_work is not None:
-        work = running_work(instance_vast_id)
+    work = () if running_work is None else running_work(instance_vast_id)
     started = started_at(record)
     bandwidth = (
         None

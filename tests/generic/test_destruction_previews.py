@@ -40,7 +40,7 @@ def test_empty_workload_does_not_warn(tmp_path: Path) -> None:
     assert "may be interrupted" not in describe_preview(preview)
 
 
-def test_an_unclaimed_instance_says_so_instead_of_guessing_a_price(
+def test_unclaimed_instance_warns_about_known_work_without_guessing_a_price(
     tmp_path: Path,
 ) -> None:
     preview = instance_preview_for(
@@ -48,11 +48,11 @@ def test_an_unclaimed_instance_says_so_instead_of_guessing_a_price(
         areas(tmp_path),
         9,
         NOW,
-        running_work=lambda _: ("another instance",),
+        running_work=lambda instance_id: (f"batch on {instance_id}",),
     )
     assert preview.label == UNCLAIMED
     assert "cannot be estimated" in preview.detail
-    assert preview.work_in_progress == ()
+    assert "may be interrupted: batch on 9" in describe_preview(preview)
 
 
 def test_an_instance_gone_from_the_account_is_refused_before_any_prompt(
@@ -65,4 +65,5 @@ def test_an_instance_gone_from_the_account_is_refused_before_any_prompt(
             areas(tmp_path),
             9,
             NOW,
+            running_work=lambda _: pytest.fail("absent instance queried for work"),
         )
