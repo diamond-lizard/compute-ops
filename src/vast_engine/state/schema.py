@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+# Create and verify the private SQLite catalog for provisioning state.
+"""Versioned SQL declarations and compatibility checks, independent of publication."""
+
+import sqlite3
+from typing import Final
+
+APPLICATION_ID: Final = 0x434F5053
+SCHEMA_VERSION: Final = 1
+MAX_INTEGER: Final = (1 << 63) - 1
+
+_BINDING: Final = """CREATE TABLE binding (
+    provider TEXT NOT NULL PRIMARY KEY
+        CHECK (provider <> '' AND instr(provider, ':') = 0),
+    account_id TEXT NOT NULL CHECK (account_id <> ''),
+    verified_at INTEGER NOT NULL CHECK (verified_at >= 0),
+    UNIQUE (provider, account_id)
+) STRICT"""
+
+_INSTALLATION: Final = """CREATE TABLE installation (
+    singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+    installation_id TEXT NOT NULL UNIQUE CHECK (
+        length(CAST(installation_id AS BLOB)) = 32
+        AND length(installation_id) = 32 AND installation_id NOT GLOB '*[^0-9a-f]*'
+        AND substr(installation_id, 13, 1) = '4'
+        AND substr(installation_id, 17, 1) IN ('8', '9', 'a', 'b')
+    ),
+    revision INTEGER NOT NULL CHECK (revision > 0),
+    primary_provider TEXT NOT NULL REFERENCES binding(provider)
+) STRICT"""
+
+_CATALOG: Final = (
+    _BINDING,
+    _INSTALLATION,
+    """CREATE TRIGGER immutable_binding BEFORE UPDATE ON binding
+    BEGIN SELECT RAISE(ABORT, 'cannot change account binding'); END""",
+    """CREATE TRIGGER retain_binding BEFORE DELETE ON binding
+    BEGIN SELECT RAISE(ABORT, 'cannot remove account binding'); END""",
+    """CREATE TRIGGER retain_primary BEFORE UPDATE OF primary_provider ON installation
+    BEGIN SELECT RAISE(ABORT, 'cannot change primary provider'); END""",
+    """CREATE TRIGGER retain_installation BEFORE DELETE ON installation
+    BEGIN SELECT RAISE(ABORT, 'cannot remove installation'); END""",
+)
+
+_EXPECTED: Final = frozenset(_CATALOG)
+
+
+class StateError(Exception):
+    """State cannot be used safely for the requested operation."""
+
+
+def create_schema(db: sqlite3.Connection) -> None:
+    """Install the catalog inside the caller's initialization transaction."""
+    db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
+    db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+    for statement in _CATALOG:
+        db.execute(statement)
+
+
+def verify_schema(db: sqlite3.Connection) -> None:
+    """Require the exact supported catalog; never repair tables during open."""
+    if db.execute("PRAGMA application_id").fetchone() != (APPLICATION_ID,):
+        message = "Not a provisioning database; check the selected path or restore"
+        raise StateError(message)
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version > SCHEMA_VERSION:
+        message = "Newer state schema; use a compatible release"
+        raise StateError(message)
+    if version < SCHEMA_VERSION:
+        message = "Older state schema; migrate with a compatible release"
+        raise StateError(message)
+    rows = db.execute(
+        "SELECT sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'",
+    )
+    if {row[0] for row in rows} != _EXPECTED:
+        message = "Unexpected database catalog; restore a compatible backup"
+        raise StateError(message)

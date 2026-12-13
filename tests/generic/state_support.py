@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+# Supply isolated database paths and account evidence in state tests.
+"""Confine each simulated writer to its own disposable directory."""
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Final
+
+from vast_engine.state.bindings import VerifiedAccount
+from vast_engine.state.database import initialize, snapshot
+from vast_engine.state.transactions import Stamp, stamp
+
+ACCOUNT: Final = VerifiedAccount("vast", "0001:owner", 1_700_000_000_000_000)
+SECOND: Final = VerifiedAccount("another", "0001:owner", ACCOUNT.verified_at)
+
+
+@dataclass(frozen=True, slots=True)
+class PrivateWriter:
+    """Test-only ownership evidence, not an operating-system lock."""
+
+    directory: Path
+
+    def require_writer(self, path: Path) -> None:
+        """Reject a database outside the isolated test directory."""
+        if path.parent != self.directory:
+            message = "Wrong writer directory"
+            raise PermissionError(message)
+
+
+def staged(directory: Path) -> tuple[Path, PrivateWriter, Stamp]:
+    """Create an isolated database at a URI-sensitive filename."""
+    path = directory / "state #1?mode=ro.sqlite"
+    owner = PrivateWriter(directory)
+    return path, owner, initialize(path, owner, ACCOUNT)
+
+
+def observed(path: Path) -> Stamp:
+    """Return a fresh installation and revision from a separate connection."""
+    with snapshot(path) as db:
+        return stamp(db)

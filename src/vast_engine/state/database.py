@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+# Initialize private state and scope verified reads and account-dependent writes.
+"""Local database operations. The caller owns filesystem and provider boundaries."""
+
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from uuid import uuid4
+
+from vast_engine.state.bindings import VerifiedAccount, bind, require_proof
+from vast_engine.state.connections import Writer, connection
+from vast_engine.state.schema import StateError, create_schema, verify_schema
+from vast_engine.state.transactions import (
+    Stamp,
+    atomic,
+    inspect_state,
+    stamp,
+    transaction,
+)
+
+
+def initialize(
+    path: Path,
+    owner: Writer,
+    proof: VerifiedAccount | None,
+) -> Stamp:
+    """Create a disposable staged installation, never replace or publish state."""
+    account = require_proof(proof)
+    installation_id = uuid4().hex
+    with connection(path, owner, create=True) as db, atomic(db, write=True):
+        create_schema(db)
+        bind(db, account)
+        db.execute(
+            "INSERT INTO installation "
+            "(singleton, installation_id, revision, primary_provider) "
+            "VALUES (1, ?, 1, ?)",
+            (installation_id, account.provider),
+        )
+        verify_schema(db)
+        verify_integrity(db)
+        return stamp(db)
+
+
+def verify_integrity(db: sqlite3.Connection) -> None:
+    """Check staged or maintenance state, not every routine read."""
+    if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+        message = "SQLite integrity check failed; restore a verified backup"
+        raise StateError(message)
+    if db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        message = "Broken state references; restore a verified backup"
+        raise StateError(message)
+
+
+@contextmanager
+def snapshot(path: Path) -> Iterator[sqlite3.Connection]:
+    """Yield a short read-only local snapshot of an existing installation."""
+    with connection(path) as db, atomic(db, write=False):
+        inspect_state(db)
+        yield db
+
+
+@contextmanager
+def change(
+    path: Path,
+    owner: Writer,
+    expected: Stamp,
+    proof: VerifiedAccount | None,
+) -> Iterator[sqlite3.Connection]:
+    """Verify or establish the supplied account before any writes in this unit."""
+    account = require_proof(proof)
+    with connection(path, owner) as db, transaction(db, expected):
+        bind(db, account)
+        yield db
