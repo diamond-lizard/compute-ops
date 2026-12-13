@@ -1,14 +1,8 @@
-"""Saying, periodically, that something slow is still working.
+"""Show elapsed time for open-ended operations and progress against known bounds.
 
-Renting a machine by the second and then staring at a silent terminal, unable to
-tell slow progress from a hang, is exactly what this avoids. Anything taking
-more than a moment says what it is waiting for and how long it has been waiting.
-
-Where a wait has a known bound --- a readiness timeout, a download of known
-size --- it is shown against that bound rather than as an unquantified spinner.
-
-It is never wrapped around an Ansible subprocess: Ansible streams its own task
-output, and a redrawing progress line sharing that stream would corrupt both.
+A readiness timeout or a known download size gives the operator a way to
+judge how much work remains. Keep progress bars off Ansible subprocesses:
+redrawing over their streaming output would corrupt both displays.
 """
 
 from collections.abc import Callable, Iterator
@@ -45,7 +39,7 @@ def progress(  # noqa: PLR0913
     A total makes this a bar against that bound; without one it is an
     elapsed-time indicator naming what is being waited for.
     """
-    bar = tqdm(
+    with tqdm(
         desc=description,
         total=total,
         disable=not is_enabled(preference),
@@ -54,16 +48,13 @@ def progress(  # noqa: PLR0913
         unit_scale=scale_unit,
         leave=False,
         bar_format=bar_format,
-    )
+    ) as bar:
 
-    def advance(amount: float = 1.0) -> None:
-        """Record that this much more of the operation has happened."""
-        bar.update(amount)
+        def advance(amount: float = 1.0) -> None:
+            """Record that this much more of the operation has happened."""
+            bar.update(amount)
 
-    try:
         yield advance
-    finally:
-        bar.close()
 
 
 def waiting_progress(
