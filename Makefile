@@ -5,7 +5,7 @@
 .NOTPARALLEL:
 
 .PHONY: help format-check format ruff ruff-fix mypy pytest ansible-lint yamllint
-.PHONY: lint test check
+.PHONY: structure imports lint test check
 
 help:
 	@echo 'compute-ops --- available targets:'
@@ -17,6 +17,8 @@ help:
 	@echo '  format        Reformat Python files in place'
 	@echo '  ruff          Lint Python with Ruff'
 	@echo '  ruff-fix      Apply available Ruff lint fixes in place'
+	@echo '  structure     Check file sizes and Python block depth'
+	@echo '  imports       Check import cycles and dependencies on test code'
 	@echo '  mypy          Type-check Python in strict mode'
 	@echo '  pytest        Run only the offline test suite'
 	@echo '  ansible-lint  Lint Ansible content in generic/ansible/'
@@ -46,7 +48,13 @@ ansible-lint:
 yamllint:
 	uv run yamllint generic/ansible
 
-lint: format-check ruff mypy ansible-lint yamllint
+structure:
+	uv run python tests/quality/check_project.py structure
+
+imports:
+	uv run python tests/quality/check_project.py imports
+
+lint: format-check ruff mypy structure imports ansible-lint yamllint
 
 test: format-check ruff mypy pytest
 
