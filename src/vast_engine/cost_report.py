@@ -1,14 +1,8 @@
-"""What an instance has cost so far, said wherever live resources are reported.
+"""Estimate instance costs from the accepted price and provider start time.
 
-The estimate pairs the price accepted at rental with how long vast.ai itself
-says the instance has been running --- the account's own state, not local
-bookkeeping, is what is actually being charged for. The result covers the
-instance alone; storage for a persistent volume is billed separately.
-
-Where an input is missing --- no workflow's record names the accepted offer,
-or vast.ai reports no start time --- that part is left out rather than
-estimated rather than invented, bandwidth terms included: quoted beside an
-estimate only when that record itself publishes them.
+Chargeable time comes from the provider rather than local bookkeeping.
+Omit estimates when an input is missing and show bandwidth terms only if
+published. Persistent volume storage is billed separately.
 """
 
 from collections.abc import Sequence
@@ -89,11 +83,12 @@ def live_costings(
     entries: list[dict[str, object]] = []
     for view in views:
         entry = entry_of(view)
-        if view.kind == INSTANCE and view.vast_id is not None:
-            record = get_instance(client, view.vast_id)
-            if record is not None:
-                entry.update(
-                    cost_fields(accepted_price(areas, view.vast_id), record, now)
-                )
         entries.append(entry)
+        if view.kind != INSTANCE or view.vast_id is None:
+            continue
+        record = get_instance(client, view.vast_id)
+        if record is None:
+            continue
+        price = accepted_price(areas, view.vast_id)
+        entry.update(cost_fields(price, record, now))
     return entries
