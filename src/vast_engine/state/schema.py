@@ -7,6 +7,7 @@ from typing import Final
 
 from vast_engine.state.attempt_schema import ATTEMPT_SCHEMA
 from vast_engine.state.rental_schema import RENTAL_SCHEMA
+from vast_engine.state.resource_schema import RESOURCE_SCHEMA
 from vast_engine.state.term_schema import TERM_SCHEMA
 
 APPLICATION_ID: Final = 0x434F5053
@@ -39,6 +40,7 @@ _CATALOG: Final = (
     *RENTAL_SCHEMA,
     *ATTEMPT_SCHEMA,
     *TERM_SCHEMA,
+    *RESOURCE_SCHEMA,
     """CREATE TRIGGER immutable_binding BEFORE UPDATE ON binding
     BEGIN SELECT RAISE(ABORT, 'cannot change account binding'); END""",
     """CREATE TRIGGER retain_binding BEFORE DELETE ON binding

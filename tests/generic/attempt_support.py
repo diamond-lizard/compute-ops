@@ -6,7 +6,13 @@ from dataclasses import replace
 from decimal import Decimal
 from typing import Final
 
+from vast_engine.identity import ResourceId
+from vast_engine.state.attempts import Attempt
+from vast_engine.state.creation_request import CreateRequest
+from vast_engine.state.creation_result import CreationResult
+from vast_engine.state.pin_slots import PinInventory
 from vast_engine.state.rental import Attachment, MountLevel, Rental
+from vast_engine.state.resources import Observation, Provenance, Target
 from vast_engine.state.terms import (
     Applicability,
     Bandwidth,
@@ -36,3 +42,17 @@ VOLUME: Final = Quote(
     "USD",
     VolumeTerms(8, Decimal("0.09"), Decimal("0.001")),
 )
+EMPTY_PINS: Final = PinInventory(frozenset())
+
+
+def prepared(quote: Quote) -> CreateRequest:
+    """Represent a rechecked offer with a vacant private pin directory."""
+    return CreateRequest(quote, EMPTY_PINS)
+
+
+def identified(attempt: Attempt, native_id: str, at: int) -> CreationResult:
+    """Supply a verified result from the original live dispatch loop."""
+    identity = ResourceId(attempt.provider, native_id)
+    target = Target(identity, attempt.quote.kind, attempt.label)
+    observation = Observation(target, at, EMPTY_PINS)
+    return CreationResult(attempt.attempt_id, observation, Provenance.RENTAL)

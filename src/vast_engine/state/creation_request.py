@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+# Prepare a request after checking terms and inspecting pin storage under lock.
+"""Combine current preflight inputs without storing filesystem snapshots in SQL."""
+
+import sqlite3
+from dataclasses import dataclass
+
+from vast_engine.identity import ResourceKind
+from vast_engine.state.pin_slots import PinInventory, next_slot
+from vast_engine.state.schema import StateError
+from vast_engine.state.terms import Quote
+
+
+@dataclass(frozen=True, slots=True)
+class CreateRequest:
+    """Recheck both inputs before every send, including a standalone volume step."""
+
+    quote: Quote
+    pins: PinInventory
+
+    def attachment(
+        self,
+        db: sqlite3.Connection,
+        op_id: str,
+    ) -> tuple[str | None, str | None]:
+        """Verify capacity and resolve only this rental's accepted attachment."""
+        next_slot(db, self.pins)
+        row = db.execute(
+            "SELECT attachment, existing_volume_id FROM rental WHERE op_id = ?",
+            (op_id,),
+        ).fetchone()
+        if row is None:
+            message = "Unknown rental for dispatch"
+            raise StateError(message)
+        mode, existing = row
+        if self.quote.kind is ResourceKind.VOLUME:
+            _require_fresh(mode)
+            return None, None
+        if mode != "fresh":
+            return existing, None
+        volume = db.execute(
+            "SELECT a.result_id, a.attempt_id FROM attempt AS a JOIN resource "
+            "USING (attempt_id) WHERE op_id = ? AND a.kind = 'volume' "
+            "AND status = 'confirmed'",
+            (op_id,),
+        ).fetchone()
+        if volume is None:
+            message = "Confirm the fresh volume before creating an instance"
+            raise StateError(message)
+        return volume[0], volume[1]
+
+
+def _require_fresh(mode: str) -> None:
+    """Never allocate new storage for a rental using an existing volume."""
+    if mode != "fresh":
+        message = "No fresh volume requested"
+        raise StateError(message)

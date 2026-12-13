@@ -6,11 +6,11 @@ import sqlite3
 
 from vast_engine.state.attempts import Attempt, authorize, read_attempt
 from vast_engine.state.bindings import VerifiedAccount
+from vast_engine.state.creation_request import CreateRequest
 from vast_engine.state.dispatch import record_dispatch
 from vast_engine.state.operations_store import finish_failed_create
 from vast_engine.state.rejections import RetryWindow
 from vast_engine.state.schema import StateError
-from vast_engine.state.terms import Quote
 from vast_engine.state.values import checked_integer
 
 
@@ -18,7 +18,7 @@ def retry_wait(
     db: sqlite3.Connection,
     proof: VerifiedAccount,
     attempt_id: str,
-    continuation: tuple[RetryWindow, Quote] | None,
+    continuation: tuple[RetryWindow, CreateRequest] | None,
     at: int,
 ) -> Attempt | None:
     """Continue the original loop only; pass None after interruption or failure."""
@@ -40,7 +40,7 @@ def retry_wait(
     if window.attempt_id != attempt_id:
         message = "Rate rejection belongs to another attempt"
         raise StateError(message)
-    if previous.quote != rechecked:
+    if previous.quote != rechecked.quote:
         finish_failed_create(db, previous.op_id, at)
         return None
     db.execute(
@@ -49,7 +49,7 @@ def retry_wait(
     )
     db.execute(
         "UPDATE operation SET stage = ?, changed_at = ? WHERE op_id = ?",
-        (f"{rechecked.kind.value}_create", at, previous.op_id),
+        (f"{rechecked.quote.kind.value}_create", at, previous.op_id),
     )
     prefix = previous.label.rpartition("_")[0]
     return record_dispatch(db, previous.op_id, prefix, rechecked, at)
