@@ -58,3 +58,27 @@ def test_hypothesis_stays_out_of_runtime(tmp_path: Path) -> None:
     (message,) = check_imports(tmp_path, [path])
     assert "hypothesis" in message
     assert "library.py" in message
+
+
+def test_bare_import_of_root_test_helper_is_reported(tmp_path: Path) -> None:
+    library = Path("src/library.py")
+    helper = Path("tests/conftest.py")
+    (tmp_path / library).parent.mkdir()
+    (tmp_path / helper).parent.mkdir()
+    (tmp_path / helper).write_bytes(b"GENERIC = {}\n")
+    (tmp_path / library).write_bytes(b"from conftest import GENERIC\n")
+    (message,) = check_imports(tmp_path, [library, helper])
+    assert "tests.conftest" in message
+    assert "library.py" in message
+
+
+def test_source_module_takes_precedence_over_test_helper(tmp_path: Path) -> None:
+    library = Path("src/library.py")
+    production = Path("src/settings.py")
+    helper = Path("tests/settings.py")
+    (tmp_path / library).parent.mkdir()
+    (tmp_path / helper).parent.mkdir()
+    (tmp_path / library).write_bytes(b"from settings import LIMIT\n")
+    (tmp_path / production).write_bytes(b"LIMIT = 10\n")
+    (tmp_path / helper).write_bytes(b"LIMIT = 1\n")
+    assert not list(check_imports(tmp_path, [library, production, helper]))

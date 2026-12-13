@@ -42,11 +42,12 @@ def dependency(target: str, modules: Mapping[str, Path], path: Path) -> str:
     if parent in modules:
         return parent
     local = target.partition(".")[0]
-    directories = [Path("tests/generic")]
     if path.is_relative_to("tests"):
-        directories.insert(0, path.parent)
-    for directory in directories:
-        candidate = module_name(directory / f"{local}.py")
+        sibling = module_name(path.with_name(f"{local}.py"))
+        if sibling in modules:
+            return sibling
+    for prefix in ("tests.generic", "tests"):
+        candidate = f"{prefix}.{local}"
         if candidate in modules:
             return candidate
     return target
