@@ -6,7 +6,8 @@ import sqlite3
 from dataclasses import dataclass
 
 from vast_engine.identity import nonempty_text
-from vast_engine.state.schema import MAX_INTEGER, StateError
+from vast_engine.state.schema import StateError
+from vast_engine.state.values import checked_integer
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,17 +24,7 @@ class VerifiedAccount:
             message = "Provider name cannot contain a colon"
             raise ValueError(message)
         nonempty_text(self.account_id, "account ID")
-        _validate_time(self.verified_at)
-
-
-def _validate_time(value: object) -> None:
-    """Reject coercible values and out-of-range verification instants."""
-    if isinstance(value, bool) or not isinstance(value, int):
-        message = "Verification time must be integer microseconds"
-        raise TypeError(message)
-    if not 0 <= value <= MAX_INTEGER:
-        message = "Verification time must fit a nonnegative SQLite integer"
-        raise ValueError(message)
+        checked_integer(self.verified_at)
 
 
 def require_proof(proof: VerifiedAccount | None) -> VerifiedAccount:

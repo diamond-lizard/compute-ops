@@ -4,13 +4,22 @@
 
 import re
 from decimal import Decimal
+from enum import StrEnum
 from typing import Final
 
 from vast_engine.identity import ResourceId, ResourceKind, nonempty_text
+from vast_engine.state.schema import MAX_INTEGER
 
 _CANONICAL: Final = re.compile(r"(?:0|[1-9][0-9]*)(?:\.[0-9]*[1-9])?")
 # Bound zero padding before expanding compact inputs such as 1e999999999.
 _MAX_ADJUSTED_EXPONENT: Final = 1_000_000
+
+
+def require_enum(value: object, expected: type[StrEnum]) -> None:
+    """Reject raw strings and unrelated enums before accessing a member's value."""
+    if not isinstance(value, expected):
+        message = f"Expected a member of {expected.__name__}"
+        raise TypeError(message)
 
 
 def resource_key(resource: ResourceId, kind: ResourceKind) -> tuple[str, str, str]:
@@ -27,6 +36,17 @@ def mount_path(value: object) -> str:
     return path
 
 
+def checked_integer(value: object, *, minimum: int = 0) -> int:
+    """Validate an integer count, duration or timestamp before SQLite coercion."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        message = "Expected an integer"
+        raise TypeError(message)
+    if not minimum <= value <= MAX_INTEGER:
+        message = f"Expected a nonnegative SQLite integer of at least {minimum}"
+        raise ValueError(message)
+    return value
+
+
 def _check_magnitude(amount: Decimal) -> None:
     """Limit the leading digit to one million places either side of the units."""
     if abs(amount.adjusted()) > _MAX_ADJUSTED_EXPONENT:
@@ -34,20 +54,30 @@ def _check_magnitude(amount: Decimal) -> None:
         raise ValueError(message)
 
 
-def encode_amount(value: object) -> str | None:
-    """Encode a nonnegative Decimal exactly, keeping unknown amounts as SQL NULL."""
+def required_price(value: object) -> Decimal:
+    """Require a known rate before accepting financial terms."""
     if value is None:
-        return None
+        message = "Missing published price"
+        raise ValueError(message)
     if not isinstance(value, Decimal):
-        message = "Expected a Decimal amount or None"
+        message = "Expected a Decimal amount"
         raise TypeError(message)
     if not value.is_finite() or value < 0:
         message = "Expected a finite nonnegative amount"
         raise ValueError(message)
-    if value.is_zero():
+    if not value.is_zero():
+        _check_magnitude(value)
+    return value
+
+
+def encode_amount(value: object) -> str | None:
+    """Encode a nonnegative Decimal exactly, keeping unknown amounts as SQL NULL."""
+    if value is None:
+        return None
+    amount = required_price(value)
+    if amount.is_zero():
         return "0"
-    _check_magnitude(value)
-    text = format(value, "f")
+    text = format(amount, "f")
     return text.rstrip("0").removesuffix(".") if "." in text else text
 
 

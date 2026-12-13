@@ -5,6 +5,10 @@
 import sqlite3
 from typing import Final
 
+from vast_engine.state.attempt_schema import ATTEMPT_SCHEMA
+from vast_engine.state.rental_schema import RENTAL_SCHEMA
+from vast_engine.state.term_schema import TERM_SCHEMA
+
 APPLICATION_ID: Final = 0x434F5053
 SCHEMA_VERSION: Final = 1
 MAX_INTEGER: Final = (1 << 63) - 1
@@ -32,6 +36,9 @@ _INSTALLATION: Final = """CREATE TABLE installation (
 _CATALOG: Final = (
     _BINDING,
     _INSTALLATION,
+    *RENTAL_SCHEMA,
+    *ATTEMPT_SCHEMA,
+    *TERM_SCHEMA,
     """CREATE TRIGGER immutable_binding BEFORE UPDATE ON binding
     BEGIN SELECT RAISE(ABORT, 'cannot change account binding'); END""",
     """CREATE TRIGGER retain_binding BEFORE DELETE ON binding
