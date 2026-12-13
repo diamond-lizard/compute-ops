@@ -2,7 +2,9 @@
 # Run ./tests/quality/check_project.py structure or imports from the project root.
 """Run repository checks without loading the application or contacting providers."""
 
+import re
 import sys
+import tomllib
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
@@ -15,6 +17,17 @@ Run from the project root. Violations are reported on stderr and fail the check.
   structure  Check physical file sizes and Python block depth.
   imports    Check static import cycles and runtime dependencies on tests.
 """
+
+# Distribution names need not be import names.
+IMPORT_NAMES = {"pyyaml": "yaml"}
+
+
+def runtime_roots(manifest: Path) -> set[str]:
+    """Read direct runtime dependencies, not the host's installed dev environment."""
+    with manifest.open("rb") as stream:
+        requirements = tomllib.load(stream)["project"].get("dependencies", [])
+    names = (re.split(r"[^a-z0-9_.-]", s.lower(), maxsplit=1)[0] for s in requirements)
+    return {IMPORT_NAMES.get(name, name.replace("-", "_")) for name in names}
 
 
 def sources() -> Iterator[Path]:
@@ -48,7 +61,9 @@ def main(args: Sequence[str]) -> int:
             issues = check_structure(sources(), INHERITED)
         case ["imports"]:
             modules = (p for p in sources() if p.suffix == ".py")
-            issues = check_imports(Path.cwd(), modules)
+            root = Path.cwd()
+            declared = runtime_roots(root / "pyproject.toml")
+            issues = check_imports(root, modules, declared)
         case _:
             sys.stderr.write("Expected one check name.\n" + USAGE)
             return 2

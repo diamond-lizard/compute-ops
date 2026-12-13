@@ -61,7 +61,7 @@ def test_legitimate_imports_are_not_mistaken_for_test_helpers(tmp_path: Path) ->
         "tests/tools/yaml.py": "",
         "tests/tools/settings.py": "",
     }
-    assert not check_tree(tmp_path, files)
+    assert not check_tree(tmp_path, files, runtime_roots=("httpx", "yaml"))
 
 
 def test_package_members_are_not_implicitly_bare_helpers(tmp_path: Path) -> None:

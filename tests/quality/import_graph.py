@@ -33,9 +33,13 @@ def from_targets(
         yield index.from_target(base, alias.name)
 
 
-def check_imports(root: Path, paths: Iterable[Path]) -> Iterator[str]:
+def check_imports(
+    root: Path,
+    paths: Iterable[Path],
+    runtime_roots: Iterable[str],
+) -> Iterator[str]:
     """Report runtime dependencies on test code and a concrete cycle if found."""
-    index = ModuleIndex(paths)
+    index = ModuleIndex(paths, runtime_roots)
     graph: dict[str, set[str]] = {}
     for name, path in index.modules.items():
         targets = imports(path, (root / path).read_bytes(), index)

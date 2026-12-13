@@ -2,24 +2,10 @@
 # Resolve checkout modules and bare test helpers for make imports.
 """Map import names to source files without relying on pytest collection order."""
 
-import re
 import sys
-import tomllib
 from collections import defaultdict
 from collections.abc import Iterable
 from pathlib import Path
-
-# Distribution names need not be import names.
-IMPORT_NAMES = {"pyyaml": "yaml"}
-
-
-def runtime_roots() -> set[str]:
-    """Read direct runtime dependencies, not the host's installed dev environment."""
-    manifest = Path(__file__).resolve().parents[2] / "pyproject.toml"
-    with manifest.open("rb") as stream:
-        requirements = tomllib.load(stream)["project"]["dependencies"]
-    names = (re.split(r"[^a-z0-9_.-]", s.lower(), maxsplit=1)[0] for s in requirements)
-    return {IMPORT_NAMES.get(name, name.replace("-", "_")) for name in names}
 
 
 def module_name(path: Path) -> str:
@@ -44,11 +30,11 @@ def module_paths(paths: Iterable[Path]) -> dict[str, Path]:
 class ModuleIndex:
     """Index bare helper names once, preserving real modules and test siblings."""
 
-    def __init__(self, paths: Iterable[Path]) -> None:
+    def __init__(self, paths: Iterable[Path], runtime_roots: Iterable[str]) -> None:
         """Index non-package test directories and the explicit generic helper path."""
         self.modules = module_paths(paths)
         self._parents: set[str] = set()
-        self._runtime = runtime_roots()
+        self._runtime = set(runtime_roots)
         self._helpers: dict[str, list[str]] = defaultdict(list)
         for name, path in self.modules.items():
             self._index(name, path)
