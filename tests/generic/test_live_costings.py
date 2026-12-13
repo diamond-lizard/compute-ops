@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+# Check how live resources are matched to accepted prices with make pytest.
 """Test matching live resource listings to accepted prices and provider data."""
 
 from pathlib import Path

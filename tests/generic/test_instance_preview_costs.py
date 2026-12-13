@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+# Check instance costs and bandwidth in destruction previews with make pytest.
 """Cost and bandwidth evidence in instance destruction previews."""
 
 from pathlib import Path

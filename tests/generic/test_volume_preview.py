@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+# Check volume deletion warnings with make pytest.
 """Volume destruction previews distinguish known and unclaimed volumes."""
 
 from pathlib import Path
