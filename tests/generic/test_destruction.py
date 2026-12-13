@@ -30,7 +30,6 @@ def test_a_confirmed_destruction_goes_ahead_even_with_a_run_in_progress(
     transport = ScriptedTransport([ok()])
     destroy_instance_deliberately(
         scripted_client(transport),
-
         [tmp_path],
         4242,
         preview_of(tmp_path),
@@ -44,7 +43,6 @@ def test_destroying_an_instance_forgets_its_recorded_host_key(tmp_path: Path) ->
     transport = ScriptedTransport([ok()])
     destroy_instance_deliberately(
         scripted_client(transport),
-
         [tmp_path],
         4242,
         preview_of(tmp_path),
@@ -58,8 +56,7 @@ def test_a_declined_destruction_destroys_nothing(tmp_path: Path) -> None:
     with pytest.raises(DestructionDeclinedError):
         destroy_instance_deliberately(
             scripted_client(transport),
-
-        [tmp_path],
+            [tmp_path],
             4242,
             preview_of(tmp_path),
             Confirmation(ask=lambda _: "no", input_stream=FakeTerminal()),
@@ -76,8 +73,7 @@ def test_a_non_interactive_caller_is_refused_rather_than_prompted(
     with pytest.raises(ConfirmationRequiredError):
         destroy_instance_deliberately(
             scripted_client(transport),
-
-        [tmp_path],
+            [tmp_path],
             4242,
             preview_of(tmp_path),
             Confirmation(),

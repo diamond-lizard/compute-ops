@@ -52,8 +52,7 @@ def stage_files(
     if not files:
         return {}
     destinations = {
-        name: staged_path(workspace, name, source)
-        for name, source in files.items()
+        name: staged_path(workspace, name, source) for name, source in files.items()
     }
     refuse_paths_on_volume(destinations.values(), volume_mount_path)
     make_room(access, workspace)

@@ -56,7 +56,8 @@ def instance_preview_for(
         )
     started = started_at(record)
     bandwidth = (
-        None if started is None
+        None
+        if started is None
         else bandwidth_charges(client, instance_vast_id, int(started), int(now))
     )
     detail = _detail(record, price, now, bandwidth)
@@ -88,12 +89,17 @@ def _detail(
         )
     else:
         cost = describe_cost(
-            price, elapsed_hours(started, now),
+            price,
+            elapsed_hours(started, now),
             inet_down_cost=optional_number(record, "inet_down_cost"),
             inet_up_cost=optional_number(record, "inet_up_cost"),
         )
-    bill = "" if bandwidth is None else (
-        f"; vast.ai has billed ${bandwidth.down_dollars:.2f} downloading "
-        f"and ${bandwidth.up_dollars:.2f} uploading so far"
+    bill = (
+        ""
+        if bandwidth is None
+        else (
+            f"; vast.ai has billed ${bandwidth.down_dollars:.2f} downloading "
+            f"and ${bandwidth.up_dollars:.2f} uploading so far"
+        )
     )
     return f"{cost}{bill}; {HOST_KEY_NOTE}"

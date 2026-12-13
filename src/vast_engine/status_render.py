@@ -55,9 +55,7 @@ def _commands(
 ) -> list[str]:
     """Return the reach-and-retrieve block for every instance that has one."""
     grouped = [
-        (view, row)
-        for view, row in zip(views, rows, strict=True)
-        if row.get("reach")
+        (view, row) for view, row in zip(views, rows, strict=True) if row.get("reach")
     ]
     if not grouped:
         return []

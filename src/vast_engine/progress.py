@@ -73,7 +73,10 @@ def waiting_progress(
 ) -> Progress:
     """Show a bounded wait --- a readiness timeout --- against its own bound."""
     return progress(
-        description, preference, total=timeout_seconds, unit=SECONDS,
+        description,
+        preference,
+        total=timeout_seconds,
+        unit=SECONDS,
         bar_format=BOUNDED_WAIT_BAR,
     )
 

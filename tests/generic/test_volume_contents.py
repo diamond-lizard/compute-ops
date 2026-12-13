@@ -20,9 +20,7 @@ from vast_engine.volume_contents import (
 MOUNT = "/volume"
 
 
-def access_answering(
-    top: str, checkout: str, venv: str, tmp_path: Path
-) -> Access:
+def access_answering(top: str, checkout: str, venv: str, tmp_path: Path) -> Access:
     """Return an access whose three listings answer in order."""
     return Access(
         transport=ScriptedSsh(
@@ -76,7 +74,5 @@ def test_a_partially_built_workspace_names_what_is_absent(tmp_path: Path) -> Non
 
 
 def test_missing_markers_judges_three_listings_independently() -> None:
-    missing = missing_markers(
-        "speakjump4\nweights", ".git", ""
-    )
+    missing = missing_markers("speakjump4\nweights", ".git", "")
     assert missing == ("speakjump4/.venv/pyvenv.cfg",)

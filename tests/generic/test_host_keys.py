@@ -67,7 +67,6 @@ def test_destroying_an_instance_forgets_its_key_and_its_known_hosts(
     known.write_text("ssh5.vast.ai ssh-ed25519 AAAA\n", encoding="utf-8")
     destroy_instance_deliberately(
         scripted_client(ScriptedTransport([ok()])),
-
         [tmp_path],
         4242,
         instance_preview(4242, "speakjump_ops_abc", 0.4, 1.0, tmp_path),

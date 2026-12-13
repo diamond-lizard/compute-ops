@@ -45,9 +45,7 @@ def reconcile_payload(
     return {
         "unattributable": [entry_of(view) for view in report.unattributable],
         "vanished": [entry_of(view) for view in report.vanished],
-        "unclear_attempts": [
-            attempt.attempt_id for attempt in report.unclear_attempts
-        ],
+        "unclear_attempts": [attempt.attempt_id for attempt in report.unclear_attempts],
         "orphaned_host_keys": [
             str(record.instance_vast_id) for record in report.orphaned_host_keys
         ],

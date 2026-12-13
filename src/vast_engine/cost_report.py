@@ -54,7 +54,8 @@ def cost_fields(
     return {
         "price_per_hour": price_per_hour,
         "cost_estimate": describe_cost(
-            price_per_hour, elapsed_hours(started, now),
+            price_per_hour,
+            elapsed_hours(started, now),
             inet_down_cost=optional_number(record, "inet_down_cost"),
             inet_up_cost=optional_number(record, "inet_up_cost"),
         ),
@@ -63,9 +64,7 @@ def cost_fields(
 
 def money(price_per_hour: object) -> str:
     """Return an hourly price as display text, or a dash where unknown."""
-    if isinstance(price_per_hour, bool) or not isinstance(
-        price_per_hour, int | float
-    ):
+    if isinstance(price_per_hour, bool) or not isinstance(price_per_hour, int | float):
         return "-"
     return f"${price_per_hour:.3f}/h"
 

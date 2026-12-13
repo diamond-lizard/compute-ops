@@ -30,7 +30,6 @@ def test_destroying_forgets_the_record_so_it_is_not_reported_as_missing(
     save_record(tmp_path, InstanceRecord("abc", "speakjump_ops_abc", 77, 0.4, 4242))
     destroy_instance_deliberately(
         scripted_client(ScriptedTransport([ok()])),
-
         [tmp_path],
         4242,
         preview_of(tmp_path),
@@ -43,7 +42,6 @@ def test_deleting_a_volume_forgets_its_record_too(tmp_path: Path) -> None:
     save_record(tmp_path, VolumeRecord("abc", "speakjump_ops_abc", 333, 0.0, 20, 9))
     destroy_volume_deliberately(
         scripted_client(ScriptedTransport([ok()])),
-
         [tmp_path],
         9,
         volume_preview(9, "speakjump_ops_abc", 20),
@@ -58,7 +56,6 @@ def test_a_record_for_something_destroyed_elsewhere_is_left_to_be_noticed(
     save_record(tmp_path, InstanceRecord("other", "speakjump_ops_other", 77, 0.4, 9999))
     destroy_instance_deliberately(
         scripted_client(ScriptedTransport([ok()])),
-
         [tmp_path],
         4242,
         preview_of(tmp_path),

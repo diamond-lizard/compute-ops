@@ -23,9 +23,7 @@ INSTANCE_ANSWER = (
     '"start_date": 1787000000.0, "inet_down_cost": 0.0025, '
     '"inet_up_cost": 0.0015625}}'
 )
-NO_START_ANSWER = (
-    '{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100}}'
-)
+NO_START_ANSWER = '{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100}}'
 GONE_ANSWER = '{"instances": null}'
 NOW = 1_787_007_200.0
 BILLED_ANSWER = (
@@ -220,4 +218,3 @@ def test_a_claimed_volume_names_its_machine(tmp_path: Path) -> None:
     preview = volume_preview_for(areas(tmp_path), 55)
     assert preview.label == "speakjump_ops_v55"
     assert "machine 20" in preview.detail
-

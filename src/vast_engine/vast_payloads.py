@@ -41,11 +41,7 @@ def optional_record_under(
     this system's control at any moment. A key missing outright stays a
     malformed answer, since nothing observed of the API omits it.
     """
-    if (
-        isinstance(payload, Mapping)
-        and key in payload
-        and payload[key] is None
-    ):
+    if isinstance(payload, Mapping) and key in payload and payload[key] is None:
         return None
     return record_under(payload, key, description)
 

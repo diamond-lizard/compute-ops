@@ -69,7 +69,9 @@ def test_a_rental_with_no_cache_says_nothing_will_survive_the_instance() -> None
 
 def test_the_summary_quotes_the_host_bandwidth_terms_when_published() -> None:
     priced = replace(
-        OFFER, inet_down_cost=0.0025, inet_up_cost=0.0015625,
+        OFFER,
+        inet_down_cost=0.0025,
+        inet_up_cost=0.0015625,
     )
     summary = summarise_rental(priced, VolumePlan(VolumeIntent.CREATE_VOLUME))
     assert "bandwidth at $2.56/TB down and $1.60/TB up" in summary

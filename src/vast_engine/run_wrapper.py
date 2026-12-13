@@ -18,7 +18,7 @@ import shlex
 from vast_engine.run_workspace import RunWorkspace
 
 FINISH = (
-    "finish() { printf '%s\\n' \"$1\" > \"$STATUS.part\" && "
+    'finish() { printf \'%s\\n\' "$1" > "$STATUS.part" && '
     'mv "$STATUS.part" "$STATUS"; rm -f "$PIDFILE"; }'
 )
 FAIL = "fail() { finish 1; exit 1; }"
@@ -27,7 +27,7 @@ TRAPS = (
     "trap 'finish 130; exit 130' INT",
     "trap 'finish 143; exit 143' TERM",
 )
-WRITE_PID = "printf '%s\\n' \"$$\" > \"$PIDFILE\""
+WRITE_PID = 'printf \'%s\\n\' "$$" > "$PIDFILE"'
 
 
 def preamble(workspace: RunWorkspace) -> tuple[str, ...]:

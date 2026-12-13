@@ -32,7 +32,7 @@ def test_the_wrapper_records_liveness_while_the_run_is_running(
     instance = RunningInstance()
     record = launch_run(access_to(instance, tmp_path), SPEC)
     launched = instance.detached[0]
-    assert "printf '%s\\n' \"$$\" > \"$PIDFILE\"" in launched
+    assert 'printf \'%s\\n\' "$$" > "$PIDFILE"' in launched
     assert f"PIDFILE={RUNS_ROOT}/{record.run_id}/pid" in launched
 
 

@@ -66,7 +66,8 @@ def test_published_rates_reach_the_estimate_from_the_record() -> None:
         PRICE,
         {
             "start_date": TWO_HOURS_AGO,
-            "inet_down_cost": 0.0025, "inet_up_cost": 0.0015625,
+            "inet_down_cost": 0.0025,
+            "inet_up_cost": 0.0015625,
         },
         NOW,
     )

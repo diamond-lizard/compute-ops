@@ -49,9 +49,7 @@ def listing_command(directory: str) -> str:
     return f"ls -A {shlex.quote(directory)}"
 
 
-def missing_markers(
-    top: str, checkout: str, venv: str
-) -> tuple[str, ...]:
+def missing_markers(top: str, checkout: str, venv: str) -> tuple[str, ...]:
     """Judge three listings, naming every expected marker that is absent."""
     missing: list[str] = []
     if CHECKOUT_DIR not in _entries(top) or ".git" not in _entries(checkout):
@@ -65,9 +63,7 @@ def missing_markers(
 
 def check_contents(access: Access, mount_path: str) -> None:
     """List the workspace on the instance, and object to anything absent."""
-    listed_top = access.transport.run(
-        access.target, listing_command(mount_path)
-    )
+    listed_top = access.transport.run(access.target, listing_command(mount_path))
     listed_checkout = access.transport.run(
         access.target, listing_command(checkout_path(mount_path))
     )
