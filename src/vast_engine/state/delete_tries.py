@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# Charge each possible deletion before dispatch, including tries lost to a crash.
+"""Attempt accounting under the caller's writer lock and short SQL transaction."""
+
+import sqlite3
+
+from vast_engine.state.attempts import authorize
+from vast_engine.state.bindings import VerifiedAccount
+from vast_engine.state.delete_evidence import Debit
+from vast_engine.state.deletion_types import Presence, TargetCheck
+from vast_engine.state.deletions import Deletion, deletion
+from vast_engine.state.schema import StateError
+from vast_engine.state.transactions import stamp
+from vast_engine.state.values import checked_integer
+
+
+def authorized_delete(
+    db: sqlite3.Connection,
+    proof: VerifiedAccount,
+    delete_id: str,
+) -> Deletion:
+    """Reject historical or uncommitted authority, even with tries left."""
+    intent = deletion(db, delete_id)
+    authorize(db, proof, intent.identity.provider)
+    current = stamp(db)
+    if (
+        current.installation_id != intent.issued.installation_id
+        or current.revision <= intent.issued.revision
+    ):
+        message = "No committed, active deletion for this installation"
+        raise StateError(message)
+    return intent
+
+
+def charge_try(
+    db: sqlite3.Connection,
+    proof: VerifiedAccount,
+    expected: Deletion,
+    check: TargetCheck,
+    at: int,
+) -> Debit:
+    """Debit exactly one try; only the original caller may send after commit."""
+    intent = authorized_delete(db, proof, expected.delete_id)
+    intent.require_pending()
+    intent.check_target(check)
+    if check.presence is not Presence.LIVE:
+        message = "Recheck the live target before dispatch"
+        raise StateError(message)
+    if intent != expected or intent.in_flight or intent.remaining <= 0:
+        message = "Stale or exhausted budget; reconcile interrupted work first"
+        raise StateError(message)
+    debit = Debit(intent.delete_id, intent.spent + 1)
+    db.execute(
+        "INSERT INTO delete_try "
+        "(delete_id, ordinal, charged_at, charged_revision, outcome) "
+        "SELECT ?, ?, ?, revision, 'in_flight' FROM installation",
+        (debit.delete_id, debit.ordinal, checked_integer(at)),
+    )
+    db.execute(
+        "UPDATE deletion SET changed_at = ? WHERE delete_id = ?",
+        (at, intent.delete_id),
+    )
+    db.execute(
+        "UPDATE operation SET changed_at = ? WHERE op_id = ?",
+        (at, intent.op_id),
+    )
+    return debit
+
+
+def finish_failed_try(db: sqlite3.Connection, intent: Deletion, at: int) -> None:
+    """End explicit work on exhaustion, without clearing the exposure marker."""
+    exhausted = intent.remaining == 0
+    db.execute(
+        "UPDATE deletion SET outcome = ?, changed_at = ? WHERE delete_id = ?",
+        ("exhausted" if exhausted else "pending", at, intent.delete_id),
+    )
+    if exhausted:
+        db.execute(
+            "UPDATE operation SET disposition = 'failed', changed_at = ?, "
+            "ended_at = ? WHERE op_id = ? AND purpose = 'destruction'",
+            (at, at, intent.op_id),
+        )

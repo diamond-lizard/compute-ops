@@ -5,10 +5,11 @@
 import sqlite3
 from dataclasses import dataclass
 
-from vast_engine.identity import ResourceKind
+from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.pin_slots import PinInventory, next_slot
 from vast_engine.state.schema import StateError
 from vast_engine.state.terms import Quote
+from vast_engine.state.volume_risk import require_reusable
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,17 +27,21 @@ class CreateRequest:
         """Verify capacity and resolve only this rental's accepted attachment."""
         next_slot(db, self.pins)
         row = db.execute(
-            "SELECT attachment, existing_volume_id FROM rental WHERE op_id = ?",
+            "SELECT attachment, existing_volume_id, provider FROM rental "
+            "JOIN operation USING (op_id) WHERE op_id = ?",
             (op_id,),
         ).fetchone()
         if row is None:
             message = "Unknown rental for dispatch"
             raise StateError(message)
-        mode, existing = row
+        mode, existing, provider = row
         if self.quote.kind is ResourceKind.VOLUME:
             _require_fresh(mode)
             return None, None
-        if mode != "fresh":
+        if mode == "none":
+            return None, None
+        if mode == "existing":
+            require_reusable(db, ResourceId(provider, existing))
             return existing, None
         volume = db.execute(
             "SELECT a.result_id, a.attempt_id FROM attempt AS a JOIN resource "
@@ -47,6 +52,7 @@ class CreateRequest:
         if volume is None:
             message = "Confirm the fresh volume before creating an instance"
             raise StateError(message)
+        require_reusable(db, ResourceId(provider, volume[0]), rental_id=op_id)
         return volume[0], volume[1]
 
 

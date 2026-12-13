@@ -17,8 +17,9 @@ def allocate_id(db: sqlite3.Connection) -> str:
     found = db.execute(
         "SELECT 1 FROM operation WHERE op_id = ? "
         "UNION ALL SELECT 1 FROM attempt WHERE attempt_id = ? "
-        "UNION ALL SELECT 1 FROM attempt_release WHERE attempt_id = ?",
-        (candidate, candidate, candidate),
+        "UNION ALL SELECT 1 FROM attempt_release WHERE attempt_id = ? "
+        "UNION ALL SELECT 1 FROM deletion WHERE delete_id = ?",
+        (candidate, candidate, candidate, candidate),
     ).fetchone()
     if found:
         message = "Local identifier collision; no request authorized"

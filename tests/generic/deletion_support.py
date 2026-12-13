@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+# Exercise real short SQLite transactions for each simulated delete step.
+"""Disposable deletion scenarios with no network or external resource access."""
+
+import sqlite3
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Final
+
+from startup_support import INSTANCE_ID, VOLUME_ID
+from state_support import ACCOUNT, PrivateWriter, observed, staged
+
+from vast_engine.identity import ResourceKind
+from vast_engine.state.database import change, snapshot
+from vast_engine.state.delete_evidence import Debit, DeleteReport, Reply
+from vast_engine.state.delete_intent import Consent, authorize_delete
+from vast_engine.state.delete_results import record_reply
+from vast_engine.state.delete_tries import charge_try
+from vast_engine.state.deletion_types import DeleteBudget, Presence, TargetCheck
+from vast_engine.state.deletions import Deletion, deletion
+
+LIVE: Final = TargetCheck(INSTANCE_ID, ResourceKind.INSTANCE, Presence.LIVE)
+DISK: Final = TargetCheck(VOLUME_ID, ResourceKind.VOLUME, Presence.LIVE)
+
+
+@dataclass(frozen=True, slots=True)
+class Ledger:
+    """Reopen the same database between authorization, charge and observation."""
+
+    path: Path
+    owner: PrivateWriter
+
+    def write(self) -> AbstractContextManager[sqlite3.Connection]:
+        """Use a fresh snapshot even for a recovery step."""
+        return change(self.path, self.owner, observed(self.path), ACCOUNT)
+
+    def authorize(self, target: TargetCheck, limit: int = 3) -> Deletion:
+        """Record explicit consent for one live target."""
+        consent = Consent(target, DeleteBudget(limit, 30), confirmed=True)
+        with self.write() as db:
+            return authorize_delete(db, ACCOUNT, consent, 10)
+
+    def read(self, intent: Deletion) -> Deletion:
+        """Load the durable instruction and its consumed budget."""
+        with snapshot(self.path) as db:
+            return deletion(db, intent.delete_id)
+
+    def charge(self, intent: Deletion, target: TargetCheck) -> Debit:
+        """Consume one try without sending a request."""
+        with self.write() as db:
+            return charge_try(db, ACCOUNT, intent, target, 20)
+
+    def reply(
+        self,
+        debit: Debit,
+        reply: Reply,
+        listing: TargetCheck | None = None,
+    ) -> None:
+        """Record a simulated provider response separately from the debit."""
+        with self.write() as db:
+            record_reply(db, ACCOUNT, debit, DeleteReport(reply, listing), 30)
+
+
+def empty_ledger(directory: Path) -> Ledger:
+    """Return a bound but empty installation."""
+    path, owner, _ = staged(directory)
+    return Ledger(path, owner)
