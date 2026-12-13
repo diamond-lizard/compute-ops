@@ -1,28 +1,32 @@
 # Developer-facing targets for compute-ops.
-#
-# Running `make` with no target name lists what is available rather than doing
-# anything. Every target runs its tool through `uv run`, so the project's own
-# virtual environment and pinned versions are always the ones used.
-
 .DEFAULT_GOAL := help
 
-# Guarantee that the prerequisites of `test` run in the order written --- ruff
-# first, then mypy --- rather than in whatever order a parallel make chooses.
+# Keep checks in prerequisite order even when invoked with -j.
 .NOTPARALLEL:
 
-.PHONY: help ruff ruff-fix mypy ansible-lint yamllint lint test
+.PHONY: help format-check format ruff ruff-fix mypy pytest ansible-lint yamllint
+.PHONY: lint test check
 
 help:
 	@echo 'compute-ops --- available targets:'
-	@echo
-	@echo '  ruff          Lint Python with ruff'
-	@echo '  ruff-fix      Lint Python with ruff, applying the fixes it can'
-	@echo '  mypy          Type-check Python with mypy, in strict mode'
+	@echo '  help          List these targets (default)'
+	@echo '  check         Run all static checks and the offline test suite'
+	@echo '  lint          Run all static checks'
+	@echo '  test          Check Python formatting, lint and types, then run offline tests'
+	@echo '  format-check  Check Python formatting without rewriting files'
+	@echo '  format        Reformat Python files in place'
+	@echo '  ruff          Lint Python with Ruff'
+	@echo '  ruff-fix      Apply available Ruff lint fixes in place'
+	@echo '  mypy          Type-check Python in strict mode'
+	@echo '  pytest        Run only the offline test suite'
 	@echo '  ansible-lint  Lint Ansible content in generic/ansible/'
 	@echo '  yamllint      Lint the generic Ansible YAML files'
-	@echo '  lint          Run all four linters above'
-	@echo '  test          Run ruff, then mypy, then the test suite'
-	@echo
+
+format-check:
+	uv run ruff format --check src tests
+
+format:
+	uv run ruff format src tests
 
 ruff:
 	uv run ruff check src tests
@@ -33,13 +37,17 @@ ruff-fix:
 mypy:
 	uv run mypy
 
+pytest:
+	uv run pytest tests -m 'not live'
+
 ansible-lint:
 	uv run ansible-lint generic/ansible
 
 yamllint:
 	uv run yamllint generic/ansible
 
-lint: ruff mypy ansible-lint yamllint
+lint: format-check ruff mypy ansible-lint yamllint
 
-test: ruff mypy
-	uv run pytest tests/generic
+test: format-check ruff mypy pytest
+
+check: lint test
