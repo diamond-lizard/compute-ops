@@ -19,9 +19,9 @@ from vast_engine.record_store import list_records, save_record
 from vast_engine.state_records import InstanceRecord, VolumeRecord
 
 
-def preview_of(state_dir: Path) -> DestructionPreview:
+def preview_of() -> DestructionPreview:
     """Return the preview of destroying one instance that has run three hours."""
-    return instance_preview(4242, "speakjump_ops_abc", 0.4, 3.0, state_dir)
+    return instance_preview(4242, "speakjump_ops_abc", 0.4, 3.0)
 
 
 def test_destroying_forgets_the_record_so_it_is_not_reported_as_missing(
@@ -32,7 +32,7 @@ def test_destroying_forgets_the_record_so_it_is_not_reported_as_missing(
         scripted_client(ScriptedTransport([ok()])),
         [tmp_path],
         4242,
-        preview_of(tmp_path),
+        preview_of(),
         Confirmation(given_in_advance=True),
     )
     assert list_records(tmp_path, InstanceRecord) == []
@@ -58,7 +58,7 @@ def test_a_record_for_something_destroyed_elsewhere_is_left_to_be_noticed(
         scripted_client(ScriptedTransport([ok()])),
         [tmp_path],
         4242,
-        preview_of(tmp_path),
+        preview_of(),
         Confirmation(given_in_advance=True),
     )
     assert len(list_records(tmp_path, InstanceRecord)) == 1

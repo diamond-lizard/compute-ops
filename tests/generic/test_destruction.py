@@ -15,26 +15,28 @@ from vast_engine.destruction import (
     destroy_instance_deliberately,
 )
 from vast_engine.record_store import read_record, save_record
-from vast_engine.state_records import HostKeyRecord, RunRecord
+from vast_engine.state_records import HostKeyRecord
 
 
-def preview_of(state_dir: Path) -> DestructionPreview:
+def preview_of() -> DestructionPreview:
     """Return the preview of destroying one instance that has run three hours."""
-    return instance_preview(4242, "speakjump_ops_abc", 0.4, 3.0, state_dir)
+    return instance_preview(4242, "speakjump_ops_abc", 0.4, 3.0)
 
 
-def test_a_confirmed_destruction_goes_ahead_even_with_a_run_in_progress(
-    tmp_path: Path,
-) -> None:
-    save_record(tmp_path, RunRecord("run-1", 4242, "2026-08-17T10:00:00+00:00"))
+def test_advance_consent_still_shows_work_at_risk(tmp_path: Path) -> None:
+    output = io.StringIO()
+    preview = instance_preview(
+        4242, "worker", 0.4, 3.0, running_work=lambda _: ("batch-7",)
+    )
     transport = ScriptedTransport([ok()])
     destroy_instance_deliberately(
         scripted_client(transport),
         [tmp_path],
         4242,
-        preview_of(tmp_path),
-        Confirmation(given_in_advance=True),
+        preview,
+        Confirmation(given_in_advance=True, output=output),
     )
+    assert "batch-7" in output.getvalue()
     assert transport.requests[0].method == "DELETE"
 
 
@@ -45,7 +47,7 @@ def test_destroying_an_instance_forgets_its_recorded_host_key(tmp_path: Path) ->
         scripted_client(transport),
         [tmp_path],
         4242,
-        preview_of(tmp_path),
+        preview_of(),
         Confirmation(given_in_advance=True),
     )
     assert read_record(tmp_path, HostKeyRecord, "4242") is None
@@ -58,7 +60,7 @@ def test_a_declined_destruction_destroys_nothing(tmp_path: Path) -> None:
             scripted_client(transport),
             [tmp_path],
             4242,
-            preview_of(tmp_path),
+            preview_of(),
             Confirmation(ask=lambda _: "no", input_stream=FakeTerminal()),
         )
     assert transport.requests == []
@@ -75,7 +77,7 @@ def test_a_non_interactive_caller_is_refused_rather_than_prompted(
             scripted_client(transport),
             [tmp_path],
             4242,
-            preview_of(tmp_path),
+            preview_of(),
             Confirmation(),
         )
     assert transport.requests == []
