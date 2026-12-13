@@ -29,12 +29,24 @@ def module_name(path: Path) -> str:
     return ".".join(stem.parts)
 
 
+def module_paths(paths: Iterable[Path]) -> dict[str, Path]:
+    """Prefer a regular package over its same-named module in either scan order."""
+    modules: dict[str, Path] = {}
+    for path in paths:
+        name = module_name(path)
+        if path.name == "__init__.py":
+            modules[name] = path
+        else:
+            modules.setdefault(name, path)
+    return modules
+
+
 class ModuleIndex:
     """Index bare helper names once, preserving real modules and test siblings."""
 
     def __init__(self, paths: Iterable[Path]) -> None:
         """Index non-package test directories and the explicit generic helper path."""
-        self.modules = {module_name(path): path for path in paths}
+        self.modules = module_paths(paths)
         self._parents: set[str] = set()
         self._runtime = runtime_roots()
         self._helpers: dict[str, list[str]] = defaultdict(list)
@@ -54,8 +66,10 @@ class ModuleIndex:
     def _is_helper(self, path: Path) -> bool:
         if not path.is_relative_to("tests") or path.name == "__init__.py":
             return False
-        package = self.modules.get(".".join(path.parent.parts))
-        return path.parent == Path("tests/generic") or package is None
+        if path.parent == Path("tests/generic"):
+            return True
+        initializer = path.with_name("__init__.py")
+        return self.modules.get(module_name(initializer)) != initializer
 
     def from_target(self, base: str, member: str) -> str:
         """Prefer known submodules over attributes, including namespace portions.

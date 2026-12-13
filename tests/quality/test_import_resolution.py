@@ -71,3 +71,25 @@ def test_package_members_are_not_implicitly_bare_helpers(tmp_path: Path) -> None
         "tests/tools/support.py": "",
     }
     assert not check_tree(tmp_path, files)
+
+
+def test_same_named_module_does_not_hide_a_bare_helper(tmp_path: Path) -> None:
+    files = {
+        "src/app.py": "import support",
+        "tests/tools.py": "",
+        "tests/tools/support.py": "",
+    }
+    (message,) = check_tree(tmp_path, files)
+    assert "tests/tools/support.py" in message
+    assert "src/app.py" in message
+
+
+def test_initializer_wins_in_either_scan_order(tmp_path: Path) -> None:
+    files = {
+        "src/app.py": "import support",
+        "tests/tools.py": "",
+        "tests/tools/__init__.py": "",
+        "tests/tools/support.py": "",
+    }
+    assert not check_tree(tmp_path, files)
+    assert not check_tree(tmp_path, dict(reversed(files.items())))
