@@ -54,8 +54,7 @@ def claiming(
 ) -> tuple[Path, InstanceRecord] | None:
     """Return the first workflow whose records claim an instance, with its record.
 
-    The claimant decides where the instance's host key was recorded and which
-    runs are its; an instance nobody claims has neither answer to give.
+    The claim identifies the state directory containing its host key.
     """
     for state_dir in state_dirs:
         claimed = [

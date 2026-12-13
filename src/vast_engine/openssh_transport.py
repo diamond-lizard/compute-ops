@@ -9,7 +9,6 @@ The concrete half of the transport lives here alone, so that everything built on
 it can be exercised without a machine to connect to.
 """
 
-import shlex
 from pathlib import Path
 
 from vast_engine.command_runner import CommandResult, CommandRunner, run_command
@@ -56,17 +55,3 @@ class OpenSshTransport:
         """Copy one local file onto the instance."""
         known_hosts = self.known_hosts_for(target)
         self._run(scp_command(target, known_hosts, source, destination))
-
-    def launch_detached(self, target: SshTarget, command: str) -> CommandResult:
-        """Start a command that outlives the connection that started it."""
-        return self.run(target, detach(command))
-
-
-def detach(command: str) -> str:
-    """Return a command wrapped so that losing the connection cannot kill it.
-
-    A new session puts it beyond the reach of the hangup the closing connection
-    sends, and every stream is redirected so that nothing is left writing to a
-    terminal that has gone.
-    """
-    return f"nohup setsid sh -c {shlex.quote(command)} </dev/null >/dev/null 2>&1 &"

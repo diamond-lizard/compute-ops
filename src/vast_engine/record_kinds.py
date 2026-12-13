@@ -13,17 +13,15 @@ from vast_engine.state_records import (
     AttemptRecord,
     HostKeyRecord,
     InstanceRecord,
-    RunRecord,
     VolumeRecord,
 )
 
-Record = AttemptRecord | HostKeyRecord | InstanceRecord | RunRecord | VolumeRecord
+Record = AttemptRecord | HostKeyRecord | InstanceRecord | VolumeRecord
 RecordT = TypeVar(
     "RecordT",
     AttemptRecord,
     HostKeyRecord,
     InstanceRecord,
-    RunRecord,
     VolumeRecord,
 )
 
@@ -31,7 +29,6 @@ FILE_NAMES: Final[Mapping[type[Record], str]] = {
     AttemptRecord: "attempts.json",
     HostKeyRecord: "host-keys.json",
     InstanceRecord: "instances.json",
-    RunRecord: "runs.json",
     VolumeRecord: "volumes.json",
 }
 
@@ -39,7 +36,6 @@ KEY_FIELDS: Final[Mapping[type[Record], str]] = {
     AttemptRecord: "attempt_id",
     HostKeyRecord: "instance_vast_id",
     InstanceRecord: "attempt_id",
-    RunRecord: "run_id",
     VolumeRecord: "attempt_id",
 }
 

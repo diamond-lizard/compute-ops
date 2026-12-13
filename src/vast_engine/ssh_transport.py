@@ -1,13 +1,4 @@
-"""The SSH surface every component that touches an instance is built on.
-
-Defined once, and in full, before the first thing that uses it: waiting for an
-instance, checking a mounted volume, staging a run's files, launching a program
-that outlives the connection, and asking afterwards what became of it all need
-it, and each growing its own would mean four incompatible fakes as well.
-
-Depending on this rather than on the `ssh` command directly is what lets all of
-those be exercised without a machine, a network, or a rented instance.
-"""
+"""SSH operations for probing an instance, running commands and copying files."""
 
 from enum import StrEnum
 from pathlib import Path
@@ -60,8 +51,4 @@ class SshTransport(Protocol):
 
     def upload(self, target: SshTarget, source: Path, destination: str) -> None:
         """Copy one local file onto the instance."""
-        ...
-
-    def launch_detached(self, target: SshTarget, command: str) -> CommandResult:
-        """Start a command that outlives the connection that started it."""
         ...
