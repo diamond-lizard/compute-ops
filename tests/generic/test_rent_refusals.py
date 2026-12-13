@@ -1,0 +1,78 @@
+"""Tests for the offers and situations renting refuses outright."""
+
+import io
+from pathlib import Path
+
+import pytest
+from fake_client import scripted_client
+from fake_rental import needing, offer_answer, request
+from fake_terminal import FakeTerminal
+from fake_transport import ScriptedTransport, ok
+
+from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
+from vast_engine.offer_validation import OfferUnsuitableError
+from vast_engine.rent import RentalDeclinedError, rent_named_offer
+
+
+def test_an_interruptible_offer_is_refused_before_anything_is_rented(
+    tmp_path: Path,
+) -> None:
+    transport = ScriptedTransport([ok(offer_answer(is_bid=True))])
+    with pytest.raises(OfferUnsuitableError) as raised:
+        rent_named_offer(
+            scripted_client(transport),
+            tmp_path,
+            request(),
+            Confirmation(given_in_advance=True),
+        )
+    assert "interruptible" in str(raised.value)
+    assert len(transport.requests) == 1
+
+
+def test_an_offer_with_too_few_gpus_is_refused(tmp_path: Path) -> None:
+    transport = ScriptedTransport([ok(offer_answer())])
+    with pytest.raises(OfferUnsuitableError, match="2 are needed"):
+        rent_named_offer(
+            scripted_client(transport),
+            tmp_path,
+            request(requirement=needing(gpu_count=2)),
+            Confirmation(given_in_advance=True),
+        )
+
+
+def test_an_offer_with_too_little_memory_per_gpu_is_refused(tmp_path: Path) -> None:
+    transport = ScriptedTransport([ok(offer_answer())])
+    with pytest.raises(OfferUnsuitableError, match="per GPU are needed"):
+        rent_named_offer(
+            scripted_client(transport),
+            tmp_path,
+            request(requirement=needing(gpu_ram_gb=48.0)),
+            Confirmation(given_in_advance=True),
+        )
+
+
+def test_a_declined_confirmation_rents_nothing(tmp_path: Path) -> None:
+    transport = ScriptedTransport([ok(offer_answer())])
+    with pytest.raises(RentalDeclinedError):
+        rent_named_offer(
+            scripted_client(transport),
+            tmp_path,
+            request(),
+            Confirmation(ask=lambda _: "no", input_stream=FakeTerminal()),
+        )
+    assert len(transport.requests) == 1
+
+
+def test_a_non_interactive_caller_is_refused_rather_than_prompted(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("sys.stdin", io.StringIO())
+    transport = ScriptedTransport([ok(offer_answer())])
+    with pytest.raises(ConfirmationRequiredError, match="in advance"):
+        rent_named_offer(
+            scripted_client(transport),
+            tmp_path,
+            request(),
+            Confirmation(),
+        )

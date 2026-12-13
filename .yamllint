@@ -1,0 +1,37 @@
+---
+# Central yamllint configuration, applying uniformly to both generic/ and
+# speakjump4/ rather than being duplicated inside each.
+#
+# This lives in its own file, rather than in pyproject.toml alongside the ruff and
+# mypy configuration, because yamllint cannot read TOML configuration at all. The
+# split is forced by the tool, not chosen.
+
+extends: default
+
+rules:
+  # Match the line length ruff enforces on Python, so both halves of the project
+  # wrap at the same column.
+  line-length:
+    max: 88
+  # Ansible idiomatically uses bare yes/no in places; complaining about key
+  # truthiness produces noise without catching real mistakes.
+  truthy:
+    check-keys: false
+
+  # The five settings below are required by ansible-lint, which runs yamllint
+  # itself using this same file. Where they differ it refuses to offer its fix
+  # mode, so they are matched deliberately rather than left to conflict.
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: false
+  braces:
+    max-spaces-inside: 1
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true
+
+ignore: |
+  .venv/
+  plan/
+  reference/
+  WATCHDOG.yml

@@ -1,0 +1,59 @@
+---
+# Bridge one rented instance into Ansible's in-memory inventory.
+#
+# Every playbook that works on a rented instance includes this one first,
+# passing the connection details the lifecycle layer already holds: the
+# instance's vast.ai identifier, the proxy host and port vast.ai handed out,
+# the user to connect as, the configured SSH private key path, and the
+# per-instance known-hosts file that layer recorded when it first connected.
+# Nothing here discovers any of those independently.
+#
+# The recorded known-hosts entry is required, not optional: a play may only
+# reach an instance whose key was recorded on first connection, and a missing
+# entry is a clear failure rather than a reason to disable host key checking.
+# The instance is added offering only the configured key (IdentitiesOnly is
+# set project-wide in ansible.cfg) and refusing any host key but the recorded
+# one.
+
+- name: Add a rented instance to the in-memory inventory
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Require the connection details the lifecycle layer holds
+      ansible.builtin.assert:
+        that:
+          - instance_vast_id is defined
+          - instance_host is defined
+          - instance_port is defined
+          - instance_user is defined
+          - instance_ssh_private_key is defined
+          - instance_known_hosts_file is defined
+
+    - name: Look for the host key recorded for this instance
+      ansible.builtin.stat:
+        path: "{{ instance_known_hosts_file }}"
+      register: recorded_host_key
+
+    - name: Refuse to continue without a recorded host key
+      ansible.builtin.fail:
+        msg: >-
+          No host key has been recorded for instance {{ instance_vast_id }}
+          at {{ instance_known_hosts_file }}. An instance is only ever
+          contacted after its key was recorded on first connection; reach the
+          instance through the lifecycle layer first.
+      when: not recorded_host_key.stat.exists
+
+    - name: Add the instance
+      ansible.builtin.add_host:
+        name: "instance-{{ instance_vast_id }}"
+        groups: rented
+        ansible_host: "{{ instance_host }}"
+        ansible_port: "{{ instance_port }}"
+        ansible_user: "{{ instance_user }}"
+        ansible_ssh_private_key_file: "{{ instance_ssh_private_key }}"
+        ansible_ssh_common_args: >-
+          -o UserKnownHostsFile={{ instance_known_hosts_file }}
+          -o StrictHostKeyChecking=yes
+          -o ServerAliveInterval=10
+          -o ServerAliveCountMax=3

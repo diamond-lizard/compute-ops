@@ -1,0 +1,49 @@
+---
+# Install a caller-supplied list of system-level packages on an instance.
+#
+# The actual list of packages is deliberately not known here: this role takes
+# it as input, because which packages any given program needs is that
+# program's own knowledge, not something the generic engine should hold.
+#
+# This role runs on an instance only after readiness waiting and, where one is
+# attached, the mounted-volume confirmation have both already succeeded. It
+# discovers no connection details of its own; they arrive through the add_host
+# bridge from what the lifecycle layer holds.
+
+- name: Require a caller-supplied list of system packages
+  ansible.builtin.assert:
+    that:
+      - system_packages_list is sequence
+      - system_packages_list is not string
+
+- name: Install the requested system packages
+  ansible.builtin.package:
+    name: "{{ system_packages_list }}"
+    state: present
+  when: system_packages_list | length > 0
+
+# The pip module runs on the instance under the image's own interpreter and
+# imports the packaging library there before it can do anything; the slim
+# Python image ships pip but not that library, so a plain pip call must
+# place it first.
+- name: Give the pip module the packaging library it imports
+  ansible.builtin.command:
+    cmd: python3 -m pip install packaging
+  when: system_packages_pip_packages | default([]) | length > 0
+  register: system_packages_packaging
+  changed_when: "'Successfully installed' in system_packages_packaging.stdout"
+
+- name: Install the requested pip packages system-wide
+  ansible.builtin.pip:
+    name: "{{ system_packages_pip_packages }}"
+    state: present
+  when: system_packages_pip_packages | default([]) | length > 0
+
+- name: Maintain a managed block in root's shell configuration
+  when: system_packages_shell_block_lines | default([]) | length > 0
+  ansible.builtin.blockinfile:
+    path: /root/.bashrc
+    create: true
+    mode: "0644"
+    marker: "# {mark} speakjump-ops managed shell setup"
+    block: "{{ system_packages_shell_block_lines | join('\n') }}"

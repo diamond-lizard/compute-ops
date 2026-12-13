@@ -1,0 +1,22 @@
+---
+# A minimal playbook exercising each generic role with representative fake
+# inputs, for `ansible-playbook --syntax-check` and `--check` runs. It
+# provisions nothing: it targets localhost with no instance, no volume, and
+# no real package specification.
+#
+# In real use these roles are applied to a host added by the add_host bridge,
+# only after readiness waiting and the mounted-volume confirmation have
+# succeeded; this playbook exists so the plumbing can be checked without
+# renting anything.
+
+- name: Exercise the system package role
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - role: system_packages
+      vars:
+        system_packages_list: []
+        system_packages_pip_packages: []
+        system_packages_shell_block_lines:
+          - 'export PATH="/tmp/speakjump-ops-role-exercise/bin:$PATH"'

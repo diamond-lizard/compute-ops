@@ -1,0 +1,46 @@
+"""Tests for the human-facing rendering of the status listing."""
+
+from vast_engine.reconcile_types import ResourceView
+from vast_engine.status_render import status_markdown
+
+LONG_LABEL = "speakjump_ops_" + "ab12cd34" * 5
+INSTANCE = ResourceView("instance", LONG_LABEL, vast_id=9, machine_id=6)
+ROW = {
+    "label": LONG_LABEL,
+    "machine_id": 6,
+    "price_per_hour": 0.3,
+    "cost_estimate": "2.0h at $0.300/hour, about $0.60 so far",
+    "reach": "ssh -i /keys/to the machine -p 100 root@proxy",
+    "fetch": "scp -i /keys/to the machine proxy:/runs/a.wav .",
+}
+
+
+def test_one_instance_renders_a_table_then_its_commands() -> None:
+    text = status_markdown([INSTANCE], [ROW])
+    assert text.startswith("status — 1 live resource")
+    assert "| instance" in text
+    assert "| 9 " in text
+    assert "$0.300/h" in text
+    assert "$0.60 so far" in text
+    assert "reach or retrieve:" in text
+    assert "instance 9:" in text
+    assert "\n  ssh -i /keys/to the machine -p 100 root@proxy" in text
+    assert "\n  scp -i /keys/to the machine proxy:/runs/a.wav ." in text
+
+
+def test_labels_are_never_truncated() -> None:
+    text = status_markdown([INSTANCE], [ROW])
+    assert LONG_LABEL in text
+
+
+def test_a_volume_row_shows_neither_price_nor_commands() -> None:
+    view = ResourceView("volume", "speakjump_ops_v1", vast_id=55, machine_id=1)
+    row = {"label": "speakjump_ops_v1", "machine_id": 1}
+    text = status_markdown([view], [row])
+    assert "| volume" in text
+    assert "- |" in text
+    assert "reach or retrieve" not in text
+
+
+def test_nothing_live_is_one_honest_line() -> None:
+    assert status_markdown([], []) == "status — nothing is live"

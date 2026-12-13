@@ -1,0 +1,17 @@
+---
+# Central ansible-lint configuration, applying uniformly to both generic/ and
+# speakjump4/ rather than being duplicated inside each.
+#
+# This lives in its own file, rather than in pyproject.toml alongside the ruff and
+# mypy configuration, because ansible-lint cannot read TOML configuration at all.
+# The split is forced by the tool, not chosen.
+
+# The strictest profile ansible-lint offers. Everything this project ships is
+# infrastructure that rents real machines and spends real money, so the stricter
+# default is the appropriate one.
+profile: production
+
+exclude_paths:
+  - .venv/
+  - plan/
+  - reference/
