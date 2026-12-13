@@ -35,12 +35,17 @@ class ModuleIndex:
     def __init__(self, paths: Iterable[Path]) -> None:
         """Index non-package test directories and the explicit generic helper path."""
         self.modules = {module_name(path): path for path in paths}
+        self._parents: set[str] = set()
         self._runtime = runtime_roots()
         self._helpers: dict[str, list[str]] = defaultdict(list)
         for name, path in self.modules.items():
             self._index(name, path)
 
     def _index(self, name: str, path: Path) -> None:
+        parent = name.rpartition(".")[0]
+        while parent and parent not in self._parents:
+            self._parents.add(parent)
+            parent = parent.rpartition(".")[0]
         if path.is_relative_to("src"):
             self._runtime.add(name.partition(".")[0])
         elif self._is_helper(path):
@@ -52,13 +57,20 @@ class ModuleIndex:
         package = self.modules.get(".".join(path.parent.parts))
         return path.parent == Path("tests/generic") or package is None
 
+    def from_target(self, base: str, member: str) -> str:
+        """Prefer known submodules over attributes, including namespace portions.
+
+        Static analysis cannot identify a dynamic export masking a submodule.
+        """
+        child = f"{base}.{member}"
+        if child in self.modules or child in self._parents:
+            return child
+        return base
+
     def candidates(self, path: Path, target: str) -> tuple[str, ...]:
         """Resolve the imported module or return all plausible bare helper names."""
-        if target in self.modules:
+        if target in self.modules or target in self._parents:
             return (target,)
-        parent = target.rpartition(".")[0]
-        if parent in self.modules:
-            return (parent,)
         local = target.partition(".")[0]
         helpers = self._helpers.get(local)
         if not helpers or local in self._runtime or local in sys.stdlib_module_names:

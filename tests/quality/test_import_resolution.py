@@ -5,16 +5,7 @@
 from pathlib import Path
 
 import pytest
-from import_graph import check_imports
-
-
-def check_tree(root: Path, files: dict[str, str]) -> list[str]:
-    """Analyze a checkout without adding any of its directories to sys.path."""
-    for name, source in files.items():
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(source, encoding="utf-8")
-    return list(check_imports(root, map(Path, files)))
+from import_fixtures import check_tree
 
 
 @pytest.mark.parametrize(

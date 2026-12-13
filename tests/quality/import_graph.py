@@ -11,7 +11,7 @@ from pathlib import Path
 from import_resolution import ModuleIndex, module_name
 
 
-def imports(path: Path, source: bytes) -> Iterator[str]:
+def imports(path: Path, source: bytes, index: ModuleIndex) -> Iterator[str]:
     """Yield static import targets, including potential from-list submodules."""
     name = module_name(path)
     package = name if path.name == "__init__.py" else name.rpartition(".")[0]
@@ -19,14 +19,18 @@ def imports(path: Path, source: bytes) -> Iterator[str]:
         if isinstance(node, ast.Import):
             yield from (alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
-            yield from from_targets(node, package)
+            yield from from_targets(node, package, index)
 
 
-def from_targets(node: ast.ImportFrom, package: str) -> Iterator[str]:
+def from_targets(
+    node: ast.ImportFrom,
+    package: str,
+    index: ModuleIndex,
+) -> Iterator[str]:
     """Resolve each from-import against the package containing the statement."""
     base = resolve_name("." * node.level + (node.module or ""), package)
     for alias in node.names:
-        yield f"{base}.{alias.name}"
+        yield index.from_target(base, alias.name)
 
 
 def check_imports(root: Path, paths: Iterable[Path]) -> Iterator[str]:
@@ -34,16 +38,31 @@ def check_imports(root: Path, paths: Iterable[Path]) -> Iterator[str]:
     index = ModuleIndex(paths)
     graph: dict[str, set[str]] = {}
     for name, path in index.modules.items():
-        targets = imports(path, (root / path).read_bytes())
+        targets = imports(path, (root / path).read_bytes(), index)
         edges: set[str] = set()
         yield from resolve_edges(index, path, targets, edges)
-        graph[name] = edges.intersection(index.modules)
+        dependencies = edges.intersection(index.modules)
+        for edge in edges:
+            dependencies.update(initializers(index, name, edge))
+        graph[name] = dependencies
         if path.is_relative_to("src"):
             yield from forbidden_edges(path, edges, index)
     try:
         TopologicalSorter(graph).prepare()
     except CycleError as error:
         yield "Circular import: " + " -> ".join(reversed(error.args[1]))
+
+
+def initializers(index: ModuleIndex, importer: str, target: str) -> Iterator[str]:
+    """Include only regular packages entered from outside the importer's ancestry."""
+    parent = target.rpartition(".")[0]
+    while parent:
+        if importer == parent or importer.startswith(f"{parent}."):
+            break
+        path = index.modules.get(parent)
+        if path is not None and path.name == "__init__.py":
+            yield parent
+        parent = parent.rpartition(".")[0]
 
 
 def resolve_edges(
