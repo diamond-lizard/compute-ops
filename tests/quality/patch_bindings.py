@@ -22,13 +22,17 @@ _MOCKERS: Final = frozenset(
 
 
 def _parameter(arg: ast.arg, names: Bindings) -> Names:
-    """Identify conventional fixture names and annotated helper parameters."""
-    if arg.arg == "monkeypatch":
+    """Keep both sources of fixture identity without duplicating a patch site."""
+    types = annotation(arg.annotation, names) if arg.annotation is not None else UNKNOWN
+    monkey = arg.arg == "monkeypatch" or MONKEY in types
+    mocker = arg.arg in _MOCKERS or MOCKER in types
+    if monkey and mocker:
+        return (MONKEY, MOCKER)
+    if monkey:
         return (MONKEY,)
-    if arg.arg in _MOCKERS:
+    if mocker:
         return (MOCKER,)
-    types = annotation(arg.annotation, names)
-    return tuple(name for name in types if name in (MONKEY, MOCKER)) or UNKNOWN
+    return UNKNOWN
 
 
 def parameters(args: ast.arguments, names: Bindings) -> Bindings:
