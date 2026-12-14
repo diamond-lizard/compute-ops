@@ -1,10 +1,13 @@
 """Tests that a state file is never left half-written."""
 
+import errno
+import os
+import re
 from pathlib import Path
+from typing import IO
 
 import pytest
 
-from vast_engine import atomic_write
 from vast_engine.atomic_write import write_json_atomically, write_text_atomically
 
 
@@ -34,31 +37,46 @@ def test_json_is_written_sorted_so_that_diffs_are_meaningful(tmp_path: Path) -> 
     assert content.index('"a"') < content.index('"b"')
 
 
-def test_an_interrupted_write_leaves_the_previous_content_intact(
+@pytest.mark.parametrize("existing", [False, True])
+@pytest.mark.parametrize("error", [RuntimeError, KeyboardInterrupt])
+def test_partial_write_never_publishes_or_leaks(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    error: type[BaseException],
+    *,
+    existing: bool,
 ) -> None:
     target = tmp_path / "records.json"
-    write_text_atomically(target, "original")
-    monkeypatch.setattr(atomic_write, "_write_and_sync", _explode)
-    with pytest.raises(RuntimeError, match="interrupted"):
-        write_text_atomically(target, "replacement")
-    assert target.read_text(encoding="utf-8") == "original"
+    if existing:
+        write_text_atomically(target, "original")
+    borrowed: list[tuple[IO[str], int]] = []
+    failure = error("interrupted after a partial write")
+
+    def interrupt(stream: IO[str], content: str) -> None:
+        borrowed.append((stream, stream.fileno()))
+        stream.write(content[:3])
+        stream.flush()
+        assert os.fstat(stream.fileno()).st_size == 3
+        raise failure
+
+    with pytest.raises(error, match="interrupted") as caught:
+        write_text_atomically(target, "replacement", write=interrupt)
+    assert caught.value is failure
+    ((stream, descriptor),) = borrowed
+    assert stream.closed
+    with pytest.raises(OSError, match=re.escape(os.strerror(errno.EBADF))) as closed:
+        os.fstat(descriptor)
+    assert closed.value.errno == errno.EBADF
+    if existing:
+        assert target.read_bytes() == b"original"
+        assert list(tmp_path.iterdir()) == [target]
+    else:
+        assert not list(tmp_path.iterdir())
 
 
-def test_an_interrupted_write_leaves_no_temporary_file_behind(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_failed_replacement_preserves_the_directory(tmp_path: Path) -> None:
     target = tmp_path / "records.json"
-    write_text_atomically(target, "original")
-    monkeypatch.setattr(atomic_write, "_write_and_sync", _explode)
-    with pytest.raises(RuntimeError, match="interrupted"):
+    target.mkdir()
+    with pytest.raises(IsADirectoryError):
         write_text_atomically(target, "replacement")
+    assert target.is_dir()
     assert list(tmp_path.iterdir()) == [target]
-
-
-def _explode(handle: int, content: str) -> None:
-    """Stand in for a write that dies partway through."""
-    message = f"interrupted after {len(content)} characters on handle {handle}"
-    raise RuntimeError(message)

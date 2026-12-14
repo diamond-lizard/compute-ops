@@ -9,23 +9,39 @@ process is killed at the worst possible moment.
 import json
 import os
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
+from typing import IO
+
+type ContentWriter = Callable[[IO[str], str], None]
 
 
-def write_text_atomically(path: Path, content: str) -> None:
+def _write_text(stream: IO[str], content: str) -> None:
+    """Write the supplied text without taking ownership of the stream."""
+    stream.write(content)
+
+
+def write_text_atomically(
+    path: Path,
+    content: str,
+    *,
+    write: ContentWriter = _write_text,
+) -> None:
     """Write content to path via a temporary file in the same directory.
 
     The temporary file must share the target's directory, because a rename is
-    only atomic within a single filesystem.
+    only atomic within a single filesystem. The writer borrows the stream;
+    it must write the complete content or raise before publication.
     """
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     handle, temporary_name = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
     temporary_path = Path(temporary_name)
     try:
-        _write_and_sync(handle, content)
+        _write_and_sync(handle, content, write)
         temporary_path.replace(path)
-    finally:
+    except BaseException:
         temporary_path.unlink(missing_ok=True)
+        raise
 
 
 def write_json_atomically(path: Path, payload: object) -> None:
@@ -37,13 +53,12 @@ def write_json_atomically(path: Path, payload: object) -> None:
     write_text_atomically(path, json.dumps(payload, indent=2, sort_keys=True) + "\n")
 
 
-def _write_and_sync(handle: int, content: str) -> None:
-    """Write content through an open descriptor and force it out to disk.
-
-    Without the flush and sync, a rename can land while the content it points
-    at is still only in a buffer.
-    """
-    with os.fdopen(handle, "w", encoding="utf-8") as stream:
-        stream.write(content)
-        stream.flush()
-        os.fsync(stream.fileno())
+def _write_and_sync(handle: int, content: str, write: ContentWriter) -> None:
+    """Own the raw descriptor even if wrapping it or writing the text fails."""
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", closefd=False) as stream:
+            write(stream, content)
+            stream.flush()
+            os.fsync(handle)
+    finally:
+        os.close(handle)
