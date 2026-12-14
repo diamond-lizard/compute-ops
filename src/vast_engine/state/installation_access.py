@@ -12,6 +12,7 @@ from vast_engine.state.installation_guard import Guard
 from vast_engine.state.locks import WriterLock
 from vast_engine.state.managed_paths import verify_directory
 from vast_engine.state.schema import StateError
+from vast_engine.state.write_slot import WriteSlot
 
 
 @dataclass(slots=True)
@@ -50,13 +51,14 @@ class Installation:
         check_database(self.directory(), staged=self.installation_id is None)
         return self._tree / DATABASE
 
-    def require_writer(self, path: Path) -> None:
+    def require_writer(self, path: Path) -> WriteSlot:
         """Implement the connection policy without granting sibling access."""
         owner = self._access.owner
         if owner is None or path != self.path:
             message = "Writer required for this exact installation database"
             raise StateError(message)
         owner.require_root(self._tree.parent)
+        return owner.write_slot
 
     def pin(self, slot: int) -> bytes | None:
         """Read comparable local pin evidence, never a host-key decision."""

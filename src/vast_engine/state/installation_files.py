@@ -4,6 +4,7 @@
 
 import hashlib
 import os
+import stat
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Final
@@ -15,10 +16,17 @@ from vast_engine.state.schema import StateError
 DATABASE: Final = "state.sqlite3"
 
 
+def _readable(directory: int, name: str) -> None:
+    """Never ignore a present but unreadable WAL or other SQLite component."""
+    if not private_file(directory, name).st_mode & stat.S_IRUSR:
+        message = f"Cannot read {name}; restore owner access before opening state"
+        raise StateError(message)
+
+
 def check_database(directory: int, *, staged: bool) -> None:
     """Check SQLite names by stat only; transient companions need not exist."""
     try:
-        private_file(directory, DATABASE)
+        _readable(directory, DATABASE)
     except FileNotFoundError as error:
         if not staged:
             message = "Missing active state database; restore verified state"
@@ -32,7 +40,7 @@ def _companions(directory: int, *, empty: bool) -> None:
     """Never create a staging database beside leftover companions."""
     for suffix in ("-wal", "-shm", "-journal"):
         try:
-            private_file(directory, DATABASE + suffix)
+            _readable(directory, DATABASE + suffix)
         except FileNotFoundError:
             continue
         if empty:

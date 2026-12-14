@@ -15,6 +15,7 @@ from vast_engine.state.lock_paths import open_writer, verify_creation, verify_wr
 from vast_engine.state.operation_activity import Activity
 from vast_engine.state.schema import StateError
 from vast_engine.state.state_root import prepare_root
+from vast_engine.state.write_slot import WriteSlot
 
 
 class WriterBusyError(StateError):
@@ -39,6 +40,7 @@ class WriterLock:
     root: Path
     _scope: _Scope
     activity: Activity = field(default_factory=Activity, init=False)
+    write_slot: WriteSlot = field(default_factory=WriteSlot, init=False)
 
     def require_root(self, root: Path) -> int:
         """Check ownership and return the borrowed directory for guarded work."""

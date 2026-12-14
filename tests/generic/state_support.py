@@ -3,7 +3,7 @@
 """Confine each simulated writer to its own disposable directory."""
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
@@ -11,6 +11,7 @@ from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.database import initialize, snapshot
 from vast_engine.state.operation_ids import Coverage, OperationIds, allocate_id
 from vast_engine.state.transactions import Stamp, stamp
+from vast_engine.state.write_slot import WriteSlot
 
 ACCOUNT: Final = VerifiedAccount("vast", "0001:owner", 1_700_000_000_000_000)
 SECOND: Final = VerifiedAccount("another", "0001:owner", ACCOUNT.verified_at)
@@ -21,12 +22,14 @@ class PrivateWriter:
     """Test-only ownership evidence, not an operating-system lock."""
 
     directory: Path
+    _slot: WriteSlot = field(default_factory=WriteSlot, init=False, compare=False)
 
-    def require_writer(self, path: Path) -> None:
+    def require_writer(self, path: Path) -> WriteSlot:
         """Reject a database outside the isolated test directory."""
         if path.parent != self.directory:
             message = "Wrong writer directory"
             raise PermissionError(message)
+        return self._slot
 
 
 def staged(directory: Path) -> tuple[Path, PrivateWriter, Stamp]:

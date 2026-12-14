@@ -4,7 +4,7 @@
 
 import sqlite3
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from uuid import uuid4
 
@@ -57,8 +57,14 @@ def verify_integrity(db: sqlite3.Connection) -> None:
 @contextmanager
 def snapshot(source: Path | Installation) -> Iterator[sqlite3.Connection]:
     """Yield a short read-only local snapshot of an existing installation."""
-    with connection(source) as db, atomic(db, write=False):
-        inspect_state(db)
+    with ExitStack() as stack:
+        try:
+            db = stack.enter_context(connection(source))
+            stack.enter_context(atomic(db, write=False))
+            inspect_state(db)
+        except sqlite3.Error as error:
+            message = "Cannot read state snapshot; check WAL access and integrity"
+            raise StateError(message) from error
         yield db
 
 

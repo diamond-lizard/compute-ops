@@ -43,7 +43,9 @@ class Filesystem:
 
     def switch(self, guard: Guard, source: str, target: str, operation: Move) -> None:
         """Sync the pinned parent immediately after the single namespace change."""
-        guard.require_exclusive().activity.require_idle()
+        owner = guard.require_exclusive()
+        owner.activity.require_idle()
+        owner.write_slot.require_idle()
         parent = guard.directory()
         self.rename(parent, source, target, operation)
         self.sync_directory(parent)

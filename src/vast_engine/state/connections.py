@@ -5,15 +5,17 @@
 import os
 import sqlite3
 from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Final, Protocol
 
-from vast_engine.state.database_identity import StateConnection, require_private_file
+from vast_engine.state.database_identity import require_private_file
 from vast_engine.state.installation import Installation
 from vast_engine.state.installation_files import DATABASE
 from vast_engine.state.schema import StateError
 from vast_engine.state.sqlite_policy import configure
+from vast_engine.state.sqlite_scope import StateConnection
+from vast_engine.state.write_slot import WriteSlot
 
 _MINIMUM_SQLITE: Final = (3, 37, 0)
 # Concurrent first opens can contend while SQLite rebuilds its shared WAL index.
@@ -23,7 +25,7 @@ _WAL_OPEN_SECONDS: Final = 0.25
 class Writer(Protocol):
     """Evidence of the outer writer lock, owned through connection close."""
 
-    def require_writer(self, path: Path) -> None:
+    def require_writer(self, path: Path) -> WriteSlot:
         """Raise if this owner does not hold write authority for this database."""
         ...
 
@@ -74,15 +76,16 @@ def connection(
         message = "Use SQLite 3.37 or later for strict state tables"
         raise StateError(message)
     path, expected = _source(source, owner)
-    if owner is not None:
-        owner.require_writer(path)
-    if create:
-        if owner is None or expected is not None:
-            message = "Cannot initialize state without a private staging writer"
-            raise StateError(message)
-        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
-    mode = "ro" if owner is None else "rw"
-    with closing(_open(path, mode)) as db:
+    if create and (owner is None or expected is not None):
+        message = "Cannot initialize state without a private staging writer"
+        raise StateError(message)
+    with ExitStack() as stack:
+        if owner is not None:
+            stack.enter_context(owner.require_writer(path))
+        if create:
+            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        db = _open(path, "ro" if owner is None else "rw")
+        stack.callback(db.close)
         try:
             db.installation_id = expected
             configure(db, create=create, writable=owner is not None)

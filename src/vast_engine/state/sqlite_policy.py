@@ -3,6 +3,7 @@
 """Do not fall back to weaker durability when a filesystem refuses WAL."""
 
 import sqlite3
+import sys
 
 from vast_engine.state.schema import StateError
 
@@ -18,11 +19,47 @@ def configure(db: sqlite3.Connection, *, create: bool, writable: bool) -> None:
         message = "WAL required; check local filesystem support and restore valid state"
         raise StateError(message)
     if writable:
-        db.execute("PRAGMA recursive_triggers = ON")
-        db.execute("PRAGMA synchronous = FULL")
-        if db.execute("PRAGMA recursive_triggers").fetchone() != (1,):
-            message = "SQLite trigger protection unavailable; check the SQLite build"
-            raise StateError(message)
-        if db.execute("PRAGMA synchronous").fetchone() != (2,):
-            message = "SQLite FULL synchronization required; check the SQLite build"
-            raise StateError(message)
+        _durability(db)
+    else:
+        db.execute("PRAGMA query_only = ON")
+        db.setconfig(sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE)
+        db.set_authorizer(_reader)
+
+
+def _reader(
+    action: int,
+    name: str | None,
+    _argument: str | None,
+    _database: str | None,
+    _source: str | None,
+) -> int:
+    """Do not let a read-only connection start checkpointing or attach a writer."""
+    if action == sqlite3.SQLITE_ATTACH:
+        return sqlite3.SQLITE_DENY
+    if action == sqlite3.SQLITE_PRAGMA and name and name.casefold() == "wal_checkpoint":
+        return sqlite3.SQLITE_DENY
+    return sqlite3.SQLITE_OK
+
+
+def _durability(db: sqlite3.Connection) -> None:
+    if sys.platform == "darwin":
+        _full_sync(db)
+    db.execute("PRAGMA recursive_triggers = ON")
+    db.execute("PRAGMA synchronous = FULL")
+    if db.execute("PRAGMA recursive_triggers").fetchone() != (1,):
+        message = "SQLite trigger protection unavailable; check the SQLite build"
+        raise StateError(message)
+    if db.execute("PRAGMA synchronous").fetchone() != (2,):
+        message = "SQLite FULL synchronization required; check the SQLite build"
+        raise StateError(message)
+
+
+def _full_sync(db: sqlite3.Connection) -> None:
+    db.execute("PRAGMA fullfsync = ON")
+    db.execute("PRAGMA checkpoint_fullfsync = ON")
+    if db.execute("PRAGMA fullfsync").fetchone() != (1,):
+        message = "SQLite full filesystem synchronization is unavailable"
+        raise StateError(message)
+    if db.execute("PRAGMA checkpoint_fullfsync").fetchone() != (1,):
+        message = "SQLite full checkpoint synchronization is unavailable"
+        raise StateError(message)

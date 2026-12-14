@@ -7,12 +7,7 @@ import stat
 from pathlib import Path
 
 from vast_engine.state.schema import StateError
-
-
-class StateConnection(sqlite3.Connection):
-    """Bind the immutable expected ID to one scoped SQLite connection."""
-
-    installation_id: str | None = None
+from vast_engine.state.sqlite_scope import StateConnection
 
 
 def require_private_file(path: Path) -> None:
