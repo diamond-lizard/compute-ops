@@ -9,6 +9,7 @@ from enum import StrEnum
 from vast_engine.state.attempts import AttemptStatus, authorize, read_attempt
 from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.operations_store import finish_failed_create
+from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
 
@@ -35,6 +36,7 @@ def reject(
     at: int,
 ) -> RetryWindow | None:
     """Abandon one refused attempt, retaining the rental only for a bounded retry."""
+    require_normal(db)
     attempt = read_attempt(db, attempt_id)
     authorize(db, proof, attempt.provider)
     if attempt.status is not AttemptStatus.UNCONFIRMED:

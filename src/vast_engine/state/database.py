@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from vast_engine.state.bindings import VerifiedAccount, bind, require_proof
 from vast_engine.state.connections import Writer, connection
+from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError, create_schema, verify_schema
 from vast_engine.state.transactions import (
     Stamp,
@@ -70,5 +71,6 @@ def change(
     """Verify or establish the supplied account before any writes in this unit."""
     account = require_proof(proof)
     with connection(path, owner) as db, transaction(db, expected):
+        require_normal(db)
         bind(db, account)
         yield db

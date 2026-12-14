@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 
 from vast_engine.identity import ResourceKind
+from vast_engine.state import resources
 from vast_engine.state.attempts import (
     AttemptStatus,
     authorize,
@@ -17,7 +18,7 @@ from vast_engine.state.connections import Writer
 from vast_engine.state.creation_result import CreationResult, advance_creation
 from vast_engine.state.database import change
 from vast_engine.state.pin_slots import PinSlotError
-from vast_engine.state.resources import Resource, insert_resource, recorded
+from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp
 
@@ -26,15 +27,16 @@ def confirm(
     db: sqlite3.Connection,
     proof: VerifiedAccount,
     result: CreationResult,
-) -> Resource:
+) -> resources.Resource:
     """Confirm a dispatch in one write, allowing only an identical replay."""
+    require_normal(db)
     attempt = read_attempt(db, result.attempt_id)
     authorize(db, proof, attempt.provider)
     result.check(attempt)
     observation = result.observation
     target = observation.target
     if attempt.status is AttemptStatus.CONFIRMED:
-        prior = recorded(db, target.identity, target.kind)
+        prior = resources.recorded(db, target.identity, target.kind)
         if (
             prior is None
             or prior.target != target
@@ -47,18 +49,29 @@ def confirm(
     if attempt.status not in (AttemptStatus.UNCONFIRMED, AttemptStatus.UNCLEAR):
         message = "No unresolved creation to confirm"
         raise StateError(message)
-    resource = insert_resource(db, observation, result.provenance, attempt.attempt_id)
-    if target.kind is ResourceKind.INSTANCE:
+    resource = persist_result(db, attempt.attempt_id, observation, result.provenance)
+    advance_creation(db, attempt.op_id, result)
+    return resource
+
+
+def persist_result(
+    db: sqlite3.Connection,
+    attempt_id: str,
+    observation: resources.Observation,
+    provenance: resources.Provenance,
+) -> resources.Resource:
+    """Store the validated result without choosing a new lifecycle disposition."""
+    resource = resources.insert_resource(db, observation, provenance, attempt_id)
+    if observation.target.kind is ResourceKind.INSTANCE:
         db.execute(
             "INSERT INTO readiness (attempt_id) VALUES (?)",
-            (attempt.attempt_id,),
+            (attempt_id,),
         )
     db.execute(
         "UPDATE attempt SET status = 'confirmed', result_id = ?, changed_at = ? "
         "WHERE attempt_id = ?",
-        (target.identity.native_id, observation.at, attempt.attempt_id),
+        (observation.target.identity.native_id, observation.at, attempt_id),
     )
-    advance_creation(db, attempt.op_id, result)
     return resource
 
 
@@ -68,7 +81,7 @@ def record_result(
     expected: Stamp,
     proof: VerifiedAccount,
     result: CreationResult,
-) -> Resource:
+) -> resources.Resource:
     """Roll back a slot failure, then retain only untrusted candidate evidence."""
     try:
         with change(path, owner, expected, proof) as db:

@@ -8,6 +8,7 @@ from vast_engine.state.attempts import Attempt, authorize, read_attempt, unresol
 from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.creation_request import CreateRequest
 from vast_engine.state.operations_store import allocate_id, open_rental
+from vast_engine.state.recovery import require_normal
 from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
 from vast_engine.state.term_rows import store_terms
@@ -22,6 +23,7 @@ def record_dispatch(
     at: int,
 ) -> Attempt:
     """Write the exact terms for the current creation stage before any send."""
+    require_normal(db)
     quote = request.quote
     volume, fresh = request.attachment(db, op_id)
     attempt_id = allocate_id(db)
@@ -58,6 +60,7 @@ def start_rental(
 ) -> Attempt:
     """Start with the requested fresh storage or the instance, never both."""
     authorize(db, proof, proof.provider)
+    require_normal(db)
     pending = db.execute(
         "SELECT 1 FROM operation WHERE purpose = 'rental' "
         "AND disposition IN ('open', 'unresolved') LIMIT 1",

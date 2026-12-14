@@ -8,6 +8,7 @@ from enum import StrEnum
 
 from vast_engine.identity import ResourceKind
 from vast_engine.state.bindings import VerifiedAccount, verify_account
+from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError
 from vast_engine.state.term_rows import read_terms
 from vast_engine.state.terms import Quote
@@ -78,6 +79,7 @@ def mark_unclear(
     at: int,
 ) -> None:
     """Retain the possible charge after an ambiguous reply; never retry it."""
+    require_normal(db)
     attempt = read_attempt(db, attempt_id)
     authorize(db, proof, attempt.provider)
     if attempt.status is AttemptStatus.UNCLEAR:

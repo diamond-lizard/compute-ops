@@ -10,6 +10,7 @@ from vast_engine.state.deletion_schema import DELETION_SCHEMA
 from vast_engine.state.history_eligibility import ELIGIBLE_OPERATIONS
 from vast_engine.state.history_schema import history_schema
 from vast_engine.state.pin_schema import PIN_SCHEMA
+from vast_engine.state.recovery_schema import RECOVERY_SCHEMA
 from vast_engine.state.rental_schema import RENTAL_SCHEMA
 from vast_engine.state.resource_schema import RESOURCE_SCHEMA
 from vast_engine.state.term_schema import TERM_SCHEMA
@@ -47,6 +48,7 @@ _OPERATIONAL: Final = (
     *RESOURCE_SCHEMA,
     *PIN_SCHEMA,
     *DELETION_SCHEMA,
+    *RECOVERY_SCHEMA,
     ELIGIBLE_OPERATIONS,
     """CREATE TRIGGER immutable_binding BEFORE UPDATE ON binding
     BEGIN SELECT RAISE(ABORT, 'cannot change account binding'); END""",

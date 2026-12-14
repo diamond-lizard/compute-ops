@@ -9,6 +9,7 @@ from typing import Final
 ELIGIBLE_OPERATIONS: Final = """CREATE VIEW archive_candidates AS
 SELECT o.op_id FROM operation o
 WHERE o.disposition IN ('successful', 'failed', 'retired') AND o.ended_at IS NOT NULL
+AND NOT EXISTS (SELECT 1 FROM pending_recovery)
 AND NOT EXISTS (
     SELECT 1 FROM rental r WHERE r.op_id = o.op_id AND (
         r.cleanup_policy NOT IN ('settled', 'retired') OR

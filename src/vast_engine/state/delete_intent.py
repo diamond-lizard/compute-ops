@@ -12,6 +12,7 @@ from vast_engine.state.cleanup_gate import require_instance_gone
 from vast_engine.state.deletion_types import DeleteBudget, Presence, TargetCheck
 from vast_engine.state.deletions import Deletion, deletion, pending_for
 from vast_engine.state.operations_store import allocate_id
+from vast_engine.state.recovery_delete import require_interactive
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
 from vast_engine.state.values import checked_integer
@@ -36,6 +37,7 @@ def authorize_delete(
     target = consent.target
     authorize(db, proof, target.identity.provider)
     checked_integer(at)
+    require_interactive(db, target)
     if consent.confirmed is not True or target.presence is not Presence.LIVE:
         message = "Explicit confirmation and a verified live target are required"
         raise StateError(message)

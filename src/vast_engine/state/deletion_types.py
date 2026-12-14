@@ -35,6 +35,7 @@ class TargetCheck:
     kind: ResourceKind
     presence: Presence
     negative: NegativeLookup | None = None
+    interactive_at: Stamp | None = None
 
     def __post_init__(self) -> None:
         """Reject untyped kind and presence values."""

@@ -8,6 +8,7 @@ from vast_engine.identity import ResourceKind
 from vast_engine.state.attempts import Attempt, AttemptStatus, authorize, read_attempt
 from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.operations_store import finish_failed_create
+from vast_engine.state.recovery import require_normal
 from vast_engine.state.release_evidence import ReleaseReason, Settlement
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
@@ -52,6 +53,7 @@ def release_attempt(
         message = "Cannot release a resolved attempt"
         raise StateError(message)
     if reason is not ReleaseReason.SETTLEMENT:
+        require_normal(db)
         _check_prompt(db, attempt)
     db.execute(
         "INSERT INTO attempt_release "
