@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
 # Build disposable private installations for isolation tests with make pytest.
-"""Simulate a tree change under guard; do not claim atomic publication."""
+"""Simulate guard fixtures only; use the actual publisher for recovery transitions."""
 
-import sqlite3
 from pathlib import Path
 from uuid import uuid4
 
+from publication_support import publish_copy, storage
 from state_support import ACCOUNT
 
 from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.connections import connection
-from vast_engine.state.database import initialize, snapshot
+from vast_engine.state.database import initialize
 from vast_engine.state.installation import guarded_installation
-from vast_engine.state.installation_guard import Guard, installation_guard
+from vast_engine.state.installation_guard import installation_guard
 from vast_engine.state.layout_entries import MARKER, RECEIPT
 from vast_engine.state.locks import writer
 from vast_engine.state.pin_slots import slot_name
 from vast_engine.state.publication_receipt import Stable, marker
-from vast_engine.state.recovery import RestoreReceipt
-from vast_engine.state.restoration import stage_recovery
 from vast_engine.state.transactions import Stamp
 
 
@@ -53,27 +50,8 @@ def install(
 
 
 def restore_copy(root: Path, expected: Stamp) -> None:
-    """Reidentify only a private SQLite snapshot, never the active database."""
-    with writer(root) as owner, installation_guard(root, exclusive=owner) as guard:
-        with guarded_installation(guard) as live, snapshot(live) as source:
-            pins = root / "active" / "known-hosts"
-            stage = _stage(root, (pins / slot_name(1)).read_bytes())
-            _copy_snapshot(guard, stage, source)
-        with (
-            guarded_installation(guard, owner, stage=stage.name) as tree,
-            connection(tree.path, tree) as db,
-        ):
-            result = stage_recovery(db, expected, RestoreReceipt("copy", 100))
-        _switch(root, stage, result.current)
-
-
-def _copy_snapshot(guard: Guard, stage: Path, source: sqlite3.Connection) -> None:
-    owner = guard.require_exclusive()
-    with (
-        guarded_installation(guard, owner, stage=stage.name) as tree,
-        connection(tree.path, tree, create=True) as db,
-    ):
-        source.backup(db)
+    """Exercise actual private publication for a bound recovery copy."""
+    publish_copy(root, expected, storage(root.parent))
 
 
 def _switch(root: Path, stage: Path, first: Stamp) -> None:

@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# Check first-use publication and trusted binding before any remote mutation.
+"""First use requires positive authority, proven storage and continuous W."""
+
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from publication_support import storage
+from state_support import ACCOUNT, SECOND
+
+from vast_engine.state.bindings import VerifiedAccount
+from vast_engine.state.installation_guard import installation_guard
+from vast_engine.state.installation_probe import inspect_installation
+from vast_engine.state.layout import Status, inspect_layout
+from vast_engine.state.layout_entries import GUARD, RECEIPT, WRITER
+from vast_engine.state.locks import WriterBusyError, writer
+from vast_engine.state.publication import ensure_bound, finish_publication
+from vast_engine.state.publication_receipt import Stable
+from vast_engine.state.schema import StateError
+from vast_engine.state.snapshots import local_evidence
+
+
+def test_first_binding_and_same_account_rotation(tmp_path: Path) -> None:
+    root = tmp_path / "state"
+    media = storage(tmp_path)
+
+    def verified() -> VerifiedAccount:
+        with installation_guard(root) as guard:
+            assert inspect_layout(guard).status is Status.ABSENT
+        with pytest.raises(WriterBusyError), writer(root):
+            pytest.fail("writer released during verification")
+        return ACCOUNT
+
+    with writer(root, create=True) as owner:
+        first = ensure_bound(owner, media, verified)
+        assert first.revision == 1
+        assert inspect_installation(root).observed == first
+        bindings = local_evidence(root).bindings
+        assert bindings == ((ACCOUNT.provider, ACCOUNT.account_id),)
+        rotated = replace(ACCOUNT, verified_at=ACCOUNT.verified_at + 1)
+        assert ensure_bound(owner, media, lambda: rotated) == first
+        assert finish_publication(owner, media) == first
+        other = replace(ACCOUNT, account_id="different")
+        with pytest.raises(StateError, match="binding mismatch"):
+            ensure_bound(owner, media, lambda: other)
+    assert (root / RECEIPT).read_bytes() == Stable(first.installation_id).encode()
+    assert {p.name for p in root.iterdir()} == {WRITER, GUARD, RECEIPT, "active"}
+    assert inspect_installation(root).observed == first
+
+
+@pytest.mark.parametrize("proof", [None, SECOND])
+def test_no_stage_without_owner_verification(
+    tmp_path: Path,
+    proof: VerifiedAccount | None,
+) -> None:
+    root = tmp_path / "state"
+    with (
+        writer(root, create=True) as owner,
+        pytest.raises(StateError, match=r"Verify|Vast"),
+    ):
+        ensure_bound(owner, storage(tmp_path), lambda: proof)
+    assert {p.name for p in root.iterdir()} == {WRITER, GUARD}
+
+
+def test_unqualified_storage_and_lost_active_refuse_creation(tmp_path: Path) -> None:
+    root = tmp_path / "state"
+    media = storage(tmp_path)
+    with writer(root, create=True) as owner:
+        with pytest.raises(StateError, match="No qualified"):
+            ensure_bound(owner, replace(media, anchors=()), lambda: ACCOUNT)
+        assert not (root / RECEIPT).exists()
+        first = ensure_bound(owner, media, lambda: ACCOUNT)
+        (root / "active").rename(root / "lost")
+        with pytest.raises(StateError, match="lost"):
+            ensure_bound(owner, media, lambda: pytest.fail("unexpected account access"))
+    assert inspect_installation(root).layout.receipt == Stable(first.installation_id)
+    assert not (root / "active").exists()
