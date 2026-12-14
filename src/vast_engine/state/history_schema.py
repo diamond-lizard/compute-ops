@@ -50,5 +50,8 @@ def history_schema(catalog: tuple[str, ...]) -> Iterator[str]:
                 "BEGIN SELECT RAISE(ABORT, 'immutable history'); END"
             )
     yield "CREATE INDEX archived_attempts ON history_attempt(op_id, kind)"
+    # Inserting terms resolves deferred references from the archived attempts.
+    yield "CREATE INDEX archived_instance_ref ON history_attempt(instance_ref)"
+    yield "CREATE INDEX archived_volume_ref ON history_attempt(volume_ref)"
     yield "CREATE INDEX archived_provider ON history_operation(provider)"
     yield "CREATE INDEX archived_volume ON history_instance_terms(fresh_attempt_id)"
