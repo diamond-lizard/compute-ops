@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from fake_client import scripted_client
-from fake_terminal import FakeTerminal
+from fake_terminal import FakeTerminal, unexpected_prompt
 from fake_transport import ScriptedTransport, ok
 
 from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
@@ -68,16 +68,14 @@ def test_a_declined_destruction_destroys_nothing(tmp_path: Path) -> None:
 
 def test_a_non_interactive_caller_is_refused_rather_than_prompted(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("sys.stdin", io.StringIO())
     transport = ScriptedTransport([])
-    with pytest.raises(ConfirmationRequiredError):
+    with pytest.raises(ConfirmationRequiredError, match="in advance"):
         destroy_instance_deliberately(
             scripted_client(transport),
             [tmp_path],
             4242,
             preview_of(),
-            Confirmation(),
+            Confirmation(ask=unexpected_prompt, input_stream=io.StringIO()),
         )
     assert transport.requests == []

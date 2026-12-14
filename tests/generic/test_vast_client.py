@@ -1,12 +1,13 @@
 """Tests for the client every vast.ai call goes through."""
 
 import io
+import multiprocessing
+import sys
 
 import pytest
 from fake_client import API_KEY, scripted_client
 from fake_transport import ScriptedTransport, ok, rate_limited, refused
 
-from vast_engine import credentials
 from vast_engine.api_call import ApiCall
 from vast_engine.call_kinds import CallKind
 from vast_engine.retry_reporting import RetryNotice, report_to_stderr
@@ -30,16 +31,30 @@ def test_a_client_without_a_key_is_refused_at_once() -> None:
         scripted_client(ScriptedTransport([]), key="   ")
 
 
-def test_building_a_client_never_reaches_for_the_password_store(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def refuse(entry: str, *_: object) -> str:
-        message = f"the client asked `pass` for {entry}"
-        raise AssertionError(message)
+def _exercise_client() -> None:
+    """Forbid command launches only in this disposable interpreter."""
+    attempts: list[str] = []
 
-    monkeypatch.setattr(credentials, "read_api_key", refuse)
+    def reject_command(event: str, _args: tuple[object, ...]) -> None:
+        if event in {"subprocess.Popen", "os.system", "os.exec", "os.posix_spawn"}:
+            attempts.append(event)
+            message = "Unexpected command launch"
+            raise AssertionError(message)
+
+    sys.addaudithook(reject_command)
+    with pytest.raises(AssertionError, match="Unexpected command launch"):
+        sys.audit("subprocess.Popen", "unused", (), None, None)
+    assert attempts == ["subprocess.Popen"]
+    attempts.clear()
     transport = ScriptedTransport([ok(INSTANCE)])
     assert scripted_client(transport).perform(CALL) == {"instances": {"id": 7}}
+    assert not attempts
+
+
+def test_building_a_client_never_reaches_for_the_password_store() -> None:
+    # Audit hooks cannot be removed. Never install one in the test runner.
+    with multiprocessing.get_context("spawn").Pool(1) as workers:
+        workers.apply_async(_exercise_client).get(timeout=15)
 
 
 def test_a_refusal_arrives_as_its_status_and_vast_ai_s_own_error_code() -> None:
