@@ -46,7 +46,7 @@ class CreateRequest:
         volume = db.execute(
             "SELECT a.result_id, a.attempt_id FROM attempt AS a JOIN resource "
             "USING (attempt_id) WHERE op_id = ? AND a.kind = 'volume' "
-            "AND status = 'confirmed'",
+            "AND status = 'confirmed' AND gone_at IS NULL",
             (op_id,),
         ).fetchone()
         if volume is None:

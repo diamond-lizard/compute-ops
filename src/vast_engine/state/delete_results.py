@@ -44,10 +44,7 @@ def _finish(
     if updated.rowcount != 1:
         message = "No committed in-flight try for this result"
         raise StateError(message)
-    if outcome == "confirmed":
-        target = TargetCheck(intent.identity, intent.kind, Presence.ABSENT)
-        settle_target(db, target, DeleteOutcome.DELETED, at)
-    else:
+    if outcome != "confirmed":
         finish_failed_try(db, intent, at)
 
 
@@ -68,6 +65,9 @@ def record_reply(
         return
     intent.require_pending()
     _finish(db, intent, outcome, report.reply.value, at)
+    if outcome == "confirmed":
+        target = TargetCheck(intent.identity, intent.kind, Presence.ABSENT)
+        settle_target(db, proof, target, DeleteOutcome.DELETED, at)
 
 
 def reconcile_delete(

@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from vast_engine.identity import ResourceKind
 from vast_engine.state.attempts import Attempt, authorize
 from vast_engine.state.bindings import VerifiedAccount
+from vast_engine.state.cleanup_progress import advance_failure
+from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.resources import (
     Observation,
     Provenance,
@@ -79,18 +81,15 @@ def advance_creation(
     """Advance the original rental or preserve cleanup for later identification."""
     instance = result.observation.target.kind is ResourceKind.INSTANCE
     stage = "ssh" if instance else "instance_create"
-    disposition = "open"
+    work = cleanup_state(db, op_id)
     if result.provenance is Provenance.RECOVERED:
-        stage = "cleanup_instance" if instance else "cleanup_volume"
-        disposition = "unresolved"
-        db.execute(
-            "UPDATE rental SET cleanup_policy = 'required', "
-            "volume_cleanup = CASE WHEN volume_cleanup = 'conditional' "
-            "THEN 'required' ELSE volume_cleanup END WHERE op_id = ?",
-            (op_id,),
-        )
+        advance_failure(db, work, result.observation.at)
+        return
+    if work.policy != "eligible":
+        message = "Late identification cannot resume the failed rental"
+        raise StateError(message)
     db.execute(
-        "UPDATE operation SET stage = ?, disposition = ?, changed_at = ? "
+        "UPDATE operation SET stage = ?, disposition = 'open', changed_at = ? "
         "WHERE op_id = ?",
-        (stage, disposition, result.observation.at, op_id),
+        (stage, result.observation.at, op_id),
     )

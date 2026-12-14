@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from vast_engine.identity import ResourceId, ResourceKind
+from vast_engine.state.transactions import Stamp
 from vast_engine.state.values import checked_integer, require_enum, resource_key
 
 
@@ -18,12 +19,22 @@ class Presence(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class NegativeLookup:
+    """Fresh, complete negative label lookup after the bounded instance wait."""
+
+    attempt_id: str
+    label: str
+    observed: Stamp
+
+
+@dataclass(frozen=True, slots=True)
 class TargetCheck:
     """One locked provider observation for an exact resource."""
 
     identity: ResourceId
     kind: ResourceKind
     presence: Presence
+    negative: NegativeLookup | None = None
 
     def __post_init__(self) -> None:
         """Reject untyped kind and presence values."""

@@ -5,6 +5,8 @@
 import sqlite3
 from uuid import uuid4
 
+from vast_engine.state.cleanup_progress import advance_failure
+from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
@@ -69,28 +71,12 @@ def open_rental(db: sqlite3.Connection, provider: str, policy: Rental, at: int) 
 
 
 def finish_failed_create(db: sqlite3.Connection, op_id: str, at: int) -> None:
-    """Close a failed create unless it left fresh storage requiring cleanup."""
-    pending = db.execute(
-        "SELECT 1 FROM attempt JOIN rental USING (op_id) WHERE op_id = ? "
-        "AND kind = 'volume' AND status = 'confirmed' "
-        "AND volume_cleanup IN ('conditional', 'required')",
+    """Close a failed create or keep the fresh storage obligation."""
+    active = db.execute(
+        "SELECT 1 FROM rental JOIN operation USING (op_id) "
+        "JOIN installation ON origin_installation = installation_id "
+        "WHERE op_id = ? AND cleanup_policy <> 'retired' AND retained_at IS NULL",
         (op_id,),
     ).fetchone()
-    cleanup = "required" if pending else "settled"
-    db.execute(
-        "UPDATE rental SET retry_attempt_id = NULL, cleanup_policy = ?, "
-        "volume_cleanup = CASE WHEN volume_cleanup = 'conditional' THEN ? "
-        "ELSE volume_cleanup END WHERE op_id = ? AND cleanup_policy <> 'retired'",
-        (cleanup, cleanup, op_id),
-    )
-    db.execute(
-        "UPDATE operation SET stage = ?, disposition = ?, changed_at = ?, "
-        "ended_at = ? WHERE op_id = ? AND disposition <> 'retired'",
-        (
-            "cleanup_volume" if pending else "completion",
-            "unresolved" if pending else "failed",
-            at,
-            None if pending else at,
-            op_id,
-        ),
-    )
+    if active:
+        advance_failure(db, cleanup_state(db, op_id), at)

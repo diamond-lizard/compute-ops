@@ -5,8 +5,10 @@
 import sqlite3
 from dataclasses import dataclass
 
+from vast_engine.identity import ResourceKind
 from vast_engine.state.attempts import authorize
 from vast_engine.state.bindings import VerifiedAccount
+from vast_engine.state.cleanup_gate import require_instance_gone
 from vast_engine.state.deletion_types import DeleteBudget, Presence, TargetCheck
 from vast_engine.state.deletions import Deletion, deletion, pending_for
 from vast_engine.state.operations_store import allocate_id
@@ -40,6 +42,8 @@ def authorize_delete(
     if pending_for(db, target) is not None:
         message = "Continue the pending deletion with its original budget"
         raise StateError(message)
+    if target.kind is ResourceKind.VOLUME:
+        require_instance_gone(db, target)
     op_id = allocate_id(db)
     db.execute(
         "INSERT INTO operation (op_id, provider, origin_installation, purpose, "
@@ -47,10 +51,10 @@ def authorize_delete(
         "VALUES (?, ?, ?, 'destruction', 'deletion', 'open', ?, ?)",
         (op_id, proof.provider, stamp(db).installation_id, at, at),
     )
-    return _insert_intent(db, op_id, target, consent.budget, at)
+    return insert_intent(db, op_id, target, consent.budget, at)
 
 
-def _insert_intent(
+def insert_intent(
     db: sqlite3.Connection,
     op_id: str,
     target: TargetCheck,
@@ -64,9 +68,11 @@ def _insert_intent(
         "INSERT INTO deletion (delete_id, op_id, provider, kind, native_id, "
         "authority, authorized_at, authorization_installation, authorized_revision, "
         "max_tries, wait_s, outcome, changed_at) "
-        "SELECT ?, op_id, provider, ?, ?, 'explicit', ?, origin_installation, "
+        "SELECT ?, op_id, provider, ?, ?, CASE purpose WHEN 'destruction' "
+        "THEN 'explicit' ELSE 'failed_rental' END, ?, origin_installation, "
         "?, ?, ?, 'pending', ? FROM operation WHERE op_id = ? AND provider = ? "
-        "AND origin_installation = ? AND purpose = 'destruction' AND ended_at IS NULL",
+        "AND origin_installation = ? AND ended_at IS NULL "
+        "AND (purpose = 'destruction' OR stage = 'cleanup_' || ?)",
         (
             delete_id,
             target.kind.value,
@@ -79,6 +85,7 @@ def _insert_intent(
             op_id,
             target.identity.provider,
             current.installation_id,
+            target.kind.value,
         ),
     )
     if inserted.rowcount != 1:

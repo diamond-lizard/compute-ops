@@ -28,6 +28,9 @@ ATTEMPT_SCHEMA: Final = (
         currency TEXT NOT NULL CHECK (currency <> ''),
         candidate_id TEXT CHECK (candidate_id <> ''),
         result_id TEXT CHECK (result_id <> ''),
+        gone_at INTEGER CHECK (
+            gone_at IS NULL OR (gone_at >= 0 AND status = 'confirmed')
+        ),
         outcome_code TEXT CHECK (outcome_code IN ('refused', 'rate_limit')),
         instance_ref TEXT AS (CASE WHEN kind = 'instance' THEN attempt_id END)
             REFERENCES instance_terms(attempt_id) DEFERRABLE INITIALLY DEFERRED,

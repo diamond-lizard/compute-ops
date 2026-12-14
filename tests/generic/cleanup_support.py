@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+# Build isolated rental recovery scenarios with make pytest.
+"""Reuse the deletion ledger while opening a new connection at every boundary."""
+
+from dataclasses import replace
+from pathlib import Path
+
+from attempt_support import FRESH, INSTANCE, VOLUME, identified, prepared
+from deletion_support import DISK, Ledger, empty_ledger
+from startup_support import Startup
+from state_support import ACCOUNT, observed
+
+from vast_engine.state.attempts import Attempt, mark_unclear, read_attempt
+from vast_engine.state.cleanup import recover_rental
+from vast_engine.state.cleanup_intent import authorize_cleanup
+from vast_engine.state.confirmation import record_result
+from vast_engine.state.database import snapshot
+from vast_engine.state.deletion_types import NegativeLookup, TargetCheck
+from vast_engine.state.deletions import Deletion
+from vast_engine.state.dispatch import record_dispatch, start_rental
+
+
+def interrupted(run: Startup) -> tuple[Ledger, str]:
+    """Recover from previously persisted readiness without rerunning any probes."""
+    ledger = Ledger(run.path, run.owner)
+    with snapshot(run.path) as db:
+        op_id = read_attempt(db, run.attempt_id).op_id
+    with ledger.write() as db:
+        recover_rental(db, ACCOUNT, op_id, 8)
+    return ledger, op_id
+
+
+def cleanup(ledger: Ledger, op_id: str, check: TargetCheck) -> Deletion:
+    """Create or resume the next authorization under the bound account."""
+    with ledger.write() as db:
+        return authorize_cleanup(db, ACCOUNT, op_id, check, 10)
+
+
+def fresh_disk(directory: Path) -> tuple[Ledger, Attempt]:
+    """Stop after confirming fresh storage and before requesting compute."""
+    ledger = empty_ledger(directory)
+    with ledger.write() as db:
+        volume = start_rental(db, ACCOUNT, FRESH, prepared(VOLUME), 1)
+    result = identified(volume, DISK.identity.native_id, 2)
+    record_result(ledger.path, ledger.owner, observed(ledger.path), ACCOUNT, result)
+    return ledger, volume
+
+
+def possible_instance(directory: Path) -> tuple[Ledger, Attempt]:
+    """Leave the instance uncertain at the start of ordered cleanup."""
+    ledger, volume = fresh_disk(directory)
+    request = prepared(INSTANCE)
+    with ledger.write() as db:
+        attempt = record_dispatch(db, volume.op_id, FRESH.prefix, request, 3)
+    with ledger.write() as db:
+        mark_unclear(db, ACCOUNT, attempt.attempt_id, 4)
+    with ledger.write() as db:
+        recover_rental(db, ACCOUNT, attempt.op_id, 5)
+    return ledger, attempt
+
+
+def rechecked(ledger: Ledger, attempt: Attempt) -> TargetCheck:
+    """Supply an exact negative match for this one observed revision."""
+    evidence = NegativeLookup(attempt.attempt_id, attempt.label, observed(ledger.path))
+    return replace(DISK, negative=evidence)

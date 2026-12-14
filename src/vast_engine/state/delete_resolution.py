@@ -6,6 +6,7 @@ import sqlite3
 
 from vast_engine.state.attempts import authorize
 from vast_engine.state.bindings import VerifiedAccount
+from vast_engine.state.cleanup import record_disappearance
 from vast_engine.state.deletion_types import DeleteOutcome, Presence, TargetCheck
 from vast_engine.state.removal import remove_record
 from vast_engine.state.schema import StateError
@@ -48,11 +49,13 @@ def _close_marker(
 
 def settle_target(
     db: sqlite3.Connection,
+    proof: VerifiedAccount,
     target: TargetCheck,
     outcome: DeleteOutcome,
     at: int,
 ) -> None:
     """Apply conclusive evidence to all outstanding markers for this exact key."""
+    authorize(db, proof, target.identity.provider)
     if target.presence is not Presence.ABSENT:
         message = "Only verified absence permits local settlement"
         raise StateError(message)
@@ -65,6 +68,7 @@ def settle_target(
     for delete_id, op_id, prior in markers:
         if prior != outcome.value:
             _close_marker(db, delete_id, op_id, outcome, at)
+    record_disappearance(db, proof, target, at)
     if outcome is not DeleteOutcome.GONE:
         remove_record(db, target)
 
@@ -78,8 +82,7 @@ def observe_absence(
     forget_confirmed: bool = False,
 ) -> None:
     """Retain disappeared targets until a separately confirmed, rechecked forget."""
-    authorize(db, proof, check.identity.provider)
     outcome = DeleteOutcome.GONE
     if forget_confirmed is True:
         outcome = DeleteOutcome.FORGOTTEN
-    settle_target(db, check, outcome, at)
+    settle_target(db, proof, check, outcome, at)

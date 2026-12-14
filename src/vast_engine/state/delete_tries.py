@@ -6,6 +6,8 @@ import sqlite3
 
 from vast_engine.state.attempts import authorize
 from vast_engine.state.bindings import VerifiedAccount
+from vast_engine.state.cleanup_gate import require_order
+from vast_engine.state.cleanup_progress import advance_cleanup
 from vast_engine.state.delete_evidence import Debit
 from vast_engine.state.deletion_types import Presence, TargetCheck
 from vast_engine.state.deletions import Deletion, deletion
@@ -49,6 +51,7 @@ def charge_try(
     if intent != expected or intent.in_flight or intent.remaining <= 0:
         message = "Stale or exhausted budget; reconcile interrupted work first"
         raise StateError(message)
+    require_order(db, intent, check)
     debit = Debit(intent.delete_id, intent.spent + 1)
     db.execute(
         "INSERT INTO delete_try "
@@ -75,6 +78,7 @@ def finish_failed_try(db: sqlite3.Connection, intent: Deletion, at: int) -> None
         ("exhausted" if exhausted else "pending", at, intent.delete_id),
     )
     if exhausted:
+        advance_cleanup(db, intent.op_id, at)
         db.execute(
             "UPDATE operation SET disposition = 'failed', changed_at = ?, "
             "ended_at = ? WHERE op_id = ? AND purpose = 'destruction'",
