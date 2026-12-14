@@ -29,6 +29,21 @@ def _check_prompt(db: sqlite3.Connection, attempt: Attempt) -> None:
         message = "Retry or quit requires an unclear instance with no pending cleanup"
         raise StateError(message)
 
+    # Exhaustion stops automatic cleanup; it does not disprove an occupant.
+    # A refusal resolves that try's effect, not the volume's disappearance.
+    in_use = db.execute(
+        "SELECT 1 FROM instance_terms i "
+        "JOIN attempt v ON v.attempt_id = i.fresh_attempt_id "
+        "JOIN deletion d ON d.provider = v.provider AND d.kind = 'volume' "
+        "AND d.native_id = v.result_id JOIN delete_try t USING (delete_id) "
+        "WHERE i.attempt_id = ? AND v.gone_at IS NULL AND d.resolved_at IS NULL "
+        "AND t.reason_code = 'in_use' LIMIT 1",
+        (attempt.attempt_id,),
+    ).fetchone()
+    if in_use:
+        message = "Volume reported in use; investigate before manual settlement"
+        raise StateError(message)
+
 
 def release_attempt(
     db: sqlite3.Connection,
