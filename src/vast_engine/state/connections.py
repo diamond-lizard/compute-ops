@@ -12,6 +12,8 @@ from typing import Final, Protocol
 from vast_engine.state.schema import StateError
 
 _MINIMUM_SQLITE: Final = (3, 37, 0)
+# Concurrent first opens can contend while SQLite rebuilds its shared WAL index.
+_WAL_OPEN_SECONDS: Final = 0.25
 
 
 class Writer(Protocol):
@@ -47,7 +49,12 @@ def _open(path: Path, mode: str) -> sqlite3.Connection:
     """Escape the entire filename before adding a non-creating URI mode."""
     uri = f"{path.absolute().as_uri()}?mode={mode}"
     try:
-        return sqlite3.connect(uri, uri=True, autocommit=True, timeout=0)
+        return sqlite3.connect(
+            uri,
+            uri=True,
+            autocommit=True,
+            timeout=_WAL_OPEN_SECONDS,
+        )
     except sqlite3.Error as error:
         message = f"Cannot open {path}; check access or restore the missing database"
         raise StateError(message) from error
@@ -75,6 +82,8 @@ def connection(
     with closing(_open(path, mode)) as db:
         try:
             _configure(db, create=create, writable=owner is not None)
+            # Never carry the startup allowance into a transaction or checkpoint.
+            db.execute("PRAGMA busy_timeout = 0")
         except sqlite3.Error as error:
             message = f"Cannot configure {path}; check WAL access, locks and integrity"
             raise StateError(message) from error
