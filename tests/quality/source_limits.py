@@ -4,10 +4,14 @@
 
 import hashlib
 import io
+import re
 import tokenize
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
+
+from patch_exceptions import Approval
+from patch_policy import PatchPolicy
 
 MAX_PYTHON_LINES = 99
 MAX_OTHER_LINES = 100
@@ -62,18 +66,33 @@ def violations(path: Path, source: bytes) -> Iterator[str]:
         yield f"{path}:{line}: more than {MAX_DEPTH} levels of indentation"
 
 
+def _checks(
+    path: Path, source: bytes, policy: PatchPolicy, *, exempt: bool
+) -> Iterator[str]:
+    if path.suffix == ".py" or re.match(rb"#![^\r\n]*\bpython", source):
+        yield from policy.check(path, source)
+    if not exempt:
+        yield from violations(path, source)
+
+
 def check_structure(
     paths: Iterable[Path],
     exceptions: Mapping[str, str],
+    approvals: Sequence[Approval] = (),
 ) -> Iterator[str]:
     """Reject new violations, changed exceptions and stale inventory entries."""
+    policy = PatchPolicy(approvals)
     unused = set(exceptions)
     for path in paths:
         source = path.read_bytes()
         key = path.as_posix()
-        if key in exceptions and hashlib.sha256(source).hexdigest() == exceptions[key]:
+        exempt = key in unused and hashlib.sha256(source).hexdigest() == exceptions[key]
+        if exempt:
             unused.remove(key)
-            continue
-        yield from violations(path, source)
+        try:
+            yield from _checks(path, source, policy, exempt=exempt)
+        except (SyntaxError, tokenize.TokenError, UnicodeError):
+            yield f"{key}: cannot parse Python source; fix syntax or encoding"
+    yield from policy.finish()
     for key in sorted(unused):
         yield f"{key}: remove stale exception from {Path(__file__).name}"

@@ -5,16 +5,17 @@
 import re
 import sys
 import tomllib
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 
 from import_graph import check_imports
+from patch_exceptions import APPROVED
 from source_limits import INHERITED, check_structure
 
 SOURCE_SUFFIXES = frozenset({".py", ".yml", ".yaml", ".sh"})
 USAGE = """Usage: ./tests/quality/check_project.py {structure|imports}
 Run from the project root. Violations are reported on stderr and fail the check.
-  structure  Check physical file sizes and Python block depth.
+  structure  Check source sizes, Python depth and test substitutions.
   imports    Check static import cycles and runtime dependencies on tests.
 """
 
@@ -58,7 +59,7 @@ def main(args: Sequence[str]) -> int:
         return 2
     match args:
         case ["structure"]:
-            issues = check_structure(sources(), INHERITED)
+            issues = check_structure(sources(), INHERITED, APPROVED)
         case ["imports"]:
             modules = (p for p in sources() if p.suffix == ".py")
             root = Path.cwd()
@@ -67,6 +68,11 @@ def main(args: Sequence[str]) -> int:
         case _:
             sys.stderr.write("Expected one check name.\n" + USAGE)
             return 2
+    return report(issues)
+
+
+def report(issues: Iterable[str]) -> int:
+    """Emit every diagnostic and return a failing status if any were reported."""
     failed = False
     for issue in issues:
         sys.stderr.write(f"{issue}\n")
