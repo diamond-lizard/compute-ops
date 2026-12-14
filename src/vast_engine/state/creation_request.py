@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.attempts import authorize
 from vast_engine.state.bindings import VerifiedAccount
+from vast_engine.state.exposure import ExposureReview
 from vast_engine.state.pin_slots import PinInventory, next_slot
 from vast_engine.state.schema import StateError
 from vast_engine.state.terms import Quote
@@ -16,10 +17,11 @@ from vast_engine.state.volume_risk import require_reusable
 
 @dataclass(frozen=True, slots=True)
 class CreateRequest:
-    """Recheck both inputs before every send, including a standalone volume step."""
+    """Supply exposure evidence only for admission, never to permit attachment."""
 
     quote: Quote
     pins: PinInventory
+    exposure: ExposureReview | None = None
 
     def authorized_attachment(
         self,

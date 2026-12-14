@@ -4,7 +4,8 @@
 
 import sqlite3
 
-from vast_engine.state.attempts import Attempt, authorize, read_attempt, unresolved
+from vast_engine.state.admission import require_admission
+from vast_engine.state.attempts import Attempt, authorize, read_attempt
 from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.creation_request import CreateRequest
 from vast_engine.state.operations_store import allocate_id, open_rental
@@ -61,12 +62,6 @@ def start_rental(
     """Start with the requested fresh storage or the instance, never both."""
     authorize(db, proof, proof.provider)
     require_normal(db)
-    pending = db.execute(
-        "SELECT 1 FROM operation WHERE purpose = 'rental' "
-        "AND disposition IN ('open', 'unresolved') LIMIT 1",
-    ).fetchone()
-    if pending or unresolved(db):
-        message = "Recover the outstanding rental before spending again"
-        raise StateError(message)
+    require_admission(db, proof, policy, request)
     op_id = open_rental(db, proof.provider, policy, at)
     return record_dispatch(db, proof, op_id, request, at)
