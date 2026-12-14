@@ -3,6 +3,7 @@
 """Do not assume a writable temporary location implies a disk-backed filesystem."""
 
 import plistlib
+from pathlib import Path
 
 import pytest
 from storage_probe import Storage, linux_mount, mac_volume
@@ -11,8 +12,8 @@ from storage_probe import Storage, linux_mount, mac_volume
 @pytest.mark.parametrize(
     ("suffix", "expected"),
     [
-        ("xfs /dev/nvme0n1p3 rw", Storage("xfs", persistent=True)),
-        ("ext4 /dev/mapper/data rw", Storage("ext4", persistent=True)),
+        ("xfs /dev/nvme0n1p3 rw", Storage("xfs")),
+        ("ext4 /dev/mapper/data rw", Storage("ext4")),
         ("tmpfs tmpfs rw", Storage("tmpfs")),
         ("ext4 /dev/zram0 rw", Storage("ext4")),
         ("xfs /dev/loop1 rw", Storage("xfs")),
@@ -21,9 +22,13 @@ from storage_probe import Storage, linux_mount, mac_volume
         ("", Storage("unknown")),
     ],
 )
-def test_mount_source_matters_as_well_as_type(suffix: str, expected: Storage) -> None:
+def test_mount_name_alone_never_proves_persistence(
+    tmp_path: Path,
+    suffix: str,
+    expected: Storage,
+) -> None:
     row = f"31 25 8:3 / /data rw shared:2 - {suffix}"
-    assert linux_mount(row) == expected
+    assert linux_mount(row, tmp_path) == expected
 
 
 @pytest.mark.parametrize(
