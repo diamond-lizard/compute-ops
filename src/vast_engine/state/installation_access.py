@@ -22,7 +22,7 @@ class _Access:
     guard: Guard
     directory: int
     owner: WriterLock | None
-    grant: "Installation | None" = None
+    grant: Installation | None = None
 
 
 @dataclass(frozen=True, slots=True, eq=False)

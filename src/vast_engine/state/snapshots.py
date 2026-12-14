@@ -24,7 +24,7 @@ class LocalEvidence:
     bindings: evidence.Bindings
     pins: evidence.Digests
 
-    def require_current(self, current: "LocalEvidence") -> None:
+    def require_current(self, current: LocalEvidence) -> None:
         """Discard stale evidence, including equal counters on distinct installs."""
         if self != current:
             message = "Installation or local evidence changed; refresh observations"

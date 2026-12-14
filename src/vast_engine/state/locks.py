@@ -30,7 +30,7 @@ class _Scope:
     fd: int
     process: int = field(default_factory=os.getpid)
     thread: threading.Thread = field(default_factory=threading.current_thread)
-    owner: "WriterLock | None" = None
+    owner: WriterLock | None = None
 
 
 @dataclass(frozen=True, slots=True, eq=False)

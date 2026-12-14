@@ -91,7 +91,7 @@ def check_structure(
             unused.remove(key)
         try:
             yield from _checks(path, source, policy, exempt=exempt)
-        except (SyntaxError, tokenize.TokenError, UnicodeError):
+        except SyntaxError, tokenize.TokenError, UnicodeError:
             yield f"{key}: cannot parse Python source; fix syntax or encoding"
     yield from policy.finish()
     for key in sorted(unused):

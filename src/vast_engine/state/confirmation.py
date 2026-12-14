@@ -86,7 +86,7 @@ def record_result(
     try:
         with change(path, owner, expected, proof) as db:
             return confirm(db, proof, result)
-    except (PinSlotError, resources.ResourceConflictError):
+    except PinSlotError, resources.ResourceConflictError:
         with change(path, owner, expected, proof) as db:
             mark_unclear(db, proof, result.attempt_id, result.observation.at)
             db.execute(

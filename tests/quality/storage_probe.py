@@ -95,5 +95,5 @@ def inspect_storage(path: Path) -> Storage:
     probe = _PROBES.get(sys.platform)
     try:
         return probe(path) if probe is not None else Storage("unknown")
-    except (OSError, subprocess.SubprocessError, plistlib.InvalidFileException):
+    except OSError, subprocess.SubprocessError, plistlib.InvalidFileException:
         return Storage("unknown")

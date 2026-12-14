@@ -15,7 +15,7 @@ def local_disk(devices: Path, number: str) -> bool:
         return False
     try:
         return _backed(devices / number, frozenset())
-    except (OSError, UnicodeError):
+    except OSError, UnicodeError:
         return False
 
 

@@ -34,7 +34,7 @@ class Tree:
     path: Path
     fd: int
 
-    def child(self, stack: ExitStack, name: str) -> "Tree":
+    def child(self, stack: ExitStack, name: str) -> Tree:
         """Pin one managed child and reject mount crossings."""
         path = self.path / name
         fd = pin_directory(stack, path, self.fd)
