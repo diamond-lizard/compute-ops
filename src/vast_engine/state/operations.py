@@ -14,7 +14,7 @@ from vast_engine.state.deletions import Deletion
 from vast_engine.state.dispatch import start_rental
 from vast_engine.state.installation import installation
 from vast_engine.state.locks import WriterLock
-from vast_engine.state.operation_ids import Reservation, allocate_id
+from vast_engine.state.operation_ids import RecoveryApproval, Reservation, allocate_id
 from vast_engine.state.operation_state import (
     check_stamp,
     require_obsolete,
@@ -54,6 +54,10 @@ def begin(
             slot = Reservation(db, op_id)
             result = _insert(slot, decision, request)
         owner.activity.retain(op_id, files)
+        if audit is not None and isinstance(result, Deletion):
+            owner.activity.approval = RecoveryApproval(
+                result.delete_id, decision.expected
+            )
     return result
 
 

@@ -11,8 +11,12 @@ from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.connections import connection
 from vast_engine.state.database import change
 from vast_engine.state.deletion_types import TargetCheck
-from vast_engine.state.installation import Installation
+from vast_engine.state.deletions import Deletion
+from vast_engine.state.installation import Installation, installation
+from vast_engine.state.locks import WriterLock
+from vast_engine.state.operation_ids import RecoveryApproval
 from vast_engine.state.recovery import pending_recovery
+from vast_engine.state.recovery_delete import reauthorize
 from vast_engine.state.recovery_progress import Action, Resolution, repair
 from vast_engine.state.transactions import Stamp
 
@@ -56,3 +60,23 @@ def write(
         return
     with connection(tree.path, tree) as db, repair(db, expected, proof, resolution):
         yield db
+
+
+def renew_consent(
+    owner: WriterLock,
+    decision: Decision,
+    intent: Deletion,
+    check: TargetCheck,
+) -> None:
+    """Retain fresh interactive consent only after the audited renewal commits."""
+    owner.activity.require_current(intent.op_id)
+    audit = Resolution(
+        action=Action.REAUTHORIZE,
+        kind=check.kind,
+        native_id=check.identity.native_id,
+        op_id=intent.op_id,
+        at=decision.at,
+    )
+    with installation(owner.root, owner) as tree, write(tree, decision, audit) as db:
+        reauthorize(db, decision.proof, intent, check, decision.at)
+    owner.activity.approval = RecoveryApproval(intent.delete_id, decision.expected)

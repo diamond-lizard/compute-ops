@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from uuid import uuid4
 
 from vast_engine.state.schema import StateError
+from vast_engine.state.transactions import Stamp
 
 
 def lock_name(op_id: str) -> str:
@@ -54,11 +55,20 @@ class Reservation:
 
 
 @dataclass(frozen=True, slots=True)
+class RecoveryApproval:
+    """Identify the delete and interactive decision retained by this execution."""
+
+    delete_id: str
+    observed: Stamp
+
+
+@dataclass(frozen=True, slots=True)
 class Coverage:
     """Execution and linked transition identities covered for this transaction."""
 
     db: sqlite3.Connection
     held: frozenset[str]
+    approval: RecoveryApproval | None = None
 
     def require(self, op_id: str) -> None:
         """Refuse an effect outside the set locked before the transaction."""

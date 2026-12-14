@@ -17,6 +17,7 @@ from vast_engine.state.delete_results import reconcile_delete, record_reply
 from vast_engine.state.delete_tries import charge_try
 from vast_engine.state.deletion_types import DeleteBudget, TargetCheck
 from vast_engine.state.deletions import deletion
+from vast_engine.state.operation_ids import RecoveryApproval
 from vast_engine.state.recovery import require_recovery
 from vast_engine.state.recovery_assessment import complete_recovery
 from vast_engine.state.recovery_delete import reauthorize
@@ -41,8 +42,10 @@ def test_recovery_dispatch_and_resumption_require_interactive_approval(
     with resolution(ledger, Action.AUTHORIZE, target) as db:
         approval = replace(advance, target=live)
         initial = authorize_delete(new_id(db), ACCOUNT, approval, 102)
+    original = RecoveryApproval(initial.delete_id, gate.current)
     with resolution(ledger, Action.CHARGE, target) as db:
-        charge_try(owned(db), ACCOUNT, initial, live, 103)
+        active = replace(owned(db), approval=original)
+        charge_try(active, ACCOUNT, initial, live, 103)
     check = assessment(ledger)
     with connection(ledger.path, ledger.owner) as db:
         with pytest.raises(StateError, match="Unfinished"):
@@ -57,12 +60,21 @@ def test_recovery_dispatch_and_resumption_require_interactive_approval(
             pytest.raises(StateError, match=r"consent|Stale"),
             resolution(ledger, Action.CHARGE, target) as db,
         ):
-            charge_try(owned(db), ACCOUNT, remaining, expired, 106)
-    refreshed = replace(target, interactive_at=observed(ledger.path))
+            charge_try(
+                replace(owned(db), approval=original),
+                ACCOUNT,
+                remaining,
+                expired,
+                106,
+            )
+    preview = observed(ledger.path)
+    refreshed = replace(target, interactive_at=preview)
     with resolution(ledger, Action.REAUTHORIZE, target) as db:
         reauthorize(db, ACCOUNT, remaining, refreshed, 107)
     with resolution(ledger, Action.CHARGE, target) as db:
-        debit = charge_try(owned(db), ACCOUNT, remaining, refreshed, 108)
+        fresh = RecoveryApproval(remaining.delete_id, preview)
+        active = replace(owned(db), approval=fresh)
+        debit = charge_try(active, ACCOUNT, remaining, refreshed, 108)
     assert debit.ordinal == 2
     with resolution(ledger, Action.OUTCOME, target) as db:
         record_reply(owned(db), ACCOUNT, debit, DeleteReport(Reply.DELETED), 109)

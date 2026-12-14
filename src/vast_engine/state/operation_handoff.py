@@ -28,15 +28,12 @@ def debit(
     check: TargetCheck,
 ) -> Debit:
     """Only an executing owner can commit a charge, never a stale operation ID."""
-    held = owner.activity.current
-    if held != intent.op_id:
-        message = "Deletion requires its own execution lock"
-        raise StateError(message)
+    owner.activity.require_current(intent.op_id)
     with installation(owner.root, owner) as tree:
         with snapshot(tree.path) as db:
             audit = decision.resolution(db, check, Action.CHARGE)
         with write(tree, decision, audit) as db:
-            scope = Coverage(db, frozenset({intent.op_id}))
+            scope = Coverage(db, frozenset({intent.op_id}), owner.activity.approval)
             return charge_try(scope, decision.proof, intent, check, decision.at)
 
 

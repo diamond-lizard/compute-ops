@@ -55,7 +55,7 @@ def charge_try(
     if intent != expected or intent.in_flight or intent.remaining <= 0:
         message = "Stale or exhausted budget; reconcile interrupted work first"
         raise StateError(message)
-    require_session(db, intent, check)
+    require_session(scope, intent, check)
     require_order(db, intent, check)
     debit = Debit(intent.delete_id, intent.spent + 1)
     db.execute(
