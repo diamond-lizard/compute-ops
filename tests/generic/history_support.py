@@ -4,7 +4,7 @@
 
 from attempt_support import INSTANCE, POLICY, prepared
 from deletion_support import Ledger
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, new_id, observed
 
 from vast_engine.state.attempts import Attempt, AttemptStatus, read_attempt
 from vast_engine.state.connections import connection
@@ -16,7 +16,7 @@ from vast_engine.state.rejections import Rejection, reject
 def refused(ledger: Ledger) -> Attempt:
     """Preserve one terminal rental with a proven rejection and its exact terms."""
     with ledger.write() as db:
-        attempt = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 1)
+        attempt = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
     with ledger.write() as db:
         reject(db, ACCOUNT, attempt.attempt_id, Rejection.REFUSED, 2)
         terminal = read_attempt(db, attempt.attempt_id)

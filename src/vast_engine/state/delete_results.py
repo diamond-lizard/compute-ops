@@ -15,6 +15,7 @@ from vast_engine.state.delete_resolution import observe_absence, settle_target
 from vast_engine.state.delete_tries import authorized_delete, finish_failed_try
 from vast_engine.state.deletion_types import DeleteOutcome, Presence, TargetCheck
 from vast_engine.state.deletions import Deletion
+from vast_engine.state.operation_ids import Coverage
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
 
@@ -49,14 +50,16 @@ def _finish(
 
 
 def record_reply(
-    db: sqlite3.Connection,
+    scope: Coverage,
     proof: VerifiedAccount,
     debit: Debit,
     report: DeleteReport,
     at: int,
 ) -> None:
     """Record the outcome of a specific dispatch, never another try's reply."""
+    db = scope.db
     intent = authorized_delete(db, proof, debit.delete_id)
+    scope.require(intent.op_id)
     if debit.ordinal != intent.spent:
         message = "Reply does not match the current deletion try"
         raise StateError(message)
@@ -67,21 +70,23 @@ def record_reply(
     _finish(db, intent, outcome, report.reply.value, at)
     if outcome == "confirmed":
         target = TargetCheck(intent.identity, intent.kind, Presence.ABSENT)
-        settle_target(db, proof, target, DeleteOutcome.DELETED, at)
+        settle_target(scope, proof, target, DeleteOutcome.DELETED, at)
 
 
 def reconcile_delete(
-    db: sqlite3.Connection,
+    scope: Coverage,
     proof: VerifiedAccount,
     delete_id: str,
     check: TargetCheck,
     at: int,
 ) -> None:
     """Stop on absence, hold on uncertainty and never refund a try."""
+    db = scope.db
     intent = authorized_delete(db, proof, delete_id)
+    scope.require(intent.op_id)
     intent.require_pending()
     intent.check_target(check)
     if check.presence is Presence.ABSENT:
-        observe_absence(db, proof, check, at)
+        observe_absence(scope, proof, check, at)
     elif check.presence is Presence.LIVE and intent.in_flight:
         _finish(db, intent, "uncertain", "interrupted", at)

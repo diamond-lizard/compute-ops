@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from vast_engine.state import managed_paths
+from vast_engine.state import managed_paths as paths
 from vast_engine.state.lock_paths import GUARD, lock_guard
 from vast_engine.state.locks import WriterLock
 from vast_engine.state.schema import StateError
@@ -44,8 +44,8 @@ class Guard:
             raise StateError(message)
         if self._writer is not None:
             self._writer.require_root(self.root)
-        managed_paths.verify_directory(self.root, self._directory)
-        managed_paths.verify_file(self._directory, GUARD, self._fd)
+        paths.verify_directory(self.root, self._directory)
+        paths.verify_file(self._directory, GUARD, self._fd)
         return self._directory
 
     def require_exclusive(self) -> WriterLock:
@@ -65,17 +65,13 @@ def _acquire(
     if prepare and owner is None:
         message = "Preparing an installation guard requires a writer"
         raise StateError(message)
-    if owner is None:
-        directory = managed_paths.pin_directory(stack, path)
-    else:
-        directory = owner.require_root(path)
-    info = os.fstat(directory)
-    identity = info.st_dev, info.st_ino
+    directory = owner.require_root(path) if owner else paths.pin_directory(stack, path)
+    identity = paths.directory_identity(directory)
     if (os.getpid(), identity) in _HELD.roots:
         message = "Cannot nest or upgrade an installation guard"
         raise StateError(message)
     fd = lock_guard(stack, directory, exclusive=owner is not None, prepare=prepare)
-    managed_paths.verify_directory(path, directory)
+    paths.verify_directory(path, directory)
     return Guard(path, identity, directory, fd, owner)
 
 
@@ -85,8 +81,11 @@ def installation_guard(
     *,
     exclusive: WriterLock | None = None,
     prepare: bool = False,
+    active_only: bool = False,
 ) -> Iterator[Guard]:
     """Share the installation for local reads or exclude all users under W."""
+    if exclusive is not None and (prepare or not active_only):
+        exclusive.activity.require_idle()
     with ExitStack() as stack:
         try:
             held = _acquire(stack, root, exclusive, prepare=prepare)

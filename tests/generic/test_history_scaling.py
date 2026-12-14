@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Final
 
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, prepared
-from state_support import ACCOUNT, staged
+from state_support import ACCOUNT, new_id, staged
 
 from vast_engine.state.connections import connection
 from vast_engine.state.dispatch import start_rental
@@ -27,7 +27,7 @@ def _terminal(db: sqlite3.Connection, policy: Rental, quote: Quote, size: int) -
     request = prepared(quote)
     with transaction(db, stamp(db)):
         rental = replace(policy, create_limit=size)
-        attempt = start_rental(db, ACCOUNT, rental, request, 1)
+        attempt = start_rental(new_id(db), ACCOUNT, rental, request, 1)
         for ordinal in range(1, size):
             key = attempt.attempt_id
             window = reject(db, ACCOUNT, key, Rejection.RATE_LIMIT, ordinal * 2)

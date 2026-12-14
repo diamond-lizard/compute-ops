@@ -11,7 +11,7 @@ from attempt_support import FRESH, MOUNT, POLICY
 from cleanup_support import cleanup, interrupted, possible_instance
 from deletion_support import DISK, LIVE
 from startup_support import startup
-from state_support import ACCOUNT
+from state_support import ACCOUNT, owned
 
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.database import snapshot
@@ -69,7 +69,7 @@ def test_preexisting_attachment_never_confers_volume_authority(tmp_path: Path) -
 def test_external_removal_keeps_stale_record_but_unblocks_disk(tmp_path: Path) -> None:
     ledger, op_id = interrupted(startup(tmp_path, FRESH))
     with ledger.write() as db:
-        observe_absence(db, ACCOUNT, replace(LIVE, presence=Presence.ABSENT), 9)
+        observe_absence(owned(db), ACCOUNT, replace(LIVE, presence=Presence.ABSENT), 9)
     with snapshot(ledger.path) as db:
         assert recorded(db, LIVE.identity, LIVE.kind) is not None
     with pytest.raises(StateError, match="eligible"):

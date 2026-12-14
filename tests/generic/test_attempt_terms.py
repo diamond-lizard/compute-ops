@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from attempt_support import COMPUTE, FRESH, INSTANCE, MOUNT, POLICY, VOLUME, prepared
-from state_support import ACCOUNT, observed, staged
+from state_support import ACCOUNT, new_id, observed, staged
 
 from vast_engine.identity import ResourceId
 from vast_engine.state.attempts import AttemptStatus, read_attempt, unresolved
@@ -25,7 +25,7 @@ def test_existing_attachment_and_terms_survive_reopen(tmp_path: Path) -> None:
     disk = ResourceId(ACCOUNT.provider, "0001:store")
     policy = replace(POLICY, attachment=replace(MOUNT, existing=disk))
     with change(path, owner, first, ACCOUNT) as db:
-        created = start_rental(db, ACCOUNT, policy, prepared(INSTANCE), 10)
+        created = start_rental(new_id(db), ACCOUNT, policy, prepared(INSTANCE), 10)
     with snapshot(path) as db:
         restored = read_attempt(db, created.attempt_id)
         assert restored.quote == INSTANCE
@@ -40,7 +40,7 @@ def test_existing_attachment_and_terms_survive_reopen(tmp_path: Path) -> None:
 def test_volume_preserves_requested_not_observed_size(tmp_path: Path) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        volume = start_rental(db, ACCOUNT, FRESH, prepared(VOLUME), 10)
+        volume = start_rental(new_id(db), ACCOUNT, FRESH, prepared(VOLUME), 10)
     with snapshot(path) as db:
         assert read_attempt(db, volume.attempt_id).quote == VOLUME
         row = db.execute(
@@ -59,7 +59,7 @@ def test_existing_volume_cannot_cross_providers(tmp_path: Path) -> None:
         pytest.raises(StateError, match="another provider"),
         change(path, owner, first, ACCOUNT) as db,
     ):
-        start_rental(db, ACCOUNT, policy, prepared(INSTANCE), 10)
+        start_rental(new_id(db), ACCOUNT, policy, prepared(INSTANCE), 10)
 
 
 def test_bandwidth_requires_a_rate_and_unit_or_explicit_exemption() -> None:
@@ -88,7 +88,7 @@ def test_definite_refusal_is_terminal(
 ) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        sent = start_rental(db, ACCOUNT, policy, prepared(quote), 1)
+        sent = start_rental(new_id(db), ACCOUNT, policy, prepared(quote), 1)
     with change(path, owner, observed(path), ACCOUNT) as db:
         assert reject(db, ACCOUNT, sent.attempt_id, Rejection.REFUSED, 2) is None
     with snapshot(path) as db:

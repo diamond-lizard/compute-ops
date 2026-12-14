@@ -10,7 +10,7 @@ from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, identified, prepare
 from deletion_support import LIVE, Ledger, empty_ledger
 from recovery_support import assessment, install
 from startup_support import startup
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, new_id, observed
 
 from vast_engine.state.attempts import read_attempt, unresolved
 from vast_engine.state.connections import connection
@@ -35,7 +35,7 @@ def test_restored_attempt_requires_a_unique_confirmed_target(
 ) -> None:
     ledger = empty_ledger(tmp_path)
     with ledger.write() as db:
-        old = start_rental(db, ACCOUNT, policy, prepared(quote), 1)
+        old = start_rental(new_id(db), ACCOUNT, policy, prepared(quote), 1)
     live = identified(old, "007", 102).observation
     decision = Retention(old.attempt_id, live.target, (live,), confirmed=True)
     original = observed(ledger.path)

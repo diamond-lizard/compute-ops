@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from attempt_support import COMPUTE, FRESH, INSTANCE, POLICY, VOLUME, prepared
-from state_support import ACCOUNT, observed, staged
+from state_support import ACCOUNT, new_id, observed, staged
 
 from vast_engine.state.attempts import (
     AttemptStatus,
@@ -32,7 +32,7 @@ def test_rate_rejection_consumes_a_try_and_requires_new_identity(
 ) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        old = start_rental(db, ACCOUNT, policy, prepared(quote), 1)
+        old = start_rental(new_id(db), ACCOUNT, policy, prepared(quote), 1)
     with change(path, owner, observed(path), ACCOUNT) as db:
         window = reject(db, ACCOUNT, old.attempt_id, Rejection.RATE_LIMIT, 2)
     assert window is not None
@@ -49,7 +49,7 @@ def test_rate_rejection_consumes_a_try_and_requires_new_identity(
         assert read_attempt(db, new.attempt_id).status is AttemptStatus.ABANDONED
         assert not unresolved(db)
     with change(path, owner, observed(path), ACCOUNT) as db:
-        fresh = start_rental(db, ACCOUNT, policy, prepared(quote), 5)
+        fresh = start_rental(new_id(db), ACCOUNT, policy, prepared(quote), 5)
         assert fresh.op_id != old.op_id
 
 
@@ -67,7 +67,7 @@ def test_interrupted_or_changed_quote_closes_the_retry_window(
 ) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        old = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 1)
+        old = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
     with change(path, owner, observed(path), ACCOUNT) as db:
         window = reject(db, ACCOUNT, old.attempt_id, Rejection.RATE_LIMIT, 2)
     assert window is not None
@@ -87,7 +87,7 @@ def test_interrupted_or_changed_quote_closes_the_retry_window(
 def test_lost_reply_cannot_be_reclassified_as_a_rejection(tmp_path: Path) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        old = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 1)
+        old = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
     with change(path, owner, observed(path), ACCOUNT) as db:
         mark_unclear(db, ACCOUNT, old.attempt_id, 2)
     with (

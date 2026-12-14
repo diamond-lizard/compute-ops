@@ -10,7 +10,7 @@ import pytest
 from attempt_support import INSTANCE, POLICY
 from deletion_support import DISK, LIVE, empty_ledger
 from exposure_support import SURVIVOR, UNKNOWN, rent, review
-from state_support import ACCOUNT, SECOND, observed
+from state_support import ACCOUNT, SECOND, observed, owned
 
 from vast_engine.state.delete_evidence import Reply
 from vast_engine.state.delete_results import reconcile_delete
@@ -84,5 +84,5 @@ def test_live_pending_needs_recovery_but_gone_needs_no_answer(tmp_path: Path) ->
         rent(ledger, review(ledger, live))
     gone = replace(LIVE, presence=Presence.ABSENT)
     with ledger.write() as db:
-        reconcile_delete(db, ACCOUNT, pending.delete_id, gone, 30)
+        reconcile_delete(owned(db), ACCOUNT, pending.delete_id, gone, 30)
     assert rent(ledger, None).quote == INSTANCE

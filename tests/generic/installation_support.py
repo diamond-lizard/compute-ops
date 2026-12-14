@@ -27,6 +27,7 @@ def install(
     with writer(root, create=True) as owner:
         with installation_guard(root, exclusive=owner, prepare=True):
             stage.mkdir(mode=0o700)
+        (stage / "operations").mkdir(mode=0o700)
         pins = stage / "known-hosts"
         pins.mkdir(mode=0o700)
         path = pins / slot_name(1)

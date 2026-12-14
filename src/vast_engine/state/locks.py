@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from vast_engine.state.lock_paths import open_writer, verify_writer
+from vast_engine.state.managed_paths import prepare_root
+from vast_engine.state.operation_activity import Activity
 from vast_engine.state.schema import StateError
 
 
@@ -36,6 +38,7 @@ class WriterLock:
 
     root: Path
     _scope: _Scope
+    activity: Activity = field(default_factory=Activity, init=False)
 
     def require_root(self, root: Path) -> int:
         """Check ownership and return the borrowed directory for guarded work."""
@@ -70,19 +73,12 @@ def _acquire(root: Path, fd: int) -> None:
         raise WriterBusyError(message) from error
 
 
-def _prepare(root: Path, *, create: bool) -> Path:
-    """Resolve aliases consistently, creating only on an explicit first use."""
-    if create:
-        root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    return root.resolve(strict=True)
-
-
 @contextmanager
 def writer(root: Path, *, create: bool = False) -> Iterator[WriterLock]:
     """Take exclusive ownership, optionally preparing a private first-use root."""
     with ExitStack() as stack:
         try:
-            path = _prepare(root, create=create)
+            path = prepare_root(root, create=create)
             directory, fd = open_writer(stack, path, create=create)
             _acquire(path, fd)
             verify_writer(path, directory, fd)
@@ -91,6 +87,7 @@ def writer(root: Path, *, create: bool = False) -> Iterator[WriterLock]:
             raise StateError(message) from error
         scope = _Scope(directory, fd)
         owner = WriterLock(path, scope)
+        stack.callback(owner.activity.release)
         scope.owner = owner
         try:
             yield owner

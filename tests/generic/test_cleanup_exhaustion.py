@@ -10,7 +10,7 @@ from attempt_support import FRESH
 from cleanup_support import cleanup, interrupted, possible_instance, rechecked
 from deletion_support import DISK, LIVE
 from startup_support import startup
-from state_support import ACCOUNT
+from state_support import ACCOUNT, owned
 
 from vast_engine.state.attempts import unresolved
 from vast_engine.state.cleanup import recover_rental
@@ -30,7 +30,7 @@ def test_spent_instance_budget_still_protects_the_disk(tmp_path: Path) -> None:
     instance = cleanup(ledger, op_id, LIVE)
     ledger.charge(instance, LIVE)
     with ledger.write() as db:
-        reconcile_delete(db, ACCOUNT, instance.delete_id, LIVE, 21)
+        reconcile_delete(owned(db), ACCOUNT, instance.delete_id, LIVE, 21)
     with ledger.write() as db:
         recover_rental(db, ACCOUNT, op_id, 22)
     for target in (LIVE, DISK):
@@ -58,7 +58,7 @@ def test_later_absence_unblocks_volume_without_a_second_instance_try(
     ledger.charge(intent, LIVE)
     gone = replace(LIVE, presence=Presence.ABSENT)
     with ledger.write() as db:
-        reconcile_delete(db, ACCOUNT, intent.delete_id, gone, 22)
+        reconcile_delete(owned(db), ACCOUNT, intent.delete_id, gone, 22)
     assert ledger.read(intent).spent == 1
     assert cleanup(ledger, op_id, DISK).remaining == FRESH.cleanup_limit
 

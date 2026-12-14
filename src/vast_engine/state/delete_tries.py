@@ -11,6 +11,7 @@ from vast_engine.state.cleanup_progress import advance_cleanup
 from vast_engine.state.delete_evidence import Debit
 from vast_engine.state.deletion_types import Presence, TargetCheck
 from vast_engine.state.deletions import Deletion, deletion
+from vast_engine.state.operation_ids import Coverage
 from vast_engine.state.recovery_delete import require_session
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
@@ -36,13 +37,15 @@ def authorized_delete(
 
 
 def charge_try(
-    db: sqlite3.Connection,
+    scope: Coverage,
     proof: VerifiedAccount,
     expected: Deletion,
     check: TargetCheck,
     at: int,
 ) -> Debit:
     """Debit exactly one try; only the original caller may send after commit."""
+    db = scope.db
+    scope.require(expected.op_id)
     intent = authorized_delete(db, proof, expected.delete_id)
     intent.require_pending()
     intent.check_target(check)

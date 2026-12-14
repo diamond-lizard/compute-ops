@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 from deletion_support import DISK, LIVE, empty_ledger
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, observed, owned
 
 from vast_engine.state.connections import connection
 from vast_engine.state.database import snapshot
@@ -26,10 +26,10 @@ def test_crash_after_only_debit_does_not_refund_it(tmp_path: Path) -> None:
     before = observed(ledger.path)
     unknown = replace(LIVE, presence=Presence.UNKNOWN)
     with ledger.write() as db:
-        reconcile_delete(db, ACCOUNT, intent.delete_id, unknown, 21)
+        reconcile_delete(owned(db), ACCOUNT, intent.delete_id, unknown, 21)
     assert observed(ledger.path) == before
     with ledger.write() as db:
-        reconcile_delete(db, ACCOUNT, intent.delete_id, LIVE, 22)
+        reconcile_delete(owned(db), ACCOUNT, intent.delete_id, LIVE, 22)
     assert ledger.read(intent).outcome is DeleteOutcome.EXHAUSTED
     with snapshot(ledger.path) as db:
         assert pending_for(db, LIVE) is None
@@ -45,7 +45,7 @@ def test_only_remaining_tries_survive_reopen(tmp_path: Path) -> None:
     with pytest.raises(StateError, match="reconcile"):
         ledger.charge(ledger.read(intent), DISK)
     with ledger.write() as db:
-        reconcile_delete(db, ACCOUNT, intent.delete_id, DISK, 21)
+        reconcile_delete(owned(db), ACCOUNT, intent.delete_id, DISK, 21)
     with snapshot(ledger.path) as db:
         pending = pending_for(db, DISK)
     assert pending is not None

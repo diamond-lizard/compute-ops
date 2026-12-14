@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from attempt_support import EMPTY_PINS, INSTANCE, POLICY, identified, prepared
-from state_support import ACCOUNT, SECOND, observed, staged
+from state_support import ACCOUNT, SECOND, new_id, observed, staged
 
 from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.attempts import mark_unclear, unresolved
@@ -58,7 +58,7 @@ def test_manual_adoption_rejects_overlapping_label_prefixes(tmp_path: Path) -> N
 def test_later_match_preserves_terms_and_requires_cleanup(tmp_path: Path) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        old = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 1)
+        old = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
     with change(path, owner, observed(path), ACCOUNT) as db:
         mark_unclear(db, ACCOUNT, old.attempt_id, 2)
     result = replace(identified(old, "9", 3), provenance=Provenance.RECOVERED)

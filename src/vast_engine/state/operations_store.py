@@ -3,36 +3,17 @@
 """Local operation creation and failure dispositions, without provider I/O."""
 
 import sqlite3
-from uuid import uuid4
 
 from vast_engine.state.cleanup_progress import advance_failure
 from vast_engine.state.cleanup_state import cleanup_state
+from vast_engine.state.operation_ids import Reservation
 from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
 from vast_engine.state.values import checked_integer
 
 
-def allocate_id(db: sqlite3.Connection) -> str:
-    """Reject even an accidental reuse of a live, released or archived identity."""
-    candidate = uuid4().hex
-    found = db.execute(
-        "SELECT 1 FROM operation WHERE op_id = ?1 "
-        "UNION ALL SELECT 1 FROM attempt WHERE attempt_id = ?1 "
-        "UNION ALL SELECT 1 FROM attempt_release WHERE attempt_id = ?1 "
-        "UNION ALL SELECT 1 FROM deletion WHERE delete_id = ?1 "
-        "UNION ALL SELECT 1 FROM history_operation WHERE op_id = ?1 "
-        "UNION ALL SELECT 1 FROM history_attempt WHERE attempt_id = ?1 "
-        "UNION ALL SELECT 1 FROM history_deletion WHERE delete_id = ?1",
-        (candidate,),
-    ).fetchone()
-    if found:
-        message = "Local identifier collision; no request authorized"
-        raise StateError(message)
-    return candidate
-
-
-def open_rental(db: sqlite3.Connection, provider: str, policy: Rental, at: int) -> str:
+def open_rental(slot: Reservation, provider: str, policy: Rental, at: int) -> str:
     """Insert the parent and its recovery contract alongside the first attempt."""
     checked_integer(at)
     mount = policy.attachment
@@ -44,7 +25,8 @@ def open_rental(db: sqlite3.Connection, provider: str, policy: Rental, at: int) 
     if mount is not None:
         mode = "existing" if existing is not None else "fresh"
     stage = "volume_create" if mode == "fresh" else "instance_create"
-    op_id = allocate_id(db)
+    db = slot.db
+    op_id = slot.unused()
     db.execute(
         "INSERT INTO operation (op_id, provider, origin_installation, purpose, "
         "stage, disposition, started_at, changed_at) "

@@ -11,7 +11,7 @@ from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.cleanup_gate import require_instance_gone
 from vast_engine.state.deletion_types import DeleteBudget, Presence, TargetCheck
 from vast_engine.state.deletions import Deletion, deletion, pending_for
-from vast_engine.state.operations_store import allocate_id
+from vast_engine.state.operation_ids import Reservation, allocate_id
 from vast_engine.state.recovery_delete import require_interactive
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
@@ -28,12 +28,13 @@ class Consent:
 
 
 def authorize_delete(
-    db: sqlite3.Connection,
+    slot: Reservation,
     proof: VerifiedAccount,
     consent: Consent,
     at: int,
 ) -> Deletion:
     """Open an explicit operation, including when no resource row exists."""
+    db = slot.db
     target = consent.target
     authorize(db, proof, target.identity.provider)
     checked_integer(at)
@@ -46,7 +47,7 @@ def authorize_delete(
         raise StateError(message)
     if target.kind is ResourceKind.VOLUME:
         require_instance_gone(db, target)
-    op_id = allocate_id(db)
+    op_id = slot.unused()
     db.execute(
         "INSERT INTO operation (op_id, provider, origin_installation, purpose, "
         "stage, disposition, started_at, changed_at) "

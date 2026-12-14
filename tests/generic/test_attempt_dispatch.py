@@ -9,7 +9,7 @@ from uuid import UUID
 
 import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, prepared
-from state_support import ACCOUNT, SECOND, observed, staged
+from state_support import ACCOUNT, SECOND, new_id, observed, staged
 
 from vast_engine.state.attempts import (
     AttemptStatus,
@@ -32,7 +32,7 @@ def test_unsent_and_ambiguous_attempts_both_block_new_spend(
 ) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        sent = start_rental(db, ACCOUNT, policy, prepared(quote), 5)
+        sent = start_rental(new_id(db), ACCOUNT, policy, prepared(quote), 5)
     assert UUID(hex=sent.attempt_id).version == 4
     assert sent.label == f"compute_ops_{sent.attempt_id}"
     for status in (AttemptStatus.UNCONFIRMED, AttemptStatus.UNCLEAR):
@@ -44,7 +44,7 @@ def test_unsent_and_ambiguous_attempts_both_block_new_spend(
             pytest.raises(StateError, match="outstanding"),
             change(path, owner, current, SECOND) as db,
         ):
-            start_rental(db, SECOND, POLICY, prepared(INSTANCE), 6)
+            start_rental(new_id(db), SECOND, POLICY, prepared(INSTANCE), 6)
         with change(path, owner, current, ACCOUNT) as db:
             mark_unclear(db, ACCOUNT, sent.attempt_id, 7)
     assert observed(path).revision == 3
@@ -61,7 +61,7 @@ def test_invalid_first_dispatch_does_not_strand_a_rental(
         pytest.raises(StateError, match="fresh volume"),
         change(path, owner, first, ACCOUNT) as db,
     ):
-        start_rental(db, ACCOUNT, policy, prepared(quote), 5)
+        start_rental(new_id(db), ACCOUNT, policy, prepared(quote), 5)
     with snapshot(path) as db:
         assert db.execute("SELECT * FROM operation").fetchall() == []
 
@@ -69,7 +69,7 @@ def test_invalid_first_dispatch_does_not_strand_a_rental(
 def test_unsettled_attempt_cannot_lose_accepted_terms(tmp_path: Path) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        old = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 5)
+        old = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 5)
     current = observed(path)
     with (
         pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"),
@@ -91,7 +91,7 @@ def test_prefix_must_fit_a_complete_label(prefix: str) -> None:
 def test_one_send_per_kind(tmp_path: Path, policy: Rental, quote: Quote) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        old = start_rental(db, ACCOUNT, policy, prepared(quote), 1)
+        old = start_rental(new_id(db), ACCOUNT, policy, prepared(quote), 1)
         with pytest.raises(sqlite3.IntegrityError):
             record_dispatch(db, ACCOUNT, old.op_id, prepared(quote), 2)
     with snapshot(path) as db:

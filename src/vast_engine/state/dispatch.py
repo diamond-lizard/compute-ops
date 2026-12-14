@@ -8,7 +8,8 @@ from vast_engine.state.admission import require_admission
 from vast_engine.state.attempts import Attempt, authorize, read_attempt
 from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.creation_request import CreateRequest
-from vast_engine.state.operations_store import allocate_id, open_rental
+from vast_engine.state.operation_ids import Reservation, allocate_id
+from vast_engine.state.operations_store import open_rental
 from vast_engine.state.recovery import require_normal
 from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
@@ -53,15 +54,16 @@ def record_dispatch(
 
 
 def start_rental(
-    db: sqlite3.Connection,
+    slot: Reservation,
     proof: VerifiedAccount,
     policy: Rental,
     request: CreateRequest,
     at: int,
 ) -> Attempt:
     """Start with the requested fresh storage or the instance, never both."""
+    db = slot.db
     authorize(db, proof, proof.provider)
     require_normal(db)
     require_admission(db, proof, policy, request)
-    op_id = open_rental(db, proof.provider, policy, at)
+    op_id = open_rental(slot, proof.provider, policy, at)
     return record_dispatch(db, proof, op_id, request, at)

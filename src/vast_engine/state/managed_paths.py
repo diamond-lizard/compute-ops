@@ -72,5 +72,18 @@ def open_existing(stack: ExitStack, directory: int, name: str) -> int:
 
 def create_lock(stack: ExitStack, directory: int, name: str) -> int:
     """Reserve a new coordination inode, refusing even a racing existing file."""
-    flags = _FLAGS | os.O_CREAT | os.O_EXCL
+    flags = os.O_NOFOLLOW | os.O_NONBLOCK | os.O_RDWR | os.O_CREAT | os.O_EXCL
     return stack.enter_context(descriptor(name, flags, directory=directory))
+
+
+def directory_identity(directory: int) -> tuple[int, int]:
+    """Identify a pinned directory independently of spelling or aliases."""
+    info = os.fstat(directory)
+    return info.st_dev, info.st_ino
+
+
+def prepare_root(root: Path, *, create: bool) -> Path:
+    """Resolve aliases consistently, creating only on an explicit first use."""
+    if create:
+        root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return root.resolve(strict=True)

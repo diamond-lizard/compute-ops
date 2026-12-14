@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, identified, prepared
-from state_support import ACCOUNT, observed, staged
+from state_support import ACCOUNT, new_id, observed, staged
 
 from vast_engine.state.attempts import Attempt, AttemptStatus, read_attempt, unresolved
 from vast_engine.state.confirmation import confirm, record_result
@@ -31,7 +31,7 @@ def interrupt_confirmation(db: sqlite3.Connection, sent: Attempt) -> None:
 def test_confirmation_failure_rolls_back_resource_and_slot(tmp_path: Path) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        sent = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 1)
+        sent = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
     current = observed(path)
     with (
         pytest.raises(sqlite3.IntegrityError, match="after insert"),
@@ -49,7 +49,7 @@ def test_confirmation_failure_rolls_back_resource_and_slot(tmp_path: Path) -> No
 def test_confirm_once_without_inventing_readiness(tmp_path: Path) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        sent = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 1)
+        sent = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
     result = identified(sent, "1", 2)
     saved = record_result(path, owner, observed(path), ACCOUNT, result)
     current = observed(path)
@@ -75,7 +75,7 @@ def test_confirm_once_without_inventing_readiness(tmp_path: Path) -> None:
 def test_fresh_volume_and_instance_can_share_a_native_id(tmp_path: Path) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        volume = start_rental(db, ACCOUNT, FRESH, prepared(VOLUME), 1)
+        volume = start_rental(new_id(db), ACCOUNT, FRESH, prepared(VOLUME), 1)
     created = identified(volume, "9", 2)
     disk = record_result(path, owner, observed(path), ACCOUNT, created)
     request = prepared(INSTANCE)

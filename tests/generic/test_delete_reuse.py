@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from attempt_support import FRESH, INSTANCE, MOUNT, POLICY, VOLUME, identified, prepared
 from deletion_support import DISK, LIVE, empty_ledger
-from state_support import ACCOUNT, SECOND, observed
+from state_support import ACCOUNT, SECOND, new_id, observed
 
 from vast_engine.identity import ResourceId
 from vast_engine.state.confirmation import record_result
@@ -45,7 +45,7 @@ def test_existing_volume_rechecked_on_rate_retry(tmp_path: Path) -> None:
     policy = replace(POLICY, attachment=replace(MOUNT, existing=DISK.identity))
     offer = prepared(INSTANCE)
     with ledger.write() as db:
-        original = start_rental(db, ACCOUNT, policy, offer, 1)
+        original = start_rental(new_id(db), ACCOUNT, policy, offer, 1)
     with ledger.write() as db:
         key = original.attempt_id
         window = reject(db, ACCOUNT, key, Rejection.RATE_LIMIT, 2)
@@ -62,7 +62,7 @@ def test_existing_volume_rechecked_on_rate_retry(tmp_path: Path) -> None:
 def test_fresh_volume_is_reserved_before_any_delete_marker(tmp_path: Path) -> None:
     ledger = empty_ledger(tmp_path)
     with ledger.write() as db:
-        sent = start_rental(db, ACCOUNT, FRESH, prepared(VOLUME), 1)
+        sent = start_rental(new_id(db), ACCOUNT, FRESH, prepared(VOLUME), 1)
     result = identified(sent, DISK.identity.native_id, 2)
     record_result(ledger.path, ledger.owner, observed(ledger.path), ACCOUNT, result)
     with snapshot(ledger.path) as db, pytest.raises(StateError, match="reserved"):

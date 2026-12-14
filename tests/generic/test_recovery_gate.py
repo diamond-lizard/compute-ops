@@ -9,7 +9,7 @@ import pytest
 from attempt_support import INSTANCE, POLICY, prepared
 from deletion_support import empty_ledger
 from recovery_support import assessment, install
-from state_support import ACCOUNT, SECOND, observed
+from state_support import ACCOUNT, SECOND, new_id, observed
 
 from vast_engine.state.connections import connection
 from vast_engine.state.database import snapshot
@@ -33,7 +33,7 @@ def test_clean_completion_is_separate_and_cannot_be_repeated(tmp_path: Path) -> 
             require_recovery(db)
     assert observed(ledger.path).revision == gate.current.revision + 1
     with ledger.write() as db:
-        sent = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 111)
+        sent = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 111)
         assert sent.quote == INSTANCE
 
 

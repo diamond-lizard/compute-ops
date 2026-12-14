@@ -10,7 +10,7 @@ from attempt_support import FRESH, MOUNT, identified
 from cleanup_support import cleanup, exhausted_disk, possible_instance, rechecked
 from deletion_support import DISK, LIVE, Ledger
 from startup_support import startup
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, observed, owned
 
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.completion import MountEvidence, complete_rental, record_mount
@@ -63,7 +63,7 @@ def test_late_instance_blocks_an_authorized_volume_try(tmp_path: Path) -> None:
     with snapshot(ledger.path) as db:
         assert cleanup_state(db, sent.op_id).first is LIVE.kind
     with ledger.write() as db:
-        observe_absence(db, ACCOUNT, replace(LIVE, presence=Presence.ABSENT), 32)
+        observe_absence(owned(db), ACCOUNT, replace(LIVE, presence=Presence.ABSENT), 32)
     assert ledger.charge(explicit, DISK).ordinal == 1
     assert ledger.read(spent) == spent
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, prepared
-from state_support import ACCOUNT, SECOND, observed, staged
+from state_support import ACCOUNT, SECOND, new_id, observed, staged
 
 from vast_engine.identity import ResourceKind
 from vast_engine.state.attempts import (
@@ -47,7 +47,7 @@ def test_release_retains_exact_late_label_without_authorizing_replay(
 ) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        old = start_rental(db, ACCOUNT, policy, prepared(quote), 1)
+        old = start_rental(new_id(db), ACCOUNT, policy, prepared(quote), 1)
     evidence = Settlement(
         old.attempt_id, quote.kind, old.label, negative=True, decision=reason
     )
@@ -75,7 +75,7 @@ def test_release_retains_exact_late_label_without_authorizing_replay(
 def test_release_requires_exact_target_consent_and_absence(tmp_path: Path) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        old = start_rental(db, ACCOUNT, FRESH, prepared(VOLUME), 1)
+        old = start_rental(new_id(db), ACCOUNT, FRESH, prepared(VOLUME), 1)
     answer = Settlement(
         old.attempt_id,
         VOLUME.kind,

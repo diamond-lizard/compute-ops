@@ -32,13 +32,15 @@ class Installation:
     _tree: Path
     _access: _Access
 
-    def directory(self) -> int:
+    def directory(self, *, exclusive: bool = False) -> int:
         """Check the grant and return the borrowed tree descriptor."""
         access = self._access
         if access.grant is not self:
             message = "Expired or copied installation access"
             raise StateError(message)
         access.guard.directory()
+        if exclusive:
+            access.guard.require_exclusive()
         verify_directory(self._tree, access.directory)
         return access.directory
 
@@ -81,7 +83,8 @@ def installation(
         message = "Expected exclusive access to a private staging directory"
         raise StateError(message)
     mode = owner if exclusive else None
-    with installation_guard(root, exclusive=mode) as guard, ExitStack() as stack:
+    scope = installation_guard(root, exclusive=mode, active_only=stage is None)
+    with scope as guard, ExitStack() as stack:
         tree = guard.root / (stage or "active")
         try:
             directory = pin_directory(stack, tree, guard.directory())

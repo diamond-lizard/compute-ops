@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from deletion_support import DISK, LIVE, empty_ledger
 from recovery_support import assessment, install, resolution
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, new_id, observed, owned
 
 from vast_engine.state.connections import connection
 from vast_engine.state.delete_evidence import DeleteReport, Reply
@@ -36,19 +36,20 @@ def test_recovery_dispatch_and_resumption_require_interactive_approval(
         pytest.raises(StateError, match="interactive"),
         resolution(ledger, Action.AUTHORIZE, target) as db,
     ):
-        authorize_delete(db, ACCOUNT, advance, 101)
+        authorize_delete(new_id(db), ACCOUNT, advance, 101)
     live = replace(target, interactive_at=gate.current)
     with resolution(ledger, Action.AUTHORIZE, target) as db:
-        initial = authorize_delete(db, ACCOUNT, replace(advance, target=live), 102)
+        approval = replace(advance, target=live)
+        initial = authorize_delete(new_id(db), ACCOUNT, approval, 102)
     with resolution(ledger, Action.CHARGE, target) as db:
-        charge_try(db, ACCOUNT, initial, live, 103)
+        charge_try(owned(db), ACCOUNT, initial, live, 103)
     check = assessment(ledger)
     with connection(ledger.path, ledger.owner) as db:
         with pytest.raises(StateError, match="Unfinished"):
             complete_recovery(db, check, 104)
         assert require_recovery(db).current == check.observed
     with resolution(ledger, Action.OUTCOME, target) as db:
-        reconcile_delete(db, ACCOUNT, initial.delete_id, target, 105)
+        reconcile_delete(owned(db), ACCOUNT, initial.delete_id, target, 105)
         remaining = deletion(db, initial.delete_id)
     assert remaining.remaining == 1
     for expired in (target, live):
@@ -56,15 +57,15 @@ def test_recovery_dispatch_and_resumption_require_interactive_approval(
             pytest.raises(StateError, match=r"consent|Stale"),
             resolution(ledger, Action.CHARGE, target) as db,
         ):
-            charge_try(db, ACCOUNT, remaining, expired, 106)
+            charge_try(owned(db), ACCOUNT, remaining, expired, 106)
     refreshed = replace(target, interactive_at=observed(ledger.path))
     with resolution(ledger, Action.REAUTHORIZE, target) as db:
         reauthorize(db, ACCOUNT, remaining, refreshed, 107)
     with resolution(ledger, Action.CHARGE, target) as db:
-        debit = charge_try(db, ACCOUNT, remaining, refreshed, 108)
+        debit = charge_try(owned(db), ACCOUNT, remaining, refreshed, 108)
     assert debit.ordinal == 2
     with resolution(ledger, Action.OUTCOME, target) as db:
-        record_reply(db, ACCOUNT, debit, DeleteReport(Reply.DELETED), 109)
+        record_reply(owned(db), ACCOUNT, debit, DeleteReport(Reply.DELETED), 109)
     with connection(ledger.path, ledger.owner) as db:
         current = require_recovery(db)
         assert current.current.revision == 7
