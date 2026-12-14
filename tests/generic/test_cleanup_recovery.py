@@ -18,6 +18,7 @@ from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.connections import connection
 from vast_engine.state.database import snapshot
 from vast_engine.state.dispatch import record_dispatch
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.readiness import readiness
 from vast_engine.state.rejections import Rejection, reject
 from vast_engine.state.schema import StateError
@@ -57,7 +58,7 @@ def test_crash_before_compute_allows_only_disk_cleanup(tmp_path: Path) -> None:
     with snapshot(ledger.path) as db:
         assert cleanup_state(db, disk.op_id).instance is None
     with pytest.raises(StateError), ledger.write() as db:
-        record_dispatch(db, ACCOUNT, disk.op_id, prepared(INSTANCE), 4)
+        record_dispatch(OperationIds(db, disk.op_id), ACCOUNT, prepared(INSTANCE), 4)
     assert cleanup(ledger, disk.op_id, DISK).identity == DISK.identity
 
 
@@ -85,7 +86,7 @@ def test_interrupted_rate_wait_preserves_fresh_volume_cleanup(tmp_path: Path) ->
     ledger, disk = fresh_disk(tmp_path)
     with ledger.write() as db:
         request = prepared(INSTANCE)
-        sent = record_dispatch(db, ACCOUNT, disk.op_id, request, 3)
+        sent = record_dispatch(OperationIds(db, disk.op_id), ACCOUNT, request, 3)
     with ledger.write() as db:
         window = reject(db, ACCOUNT, sent.attempt_id, Rejection.RATE_LIMIT, 4)
     assert window is not None

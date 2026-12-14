@@ -9,7 +9,7 @@ from typing import Final
 
 from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.database import initialize, snapshot
-from vast_engine.state.operation_ids import Coverage, Reservation, allocate_id
+from vast_engine.state.operation_ids import Coverage, OperationIds, allocate_id
 from vast_engine.state.transactions import Stamp, stamp
 
 ACCOUNT: Final = VerifiedAccount("vast", "0001:owner", 1_700_000_000_000_000)
@@ -42,9 +42,9 @@ def observed(path: Path) -> Stamp:
         return stamp(db)
 
 
-def new_id(db: sqlite3.Connection) -> Reservation:
+def new_id(db: sqlite3.Connection) -> OperationIds:
     """Supply one isolated operation identity to SQL-only fixtures."""
-    return Reservation(db, allocate_id(db))
+    return OperationIds(db, allocate_id(db))
 
 
 def owned(db: sqlite3.Connection) -> Coverage:

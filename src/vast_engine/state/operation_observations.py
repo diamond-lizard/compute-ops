@@ -9,7 +9,7 @@ from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.attempts import Attempt, AttemptStatus
 from vast_engine.state.deletions import Deletion
 from vast_engine.state.installation import Installation
-from vast_engine.state.operation_probe import Liveness, probe
+from vast_engine.state.operation_probe import Liveness, LockProbe
 from vast_engine.state.readiness import Readiness
 from vast_engine.state.schema import StateError
 
@@ -56,7 +56,9 @@ class ObservedOperation:
     liveness: Liveness
 
     @classmethod
-    def inspect(cls, tree: Installation, work: Work, origin: str) -> Self:
+    def inspect(
+        cls, tree: Installation, work: Work, origin: str, probe: LockProbe
+    ) -> Self:
         """Probe only unfinished work from this installation."""
         outcome = work.outcome
         if outcome.terminal:

@@ -21,7 +21,6 @@ from vast_engine.state.snapshots import ReportEvidence, bracket, observe
 @pytest.mark.parametrize("transfer", [False, True])
 def test_completion_supersedes_a_busy_probe(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     *,
     transfer: bool,
 ) -> None:
@@ -29,7 +28,7 @@ def test_completion_supersedes_a_busy_probe(
     with writer(tmp_path) as owner:
         sent = start(owner)
         complete = partial(finish, owner, sent, transfer=transfer)
-        facts = race(tmp_path, monkeypatch, complete)
+        facts = race(tmp_path, complete)
     if transfer:
         assert not facts.operations
         (outcome,) = facts.archived
@@ -43,7 +42,6 @@ def test_completion_supersedes_a_busy_probe(
 @pytest.mark.parametrize("churn", [False, True])
 def test_refresh_is_bounded(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     *,
     churn: bool,
 ) -> None:
@@ -52,12 +50,12 @@ def test_refresh_is_bounded(
         sent = start(owner)
         change = partial(change_stage, owner, sent)
         if not churn:
-            (item,) = race(tmp_path, monkeypatch, change).operations
+            (item,) = race(tmp_path, change).operations
             assert item.work.outcome.stage == "lookup"
             assert item.liveness is Liveness.ACTIVE
             return
         with pytest.raises(StateError, match="kept changing"):
-            race(tmp_path, monkeypatch, change, partial(identify, owner, sent))
+            race(tmp_path, change, partial(identify, owner, sent))
 
 
 def test_resume_during_inventory_invalidates_idle_probe(tmp_path: Path) -> None:

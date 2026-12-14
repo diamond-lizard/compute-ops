@@ -19,6 +19,7 @@ from vast_engine.state.delete_evidence import Reply
 from vast_engine.state.deletion_types import NegativeLookup, TargetCheck
 from vast_engine.state.deletions import Deletion
 from vast_engine.state.dispatch import record_dispatch, start_rental
+from vast_engine.state.operation_ids import OperationIds
 
 
 def interrupted(run: Startup) -> tuple[Ledger, str]:
@@ -52,7 +53,7 @@ def possible_instance(directory: Path) -> tuple[Ledger, Attempt]:
     ledger, volume = fresh_disk(directory)
     request = prepared(INSTANCE)
     with ledger.write() as db:
-        attempt = record_dispatch(db, ACCOUNT, volume.op_id, request, 3)
+        attempt = record_dispatch(OperationIds(db, volume.op_id), ACCOUNT, request, 3)
     with ledger.write() as db:
         mark_unclear(db, ACCOUNT, attempt.attempt_id, 4)
     with ledger.write() as db:

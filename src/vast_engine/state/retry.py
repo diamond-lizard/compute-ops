@@ -8,6 +8,7 @@ from vast_engine.state.attempts import Attempt, authorize, read_attempt
 from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.creation_request import CreateRequest
 from vast_engine.state.dispatch import record_dispatch
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.operations_store import finish_failed_create
 from vast_engine.state.rejections import RetryWindow
 from vast_engine.state.schema import StateError
@@ -51,4 +52,4 @@ def retry_wait(
         "UPDATE operation SET stage = ?, changed_at = ? WHERE op_id = ?",
         (f"{rechecked.quote.kind.value}_create", at, previous.op_id),
     )
-    return record_dispatch(db, proof, previous.op_id, rechecked, at)
+    return record_dispatch(OperationIds(db, previous.op_id), proof, rechecked, at)

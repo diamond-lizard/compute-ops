@@ -6,14 +6,14 @@ import sqlite3
 
 from vast_engine.state.cleanup_progress import advance_failure
 from vast_engine.state.cleanup_state import cleanup_state
-from vast_engine.state.operation_ids import Reservation
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
 from vast_engine.state.values import checked_integer
 
 
-def open_rental(slot: Reservation, provider: str, policy: Rental, at: int) -> str:
+def open_rental(slot: OperationIds, provider: str, policy: Rental, at: int) -> None:
     """Insert the parent and its recovery contract alongside the first attempt."""
     checked_integer(at)
     mount = policy.attachment
@@ -53,7 +53,6 @@ def open_rental(slot: Reservation, provider: str, policy: Rental, at: int) -> st
             "conditional" if mode == "fresh" else "none",
         ),
     )
-    return op_id
 
 
 def finish_failed_create(db: sqlite3.Connection, op_id: str, at: int) -> None:

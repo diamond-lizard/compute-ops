@@ -11,6 +11,7 @@ from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.delete_intent import insert_intent
 from vast_engine.state.deletion_types import TargetCheck
 from vast_engine.state.deletions import Deletion, pending_for
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
 
@@ -32,4 +33,6 @@ def authorize_cleanup(
         raise StateError(message)
     if current is not None:
         return current
-    return insert_intent(db, op_id, check, work.budget, checked_integer(at))
+    return insert_intent(
+        OperationIds(db, op_id), check, work.budget, checked_integer(at)
+    )

@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+# Exercise generated identity collisions through real first writes with make pytest.
+"""Keep locks and publication atomic when either generated identity is unusable."""
+
+from pathlib import Path
+from uuid import UUID, uuid4
+
+import pytest
+from attempt_support import INSTANCE, POLICY, prepared
+from deletion_support import LIVE
+from installation_support import install
+from operation_support import busy, decision, object_path
+
+from vast_engine.state.database import snapshot
+from vast_engine.state.delete_intent import Consent
+from vast_engine.state.deletion_types import DeleteBudget
+from vast_engine.state.installation import installation
+from vast_engine.state.locks import writer
+from vast_engine.state.operations import RentalStart, begin
+from vast_engine.state.schema import StateError
+from vast_engine.state.snapshots import local_evidence
+
+
+@pytest.mark.parametrize("existing", [False, True])
+@pytest.mark.parametrize("deleting", [False, True])
+def test_collision_never_publishes_half_an_operation(
+    tmp_path: Path,
+    *,
+    existing: bool,
+    deleting: bool,
+) -> None:
+    first = install(tmp_path)
+    candidate = uuid4()
+    path = object_path(tmp_path, candidate.hex)
+    if existing:
+        path.touch(mode=0o600)
+    request = (
+        Consent(LIVE, DeleteBudget(1, 30), confirmed=True)
+        if deleting
+        else RentalStart(POLICY, prepared(INSTANCE))
+    )
+    reason = "Cannot secure" if existing else "collision"
+    with writer(tmp_path) as owner, pytest.raises(StateError, match=reason):
+        begin(owner, decision(owner, 1), request, generate=lambda: candidate)
+    assert not busy(tmp_path, candidate.hex)
+    assert local_evidence(tmp_path).observed == first
+    with installation(tmp_path) as tree, snapshot(tree.path) as db:
+        assert db.execute("SELECT count(*) FROM operation").fetchone() == (0,)
+        assert db.execute("SELECT count(*) FROM attempt").fetchone() == (0,)
+        assert db.execute("SELECT count(*) FROM deletion").fetchone() == (0,)
+
+
+@pytest.mark.parametrize("initial", [True, False])
+def test_invalid_uuid_source_cannot_publish(tmp_path: Path, *, initial: bool) -> None:
+    first = install(tmp_path)
+    valid = uuid4()
+    invalid = UUID(int=0)
+    candidates = iter([invalid] if initial else [valid, invalid])
+    request = RentalStart(POLICY, prepared(INSTANCE))
+    with writer(tmp_path) as owner, pytest.raises(StateError, match="version 4"):
+        begin(owner, decision(owner, 1), request, generate=candidates.__next__)
+    assert local_evidence(tmp_path).observed == first
+    if initial:
+        assert not list((tmp_path / "active" / "operations").iterdir())
+    else:
+        assert not busy(tmp_path, valid.hex)

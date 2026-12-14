@@ -14,6 +14,7 @@ from vast_engine.state.attempts import Attempt, AttemptStatus, read_attempt, unr
 from vast_engine.state.confirmation import confirm, record_result
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import record_dispatch, start_rental
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.resources import Provenance, recorded
 from vast_engine.state.schema import StateError
 
@@ -80,7 +81,7 @@ def test_fresh_volume_and_instance_can_share_a_native_id(tmp_path: Path) -> None
     disk = record_result(path, owner, observed(path), ACCOUNT, created)
     request = prepared(INSTANCE)
     with change(path, owner, observed(path), ACCOUNT) as db:
-        instance = record_dispatch(db, ACCOUNT, volume.op_id, request, 3)
+        instance = record_dispatch(OperationIds(db, volume.op_id), ACCOUNT, request, 3)
     result = identified(instance, "9", 4)
     machine = record_result(path, owner, observed(path), ACCOUNT, result)
     assert machine.slot == 1

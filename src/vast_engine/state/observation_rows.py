@@ -59,17 +59,6 @@ def current(db: sqlite3.Connection) -> tuple[Work, ...]:
     return tuple(work)
 
 
-def require_same(previous: Outcome, latest: Outcome) -> None:
-    """Reject identity changes under the same durable operation key."""
-    if (
-        previous.provider != latest.provider
-        or previous.origin != latest.origin
-        or previous.purpose != latest.purpose
-    ):
-        message = "Operation identity changed; inspect local state"
-        raise StateError(message)
-
-
 def transferred(db: sqlite3.Connection, previous: Outcome) -> Outcome:
     """Accept a vanished operation only with a matching terminal history record."""
     row = db.execute(
@@ -83,3 +72,24 @@ def transferred(db: sqlite3.Connection, previous: Outcome) -> Outcome:
         message = "Operation disappeared without proven completion; inspect local state"
         raise StateError(message)
     return result
+
+
+def transfers(
+    db: sqlite3.Connection, earlier: tuple[Work, ...], work: tuple[Work, ...]
+) -> tuple[Outcome, ...]:
+    """Follow a disappearing identity by primary key only, never by label."""
+    remaining = {item.outcome.op_id: item.outcome for item in work}
+    moved = []
+    for item in earlier:
+        old = item.outcome
+        latest = remaining.get(old.op_id)
+        if latest is None:
+            moved.append(transferred(db, old))
+        elif (
+            old.provider != latest.provider
+            or old.origin != latest.origin
+            or old.purpose != latest.purpose
+        ):
+            message = "Operation identity changed; inspect local state"
+            raise StateError(message)
+    return tuple(moved)

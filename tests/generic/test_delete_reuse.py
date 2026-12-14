@@ -15,6 +15,7 @@ from vast_engine.state.confirmation import record_result
 from vast_engine.state.database import snapshot
 from vast_engine.state.delete_evidence import Reply
 from vast_engine.state.dispatch import record_dispatch, start_rental
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.rejections import Rejection, reject
 from vast_engine.state.retry import retry_wait
 from vast_engine.state.schema import StateError
@@ -69,7 +70,7 @@ def test_fresh_volume_is_reserved_before_any_delete_marker(tmp_path: Path) -> No
         require_reusable(db, DISK.identity)
     with ledger.write() as db:
         request = prepared(INSTANCE)
-        instance = record_dispatch(db, ACCOUNT, sent.op_id, request, 3)
+        instance = record_dispatch(OperationIds(db, sent.op_id), ACCOUNT, request, 3)
     with ledger.write() as db:
         reject(db, ACCOUNT, instance.attempt_id, Rejection.REFUSED, 4)
     with snapshot(ledger.path) as db, pytest.raises(StateError, match="reserved"):

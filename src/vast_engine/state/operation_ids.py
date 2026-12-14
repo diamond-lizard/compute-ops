@@ -4,11 +4,17 @@
 
 import re
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass
-from uuid import uuid4
+from typing import Final
+from uuid import UUID, uuid4
 
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp
+
+type IdGenerator = Callable[[], UUID]
+
+_UUID_VERSION: Final = 4
 
 
 def lock_name(op_id: str) -> str:
@@ -19,9 +25,13 @@ def lock_name(op_id: str) -> str:
     return f"{op_id}.lock"
 
 
-def allocate_id(db: sqlite3.Connection) -> str:
+def allocate_id(db: sqlite3.Connection, generate: IdGenerator = uuid4) -> str:
     """Allocate a local identity outside all operational and historical keys."""
-    return _unused(db, uuid4().hex)
+    candidate = generate()
+    if candidate.version != _UUID_VERSION:
+        message = f"Local identifiers require a version {_UUID_VERSION} UUID"
+        raise StateError(message)
+    return _unused(db, candidate.hex)
 
 
 def _unused(db: sqlite3.Connection, candidate: str) -> str:
@@ -42,11 +52,16 @@ def _unused(db: sqlite3.Connection, candidate: str) -> str:
 
 
 @dataclass(frozen=True, slots=True)
-class Reservation:
-    """One candidate for the first write, before any dependent IDs are allocated."""
+class OperationIds:
+    """Allocate dependent IDs in the same transaction as their parent operation."""
 
     db: sqlite3.Connection
     op_id: str
+    generate: IdGenerator = uuid4
+
+    def next_id(self) -> str:
+        """Check a fresh attempt or deletion ID against the inserted parent too."""
+        return allocate_id(self.db, self.generate)
 
     def unused(self) -> str:
         """Recheck the exact pre-locked ID inside the publication transaction."""

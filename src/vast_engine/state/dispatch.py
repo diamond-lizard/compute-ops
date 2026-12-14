@@ -2,13 +2,11 @@
 # Persist accepted evidence before returning to the dispatching service.
 """Prepare exactly one creation attempt inside a short local transaction."""
 
-import sqlite3
-
 from vast_engine.state.admission import require_admission
 from vast_engine.state.attempts import Attempt, authorize, read_attempt
 from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.creation_request import CreateRequest
-from vast_engine.state.operation_ids import Reservation, allocate_id
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.operations_store import open_rental
 from vast_engine.state.recovery import require_normal
 from vast_engine.state.rental import Rental
@@ -18,17 +16,17 @@ from vast_engine.state.values import checked_integer
 
 
 def record_dispatch(
-    db: sqlite3.Connection,
+    slot: OperationIds,
     proof: VerifiedAccount,
-    op_id: str,
     request: CreateRequest,
     at: int,
 ) -> Attempt:
     """Write the exact terms for the current creation stage before any send."""
+    db, op_id = slot.db, slot.op_id
     require_normal(db)
     quote = request.quote
     volume, fresh = request.authorized_attachment(db, proof, op_id)
-    attempt_id = allocate_id(db)
+    attempt_id = slot.next_id()
     inserted = db.execute(
         "INSERT INTO attempt (attempt_id, op_id, provider, label, status, kind, "
         "created_at, changed_at, handle, currency) "
@@ -54,7 +52,7 @@ def record_dispatch(
 
 
 def start_rental(
-    slot: Reservation,
+    slot: OperationIds,
     proof: VerifiedAccount,
     policy: Rental,
     request: CreateRequest,
@@ -65,5 +63,5 @@ def start_rental(
     authorize(db, proof, proof.provider)
     require_normal(db)
     require_admission(db, proof, policy, request)
-    op_id = open_rental(slot, proof.provider, policy, at)
-    return record_dispatch(db, proof, op_id, request, at)
+    open_rental(slot, proof.provider, policy, at)
+    return record_dispatch(slot, proof, request, at)
