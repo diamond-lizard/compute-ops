@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+# Verify account checks across paid creation stages with make pytest.
+"""A valid account for another provider cannot continue a fresh-volume rental."""
+
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from attempt_support import FRESH, INSTANCE, prepared
+from cleanup_support import fresh_disk
+from deletion_support import DISK
+from state_support import ACCOUNT, SECOND, observed
+
+from vast_engine.state.attempts import read_attempt, unresolved
+from vast_engine.state.bindings import bind
+from vast_engine.state.cleanup_state import cleanup_state
+from vast_engine.state.database import change, snapshot
+from vast_engine.state.dispatch import record_dispatch
+from vast_engine.state.resources import recorded
+from vast_engine.state.schema import StateError
+
+
+def test_other_bound_provider_cannot_continue_rental(tmp_path: Path) -> None:
+    ledger, disk = fresh_disk(tmp_path)
+    with ledger.write() as db:
+        bind(db, SECOND)
+    before = observed(ledger.path)
+    request = prepared(INSTANCE)
+    with (
+        pytest.raises(StateError, match="verified provider"),
+        change(ledger.path, ledger.owner, before, SECOND) as db,
+    ):
+        record_dispatch(db, SECOND, disk.op_id, request, 3)
+    assert observed(ledger.path) == before
+    with snapshot(ledger.path) as db:
+        assert not unresolved(db)
+        assert not db.execute("SELECT 1 FROM instance_terms").fetchall()
+        assert read_attempt(db, disk.attempt_id).result_id == DISK.identity.native_id
+        assert recorded(db, DISK.identity, DISK.kind) is not None
+        assert cleanup_state(db, disk.op_id).volume_policy == "conditional"
+    with ledger.write() as db:
+        sent = record_dispatch(db, ACCOUNT, disk.op_id, request, 4)
+    assert sent.provider == ACCOUNT.provider
+    assert sent.label == f"{FRESH.prefix}_{sent.attempt_id}"
+
+
+def test_dispatch_rechecks_account_identity_even_in_valid_transaction(
+    tmp_path: Path,
+) -> None:
+    ledger, disk = fresh_disk(tmp_path)
+    before = observed(ledger.path)
+    wrong = replace(ACCOUNT, account_id="changed")
+    with pytest.raises(StateError, match="mismatch"), ledger.write() as db:
+        record_dispatch(db, wrong, disk.op_id, prepared(INSTANCE), 3)
+    assert observed(ledger.path) == before
+    with snapshot(ledger.path) as db:
+        assert not unresolved(db)

@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+# Exercise historical transfer against disposable, writer-owned SQLite databases.
+"""Create committed terminal evidence independently of later maintenance."""
+
+from attempt_support import INSTANCE, POLICY, prepared
+from deletion_support import Ledger
+from state_support import ACCOUNT, observed
+
+from vast_engine.state.attempts import Attempt, AttemptStatus, read_attempt
+from vast_engine.state.connections import connection
+from vast_engine.state.dispatch import start_rental
+from vast_engine.state.history import archive
+from vast_engine.state.rejections import Rejection, reject
+
+
+def refused(ledger: Ledger) -> Attempt:
+    """Preserve one terminal rental with a proven rejection and its exact terms."""
+    with ledger.write() as db:
+        attempt = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 1)
+    with ledger.write() as db:
+        reject(db, ACCOUNT, attempt.attempt_id, Rejection.REFUSED, 2)
+        terminal = read_attempt(db, attempt.attempt_id)
+    assert terminal.status is AttemptStatus.ABANDONED
+    return terminal
+
+
+def transfer(ledger: Ledger, op_id: str, at: int = 50) -> int:
+    """Use a fresh snapshot on every call, including after losing the receipt."""
+    expected = observed(ledger.path)
+    with connection(ledger.path, ledger.owner) as db:
+        return archive(db, expected, op_id, at)

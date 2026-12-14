@@ -6,23 +6,30 @@
 
 .PHONY: help format-check format ruff ruff-fix mypy pytest ansible-lint yamllint
 .PHONY: structure imports lint test check
+.PHONY: check-persistent test-persistent pytest-persistent
 
 help:
 	@echo 'compute-ops --- available targets:'
-	@echo '  help          List these targets (default)'
-	@echo '  check         Run all static checks and the offline test suite'
-	@echo '  lint          Run all static checks'
-	@echo '  test          Check Python formatting, lint and types, then run offline tests'
-	@echo '  format-check  Check Python formatting without rewriting files'
-	@echo '  format        Reformat Python files in place'
-	@echo '  ruff          Lint Python with Ruff'
-	@echo '  ruff-fix      Apply available Ruff lint fixes in place'
-	@echo '  structure     Check file sizes and Python block depth'
-	@echo '  imports       Check import cycles and dependencies on test code'
-	@echo '  mypy          Type-check Python in strict mode'
-	@echo '  pytest        Run only the offline test suite'
-	@echo '  ansible-lint  Lint Ansible content in generic/ansible/'
-	@echo '  yamllint      Lint the generic Ansible YAML files'
+	@echo '  help              List these targets (default)'
+	@echo '  check             Run all checks and offline tests (prefer tmpfs)'
+	@echo '  check-persistent  Run all checks and offline tests on local disk'
+	@echo '  lint              Run all static checks'
+	@echo '  test              Run Python checks and offline tests'
+	@echo '  test-persistent   Run Python checks and offline tests on local disk'
+	@echo '  format-check      Check Python formatting without rewriting files'
+	@echo '  format            Reformat Python files in place'
+	@echo '  ruff              Lint Python with Ruff'
+	@echo '  ruff-fix          Apply available Ruff lint fixes in place'
+	@echo '  structure         Check file sizes and Python block depth'
+	@echo '  imports           Check import cycles and dependencies on test code'
+	@echo '  mypy              Type-check Python in strict mode'
+	@echo '  pytest            Run only the offline test suite'
+	@echo '  pytest-persistent Run only the offline suite on local disk'
+	@echo '  ansible-lint      Lint Ansible content in generic/ansible/'
+	@echo '  yamllint          Lint the generic Ansible YAML files'
+	@echo 'Optional absolute temporary parents (never cleared):'
+	@echo '  COMPUTE_OPS_TEST_TMPDIR         Routine tests'
+	@echo '  COMPUTE_OPS_PERSISTENT_TMPDIR  Persistent tests (disk required)'
 
 format-check:
 	uv run ruff format --check src tests
@@ -40,7 +47,10 @@ mypy:
 	uv run mypy
 
 pytest:
-	uv run pytest tests -m 'not live'
+	uv run python tests/quality/run_tests.py routine
+
+pytest-persistent:
+	uv run python tests/quality/run_tests.py persistent
 
 ansible-lint:
 	uv run ansible-lint generic/ansible
@@ -58,4 +68,8 @@ lint: format-check ruff mypy structure imports ansible-lint yamllint
 
 test: format-check ruff mypy pytest
 
+test-persistent: format-check ruff mypy pytest-persistent
+
 check: lint test
+
+check-persistent: lint test-persistent
