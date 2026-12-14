@@ -75,3 +75,23 @@ def settle_pin(
     if observed.fingerprint is not None:
         _save_pin(db, pending, observed.fingerprint, checked_integer(at))
     db.execute("DELETE FROM pin_write WHERE slot = ?", (target.slot,))
+
+
+def abandon_replacement(
+    db: sqlite3.Connection,
+    proof: VerifiedAccount,
+    pending: PendingPin,
+    observed: PinFile,
+) -> None:
+    """Cancel only an independent endpoint change that left the old file intact."""
+    target = pending.request.target
+    authorize(db, proof, target.instance.provider)
+    require_instance(db, target)
+    if pending.request.attempt_id is not None or not still_pending(db, pending):
+        message = "Expected a pending independent pin replacement"
+        raise StateError(message)
+    saved = host_key(db, target.slot)
+    if saved is None or saved.file != observed or observed.target == target:
+        message = "Cannot verify the unchanged previous pin file"
+        raise StateError(message)
+    db.execute("DELETE FROM pin_write WHERE slot = ?", (target.slot,))
