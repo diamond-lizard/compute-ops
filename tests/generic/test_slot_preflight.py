@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, identified, prepared
-from state_support import ACCOUNT, observed, staged
+from state_support import ACCOUNT, new_id, observed, staged
 
 from vast_engine.state.attempts import AttemptStatus, read_attempt, unresolved
 from vast_engine.state.confirmation import record_result
@@ -38,7 +38,7 @@ def test_occupied_path_blocks_even_the_first_volume_charge(
         pytest.raises(PinSlotError, match="occupied"),
         change(path, owner, first, ACCOUNT) as db,
     ):
-        start_rental(db, ACCOUNT, policy, request, 1)
+        start_rental(new_id(db), ACCOUNT, policy, request, 1)
     assert observed(path) == first
     assert existing.read_bytes() == b"unclassified"
 
@@ -49,7 +49,7 @@ def test_recheck_before_rate_limit_retry(tmp_path: Path) -> None:
     directory.mkdir()
     request = CreateRequest(INSTANCE, inspect_pins(tmp_path))
     with change(path, owner, first, ACCOUNT) as db:
-        old = start_rental(db, ACCOUNT, POLICY, request, 1)
+        old = start_rental(new_id(db), ACCOUNT, POLICY, request, 1)
     with change(path, owner, observed(path), ACCOUNT) as db:
         window = reject(db, ACCOUNT, old.attempt_id, Rejection.RATE_LIMIT, 2)
     assert window is not None
@@ -69,7 +69,7 @@ def test_recheck_before_rate_limit_retry(tmp_path: Path) -> None:
 def test_post_dispatch_conflict_preserves_only_a_candidate(tmp_path: Path) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
-        sent = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 1)
+        sent = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
     directory = tmp_path / "known-hosts"
     directory.mkdir()
     (directory / slot_name(1)).touch()

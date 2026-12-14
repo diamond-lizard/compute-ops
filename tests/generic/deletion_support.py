@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Final
 
 from startup_support import INSTANCE_ID, VOLUME_ID
-from state_support import ACCOUNT, PrivateWriter, observed, staged
+from state_support import ACCOUNT, PrivateWriter, new_id, observed, owned, staged
 
 from vast_engine.identity import ResourceKind
 from vast_engine.state.database import change, snapshot
@@ -39,7 +39,7 @@ class Ledger:
         """Record explicit consent for one live target."""
         consent = Consent(target, DeleteBudget(limit, 30), confirmed=True)
         with self.write() as db:
-            return authorize_delete(db, ACCOUNT, consent, 10)
+            return authorize_delete(new_id(db), ACCOUNT, consent, 10)
 
     def read(self, intent: Deletion) -> Deletion:
         """Load the durable instruction and its consumed budget."""
@@ -49,7 +49,7 @@ class Ledger:
     def charge(self, intent: Deletion, target: TargetCheck) -> Debit:
         """Consume one try without sending a request."""
         with self.write() as db:
-            return charge_try(db, ACCOUNT, intent, target, 20)
+            return charge_try(owned(db), ACCOUNT, intent, target, 20)
 
     def reply(
         self,
@@ -59,7 +59,7 @@ class Ledger:
     ) -> None:
         """Record a simulated provider response separately from the debit."""
         with self.write() as db:
-            record_reply(db, ACCOUNT, debit, DeleteReport(reply, listing), 30)
+            record_reply(owned(db), ACCOUNT, debit, DeleteReport(reply, listing), 30)
 
 
 def empty_ledger(directory: Path) -> Ledger:

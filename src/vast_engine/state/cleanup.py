@@ -10,6 +10,7 @@ from vast_engine.state.cleanup_progress import advance_failure
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.completion import complete_rental
 from vast_engine.state.deletion_types import TargetCheck
+from vast_engine.state.operation_ids import Coverage
 from vast_engine.state.readiness import Readiness, readiness
 from vast_engine.state.schema import StateError
 
@@ -53,7 +54,7 @@ def recover_rental(
 
 
 def record_disappearance(
-    db: sqlite3.Connection,
+    scope: Coverage,
     proof: VerifiedAccount,
     target: TargetCheck,
     at: int,
@@ -63,6 +64,7 @@ def record_disappearance(
     Keep a stale row for later forget. A new incarnation of the native ID must
     never inherit the previous attempt's authority.
     """
+    db = scope.db
     row = db.execute(
         "SELECT a.op_id, a.attempt_id, r.cleanup_policy FROM resource s "
         "JOIN attempt a USING (attempt_id) JOIN rental r ON r.op_id = a.op_id "
@@ -77,4 +79,5 @@ def record_disappearance(
         (at, at, attempt_id),
     )
     if policy in ("eligible", "required"):
+        scope.require(op_id)
         recover_rental(db, proof, op_id, at)

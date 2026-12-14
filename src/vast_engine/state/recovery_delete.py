@@ -8,6 +8,7 @@ from vast_engine.state.attempts import authorize
 from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.deletion_types import Presence, TargetCheck
 from vast_engine.state.deletions import Deletion, pending_for
+from vast_engine.state.operation_ids import Coverage
 from vast_engine.state.recovery import pending_recovery, require_recovery
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
@@ -49,17 +50,26 @@ def reauthorize(
 
 
 def require_session(
-    db: sqlite3.Connection,
+    scope: Coverage,
     intent: Deletion,
     check: TargetCheck,
 ) -> None:
     """Require the live loop's decision and reject it after interruption or renewal."""
+    db = scope.db
     current = pending_recovery(db)
     if current is None:
         return
     approved = check.interactive_at
     if approved is None or approved.installation_id != current.current.installation_id:
         message = "Pending recovery deletion needs interactive consent"
+        raise StateError(message)
+    approval = scope.approval
+    if (
+        approval is None
+        or approval.delete_id != intent.delete_id
+        or approval.observed != approved
+    ):
+        message = "Resume requires fresh interactive consent for the remaining budget"
         raise StateError(message)
     latest = db.execute(
         "SELECT max(revision) FROM restoration_action WHERE installation_id = ? "

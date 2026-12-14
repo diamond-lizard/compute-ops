@@ -10,7 +10,7 @@ from attempt_support import FRESH
 from cleanup_support import cleanup, interrupted
 from deletion_support import LIVE, Ledger
 from startup_support import startup
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, observed, owned
 
 from vast_engine.state.database import snapshot
 from vast_engine.state.delete_resolution import observe_absence
@@ -83,7 +83,7 @@ def test_pending_pin_does_not_block_confirmed_disappearance(tmp_path: Path) -> N
     run.ssh()
     absent = replace(LIVE, presence=Presence.ABSENT)
     with run.write() as db:
-        observe_absence(db, ACCOUNT, absent, 7)
+        observe_absence(owned(db), ACCOUNT, absent, 7)
     ledger, op_id = interrupted(run)
     with pytest.raises(StateError, match="eligible"):
         cleanup(ledger, op_id, LIVE)

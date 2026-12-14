@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from deletion_support import DISK, LIVE, empty_ledger
-from state_support import ACCOUNT, SECOND, observed
+from state_support import ACCOUNT, SECOND, new_id, observed, owned
 
 from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.delete_evidence import DeleteReport, Reply
@@ -29,7 +29,7 @@ def test_no_authority_without_confirmation_and_live_evidence(tmp_path: Path) -> 
         replace(consent, target=replace(LIVE, presence=Presence.ABSENT)),
     ):
         with pytest.raises(StateError, match="confirmation"), ledger.write() as db:
-            authorize_delete(db, ACCOUNT, denied, 1)
+            authorize_delete(new_id(db), ACCOUNT, denied, 1)
     assert observed(ledger.path) == first
 
 
@@ -37,13 +37,13 @@ def test_intent_and_debit_must_commit_before_next_step(tmp_path: Path) -> None:
     ledger = empty_ledger(tmp_path)
     with ledger.write() as db:
         consent = Consent(LIVE, DeleteBudget(2, 30), confirmed=True)
-        intent = authorize_delete(db, ACCOUNT, consent, 1)
+        intent = authorize_delete(new_id(db), ACCOUNT, consent, 1)
         with pytest.raises(StateError, match="committed"):
-            charge_try(db, ACCOUNT, intent, LIVE, 2)
+            charge_try(owned(db), ACCOUNT, intent, LIVE, 2)
     with ledger.write() as db:
-        debit = charge_try(db, ACCOUNT, intent, LIVE, 3)
+        debit = charge_try(owned(db), ACCOUNT, intent, LIVE, 3)
         with pytest.raises(StateError, match="committed"):
-            record_reply(db, ACCOUNT, debit, DeleteReport(Reply.DELETED), 4)
+            record_reply(owned(db), ACCOUNT, debit, DeleteReport(Reply.DELETED), 4)
     assert ledger.read(intent).in_flight
     with ledger.write() as db:
         with pytest.raises(sqlite3.IntegrityError):

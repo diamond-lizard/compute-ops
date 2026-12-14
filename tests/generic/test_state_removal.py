@@ -9,7 +9,7 @@ import pytest
 from attempt_support import EMPTY_PINS, POLICY
 from deletion_support import LIVE, Ledger
 from startup_support import startup
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, observed, owned
 
 from vast_engine.identity import ResourceKind
 from vast_engine.state.completion import complete_rental
@@ -37,18 +37,18 @@ def test_later_absence_preserves_record_until_confirmed_forget(tmp_path: Path) -
     ledger.charge(intent, LIVE)
     absent = replace(LIVE, presence=Presence.ABSENT)
     with run.write() as db:
-        reconcile_delete(db, ACCOUNT, intent.delete_id, absent, 30)
+        reconcile_delete(owned(db), ACCOUNT, intent.delete_id, absent, 30)
     gone = ledger.read(intent)
     assert gone.outcome is DeleteOutcome.GONE
     assert not gone.in_flight
     for check in (LIVE, replace(LIVE, presence=Presence.UNKNOWN)):
         with pytest.raises(StateError, match="absence"), run.write() as db:
-            observe_absence(db, ACCOUNT, check, 31, forget_confirmed=True)
+            observe_absence(owned(db), ACCOUNT, check, 31, forget_confirmed=True)
     with snapshot(run.path) as db:
         assert recorded(db, LIVE.identity, LIVE.kind) is not None
         assert host_key(db, run.target.slot) is not None
     with run.write() as db:
-        observe_absence(db, ACCOUNT, absent, 32, forget_confirmed=True)
+        observe_absence(owned(db), ACCOUNT, absent, 32, forget_confirmed=True)
     assert ledger.read(intent).outcome is DeleteOutcome.FORGOTTEN
     with snapshot(run.path) as db:
         assert recorded(db, LIVE.identity, LIVE.kind) is None

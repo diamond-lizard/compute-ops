@@ -8,7 +8,7 @@ from typing import Final
 
 from attempt_support import INSTANCE, POLICY, prepared
 from deletion_support import DISK, LIVE, Ledger
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, new_id, observed
 
 from vast_engine.state.attempts import Attempt
 from vast_engine.state.deletion_types import Presence
@@ -50,4 +50,4 @@ def rent(
     """Attempt a new rental without resuming or deleting any other resource."""
     request = replace(prepared(INSTANCE), exposure=exposure)
     with ledger.write() as db:
-        return start_rental(db, ACCOUNT, policy, request, 45)
+        return start_rental(new_id(db), ACCOUNT, policy, request, 45)

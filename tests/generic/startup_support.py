@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Final
 
 from attempt_support import INSTANCE, POLICY, VOLUME, identified, prepared
-from state_support import ACCOUNT, PrivateWriter, observed, staged
+from state_support import ACCOUNT, PrivateWriter, new_id, observed, staged
 
 from vast_engine.identity import ResourceId
 from vast_engine.state.bootstrap import record_ssh
@@ -58,7 +58,7 @@ def startup(directory: Path, policy: Rental = POLICY) -> Startup:
     fresh = policy.attachment is not None and policy.attachment.existing is None
     request = prepared(VOLUME if fresh else INSTANCE)
     with change(path, owner, first, ACCOUNT) as db:
-        attempt = start_rental(db, ACCOUNT, policy, request, 1)
+        attempt = start_rental(new_id(db), ACCOUNT, policy, request, 1)
     if fresh:
         disk = identified(attempt, VOLUME_ID.native_id, 2)
         record_result(path, owner, observed(path), ACCOUNT, disk)

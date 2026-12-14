@@ -11,7 +11,7 @@ from cleanup_support import interrupted, possible_instance
 from deletion_support import DISK, empty_ledger
 from history_support import refused, transfer
 from startup_support import startup
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, new_id, observed, owned
 
 from vast_engine.state.attempts import unresolved
 from vast_engine.state.connections import connection
@@ -57,18 +57,18 @@ def test_exhausted_uncertain_delete_then_stale_marker_require_forget(
         transfer(ledger, intent.op_id)
     gone = replace(DISK, presence=Presence.ABSENT)
     with ledger.write() as db:
-        observe_absence(db, ACCOUNT, gone, 40)
+        observe_absence(owned(db), ACCOUNT, gone, 40)
     with pytest.raises(ArchiveError):
         transfer(ledger, intent.op_id)
     with ledger.write() as db:
-        observe_absence(db, ACCOUNT, gone, 41, forget_confirmed=True)
+        observe_absence(owned(db), ACCOUNT, gone, 41, forget_confirmed=True)
     assert transfer(ledger, intent.op_id) == 50
 
 
 def test_retry_wait_and_uncommitted_outcome_are_ineligible(tmp_path: Path) -> None:
     ledger = empty_ledger(tmp_path)
     with ledger.write() as db:
-        attempt = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 1)
+        attempt = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
     original = observed(ledger.path)
     with ledger.write() as db:
         reject(db, ACCOUNT, attempt.attempt_id, Rejection.RATE_LIMIT, 2)

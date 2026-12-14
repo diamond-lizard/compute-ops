@@ -8,7 +8,7 @@ from pathlib import Path
 from attempt_support import FRESH, INSTANCE, VOLUME, identified, prepared
 from deletion_support import DISK, Ledger, empty_ledger
 from startup_support import Startup
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, new_id, observed
 
 from vast_engine.state.attempts import Attempt, mark_unclear, read_attempt
 from vast_engine.state.cleanup import recover_rental
@@ -41,7 +41,7 @@ def fresh_disk(directory: Path) -> tuple[Ledger, Attempt]:
     """Stop after confirming fresh storage and before requesting compute."""
     ledger = empty_ledger(directory)
     with ledger.write() as db:
-        volume = start_rental(db, ACCOUNT, FRESH, prepared(VOLUME), 1)
+        volume = start_rental(new_id(db), ACCOUNT, FRESH, prepared(VOLUME), 1)
     result = identified(volume, DISK.identity.native_id, 2)
     record_result(ledger.path, ledger.owner, observed(ledger.path), ACCOUNT, result)
     return ledger, volume

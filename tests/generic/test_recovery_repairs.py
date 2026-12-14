@@ -10,7 +10,7 @@ from attempt_support import INSTANCE, POLICY, identified, prepared
 from deletion_support import LIVE, Ledger, empty_ledger
 from recovery_support import assessment, install, resolution
 from startup_support import startup
-from state_support import ACCOUNT
+from state_support import ACCOUNT, new_id
 
 from vast_engine.state.attempts import read_attempt, unresolved
 from vast_engine.state.connections import connection
@@ -32,7 +32,7 @@ from vast_engine.state.schema import StateError
 def test_interrupted_adoption_is_all_or_nothing(tmp_path: Path) -> None:
     ledger = empty_ledger(tmp_path)
     with ledger.write() as db:
-        sent = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 1)
+        sent = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
     gate = install(ledger)
     live = identified(sent, "42", 101).observation
     decision = Retention(sent.attempt_id, live.target, (live,), confirmed=True)

@@ -11,7 +11,7 @@ from cleanup_support import cleanup, interrupted
 from deletion_support import DISK, LIVE, empty_ledger
 from history_support import refused, transfer
 from startup_support import startup
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, new_id, observed
 
 from vast_engine.state import release_evidence as releases
 from vast_engine.state.database import snapshot, verify_integrity
@@ -54,7 +54,7 @@ def test_terminal_refusal_moves_once_and_stays_immutable(tmp_path: Path) -> None
 def test_released_label_remains_discoverable_after_transfer(tmp_path: Path) -> None:
     ledger = empty_ledger(tmp_path)
     with ledger.write() as db:
-        sent = start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 1)
+        sent = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
     reason = releases.ReleaseReason.SETTLEMENT
     answer = releases.Settlement(
         sent.attempt_id, INSTANCE.kind, sent.label, negative=True, decision=reason

@@ -11,7 +11,7 @@ from cleanup_support import cleanup, interrupted, possible_instance
 from deletion_support import DISK, LIVE, Ledger, empty_ledger
 from exposure_support import SURVIVOR, UNKNOWN, rent, review
 from startup_support import startup
-from state_support import ACCOUNT, SECOND, observed
+from state_support import ACCOUNT, SECOND, new_id, observed, owned
 
 from vast_engine.identity import ResourceId
 from vast_engine.state.attempts import unresolved
@@ -30,7 +30,7 @@ def test_inconclusive_cleanup_allows_only_unrelated_spend(tmp_path: Path) -> Non
     ledger.charge(intent, LIVE)
     unknown = replace(LIVE, presence=Presence.UNKNOWN)
     with ledger.write() as db:
-        reconcile_delete(db, ACCOUNT, intent.delete_id, unknown, 40)
+        reconcile_delete(owned(db), ACCOUNT, intent.delete_id, unknown, 40)
     before = ledger.read(intent)
     previous = observed(ledger.path)
     with pytest.raises(StateError, match="Acknowledge"):
@@ -72,7 +72,7 @@ def test_other_provider_requires_its_own_matching_account(tmp_path: Path) -> Non
     target = replace(LIVE, identity=key)
     consent = Consent(target, DeleteBudget(2, 30), confirmed=True)
     with change(ledger.path, ledger.owner, observed(ledger.path), SECOND) as db:
-        authorize_delete(db, SECOND, consent, 10)
+        authorize_delete(new_id(db), SECOND, consent, 10)
     accepted = review(ledger, replace(UNKNOWN, identity=key))
     with pytest.raises(StateError, match="verified account"):
         rent(ledger, accepted)

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from attempt_support import EMPTY_PINS, INSTANCE, POLICY, prepared
-from state_support import ACCOUNT, SECOND, observed, staged
+from state_support import ACCOUNT, SECOND, new_id, observed, staged
 
 from vast_engine.identity import ResourceId
 from vast_engine.state.database import change, snapshot
@@ -86,5 +86,5 @@ def test_last_available_slot_then_exhaustion(tmp_path: Path) -> None:
         pytest.raises(PinSlotError, match="exhausted"),
         change(path, owner, current, ACCOUNT) as db,
     ):
-        start_rental(db, ACCOUNT, POLICY, prepared(INSTANCE), 3)
+        start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 3)
     assert observed(path) == current
