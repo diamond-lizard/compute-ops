@@ -6,6 +6,8 @@ import sqlite3
 from dataclasses import dataclass
 
 from vast_engine.identity import ResourceId, ResourceKind
+from vast_engine.state.attempts import authorize
+from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.pin_slots import PinInventory, next_slot
 from vast_engine.state.schema import StateError
 from vast_engine.state.terms import Quote
@@ -19,13 +21,13 @@ class CreateRequest:
     quote: Quote
     pins: PinInventory
 
-    def attachment(
+    def authorized_attachment(
         self,
         db: sqlite3.Connection,
+        proof: VerifiedAccount,
         op_id: str,
     ) -> tuple[str | None, str | None]:
-        """Verify capacity and resolve only this rental's accepted attachment."""
-        next_slot(db, self.pins)
+        """Check the rental owner before considering any dispatch or attachment."""
         row = db.execute(
             "SELECT attachment, existing_volume_id, provider FROM rental "
             "JOIN operation USING (op_id) WHERE op_id = ?",
@@ -35,6 +37,8 @@ class CreateRequest:
             message = "Unknown rental for dispatch"
             raise StateError(message)
         mode, existing, provider = row
+        authorize(db, proof, provider)
+        next_slot(db, self.pins)
         if self.quote.kind is ResourceKind.VOLUME:
             _require_fresh(mode)
             return None, None

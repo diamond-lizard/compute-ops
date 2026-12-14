@@ -93,6 +93,6 @@ def test_one_send_per_kind(tmp_path: Path, policy: Rental, quote: Quote) -> None
     with change(path, owner, first, ACCOUNT) as db:
         old = start_rental(db, ACCOUNT, policy, prepared(quote), 1)
         with pytest.raises(sqlite3.IntegrityError):
-            record_dispatch(db, old.op_id, policy.prefix, prepared(quote), 2)
+            record_dispatch(db, ACCOUNT, old.op_id, prepared(quote), 2)
     with snapshot(path) as db:
         assert unresolved(db) == (old.attempt_id,)

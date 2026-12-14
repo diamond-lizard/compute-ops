@@ -80,7 +80,7 @@ def test_fresh_volume_and_instance_can_share_a_native_id(tmp_path: Path) -> None
     disk = record_result(path, owner, observed(path), ACCOUNT, created)
     request = prepared(INSTANCE)
     with change(path, owner, observed(path), ACCOUNT) as db:
-        instance = record_dispatch(db, volume.op_id, FRESH.prefix, request, 3)
+        instance = record_dispatch(db, ACCOUNT, volume.op_id, request, 3)
     result = identified(instance, "9", 4)
     machine = record_result(path, owner, observed(path), ACCOUNT, result)
     assert machine.slot == 1

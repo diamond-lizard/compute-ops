@@ -51,7 +51,7 @@ def possible_instance(directory: Path) -> tuple[Ledger, Attempt]:
     ledger, volume = fresh_disk(directory)
     request = prepared(INSTANCE)
     with ledger.write() as db:
-        attempt = record_dispatch(db, volume.op_id, FRESH.prefix, request, 3)
+        attempt = record_dispatch(db, ACCOUNT, volume.op_id, request, 3)
     with ledger.write() as db:
         mark_unclear(db, ACCOUNT, attempt.attempt_id, 4)
     with ledger.write() as db:

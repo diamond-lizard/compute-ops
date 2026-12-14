@@ -17,24 +17,24 @@ from vast_engine.state.values import checked_integer
 
 def record_dispatch(
     db: sqlite3.Connection,
+    proof: VerifiedAccount,
     op_id: str,
-    prefix: str,
     request: CreateRequest,
     at: int,
 ) -> Attempt:
     """Write the exact terms for the current creation stage before any send."""
     require_normal(db)
     quote = request.quote
-    volume, fresh = request.attachment(db, op_id)
+    volume, fresh = request.authorized_attachment(db, proof, op_id)
     attempt_id = allocate_id(db)
     inserted = db.execute(
         "INSERT INTO attempt (attempt_id, op_id, provider, label, status, kind, "
         "created_at, changed_at, handle, currency) "
-        "SELECT ?, op_id, provider, ?, 'unconfirmed', ?, ?, ?, ?, ? FROM operation "
+        "SELECT ?1, op_id, provider, label_prefix || '_' || ?1, 'unconfirmed', "
+        "?, ?, ?, ?, ? FROM operation JOIN rental USING (op_id) "
         "WHERE op_id = ? AND stage = ? AND disposition = 'open'",
         (
             attempt_id,
-            f"{prefix}_{attempt_id}",
             quote.kind.value,
             checked_integer(at),
             at,
@@ -69,4 +69,4 @@ def start_rental(
         message = "Recover the outstanding rental before spending again"
         raise StateError(message)
     op_id = open_rental(db, proof.provider, policy, at)
-    return record_dispatch(db, op_id, policy.prefix, request, at)
+    return record_dispatch(db, proof, op_id, request, at)

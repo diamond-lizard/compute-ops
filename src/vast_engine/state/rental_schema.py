@@ -27,6 +27,10 @@ RENTAL_SCHEMA: Final = (
     "CREATE INDEX provider_operation ON operation(provider)",
     """CREATE TABLE rental (
         op_id TEXT NOT NULL PRIMARY KEY REFERENCES operation(op_id),
+        label_prefix TEXT NOT NULL CHECK (
+            length(label_prefix) BETWEEN 1 AND 31
+            AND label_prefix NOT GLOB '*[^A-Za-z0-9_]*'
+        ),
         attachment TEXT NOT NULL CHECK (attachment IN ('none', 'existing', 'fresh')),
         existing_volume_id TEXT CHECK (existing_volume_id <> ''),
         mount_path TEXT CHECK (substr(mount_path, 1, 1) = '/'),

@@ -69,7 +69,7 @@ def test_fresh_volume_is_reserved_before_any_delete_marker(tmp_path: Path) -> No
         require_reusable(db, DISK.identity)
     with ledger.write() as db:
         request = prepared(INSTANCE)
-        instance = record_dispatch(db, sent.op_id, FRESH.prefix, request, 3)
+        instance = record_dispatch(db, ACCOUNT, sent.op_id, request, 3)
     with ledger.write() as db:
         reject(db, ACCOUNT, instance.attempt_id, Rejection.REFUSED, 4)
     with snapshot(ledger.path) as db, pytest.raises(StateError, match="reserved"):

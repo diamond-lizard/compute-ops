@@ -52,12 +52,13 @@ def open_rental(db: sqlite3.Connection, provider: str, policy: Rental, at: int) 
         (op_id, provider, stamp(db).installation_id, stage, at, at),
     )
     db.execute(
-        "INSERT INTO rental (op_id, attachment, existing_volume_id, mount_path, "
-        "required_level, mount_timeout_s, readiness_timeout_s, cleanup_limit, "
-        "cleanup_wait_s, create_limit, cleanup_policy, volume_cleanup) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'eligible', ?)",
+        "INSERT INTO rental (op_id, label_prefix, attachment, existing_volume_id, "
+        "mount_path, required_level, mount_timeout_s, readiness_timeout_s, "
+        "cleanup_limit, cleanup_wait_s, create_limit, cleanup_policy, volume_cleanup) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'eligible', ?)",
         (
             op_id,
+            policy.prefix,
             mode,
             existing.native_id if existing else None,
             mount.path if mount else None,

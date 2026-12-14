@@ -51,5 +51,4 @@ def retry_wait(
         "UPDATE operation SET stage = ?, changed_at = ? WHERE op_id = ?",
         (f"{rechecked.quote.kind.value}_create", at, previous.op_id),
     )
-    prefix = previous.label.rpartition("_")[0]
-    return record_dispatch(db, previous.op_id, prefix, rechecked, at)
+    return record_dispatch(db, proof, previous.op_id, rechecked, at)

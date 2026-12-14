@@ -63,9 +63,8 @@ def startup(directory: Path, policy: Rental = POLICY) -> Startup:
         disk = identified(attempt, VOLUME_ID.native_id, 2)
         record_result(path, owner, observed(path), ACCOUNT, disk)
         with change(path, owner, observed(path), ACCOUNT) as db:
-            attempt = record_dispatch(
-                db, attempt.op_id, policy.prefix, prepared(INSTANCE), 3
-            )
+            request = prepared(INSTANCE)
+            attempt = record_dispatch(db, ACCOUNT, attempt.op_id, request, 3)
     created = identified(attempt, INSTANCE_ID.native_id, 4)
     instance = record_result(path, owner, observed(path), ACCOUNT, created)
     assert instance.slot is not None
