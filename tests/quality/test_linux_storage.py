@@ -24,9 +24,9 @@ def _bus(parent: Path, name: str) -> Path:
     return child
 
 
-def _partition(root: Path) -> Path:
-    """Model the host's USB-attached SCSI partition without accessing sysfs."""
-    bus = _bus(_bus(root / "devices", "usb"), "scsi")
+def _partition(controller: Path) -> Path:
+    """Model a USB-attached SCSI partition below the selected controller."""
+    bus = _bus(_bus(controller, "usb"), "scsi")
     partition = _node(bus, "sda") / "sda1"
     partition.mkdir()
     (partition / "partition").touch()
@@ -34,10 +34,24 @@ def _partition(root: Path) -> Path:
 
 
 def test_mount_uses_partition_identity_instead_of_source_name(tmp_path: Path) -> None:
-    (tmp_path / "8:1").symlink_to(_partition(tmp_path), target_is_directory=True)
+    pci = _bus(tmp_path / "devices", "pci")
+    (tmp_path / "8:1").symlink_to(_partition(pci), target_is_directory=True)
     row = "31 25 8:1 / /data rw - xfs /dev/root rw"
     assert linux_mount(row, tmp_path) == Storage("xfs", persistent=True)
     assert not linux_mount(row.replace("8:1", "8:2"), tmp_path).persistent
+
+
+@pytest.mark.parametrize(
+    ("controller", "local"),
+    [("xhci-hcd.0", True), ("vhci_hcd.0", False), ("vhci_hcd", False)],
+)
+def test_platform_usb_controller_locality(
+    tmp_path: Path, controller: str, *, local: bool
+) -> None:
+    platform = _bus(tmp_path / "devices", "platform")
+    partition = _partition(platform / controller)
+    (tmp_path / "8:1").symlink_to(partition, target_is_directory=True)
+    assert local_disk(tmp_path, "8:1") is local
 
 
 @pytest.mark.parametrize("name", ["nbd0", "zram0", "loop1", "vda", "dm-0", "sda"])
@@ -54,7 +68,8 @@ def test_virtual_unknown_and_unresolved_devices_fail_closed(
 def test_mapper_requires_every_underlying_device_to_be_local(tmp_path: Path) -> None:
     stack = _node(tmp_path / "devices/virtual/block", "dm-0")
     (tmp_path / "253:0").symlink_to(stack, target_is_directory=True)
-    (stack / "slaves/sda1").symlink_to(_partition(tmp_path), target_is_directory=True)
+    pci = _bus(tmp_path / "devices", "pci")
+    (stack / "slaves/sda1").symlink_to(_partition(pci), target_is_directory=True)
     assert local_disk(tmp_path, "253:0")
     volatile = _node(stack.parent, "zram0")
     (stack / "slaves/zram0").symlink_to(volatile, target_is_directory=True)

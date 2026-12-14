@@ -54,6 +54,9 @@ def _buses(node: Path) -> set[str]:
     for parent in node.parents:
         if parent.name == "devices":
             break
+        # USB/IP exposes ordinary USB and SCSI buses below a virtual controller.
+        if parent.name == "vhci_hcd" or parent.name.startswith("vhci_hcd."):
+            return set()
         subsystem = parent / "subsystem"
         if subsystem.is_symlink():
             buses.add(subsystem.resolve(strict=True).name)
