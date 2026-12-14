@@ -2,7 +2,6 @@
 # Persist a confirmed deletion decision before any try can be charged.
 """Keep the provider, account, kind and native identifier fixed for the operation."""
 
-import sqlite3
 from dataclasses import dataclass
 
 from vast_engine.identity import ResourceKind
@@ -11,7 +10,7 @@ from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.cleanup_gate import require_instance_gone
 from vast_engine.state.deletion_types import DeleteBudget, Presence, TargetCheck
 from vast_engine.state.deletions import Deletion, deletion, pending_for
-from vast_engine.state.operation_ids import Reservation, allocate_id
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.recovery_delete import require_interactive
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
@@ -28,7 +27,7 @@ class Consent:
 
 
 def authorize_delete(
-    slot: Reservation,
+    slot: OperationIds,
     proof: VerifiedAccount,
     consent: Consent,
     at: int,
@@ -54,18 +53,18 @@ def authorize_delete(
         "VALUES (?, ?, ?, 'destruction', 'deletion', 'open', ?, ?)",
         (op_id, proof.provider, stamp(db).installation_id, at, at),
     )
-    return insert_intent(db, op_id, target, consent.budget, at)
+    return insert_intent(slot, target, consent.budget, at)
 
 
 def insert_intent(
-    db: sqlite3.Connection,
-    op_id: str,
+    slot: OperationIds,
     target: TargetCheck,
     budget: DeleteBudget,
     at: int,
 ) -> Deletion:
     """Copy authority from the originating operation in the current installation."""
-    delete_id = allocate_id(db)
+    db, op_id = slot.db, slot.op_id
+    delete_id = slot.next_id()
     current = stamp(db)
     inserted = db.execute(
         "INSERT INTO deletion (delete_id, op_id, provider, kind, native_id, "

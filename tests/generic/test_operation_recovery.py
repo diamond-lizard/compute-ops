@@ -26,6 +26,7 @@ from vast_engine.state.installation import installation
 from vast_engine.state.locks import writer
 from vast_engine.state.operation_effects import Receipt
 from vast_engine.state.operation_handoff import debit, settle
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.operations import begin, resume
 from vast_engine.state.recovery import RestoreReceipt
 from vast_engine.state.resources import Provenance
@@ -41,7 +42,9 @@ def test_late_instance_retains_rental_lock_and_preempts_volume(tmp_path: Path) -
         with update(owner) as db:
             confirm(db, ACCOUNT, identified(volume, DISK.identity.native_id, 2))
         with update(owner) as db:
-            sent = record_dispatch(db, ACCOUNT, key, prepared(INSTANCE), 3)
+            sent = record_dispatch(
+                OperationIds(db, key), ACCOUNT, prepared(INSTANCE), 3
+            )
         with update(owner) as db:
             mark_unclear(db, ACCOUNT, sent.attempt_id, 4)
             recover_rental(db, ACCOUNT, key, 5)

@@ -8,9 +8,9 @@ from pathlib import Path
 
 from vast_engine.state import report_evidence as evidence
 from vast_engine.state.database import snapshot
-from vast_engine.state.installation import Installation, installation
+from vast_engine.state.installation import installation
 from vast_engine.state.operation_observations import ObservedOperation, Outcome
-from vast_engine.state.operation_probe import Liveness
+from vast_engine.state.operation_probe import Liveness, LockProbe, probe
 from vast_engine.state.recovery import Recovery
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
@@ -57,19 +57,19 @@ def local_evidence(root: Path, slots: tuple[int, ...] = ()) -> LocalEvidence:
     return LocalEvidence(observed, bindings, pins)
 
 
-def _probes(tree: Installation, frame: evidence.Frame) -> tuple[ObservedOperation, ...]:
-    current = frame.observed.installation_id
-    return tuple(ObservedOperation.inspect(tree, item, current) for item in frame.work)
-
-
-def observe(root: Path, slots: tuple[int, ...] = ()) -> ReportEvidence:
+def observe(
+    root: Path,
+    slots: tuple[int, ...] = (),
+    *,
+    probe_lock: LockProbe = probe,
+) -> ReportEvidence:
     """Probe outside SQL and retry once with fresh facts after concurrent change."""
     with installation(root) as tree:
         frame = evidence.capture(tree, slots, None)
-        items = _probes(tree, frame)
+        items = frame.inspect(tree, probe_lock)
         latest = evidence.capture(tree, slots, frame)
         if latest != frame:
-            items = _probes(tree, latest)
+            items = latest.inspect(tree, probe_lock)
             evidence.recheck(tree, slots, latest)
     return ReportEvidence(
         latest.observed,
@@ -87,10 +87,11 @@ def bracket[T](
     inventory: Callable[[ReportEvidence], T],
     *,
     slots: tuple[int, ...] = (),
+    probe_lock: LockProbe = probe,
 ) -> tuple[ReportEvidence, T]:
     """Return only consistent results; callers decide whether to refresh or stop."""
-    before = observe(root, slots)
+    before = observe(root, slots, probe_lock=probe_lock)
     before.require_inspected()
     result = inventory(before)
-    before.require_current(observe(root, slots))
+    before.require_current(observe(root, slots, probe_lock=probe_lock))
     return before, result

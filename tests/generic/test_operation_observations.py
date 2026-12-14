@@ -2,7 +2,6 @@
 # Exercise independent liveness observations with make pytest.
 """Readers neither grant execution authority nor silently repair failed probes."""
 
-import errno
 import fcntl
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -12,7 +11,6 @@ from installation_support import install
 from observation_support import only
 from operation_support import decision, destroy, object_path, start
 
-from vast_engine.state import operation_probe
 from vast_engine.state.connections import connection
 from vast_engine.state.installation import installation
 from vast_engine.state.locks import writer
@@ -60,21 +58,6 @@ def test_unknown_probe_never_repairs_the_object(tmp_path: Path, unsafe: str) -> 
     with pytest.raises(StateError, match="inspect state locks"):
         bracket(tmp_path, lambda _: pytest.fail("uncertain join"))
     assert list(path.parent.iterdir()) == before
-
-
-def test_busy_open_error_is_not_flock_contention(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    install(tmp_path)
-    with writer(tmp_path) as owner:
-        start(owner)
-
-    def busy_open(*_args: object) -> int:
-        raise BlockingIOError(errno.EAGAIN, "unavailable")
-
-    monkeypatch.setattr(operation_probe, "open_existing", busy_open)
-    assert only(tmp_path).liveness is Liveness.UNKNOWN
 
 
 def test_retired_work_never_inherits_a_live_lock(tmp_path: Path) -> None:

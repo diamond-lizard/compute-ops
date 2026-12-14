@@ -7,13 +7,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
 
-import pytest
 from attempt_support import identified
 from deletion_support import LIVE
 from operation_support import decision, update
 from state_support import ACCOUNT
 
-from vast_engine.state import operation_observations
 from vast_engine.state.attempts import Attempt, mark_unclear
 from vast_engine.state.confirmation import confirm
 from vast_engine.state.connections import connection
@@ -27,7 +25,6 @@ from vast_engine.state.snapshots import ReportEvidence, observe
 
 def race(
     root: Path,
-    patch: pytest.MonkeyPatch,
     *changes: Callable[[], None],
 ) -> ReportEvidence:
     """Pause after a real probe with its handle closed and G still shared."""
@@ -41,14 +38,21 @@ def race(
             barrier.wait()
         return result
 
-    patch.setattr(operation_observations, "probe", pause)
     with ThreadPoolExecutor(1) as pool:
-        reader = pool.submit(observe, root)
-        for change in changes:
-            barrier.wait()
-            change()
-            barrier.wait()
-        return reader.result(timeout=10)
+        reader = pool.submit(observe, root, probe_lock=pause)
+        try:
+            _commit_changes(changes, barrier)
+            return reader.result(timeout=10)
+        finally:
+            barrier.abort()
+
+
+def _commit_changes(changes: tuple[Callable[[], None], ...], barrier: Barrier) -> None:
+    """Keep each commit between one completed probe and the fresh read."""
+    for change in changes:
+        barrier.wait()
+        change()
+        barrier.wait()
 
 
 def finish(owner: WriterLock, sent: Attempt, *, transfer: bool) -> None:

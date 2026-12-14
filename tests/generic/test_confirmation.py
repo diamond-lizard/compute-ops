@@ -4,7 +4,7 @@ import io
 from collections.abc import Callable
 
 import pytest
-from fake_terminal import FakeTerminal
+from fake_terminal import FakeTerminal, unexpected_prompt
 
 from vast_engine.confirmation import (
     Confirmation,
@@ -19,13 +19,12 @@ def replying(answer: str) -> Callable[[str], str]:
 
 
 def test_confirmation_given_in_advance_needs_nobody_present() -> None:
-    def refuse(_: str) -> str:
-        raise AssertionError
-
     assert confirmed(
         "rent something",
         "summary",
-        Confirmation(given_in_advance=True, ask=refuse, output=io.StringIO()),
+        Confirmation(
+            given_in_advance=True, ask=unexpected_prompt, output=io.StringIO()
+        ),
     )
 
 
@@ -55,5 +54,7 @@ def test_nobody_to_ask_and_nothing_agreed_in_advance_is_a_refusal() -> None:
         confirmed(
             "rent something",
             "summary",
-            Confirmation(output=io.StringIO(), input_stream=io.StringIO()),
+            Confirmation(
+                ask=unexpected_prompt, output=io.StringIO(), input_stream=io.StringIO()
+            ),
         )

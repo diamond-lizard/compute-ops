@@ -3,7 +3,6 @@
 """A durable identity links interrupted executions without granting replay."""
 
 from pathlib import Path
-from uuid import uuid4
 
 import pytest
 from deletion_support import LIVE
@@ -11,10 +10,7 @@ from installation_support import install
 from operation_support import busy, decision, destroy, object_path, start, update
 from state_support import ACCOUNT
 
-from vast_engine.state import operation_ids
 from vast_engine.state.attempts import mark_unclear
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation import installation
 from vast_engine.state.installation_guard import installation_guard
 from vast_engine.state.locks import writer
 from vast_engine.state.operation_handoff import debit
@@ -67,26 +63,3 @@ def test_missing_lock_or_different_installation_cannot_resume(tmp_path: Path) ->
             resume(owner, before, intent.op_id)
         with pytest.raises(StateError, match="current installation"):
             resume(owner, decision(owner, 12), intent.op_id)
-
-
-@pytest.mark.parametrize("existing", [False, True])
-def test_collision_never_publishes_half_an_operation(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    *,
-    existing: bool,
-) -> None:
-    first = install(tmp_path)
-    candidate = uuid4()
-    path = object_path(tmp_path, candidate.hex)
-    if existing:
-        path.touch(mode=0o600)
-    monkeypatch.setattr(operation_ids, "uuid4", lambda: candidate)
-    reason = "Cannot secure" if existing else "collision"
-    with writer(tmp_path) as owner, pytest.raises(StateError, match=reason):
-        start(owner)
-    assert not busy(tmp_path, candidate.hex)
-    assert local_evidence(tmp_path).observed == first
-    with installation(tmp_path) as tree, snapshot(tree.path) as db:
-        assert db.execute("SELECT count(*) FROM operation").fetchone() == (0,)
-        assert db.execute("SELECT count(*) FROM attempt").fetchone() == (0,)

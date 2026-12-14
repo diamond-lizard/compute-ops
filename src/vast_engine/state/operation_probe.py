@@ -4,6 +4,7 @@
 
 import errno
 import fcntl
+from collections.abc import Callable
 from contextlib import ExitStack
 from enum import Enum, auto
 
@@ -22,6 +23,10 @@ class Liveness(Enum):
     UNKNOWN = auto()
 
 
+type Opener = Callable[[ExitStack, int, str], int]
+type LockProbe = Callable[[Installation, str], Liveness]
+
+
 def _shared(fd: int) -> Liveness:
     """Distinguish a busy lock from an unavailable locking facility."""
     try:
@@ -33,14 +38,19 @@ def _shared(fd: int) -> Liveness:
     return Liveness.INACTIVE
 
 
-def probe(tree: Installation, op_id: str) -> Liveness:
+def probe(
+    tree: Installation,
+    op_id: str,
+    *,
+    opener: Opener = open_existing,
+) -> Liveness:
     """Open an existing object independently and close it before the next read."""
     try:
         name = lock_name(op_id)
         path = tree.path.parent / "operations"
         with ExitStack() as stack:
             directory = pin_directory(stack, path, tree.directory())
-            fd = open_existing(stack, directory, name)
+            fd = opener(stack, directory, name)
             result = _shared(fd)
             verify_file(directory, name, fd)
             return result

@@ -25,6 +25,7 @@ from vast_engine.state.installation import Installation, installation
 from vast_engine.state.locks import WriterLock, writer
 from vast_engine.state.operation_effects import Receipt
 from vast_engine.state.operation_handoff import debit, settle
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.operation_write import Decision, write
 from vast_engine.state.recovery_progress import Resolution
 
@@ -38,7 +39,9 @@ def exhausted(root: Path) -> Deletion:
         with update(owner) as db:
             confirm(db, ACCOUNT, identified(volume, DISK.identity.native_id, 2))
         with update(owner) as db:
-            machine = record_dispatch(db, ACCOUNT, op_id, prepared(INSTANCE), 3)
+            machine = record_dispatch(
+                OperationIds(db, op_id), ACCOUNT, prepared(INSTANCE), 3
+            )
         with update(owner) as db:
             confirm(db, ACCOUNT, identified(machine, LIVE.identity.native_id, 4))
         with update(owner) as db:

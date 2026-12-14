@@ -19,6 +19,7 @@ from vast_engine.state.attempts import (
 )
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import record_dispatch, start_rental
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
 from vast_engine.state.terms import Quote
@@ -93,6 +94,6 @@ def test_one_send_per_kind(tmp_path: Path, policy: Rental, quote: Quote) -> None
     with change(path, owner, first, ACCOUNT) as db:
         old = start_rental(new_id(db), ACCOUNT, policy, prepared(quote), 1)
         with pytest.raises(sqlite3.IntegrityError):
-            record_dispatch(db, ACCOUNT, old.op_id, prepared(quote), 2)
+            record_dispatch(OperationIds(db, old.op_id), ACCOUNT, prepared(quote), 2)
     with snapshot(path) as db:
         assert unresolved(db) == (old.attempt_id,)

@@ -16,6 +16,7 @@ from vast_engine.state.bindings import bind
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import record_dispatch
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.resources import recorded
 from vast_engine.state.schema import StateError
 
@@ -30,7 +31,7 @@ def test_other_bound_provider_cannot_continue_rental(tmp_path: Path) -> None:
         pytest.raises(StateError, match="verified provider"),
         change(ledger.path, ledger.owner, before, SECOND) as db,
     ):
-        record_dispatch(db, SECOND, disk.op_id, request, 3)
+        record_dispatch(OperationIds(db, disk.op_id), SECOND, request, 3)
     assert observed(ledger.path) == before
     with snapshot(ledger.path) as db:
         assert not unresolved(db)
@@ -39,7 +40,7 @@ def test_other_bound_provider_cannot_continue_rental(tmp_path: Path) -> None:
         assert recorded(db, DISK.identity, DISK.kind) is not None
         assert cleanup_state(db, disk.op_id).volume_policy == "conditional"
     with ledger.write() as db:
-        sent = record_dispatch(db, ACCOUNT, disk.op_id, request, 4)
+        sent = record_dispatch(OperationIds(db, disk.op_id), ACCOUNT, request, 4)
     assert sent.provider == ACCOUNT.provider
     assert sent.label == f"{FRESH.prefix}_{sent.attempt_id}"
 
@@ -51,7 +52,7 @@ def test_dispatch_rechecks_account_identity_even_in_valid_transaction(
     before = observed(ledger.path)
     wrong = replace(ACCOUNT, account_id="changed")
     with pytest.raises(StateError, match="mismatch"), ledger.write() as db:
-        record_dispatch(db, wrong, disk.op_id, prepared(INSTANCE), 3)
+        record_dispatch(OperationIds(db, disk.op_id), wrong, prepared(INSTANCE), 3)
     assert observed(ledger.path) == before
     with snapshot(ledger.path) as db:
         assert not unresolved(db)

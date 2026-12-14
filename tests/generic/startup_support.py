@@ -16,6 +16,7 @@ from vast_engine.state.bootstrap import record_ssh
 from vast_engine.state.confirmation import record_result
 from vast_engine.state.database import change
 from vast_engine.state.dispatch import record_dispatch, start_rental
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.pin_evidence import PendingPin, PinFile, PinRequest, PinTarget
 from vast_engine.state.pin_settlement import settle_pin
 from vast_engine.state.pin_writes import begin_pin
@@ -64,7 +65,9 @@ def startup(directory: Path, policy: Rental = POLICY) -> Startup:
         record_result(path, owner, observed(path), ACCOUNT, disk)
         with change(path, owner, observed(path), ACCOUNT) as db:
             request = prepared(INSTANCE)
-            attempt = record_dispatch(db, ACCOUNT, attempt.op_id, request, 3)
+            attempt = record_dispatch(
+                OperationIds(db, attempt.op_id), ACCOUNT, request, 3
+            )
     created = identified(attempt, INSTANCE_ID.native_id, 4)
     instance = record_result(path, owner, observed(path), ACCOUNT, created)
     assert instance.slot is not None

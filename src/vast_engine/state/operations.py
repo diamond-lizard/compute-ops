@@ -4,8 +4,9 @@
 
 from contextlib import ExitStack
 from dataclasses import dataclass
+from uuid import uuid4
 
-from vast_engine.state import operation_locks
+from vast_engine.state import operation_ids, operation_locks
 from vast_engine.state.attempts import Attempt
 from vast_engine.state.creation_request import CreateRequest
 from vast_engine.state.database import snapshot
@@ -14,7 +15,7 @@ from vast_engine.state.deletions import Deletion
 from vast_engine.state.dispatch import start_rental
 from vast_engine.state.installation import installation
 from vast_engine.state.locks import WriterLock
-from vast_engine.state.operation_ids import RecoveryApproval, Reservation, allocate_id
+from vast_engine.state.operation_ids import IdGenerator, OperationIds, RecoveryApproval
 from vast_engine.state.operation_state import (
     check_stamp,
     require_obsolete,
@@ -37,13 +38,15 @@ def begin(
     owner: WriterLock,
     decision: Decision,
     request: RentalStart | Consent,
+    *,
+    generate: IdGenerator = uuid4,
 ) -> Attempt | Deletion:
     """Acquire the new identity before publishing its first transaction."""
     owner.activity.require_idle()
     with installation(owner.root, owner, exclusive=True) as tree, ExitStack() as files:
         with snapshot(tree.path) as db:
             check_stamp(db, decision.expected)
-            op_id = allocate_id(db)
+            op_id = operation_ids.allocate_id(db, generate)
             audit = (
                 decision.resolution(db, request.target, Action.AUTHORIZE)
                 if isinstance(request, Consent)
@@ -51,7 +54,7 @@ def begin(
             )
         operation_locks.acquire(files, tree, op_id, new=True)
         with write(tree, decision, audit) as db:
-            slot = Reservation(db, op_id)
+            slot = OperationIds(db, op_id, generate)
             result = _insert(slot, decision, request)
         owner.activity.retain(op_id, files)
         if audit is not None and isinstance(result, Deletion):
@@ -62,7 +65,7 @@ def begin(
 
 
 def _insert(
-    slot: Reservation,
+    slot: OperationIds,
     decision: Decision,
     request: RentalStart | Consent,
 ) -> Attempt | Deletion:

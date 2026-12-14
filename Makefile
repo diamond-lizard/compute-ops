@@ -20,7 +20,7 @@ help:
 	@echo '  format            Reformat Python files in place'
 	@echo '  ruff              Lint Python with Ruff'
 	@echo '  ruff-fix          Apply available Ruff lint fixes in place'
-	@echo '  structure         Check file sizes and Python block depth'
+	@echo '  structure         Check source limits and test substitutions'
 	@echo '  imports           Check import cycles and dependencies on test code'
 	@echo '  mypy              Type-check Python in strict mode'
 	@echo '  pytest            Run only the offline test suite'

@@ -7,8 +7,9 @@ from dataclasses import dataclass
 
 from vast_engine.state.database import snapshot
 from vast_engine.state.installation import Installation
-from vast_engine.state.observation_rows import current, require_same, transferred
-from vast_engine.state.operation_observations import Outcome, Work
+from vast_engine.state.observation_rows import current, transfers
+from vast_engine.state.operation_observations import ObservedOperation, Outcome, Work
+from vast_engine.state.operation_probe import LockProbe
 from vast_engine.state.pin_evidence import PendingPin
 from vast_engine.state.pins import HostKey, host_key, pending_pin
 from vast_engine.state.recovery import Recovery, pending_recovery
@@ -46,23 +47,14 @@ class Frame:
     records: tuple[PinRecord, ...]
     pins: Digests
 
-
-def _moves(
-    db: sqlite3.Connection, previous: Frame | None, work: tuple[Work, ...]
-) -> tuple[Outcome, ...]:
-    """Follow a disappearing identity by primary key only, never by label."""
-    if previous is None:
-        return ()
-    remaining = {item.outcome.op_id: item.outcome for item in work}
-    moved = list(previous.archived)
-    for item in previous.work:
-        old = item.outcome
-        latest = remaining.get(old.op_id)
-        if latest is None:
-            moved.append(transferred(db, old))
-        else:
-            require_same(old, latest)
-    return tuple(moved)
+    def inspect(
+        self, tree: Installation, probe: LockProbe
+    ) -> tuple[ObservedOperation, ...]:
+        """Probe this frame's operations with the reader's own dependency."""
+        origin = self.observed.installation_id
+        return tuple(
+            ObservedOperation.inspect(tree, item, origin, probe) for item in self.work
+        )
 
 
 def capture(
@@ -82,7 +74,11 @@ def capture(
         bindings = accounts(db)
         recovery = pending_recovery(db)
         work = current(db)
-        archived = _moves(db, previous, work)
+        archived = (
+            previous.archived + transfers(db, previous.work, work)
+            if previous is not None
+            else ()
+        )
         records = tuple(
             PinRecord(slot, pending_pin(db, slot), host_key(db, slot)) for slot in slots
         )

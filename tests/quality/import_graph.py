@@ -8,6 +8,7 @@ from graphlib import CycleError, TopologicalSorter
 from importlib.util import resolve_name
 from pathlib import Path
 
+from client_boundary import client_violations
 from import_resolution import ModuleIndex, module_name
 
 
@@ -45,12 +46,13 @@ def check_imports(
         targets = imports(path, (root / path).read_bytes(), index)
         edges: set[str] = set()
         yield from resolve_edges(index, path, targets, edges)
-        dependencies = edges.intersection(index.modules)
+        dependencies = edges.copy()
         for edge in edges:
             dependencies.update(initializers(index, name, edge))
         graph[name] = dependencies
         if path.is_relative_to("src"):
             yield from forbidden_edges(path, edges, index)
+    yield from client_violations(graph)
     try:
         TopologicalSorter(graph).prepare()
     except CycleError as error:

@@ -19,6 +19,7 @@ from vast_engine.state.dispatch import record_dispatch
 from vast_engine.state.locks import WriterLock
 from vast_engine.state.operation_effects import Receipt
 from vast_engine.state.operation_handoff import debit, settle
+from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.operation_observations import ObservedOperation
 from vast_engine.state.pin_evidence import PinFile, PinRequest, PinTarget
 from vast_engine.state.pin_settlement import settle_pin
@@ -42,7 +43,7 @@ def advance(owner: WriterLock, stop: str) -> str:
     with update(owner) as db:
         confirm(db, ACCOUNT, identified(volume, DISK.identity.native_id, 2))
     with update(owner) as db:
-        sent = record_dispatch(db, ACCOUNT, op_id, prepared(INSTANCE), 3)
+        sent = record_dispatch(OperationIds(db, op_id), ACCOUNT, prepared(INSTANCE), 3)
     if stop == "instance_create":
         return op_id
     with update(owner) as db:

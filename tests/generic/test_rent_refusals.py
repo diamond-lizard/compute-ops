@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fake_client import scripted_client
 from fake_rental import needing, offer_answer, request
-from fake_terminal import FakeTerminal
+from fake_terminal import FakeTerminal, unexpected_prompt
 from fake_transport import ScriptedTransport, ok
 
 from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
@@ -65,14 +65,15 @@ def test_a_declined_confirmation_rents_nothing(tmp_path: Path) -> None:
 
 def test_a_non_interactive_caller_is_refused_rather_than_prompted(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("sys.stdin", io.StringIO())
     transport = ScriptedTransport([ok(offer_answer())])
     with pytest.raises(ConfirmationRequiredError, match="in advance"):
         rent_named_offer(
             scripted_client(transport),
             tmp_path,
             request(),
-            Confirmation(),
+            Confirmation(ask=unexpected_prompt, input_stream=io.StringIO()),
         )
+    (lookup,) = transport.requests
+    assert lookup.method == "POST"
+    assert lookup.url.endswith("/api/v0/bundles/")
