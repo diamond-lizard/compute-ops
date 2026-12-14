@@ -44,7 +44,7 @@ def test_collision_never_publishes_half_an_operation(
         begin(owner, decision(owner, 1), request, generate=lambda: candidate)
     assert not busy(tmp_path, candidate.hex)
     assert local_evidence(tmp_path).observed == first
-    with installation(tmp_path) as tree, snapshot(tree.path) as db:
+    with installation(tmp_path) as tree, snapshot(tree) as db:
         assert db.execute("SELECT count(*) FROM operation").fetchone() == (0,)
         assert db.execute("SELECT count(*) FROM attempt").fetchone() == (0,)
         assert db.execute("SELECT count(*) FROM deletion").fetchone() == (0,)

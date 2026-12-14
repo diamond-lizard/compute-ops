@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from attempt_support import FRESH, INSTANCE, identified, prepared
 from deletion_support import DISK, LIVE
-from installation_support import install
+from installation_support import install, restore_copy
 from operation_support import busy, decision, destroy, start, update
 from state_support import ACCOUNT
 
@@ -16,7 +16,6 @@ from vast_engine.state.attempts import mark_unclear
 from vast_engine.state.cleanup import recover_rental
 from vast_engine.state.cleanup_intent import authorize_cleanup
 from vast_engine.state.confirmation import confirm
-from vast_engine.state.connections import connection
 from vast_engine.state.database import snapshot
 from vast_engine.state.delete_evidence import DeleteReport, Reply
 from vast_engine.state.delete_intent import Consent
@@ -28,9 +27,7 @@ from vast_engine.state.operation_effects import Receipt
 from vast_engine.state.operation_handoff import debit, settle
 from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.operations import begin, resume
-from vast_engine.state.recovery import RestoreReceipt
 from vast_engine.state.resources import Provenance
-from vast_engine.state.restoration import stage_recovery
 from vast_engine.state.schema import StateError
 
 
@@ -66,12 +63,7 @@ def test_restore_requires_new_interactive_authority(tmp_path: Path) -> None:
     with writer(tmp_path) as owner:
         old = destroy(owner)
         previous = decision(owner, 12)
-    with (
-        writer(tmp_path) as owner,
-        installation(tmp_path, owner, exclusive=True) as tree,
-        connection(tree.path, tree) as db,
-    ):
-        stage_recovery(db, previous.expected, RestoreReceipt("copy", 100))
+    restore_copy(tmp_path, previous.expected)
     with writer(tmp_path) as owner:
         fresh = decision(owner, 101)
         with pytest.raises(StateError, match="current installation"):
@@ -83,6 +75,6 @@ def test_restore_requires_new_interactive_authority(tmp_path: Path) -> None:
         charge = debit(owner, decision(owner, 102), new, live)
         result = Receipt(charge, DeleteReport(Reply.DELETED))
         settle(owner, decision(owner, 103), result)
-    with installation(tmp_path) as tree, snapshot(tree.path) as db:
+    with installation(tmp_path) as tree, snapshot(tree) as db:
         rows = db.execute("SELECT action FROM restoration_action ORDER BY revision")
         assert [row[0] for row in rows] == ["authorize", "charge", "outcome"]

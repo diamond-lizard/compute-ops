@@ -7,17 +7,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from installation_support import install
+from installation_support import install, restore_copy
 from observation_support import only
 from operation_support import decision, destroy, object_path, start
 
-from vast_engine.state.connections import connection
-from vast_engine.state.installation import installation
 from vast_engine.state.locks import writer
 from vast_engine.state.operation_probe import Liveness
 from vast_engine.state.operations import resume
-from vast_engine.state.recovery import RestoreReceipt
-from vast_engine.state.restoration import stage_recovery
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshots import bracket, observe
 
@@ -65,13 +61,11 @@ def test_retired_work_never_inherits_a_live_lock(tmp_path: Path) -> None:
     with writer(tmp_path) as owner:
         key = start(owner).op_id
         previous = decision(owner, 3)
-    with (
-        writer(tmp_path) as owner,
-        installation(tmp_path, owner, exclusive=True) as tree,
-        connection(tree.path, tree) as db,
-    ):
-        stage_recovery(db, previous.expected, RestoreReceipt("copy", 100))
-    with object_path(tmp_path, key).open("rb") as stale:
+    restore_copy(tmp_path, previous.expected)
+    path = object_path(tmp_path, key)
+    assert not path.exists()
+    path.touch(mode=0o600)
+    with path.open("rb") as stale:
         fcntl.flock(stale, fcntl.LOCK_EX)
         facts = observe(tmp_path)
         assert facts.recovery is not None

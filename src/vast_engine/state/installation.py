@@ -2,7 +2,6 @@
 # Scope SQLite and pin access to one guarded installation or private staging tree.
 """A writer may use exactly one database path until its guard is released."""
 
-import re
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
@@ -11,8 +10,9 @@ from pathlib import Path
 from vast_engine.state.installation_files import DATABASE, check_database, pin_digest
 from vast_engine.state.installation_guard import Guard, installation_guard
 from vast_engine.state.locks import WriterLock
-from vast_engine.state.managed_paths import pin_directory, verify_directory
+from vast_engine.state.managed_paths import verify_directory
 from vast_engine.state.schema import StateError
+from vast_engine.state.tree_access import pinned_tree
 
 
 @dataclass(slots=True)
@@ -31,6 +31,7 @@ class Installation:
 
     _tree: Path
     _access: _Access
+    installation_id: str | None
 
     def directory(self, *, exclusive: bool = False) -> int:
         """Check the grant and return the borrowed tree descriptor."""
@@ -47,7 +48,7 @@ class Installation:
     @property
     def path(self) -> Path:
         """Return the checked database name inside this scope only."""
-        check_database(self.directory(), staged=self._tree.name != "active")
+        check_database(self.directory(), staged=self.installation_id is None)
         return self._tree / DATABASE
 
     def require_writer(self, path: Path) -> None:
@@ -64,6 +65,21 @@ class Installation:
 
 
 @contextmanager
+def guarded_installation(
+    guard: Guard, owner: WriterLock | None = None, *, stage: str | None = None
+) -> Iterator[Installation]:
+    """Grant scoped access without reacquiring or upgrading the caller's guard."""
+    with ExitStack() as stack:
+        path, directory, expected = pinned_tree(stack, guard, owner, stage)
+        access = _Access(guard, directory, owner)
+        access.grant = Installation(path, access, expected)
+        try:
+            yield access.grant
+        finally:
+            access.grant = None
+
+
+@contextmanager
 def installation(
     root: Path,
     owner: WriterLock | None = None,
@@ -72,28 +88,10 @@ def installation(
     stage: str | None = None,
 ) -> Iterator[Installation]:
     """Pin a tree for local use only, with all SQLite handles nested inside."""
-    if owner is not None:
-        owner.require_root(root)
     if exclusive and owner is None:
         message = "Exclusive access requires the writer"
         raise StateError(message)
-    if stage is not None and not (
-        exclusive and re.fullmatch(r"stage-[0-9a-f]{32}", stage)
-    ):
-        message = "Expected exclusive access to a private staging directory"
-        raise StateError(message)
     mode = owner if exclusive else None
     scope = installation_guard(root, exclusive=mode, active_only=stage is None)
-    with scope as guard, ExitStack() as stack:
-        tree = guard.root / (stage or "active")
-        try:
-            directory = pin_directory(stack, tree, guard.directory())
-        except OSError as error:
-            message = f"Cannot access installation {tree}; check layout and permissions"
-            raise StateError(message) from error
-        access = _Access(guard, directory, owner)
-        access.grant = Installation(tree, access)
-        try:
-            yield access.grant
-        finally:
-            access.grant = None
+    with scope as guard, guarded_installation(guard, owner, stage=stage) as tree:
+        yield tree

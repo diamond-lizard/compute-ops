@@ -63,7 +63,7 @@ def capture(
     previous: Frame | None,
 ) -> Frame:
     """Close SQL before any file inspection and retain no borrowed objects."""
-    with snapshot(tree.path) as db:
+    with snapshot(tree) as db:
         observed = stamp(db)
         if (
             previous is not None

@@ -11,10 +11,10 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from vast_engine.state.lock_paths import open_writer, verify_writer
-from vast_engine.state.managed_paths import prepare_root
+from vast_engine.state.lock_paths import open_writer, verify_creation, verify_writer
 from vast_engine.state.operation_activity import Activity
 from vast_engine.state.schema import StateError
+from vast_engine.state.state_root import prepare_root
 
 
 class WriterBusyError(StateError):
@@ -82,6 +82,7 @@ def writer(root: Path, *, create: bool = False) -> Iterator[WriterLock]:
             directory, fd = open_writer(stack, path, create=create)
             _acquire(path, fd)
             verify_writer(path, directory, fd)
+            verify_creation(directory, create=create)
         except OSError as error:
             message = f"Cannot lock state directory {root}; check access and layout"
             raise StateError(message) from error

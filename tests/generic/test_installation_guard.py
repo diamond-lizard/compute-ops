@@ -69,7 +69,7 @@ def test_database_grant_is_exact_and_expires_before_switch(tmp_path: Path) -> No
     first = install(tmp_path)
     with (
         installation(tmp_path) as reader,
-        snapshot(reader.path) as db,
+        snapshot(reader) as db,
         pytest.raises(StateError, match="Writer required"),
     ):
         reader.require_writer(reader.path)

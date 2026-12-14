@@ -5,33 +5,25 @@
 from dataclasses import replace
 from pathlib import Path
 
-from installation_support import install
+from installation_support import install, restore_copy
 from operation_support import decision
 
-from vast_engine.state.connections import connection
 from vast_engine.state.database import snapshot
 from vast_engine.state.delete_evidence import DeleteReport, Reply
 from vast_engine.state.delete_intent import Consent
 from vast_engine.state.deletion_types import DeleteBudget, TargetCheck
 from vast_engine.state.deletions import Deletion, deletion
 from vast_engine.state.installation import installation
-from vast_engine.state.locks import WriterLock, writer
+from vast_engine.state.locks import WriterLock
 from vast_engine.state.operation_effects import Receipt
 from vast_engine.state.operation_handoff import debit, settle
 from vast_engine.state.operations import begin
-from vast_engine.state.recovery import RestoreReceipt
-from vast_engine.state.restoration import stage_recovery
 
 
 def restored(root: Path) -> None:
     """Install a disposable database with mandatory recovery still active."""
     first = install(root)
-    with (
-        writer(root) as owner,
-        installation(root, owner, exclusive=True) as tree,
-        connection(tree.path, tree) as db,
-    ):
-        stage_recovery(db, first, RestoreReceipt("copy", 100))
+    restore_copy(root, first)
 
 
 def approve(owner: WriterLock, target: TargetCheck) -> tuple[Deletion, TargetCheck]:
@@ -46,13 +38,13 @@ def approve(owner: WriterLock, target: TargetCheck) -> tuple[Deletion, TargetChe
 
 def read(root: Path, intent: Deletion) -> Deletion:
     """Read back the original instruction and its actual spent budget."""
-    with installation(root) as tree, snapshot(tree.path) as db:
+    with installation(root) as tree, snapshot(tree) as db:
         return deletion(db, intent.delete_id)
 
 
 def actions(root: Path) -> list[str]:
     """Inspect actual audit order, including any unintended debits."""
-    with installation(root) as tree, snapshot(tree.path) as db:
+    with installation(root) as tree, snapshot(tree) as db:
         rows = db.execute("SELECT action FROM restoration_action ORDER BY revision")
         return [row[0] for row in rows]
 

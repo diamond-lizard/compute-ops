@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from vast_engine.identity import nonempty_text
 from vast_engine.state.bindings import verify_account
+from vast_engine.state.database_identity import require_staging
 from vast_engine.state.recovery import Recovery, RestoreReceipt, require_recovery
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, atomic, inspect_state
@@ -40,6 +41,7 @@ def stage_recovery(
     receipt: RestoreReceipt,
 ) -> Recovery:
     """Prepare a new installation, never used by resume or on the source backup."""
+    require_staging(db)
     installation = uuid4().hex
     at = checked_integer(receipt.installed_at)
     nonempty_text(receipt.snapshot_id, "snapshot ID")

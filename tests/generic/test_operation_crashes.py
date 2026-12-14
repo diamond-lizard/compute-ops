@@ -85,6 +85,6 @@ def test_crash_during_first_write_or_linked_transfer(
     if old is not None:
         check_outcome(tmp_path, old, new, committed=after)
     else:
-        with installation(tmp_path) as tree, snapshot(tree.path) as db:
+        with installation(tmp_path) as tree, snapshot(tree) as db:
             rows = db.execute("SELECT op_id FROM operation").fetchall()
             assert rows == ([(locks[0].stem,)] if after else [])

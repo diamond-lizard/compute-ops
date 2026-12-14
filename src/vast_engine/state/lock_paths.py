@@ -5,35 +5,22 @@
 import fcntl
 from contextlib import ExitStack
 from pathlib import Path
-from typing import Final
 
+from vast_engine.state.layout_entries import GUARD, WRITER, entries
 from vast_engine.state.managed_paths import (
     create_lock,
-    entry,
     open_existing,
     pin_directory,
-    private_file,
     verify_directory,
     verify_file,
 )
 from vast_engine.state.schema import StateError
 
-_WRITER: Final = "writer.lock"
-GUARD: Final = "installation.lock"
 
-
-def _require_new_root(directory: int) -> None:
-    """Never recreate a missing lock over active state or an existing guard."""
-    for name in ("active", GUARD):
-        try:
-            entry(directory, name)
-        except FileNotFoundError:
-            continue
-        try:
-            private_file(directory, _WRITER)
-        except FileNotFoundError as error:
-            message = "Missing writer.lock; inspect managed state"
-            raise StateError(message) from error
+def verify_creation(directory: int, *, create: bool) -> None:
+    """Repeat the first-use check after winning any writer creation race."""
+    if create:
+        entries(directory).require_coordination(directory)
 
 
 def open_writer(
@@ -45,41 +32,33 @@ def open_writer(
     """Pin the root and open an independent description, never truncating W."""
     directory = pin_directory(stack, root)
     try:
-        fd = open_existing(stack, directory, _WRITER)
+        fd = open_existing(stack, directory, WRITER)
     except FileNotFoundError as error:
         if not create:
             message = f"Missing writer.lock in {root}; inspect state"
             raise StateError(message) from error
-        _require_new_root(directory)
+        entries(directory).require_coordination(directory)
         try:
-            fd = create_lock(stack, directory, _WRITER)
+            fd = create_lock(stack, directory, WRITER)
         except FileExistsError:
-            fd = open_existing(stack, directory, _WRITER)
+            fd = open_existing(stack, directory, WRITER)
     return directory, fd
 
 
 def verify_writer(root: Path, directory: int, fd: int) -> None:
     """Require both the pinned root and the writer inode at their original names."""
     verify_directory(root, directory)
-    verify_file(directory, _WRITER, fd)
+    verify_file(directory, WRITER, fd)
 
 
 def _guard_file(stack: ExitStack, directory: int, *, prepare: bool) -> int:
     """Only a writer preparing first publication may establish the guard."""
     if prepare:
-        try:
-            entry(directory, "active")
-        except FileNotFoundError:
-            return _first_guard(stack, directory)
+        found = entries(directory)
+        found.require_coordination(directory)
+        if GUARD not in found.names:
+            return create_lock(stack, directory, GUARD)
     return open_existing(stack, directory, GUARD)
-
-
-def _first_guard(stack: ExitStack, directory: int) -> int:
-    """Reuse an existing first-use guard after interrupted preparation."""
-    try:
-        return create_lock(stack, directory, GUARD)
-    except FileExistsError:
-        return open_existing(stack, directory, GUARD)
 
 
 def lock_guard(

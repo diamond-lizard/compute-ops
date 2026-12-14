@@ -50,7 +50,7 @@ class ReportEvidence(LocalEvidence):
 def local_evidence(root: Path, slots: tuple[int, ...] = ()) -> LocalEvidence:
     """Read only the facts needed for local decisions, not a report."""
     with installation(root) as tree:
-        with snapshot(tree.path) as db:
+        with snapshot(tree) as db:
             observed = stamp(db)
             bindings = evidence.accounts(db)
         pins = tuple((slot, tree.pin(slot)) for slot in slots)

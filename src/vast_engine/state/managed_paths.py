@@ -34,7 +34,14 @@ def private_file(directory: int, name: str) -> os.stat_result:
     """Check an existing regular file by metadata alone, including SQLite files."""
     info = entry(directory, name)
     _private(info, directory=False)
+    _same_device(directory, info.st_dev)
     return info
+
+
+def _same_device(parent: int, device: int) -> None:
+    if os.fstat(parent).st_dev != device:
+        message = "Refusing a filesystem crossing inside managed state"
+        raise StateError(message)
 
 
 def verify_directory(path: Path, fd: int) -> None:
@@ -52,6 +59,8 @@ def pin_directory(stack: ExitStack, path: Path, parent: int | None = None) -> in
     flags = _FLAGS | os.O_DIRECTORY
     fd = stack.enter_context(descriptor(name, flags, directory=parent))
     verify_directory(path, fd)
+    if parent is not None:
+        _same_device(parent, os.fstat(fd).st_dev)
     return fd
 
 
@@ -80,10 +89,3 @@ def directory_identity(directory: int) -> tuple[int, int]:
     """Identify a pinned directory independently of spelling or aliases."""
     info = os.fstat(directory)
     return info.st_dev, info.st_ino
-
-
-def prepare_root(root: Path, *, create: bool) -> Path:
-    """Resolve aliases consistently, creating only on an explicit first use."""
-    if create:
-        root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    return root.resolve(strict=True)

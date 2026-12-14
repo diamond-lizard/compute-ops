@@ -30,7 +30,7 @@ def debit(
     """Only an executing owner can commit a charge, never a stale operation ID."""
     owner.activity.require_current(intent.op_id)
     with installation(owner.root, owner) as tree:
-        with snapshot(tree.path) as db:
+        with snapshot(tree) as db:
             audit = decision.resolution(db, check, Action.CHARGE)
         with write(tree, decision, audit) as db:
             scope = Coverage(db, frozenset({intent.op_id}), owner.activity.approval)
@@ -64,7 +64,7 @@ def settle(
     """Publish both effects atomically, retaining only a real continuation."""
     current = owner.activity.current
     with installation(owner.root, owner, exclusive=True) as tree, ExitStack() as files:
-        with snapshot(tree.path) as db:
+        with snapshot(tree) as db:
             check_stamp(db, decision.expected)
             work = affected(db, effect)
             audit = decision.resolution(db, work.target, work.action)
