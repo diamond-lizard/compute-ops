@@ -8,7 +8,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from patch_bindings import UNKNOWN, Bindings, Names, bind, parameters, resolve
+from patch_bindings import bind, parameters
+from patch_symbols import UNKNOWN, Bindings, Names, resolve
 from patch_targets import describe, recognised, targets
 
 type Definition = ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef

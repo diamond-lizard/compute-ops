@@ -6,7 +6,7 @@ import ast
 from types import MappingProxyType
 from typing import Final
 
-from patch_bindings import MOCKER, MONKEY, UNKNOWN, Bindings, Names, resolve
+from patch_symbols import MOCKER, MONKEY, UNKNOWN, Bindings, Names, resolve
 
 _PROCESS: Final = MappingProxyType(
     {

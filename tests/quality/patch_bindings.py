@@ -5,56 +5,30 @@
 import ast
 from typing import Final
 
-type Names = tuple[str, ...]
-type Bindings = dict[str, Names]
+from patch_symbols import (
+    MOCKER,
+    MONKEY,
+    UNKNOWN,
+    Bindings,
+    Names,
+    annotation,
+    bind_import,
+    resolve,
+)
 
-UNKNOWN: Final = ("?",)
-MONKEY: Final = "pytest.MonkeyPatch"
-MOCKER: Final = "pytest_mock.MockerFixture"
 _MOCKERS: Final = frozenset(
     {"mocker", "class_mocker", "module_mocker", "package_mocker", "session_mocker"}
 )
 
 
-def _canonical(name: str) -> str:
-    """Recognise either import path for the same fixture type."""
-    if name == "_pytest.monkeypatch.MonkeyPatch":
-        return MONKEY
-    if name == "pytest_mock.plugin.MockerFixture":
-        return MOCKER
-    return name
-
-
-def resolve(expr: ast.expr | None, names: Bindings) -> Names:
-    """Resolve qualified symbols, including either arm of a conditional target."""
-    if isinstance(expr, ast.Name):
-        return names.get(expr.id, UNKNOWN)
-    if isinstance(expr, ast.Attribute):
-        bases = resolve(expr.value, names)
-        return tuple(_canonical(f"{base}.{expr.attr}") for base in bases)
-    if isinstance(expr, ast.IfExp):
-        left = resolve(expr.body, names)
-        return tuple(sorted(set(left).union(resolve(expr.orelse, names))))
-    if isinstance(expr, ast.Call):
-        factories = resolve(expr.func, names)
-        if MONKEY in factories or f"{MONKEY}.context" in factories:
-            return (MONKEY,)
-    return UNKNOWN
-
-
 def _parameter(arg: ast.arg, names: Bindings) -> Names:
     """Identify conventional fixture names and annotated helper parameters."""
-    annotation = arg.annotation
-    if isinstance(annotation, ast.Constant) and isinstance(annotation.value, str):
-        first, dot, tail = annotation.value.partition(".")
-        types = tuple(_canonical(b + dot + tail) for b in names.get(first, UNKNOWN))
-    else:
-        types = resolve(annotation, names)
-    if arg.arg == "monkeypatch" or MONKEY in types:
+    if arg.arg == "monkeypatch":
         return (MONKEY,)
-    if arg.arg in _MOCKERS or MOCKER in types:
+    if arg.arg in _MOCKERS:
         return (MOCKER,)
-    return UNKNOWN
+    types = annotation(arg.annotation, names)
+    return tuple(name for name in types if name in (MONKEY, MOCKER)) or UNKNOWN
 
 
 def parameters(args: ast.arguments, names: Bindings) -> Bindings:
@@ -70,27 +44,47 @@ def parameters(args: ast.arguments, names: Bindings) -> Bindings:
 
 def bind(node: ast.AST, names: Bindings) -> None:
     """Record imports, simple aliases and context-managed patch objects."""
-    if isinstance(node, ast.Import):
-        for item in node.names:
-            root = item.name.partition(".")[0]
-            names[item.asname or root] = (item.name if item.asname else root,)
-    elif isinstance(node, ast.ImportFrom):
-        prefix = "." * node.level
-        if node.module:
-            prefix += node.module + "."
-        for item in node.names:
-            names[item.asname or item.name] = (_canonical(prefix + item.name),)
+    if isinstance(node, (ast.Import, ast.ImportFrom)):
+        bind_import(node, names)
+    elif isinstance(node, ast.TypeAlias):
+        names[node.name.id] = annotation(node.value, names)
     elif isinstance(node, ast.Assign):
-        values = resolve(node.value, names)
-        for target in node.targets:
-            assign(target, values, names)
-    elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)):
-        assign(node.target, resolve(node.value, names), names)
-    elif isinstance(node, ast.withitem):
-        assign(node.optional_vars, resolve(node.context_expr, names), names)
+        _assign(node, names)
+    elif isinstance(node, ast.AnnAssign):
+        if isinstance(node.target, ast.Name) and node.value is not None:
+            names[node.target.id] = _annotated(node, names)
+    elif isinstance(node, ast.NamedExpr):
+        names[node.target.id] = resolve(node.value, names)
+    elif isinstance(node, ast.withitem) and isinstance(node.optional_vars, ast.Name):
+        names[node.optional_vars.id] = resolve(node.context_expr, names)
 
 
-def assign(target: ast.expr | None, values: Names, names: Bindings) -> None:
-    """Bind only plain local names, never overwrite a receiver on attribute writes."""
+def _annotated(node: ast.AnnAssign, names: Bindings) -> Names:
+    if "typing.TypeAlias" in resolve(node.annotation, names):
+        return annotation(node.value, names)
+    return resolve(node.value, names)
+
+
+def _assign(node: ast.Assign, names: Bindings) -> None:
+    """Resolve every right-hand name before rebinding any target, including swaps."""
+    if len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+        names[node.targets[0].id] = resolve(node.value, names)
+        return
+    pending: Bindings = {}
+    for target in node.targets:
+        _unpack(target, node.value, names, pending)
+    names.update(pending)
+
+
+def _unpack(
+    target: ast.expr, value: ast.expr, names: Bindings, pending: Bindings
+) -> None:
     if isinstance(target, ast.Name):
-        names[target.id] = values
+        pending[target.id] = resolve(value, names)
+    elif (
+        isinstance(target, (ast.Tuple, ast.List))
+        and isinstance(value, (ast.Tuple, ast.List))
+        and len(target.elts) == len(value.elts)
+    ):
+        for child, item in zip(target.elts, value.elts, strict=True):
+            _unpack(child, item, names, pending)
