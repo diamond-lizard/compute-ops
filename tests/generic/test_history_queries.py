@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+# Check live-only access and operation identity collisions with make pytest.
+"""Exercise data access boundaries without depending on query planner wording."""
+
+import sqlite3
+from pathlib import Path
+
+import pytest
+from deletion_support import DISK, empty_ledger
+from history_support import refused, transfer
+from state_support import ACCOUNT, observed
+
+from vast_engine.state.attempts import unresolved
+from vast_engine.state.database import snapshot
+from vast_engine.state.deletions import pending_for
+from vast_engine.state.history import ArchiveError, archived_at
+from vast_engine.state.history_eligibility import candidates
+from vast_engine.state.release_evidence import released_label
+from vast_engine.state.volume_risk import require_reusable
+
+
+def _deny_history_reads(
+    action: int,
+    table: str | None,
+    _column: str | None,
+    _database: str | None,
+    _source: str | None,
+) -> int:
+    """Make even one historical table read observable during routine selection."""
+    if action == sqlite3.SQLITE_READ and table and table.startswith("history_"):
+        return sqlite3.SQLITE_DENY
+    return sqlite3.SQLITE_OK
+
+
+def test_operational_queries_do_not_read_history(tmp_path: Path) -> None:
+    ledger = empty_ledger(tmp_path)
+    old = refused(ledger)
+    transfer(ledger, old.op_id)
+    next_attempt = refused(ledger)
+    with snapshot(ledger.path) as db:
+        db.set_authorizer(_deny_history_reads)
+        with pytest.raises(sqlite3.DatabaseError):
+            archived_at(db, old.op_id)
+        assert candidates(db) == (next_attempt.op_id,)
+        assert not unresolved(db)
+        assert pending_for(db, DISK) is None
+        assert released_label(db, ACCOUNT.provider, DISK.kind, old.label) is None
+        require_reusable(db, DISK.identity)
+
+
+def test_conflicting_copy_is_not_overwritten(tmp_path: Path) -> None:
+    ledger = empty_ledger(tmp_path)
+    old = refused(ledger)
+    with ledger.write() as db:
+        db.execute("INSERT INTO history_operation SELECT 40, o.* FROM operation o")
+    before = observed(ledger.path)
+    with pytest.raises(ArchiveError):
+        transfer(ledger, old.op_id)
+    assert observed(ledger.path) == before
+    with snapshot(ledger.path) as db:
+        assert archived_at(db, old.op_id) == 40
+        assert candidates(db) == (old.op_id,)

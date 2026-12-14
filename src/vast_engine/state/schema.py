@@ -7,6 +7,8 @@ from typing import Final
 
 from vast_engine.state.attempt_schema import ATTEMPT_SCHEMA
 from vast_engine.state.deletion_schema import DELETION_SCHEMA
+from vast_engine.state.history_eligibility import ELIGIBLE_OPERATIONS
+from vast_engine.state.history_schema import history_schema
 from vast_engine.state.pin_schema import PIN_SCHEMA
 from vast_engine.state.rental_schema import RENTAL_SCHEMA
 from vast_engine.state.resource_schema import RESOURCE_SCHEMA
@@ -36,7 +38,7 @@ _INSTALLATION: Final = """CREATE TABLE installation (
     primary_provider TEXT NOT NULL REFERENCES binding(provider)
 ) STRICT"""
 
-_CATALOG: Final = (
+_OPERATIONAL: Final = (
     _BINDING,
     _INSTALLATION,
     *RENTAL_SCHEMA,
@@ -45,6 +47,7 @@ _CATALOG: Final = (
     *RESOURCE_SCHEMA,
     *PIN_SCHEMA,
     *DELETION_SCHEMA,
+    ELIGIBLE_OPERATIONS,
     """CREATE TRIGGER immutable_binding BEFORE UPDATE ON binding
     BEGIN SELECT RAISE(ABORT, 'cannot change account binding'); END""",
     """CREATE TRIGGER retain_binding BEFORE DELETE ON binding
@@ -55,6 +58,7 @@ _CATALOG: Final = (
     BEGIN SELECT RAISE(ABORT, 'cannot remove installation'); END""",
 )
 
+_CATALOG: Final = (*_OPERATIONAL, *history_schema(_OPERATIONAL))
 _EXPECTED: Final = frozenset(_CATALOG)
 
 

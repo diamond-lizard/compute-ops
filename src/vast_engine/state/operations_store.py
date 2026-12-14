@@ -14,14 +14,17 @@ from vast_engine.state.values import checked_integer
 
 
 def allocate_id(db: sqlite3.Connection) -> str:
-    """Reject even an accidental reuse of an operational or released identity."""
+    """Reject even an accidental reuse of a live, released or archived identity."""
     candidate = uuid4().hex
     found = db.execute(
-        "SELECT 1 FROM operation WHERE op_id = ? "
-        "UNION ALL SELECT 1 FROM attempt WHERE attempt_id = ? "
-        "UNION ALL SELECT 1 FROM attempt_release WHERE attempt_id = ? "
-        "UNION ALL SELECT 1 FROM deletion WHERE delete_id = ?",
-        (candidate, candidate, candidate, candidate),
+        "SELECT 1 FROM operation WHERE op_id = ?1 "
+        "UNION ALL SELECT 1 FROM attempt WHERE attempt_id = ?1 "
+        "UNION ALL SELECT 1 FROM attempt_release WHERE attempt_id = ?1 "
+        "UNION ALL SELECT 1 FROM deletion WHERE delete_id = ?1 "
+        "UNION ALL SELECT 1 FROM history_operation WHERE op_id = ?1 "
+        "UNION ALL SELECT 1 FROM history_attempt WHERE attempt_id = ?1 "
+        "UNION ALL SELECT 1 FROM history_deletion WHERE delete_id = ?1",
+        (candidate,),
     ).fetchone()
     if found:
         message = "Local identifier collision; no request authorized"
