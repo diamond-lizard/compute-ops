@@ -10,7 +10,21 @@ from vast_engine.state.cleanup_progress import advance_failure
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.completion import complete_rental
 from vast_engine.state.deletion_types import TargetCheck
-from vast_engine.state.readiness import readiness
+from vast_engine.state.readiness import Readiness, readiness
+from vast_engine.state.schema import StateError
+
+
+def _check_bootstrap(db: sqlite3.Connection, facts: Readiness) -> None:
+    """Keep the SSH stage open if settling its file could prove startup success."""
+    if facts.ssh_at is None or facts.volume is not None:
+        return
+    pending = db.execute(
+        "SELECT 1 FROM pin_write WHERE attempt_id = ? AND source = 'bootstrap'",
+        (facts.attempt_id,),
+    ).fetchone()
+    if pending:
+        message = "Inspect and settle the pending bootstrap pin before rental recovery"
+        raise StateError(message)
 
 
 def recover_rental(
@@ -33,6 +47,8 @@ def recover_rental(
         if facts.ready:
             complete_rental(db, proof, facts.attempt_id, at)
             return
+        if not work.instance.gone:
+            _check_bootstrap(db, facts)
     advance_failure(db, work, at)
 
 
