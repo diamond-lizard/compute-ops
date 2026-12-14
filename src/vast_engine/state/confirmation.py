@@ -82,11 +82,11 @@ def record_result(
     proof: VerifiedAccount,
     result: CreationResult,
 ) -> resources.Resource:
-    """Roll back a slot failure, then retain only untrusted candidate evidence."""
+    """Preserve a validated candidate if the resource or slot cannot be claimed."""
     try:
         with change(path, owner, expected, proof) as db:
             return confirm(db, proof, result)
-    except PinSlotError:
+    except (PinSlotError, resources.ResourceConflictError):
         with change(path, owner, expected, proof) as db:
             mark_unclear(db, proof, result.attempt_id, result.observation.at)
             db.execute(

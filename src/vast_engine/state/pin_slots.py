@@ -77,10 +77,13 @@ def next_slot(db: sqlite3.Connection, pins: PinInventory) -> int:
 def allocate_slot(
     db: sqlite3.Connection,
     instance: ResourceId,
-    pins: PinInventory,
+    pins: PinInventory | None,
     at: int,
 ) -> int:
     """Reserve a never-used slot in the transaction recording this instance."""
+    if pins is None:
+        message = "No verified pin directory inventory"
+        raise PinSlotError(message)
     slot = next_slot(db, pins)
     try:
         db.execute(

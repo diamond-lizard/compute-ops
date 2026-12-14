@@ -7,9 +7,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from vast_engine.identity import ResourceId, ResourceKind, nonempty_text
-from vast_engine.state.pin_slots import PinInventory, PinSlotError, allocate_slot
+from vast_engine.state.pin_slots import PinInventory, allocate_slot
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer, require_enum, resource_key
+
+
+class ResourceConflictError(StateError):
+    """An observed provider identity is already managed by another record."""
 
 
 class Provenance(StrEnum):
@@ -56,9 +60,7 @@ class Resource:
 
 
 def recorded(
-    db: sqlite3.Connection,
-    identity: ResourceId,
-    kind: ResourceKind,
+    db: sqlite3.Connection, identity: ResourceId, kind: ResourceKind
 ) -> Resource | None:
     """Look up one exact key without creating a pin slot or consulting history."""
     row = db.execute(
@@ -83,12 +85,9 @@ def insert_resource(
     checked_integer(at)
     if recorded(db, target.identity, target.kind) is not None:
         message = "Resource already recorded; reconcile the existing record"
-        raise StateError(message)
+        raise ResourceConflictError(message)
     slot: int | None = None
     if target.kind is ResourceKind.INSTANCE:
-        if pins is None:
-            message = "No verified pin directory inventory"
-            raise PinSlotError(message)
         slot = allocate_slot(db, target.identity, pins, at)
     key = resource_key(target.identity, target.kind)
     db.execute(
