@@ -7,13 +7,14 @@ import fcntl
 import os
 import threading
 from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from vast_engine.state.lock_paths import open_writer, verify_creation, verify_writer
 from vast_engine.state.operation_activity import Activity
 from vast_engine.state.schema import StateError
+from vast_engine.state.sqlite_runtime import managed
 from vast_engine.state.state_root import prepare_root
 from vast_engine.state.write_slot import WriteSlot
 
@@ -75,7 +76,7 @@ def _acquire(root: Path, fd: int) -> None:
         raise WriterBusyError(message) from error
 
 
-@contextmanager
+@managed
 def writer(root: Path, *, create: bool = False) -> Iterator[WriterLock]:
     """Take exclusive ownership, optionally preparing a private first-use root."""
     with ExitStack() as stack:

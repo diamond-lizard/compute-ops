@@ -5,7 +5,7 @@
 import os
 import sqlite3
 from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Final, Protocol
 
@@ -14,10 +14,10 @@ from vast_engine.state.installation import Installation
 from vast_engine.state.installation_files import DATABASE
 from vast_engine.state.schema import StateError
 from vast_engine.state.sqlite_policy import configure
+from vast_engine.state.sqlite_runtime import managed
 from vast_engine.state.sqlite_scope import StateConnection
 from vast_engine.state.write_slot import WriteSlot
 
-_MINIMUM_SQLITE: Final = (3, 37, 0)
 # Concurrent first opens can contend while SQLite rebuilds its shared WAL index.
 _WAL_OPEN_SECONDS: Final = 0.25
 
@@ -64,7 +64,7 @@ def _source(
     return source, None
 
 
-@contextmanager
+@managed
 def connection(
     source: Path | Installation,
     owner: Writer | None = None,
@@ -72,9 +72,6 @@ def connection(
     create: bool = False,
 ) -> Iterator[sqlite3.Connection]:
     """Open existing state, or exclusively reserve a new private staging file."""
-    if sqlite3.sqlite_version_info < _MINIMUM_SQLITE:
-        message = "Use SQLite 3.37 or later for strict state tables"
-        raise StateError(message)
     path, expected = _source(source, owner)
     if create and (owner is None or expected is not None):
         message = "Cannot initialize state without a private staging writer"

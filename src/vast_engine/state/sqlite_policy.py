@@ -10,6 +10,8 @@ from vast_engine.state.schema import StateError
 
 def configure(db: sqlite3.Connection, *, create: bool, writable: bool) -> None:
     """Require connection-local safety settings before any transaction."""
+    if not writable:
+        _restrict_reader(db)
     db.execute("PRAGMA foreign_keys = ON")
     if db.execute("PRAGMA foreign_keys").fetchone() != (1,):
         message = "SQLite foreign keys unavailable; use a supported SQLite build"
@@ -20,10 +22,19 @@ def configure(db: sqlite3.Connection, *, create: bool, writable: bool) -> None:
         raise StateError(message)
     if writable:
         _durability(db)
-    else:
-        db.execute("PRAGMA query_only = ON")
-        db.setconfig(sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE)
-        db.set_authorizer(_reader)
+
+
+def _restrict_reader(db: sqlite3.Connection) -> None:
+    option = sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE
+    db.setconfig(option)
+    if not db.getconfig(option):
+        message = "SQLite cannot suppress reader checkpoints; check the Python build"
+        raise StateError(message)
+    db.execute("PRAGMA query_only = ON")
+    if db.execute("PRAGMA query_only").fetchone() != (1,):
+        message = "SQLite query-only mode unavailable; check the Python build"
+        raise StateError(message)
+    db.set_authorizer(_reader)
 
 
 def _reader(

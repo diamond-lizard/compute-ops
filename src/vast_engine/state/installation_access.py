@@ -3,7 +3,6 @@
 """A writer may use exactly one database path until its guard is released."""
 
 from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,6 +11,7 @@ from vast_engine.state.installation_guard import Guard
 from vast_engine.state.locks import WriterLock
 from vast_engine.state.managed_paths import verify_directory
 from vast_engine.state.schema import StateError
+from vast_engine.state.sqlite_runtime import managed
 from vast_engine.state.write_slot import WriteSlot
 
 
@@ -65,7 +65,7 @@ class Installation:
         return pin_digest(self._tree, self.directory(), slot)
 
 
-@contextmanager
+@managed
 def access_tree(
     path: Path,
     guard: Guard,
