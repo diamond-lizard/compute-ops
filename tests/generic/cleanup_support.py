@@ -15,6 +15,7 @@ from vast_engine.state.cleanup import recover_rental
 from vast_engine.state.cleanup_intent import authorize_cleanup
 from vast_engine.state.confirmation import record_result
 from vast_engine.state.database import snapshot
+from vast_engine.state.delete_evidence import Reply
 from vast_engine.state.deletion_types import NegativeLookup, TargetCheck
 from vast_engine.state.deletions import Deletion
 from vast_engine.state.dispatch import record_dispatch, start_rental
@@ -63,3 +64,13 @@ def rechecked(ledger: Ledger, attempt: Attempt) -> TargetCheck:
     """Supply an exact negative match for this one observed revision."""
     evidence = NegativeLookup(attempt.attempt_id, attempt.label, observed(ledger.path))
     return replace(DISK, negative=evidence)
+
+
+def exhausted_disk(ledger: Ledger, sent: Attempt) -> Deletion:
+    """Exhaust volume cleanup while the instance still has no verified match."""
+    disk = cleanup(ledger, sent.op_id, rechecked(ledger, sent))
+    for _ in range(disk.remaining):
+        debit = ledger.charge(disk, rechecked(ledger, sent))
+        ledger.reply(debit, Reply.IN_USE)
+        disk = ledger.read(disk)
+    return disk

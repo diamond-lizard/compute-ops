@@ -74,11 +74,14 @@ def require_order(db: sqlite3.Connection, intent: Deletion, check: TargetCheck) 
 
 
 def require_instance_gone(db: sqlite3.Connection, check: TargetCheck) -> None:
-    """Explicit consent cannot invert the order for a failed rental either."""
+    """Check the fresh-volume link even after automatic volume tries run out."""
     linked = db.execute(
         "SELECT a.op_id FROM resource r JOIN attempt a USING (attempt_id) "
-        "JOIN rental t USING (op_id) WHERE r.provider = ? AND r.kind = ? "
-        "AND r.native_id = ? AND t.volume_cleanup IN ('conditional', 'required')",
+        "JOIN rental t USING (op_id) JOIN operation o USING (op_id) "
+        "JOIN installation i ON o.origin_installation = i.installation_id "
+        "WHERE r.provider = ? AND r.kind = ? AND r.native_id = ? "
+        "AND t.attachment = 'fresh' AND t.retained_at IS NULL "
+        "AND o.disposition IN ('open', 'unresolved', 'failed')",
         check.key,
     ).fetchone()
     if linked:
