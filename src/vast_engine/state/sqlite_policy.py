@@ -22,12 +22,19 @@ def configure(db: sqlite3.Connection, *, create: bool, writable: bool) -> None:
         raise StateError(message)
     if writable:
         _durability(db)
+    # The WAL startup allowance must never extend into a transaction or checkpoint.
+    db.execute("PRAGMA busy_timeout = 0")
 
 
 def _restrict_reader(db: sqlite3.Connection) -> None:
     option = sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE
-    db.setconfig(option)
-    if not db.getconfig(option):
+    try:
+        db.setconfig(option)
+        suppressed = db.getconfig(option)
+    except sqlite3.Error as error:
+        message = "SQLite rejected reader checkpoint protection; check the Python build"
+        raise StateError(message) from error
+    if not suppressed:
         message = "SQLite cannot suppress reader checkpoints; check the Python build"
         raise StateError(message)
     db.execute("PRAGMA query_only = ON")

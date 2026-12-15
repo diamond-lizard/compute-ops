@@ -21,8 +21,8 @@ def guarded_installation(
 ) -> Iterator[Installation]:
     """Grant scoped access without reacquiring or upgrading the caller's guard."""
     with ExitStack() as stack:
-        path, directory, expected = pinned_tree(stack, guard, owner, stage)
-        with access_tree(path, guard, directory, expected, owner) as tree:
+        pinned = pinned_tree(stack, guard, owner, stage)
+        with access_tree(guard, pinned, owner) as tree:
             yield tree
 
 

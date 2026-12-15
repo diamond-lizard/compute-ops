@@ -27,7 +27,7 @@ def _read(tree: Tree, plan: Switch) -> Evidence:
     require_no_executions(tree)
     pins = pin_inventory(tree)
     with (
-        access_tree(tree.path, tree.job.guard, tree.fd, expected) as grant,
+        access_tree(tree.job.guard, (tree.path, tree.fd, expected)) as grant,
         tree.job.incoming_snapshot(grant) as db,
     ):
         if plan.prior is not None and pending_recovery(db) is None:
@@ -50,7 +50,8 @@ def verify_outgoing(job: Publication, expected: Stamp) -> None:
     with ExitStack() as stack:
         tree = pin(stack, job, "active")
         tree.require_marker(expected.installation_id)
-        access = access_tree(tree.path, job.guard, tree.fd, expected.installation_id)
+        pinned = (tree.path, tree.fd, expected.installation_id)
+        access = access_tree(job.guard, pinned)
         with access as live, snapshot(live) as db:
             _expect(stamp(db), expected)
 

@@ -2,17 +2,22 @@
 # Scope SQLite and pin access to one guarded installation or private staging tree.
 """A writer may use exactly one database path until its guard is released."""
 
-from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
+from vast_engine.state import sqlite_runtime
 from vast_engine.state.installation_files import DATABASE, check_database, pin_digest
-from vast_engine.state.installation_guard import Guard
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.managed_paths import verify_directory
 from vast_engine.state.schema import StateError
-from vast_engine.state.sqlite_runtime import managed
-from vast_engine.state.write_slot import WriteSlot
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from vast_engine.state.installation_guard import Guard
+    from vast_engine.state.locks import WriterLock
+    from vast_engine.state.write_slot import WriteSlot
 
 
 @dataclass(slots=True)
@@ -65,17 +70,17 @@ class Installation:
         return pin_digest(self._tree, self.directory(), slot)
 
 
-@managed
-def access_tree(
-    path: Path,
+@contextmanager
+def _access_tree(
+    check: sqlite_runtime.Check,
     guard: Guard,
-    directory: int,
-    expected: str | None,
+    pinned: tuple[Path, int, str | None],
     owner: WriterLock | None = None,
 ) -> Iterator[Installation]:
     """Expire a pinned grant on exit; switch verification receives no writer."""
+    check()
+    path, directory, expected = pinned
     if owner is not None and expected is not None:
-        # Ordinary writers may not have called finish_publication after a crash.
         owner.require_root(guard.root)
         try:
             owner.sync_directory(guard.directory())
@@ -88,3 +93,6 @@ def access_tree(
         yield access.grant
     finally:
         access.grant = None
+
+
+access_tree = sqlite_runtime.bind_runtime(_access_tree)

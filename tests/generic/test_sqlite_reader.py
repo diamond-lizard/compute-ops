@@ -4,21 +4,12 @@
 
 import sqlite3
 from contextlib import closing
-from typing import TYPE_CHECKING
+from typing import override
 
 import pytest
-from installation_support import install
 
-from vast_engine.state.installation import installation
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.layout import Status, inspect_layout
 from vast_engine.state.schema import StateError
 from vast_engine.state.sqlite_policy import configure
-from vast_engine.state.sqlite_runtime import admission
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
-    from pathlib import Path
 
 
 def test_reader_protection_precedes_journal_inspection() -> None:
@@ -46,24 +37,36 @@ def test_reader_protection_precedes_journal_inspection() -> None:
         assert "journal_mode" not in inspected
 
 
-def test_refusal_preserves_non_authoritative_layout(tmp_path: Path) -> None:
-    expected = install(tmp_path)
-    observed: list[bytes | None] = []
+class _Rejected(sqlite3.Connection):
+    """Report a binding unable to read back the close policy."""
 
-    def inspect_pin() -> Iterator[None]:
-        with installation(tmp_path) as tree:
-            observed.append(tree.pin(1))
-            yield
+    @override
+    def getconfig(self, op: int, /) -> bool:
+        """Leave all unrelated settings on the actual SQLite handle."""
+        if op == sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE:
+            message = "checkpoint readback unsupported"
+            raise sqlite3.NotSupportedError(message)
+        return super().getconfig(op)
 
-    def reject() -> None:
-        message = "Unsupported runtime"
-        raise StateError(message)
 
-    guarded = admission(reject, inspect_pin)
-    with pytest.raises(StateError, match="Unsupported"), guarded():
-        pytest.fail("granted managed access")
-    assert not observed
-    with installation_guard(tmp_path) as guard:
-        layout = inspect_layout(guard)
-        assert layout.status is Status.MANAGED
-        assert layout.active == expected.installation_id
+class _Ineffective(sqlite3.Connection):
+    """Model a reader reporting that it did not retain the setting."""
+
+    @override
+    def getconfig(self, op: int, /) -> bool:
+        """Return the failing value only for the required checkpoint guard."""
+        if op == sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE:
+            return False
+        return super().getconfig(op)
+
+
+@pytest.mark.parametrize("factory", [_Rejected, _Ineffective])
+def test_checkpoint_refused_before_sql(factory: type[sqlite3.Connection]) -> None:
+    traced: list[str] = []
+    with closing(sqlite3.connect(":memory:", factory=factory, autocommit=True)) as db:
+        db.set_trace_callback(traced.append)
+        with pytest.raises(StateError, match="checkpoint") as refused:
+            configure(db, create=False, writable=False)
+        assert not traced
+        if factory is _Rejected:
+            assert isinstance(refused.value.__cause__, sqlite3.NotSupportedError)

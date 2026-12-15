@@ -4,14 +4,13 @@
 
 import os
 import threading
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from vast_engine.state import lock_paths
+from vast_engine.state import lock_paths, sqlite_runtime
 from vast_engine.state.operation_activity import Activity
 from vast_engine.state.schema import StateError
-from vast_engine.state.sqlite_runtime import managed
 from vast_engine.state.state_root import prepare_root
 from vast_engine.state.write_slot import WriteSlot
 
@@ -48,11 +47,8 @@ class WriterLock:
     def require_root(self, root: Path) -> int:
         """Check ownership and return the borrowed directory for guarded work."""
         scope = self._scope
-        if (
-            scope.owner is not self
-            or scope.process != os.getpid()
-            or scope.thread is not threading.current_thread()
-        ):
+        foreign = scope.owner is not self or scope.process != os.getpid()
+        if foreign or scope.thread is not threading.current_thread():
             message = "Writer ownership has expired or belongs to another execution"
             raise StateError(message)
         try:
@@ -67,14 +63,16 @@ class WriterLock:
         return scope.directory
 
 
-@managed
-def writer(
+@contextmanager
+def _writer(
+    check: sqlite_runtime.Check,
     root: Path,
     *,
     create: bool = False,
     sync_directory: Callable[[int], None] = os.fsync,
 ) -> Iterator[WriterLock]:
     """Take exclusive ownership, optionally preparing a private first-use root."""
+    check()
     with ExitStack() as stack:
         try:
             path = prepare_root(root, create=create)
@@ -93,3 +91,6 @@ def writer(
             yield owner
         finally:
             scope.owner = None
+
+
+writer = sqlite_runtime.bind_runtime(_writer)

@@ -4,19 +4,22 @@
 
 import os
 import sqlite3
-from collections.abc import Iterator
-from contextlib import ExitStack
-from pathlib import Path
-from typing import Final, Protocol
+from contextlib import ExitStack, contextmanager
+from typing import TYPE_CHECKING, Final, Protocol
 
+from vast_engine.state import sqlite_runtime
 from vast_engine.state.database_identity import require_private_file
 from vast_engine.state.installation import Installation
 from vast_engine.state.installation_files import DATABASE
 from vast_engine.state.schema import StateError
 from vast_engine.state.sqlite_policy import configure
-from vast_engine.state.sqlite_runtime import managed
 from vast_engine.state.sqlite_scope import StateConnection
-from vast_engine.state.write_slot import WriteSlot
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from vast_engine.state.write_slot import WriteSlot
 
 # Concurrent first opens can contend while SQLite rebuilds its shared WAL index.
 _WAL_OPEN_SECONDS: Final = 0.25
@@ -50,11 +53,10 @@ def _source(
     source: Path | Installation, owner: Writer | None
 ) -> tuple[Path, str | None]:
     if isinstance(source, Installation):
-        path = source.path
         if owner is not None and owner is not source:
             message = "Cannot combine installation grants"
             raise StateError(message)
-        return path, source.installation_id
+        return source.path, source.installation_id
     if isinstance(owner, Installation):
         return source, owner.installation_id
     if source.name.casefold() == DATABASE:
@@ -64,14 +66,16 @@ def _source(
     return source, None
 
 
-@managed
-def connection(
+@contextmanager
+def _connection(
+    check: sqlite_runtime.Check,
     source: Path | Installation,
     owner: Writer | None = None,
     *,
     create: bool = False,
 ) -> Iterator[sqlite3.Connection]:
     """Open existing state, or exclusively reserve a new private staging file."""
+    check()
     path, expected = _source(source, owner)
     if create and (owner is None or expected is not None):
         message = "Cannot initialize state without a private staging writer"
@@ -86,9 +90,10 @@ def connection(
         try:
             db.installation_id = expected
             configure(db, create=create, writable=owner is not None)
-            # Never carry the startup allowance into a transaction or checkpoint.
-            db.execute("PRAGMA busy_timeout = 0")
         except sqlite3.Error as error:
             message = f"Cannot configure {path}; check WAL access, locks and integrity"
             raise StateError(message) from error
         yield db
+
+
+connection = sqlite_runtime.bind_runtime(_connection)
