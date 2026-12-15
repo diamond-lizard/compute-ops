@@ -2,21 +2,22 @@
 # Hold one state area's writer lock across the entire library operation.
 """Authorise nested work by scope rather than reacquiring a process-wide lock."""
 
-import errno
-import fcntl
 import os
 import threading
-from collections.abc import Iterator
 from contextlib import ExitStack
 from dataclasses import dataclass, field
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from vast_engine.state.lock_paths import open_writer, verify_creation, verify_writer
+from vast_engine.state import lock_paths
 from vast_engine.state.operation_activity import Activity
 from vast_engine.state.schema import StateError
 from vast_engine.state.sqlite_runtime import managed
 from vast_engine.state.state_root import prepare_root
 from vast_engine.state.write_slot import WriteSlot
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
 
 
 class WriterBusyError(StateError):
@@ -40,6 +41,7 @@ class WriterLock:
 
     root: Path
     _scope: _Scope
+    sync_directory: Callable[[int], None]
     activity: Activity = field(default_factory=Activity, init=False)
     write_slot: WriteSlot = field(default_factory=WriteSlot, init=False)
 
@@ -54,7 +56,7 @@ class WriterLock:
             message = "Writer ownership has expired or belongs to another execution"
             raise StateError(message)
         try:
-            verify_writer(self.root, scope.directory, scope.fd)
+            lock_paths.verify_writer(self.root, scope.directory, scope.fd)
             matches = root.resolve(strict=True) == self.root
         except OSError as error:
             message = f"Cannot verify writer ownership for {self.root}"
@@ -65,32 +67,26 @@ class WriterLock:
         return scope.directory
 
 
-def _acquire(root: Path, fd: int) -> None:
-    """Fail immediately on contention; do not mask filesystem errors as busy."""
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError as error:
-        if error.errno not in (errno.EAGAIN, errno.EWOULDBLOCK):
-            raise
-        message = f"State directory {root} is busy; check status or retry later"
-        raise WriterBusyError(message) from error
-
-
 @managed
-def writer(root: Path, *, create: bool = False) -> Iterator[WriterLock]:
+def writer(
+    root: Path,
+    *,
+    create: bool = False,
+    sync_directory: Callable[[int], None] = os.fsync,
+) -> Iterator[WriterLock]:
     """Take exclusive ownership, optionally preparing a private first-use root."""
     with ExitStack() as stack:
         try:
             path = prepare_root(root, create=create)
-            directory, fd = open_writer(stack, path, create=create)
-            _acquire(path, fd)
-            verify_writer(path, directory, fd)
-            verify_creation(directory, create=create)
+            locked = lock_paths.acquire_writer(stack, path, create=create)
         except OSError as error:
             message = f"Cannot lock state directory {root}; check access and layout"
             raise StateError(message) from error
-        scope = _Scope(directory, fd)
-        owner = WriterLock(path, scope)
+        if locked is None:
+            message = f"State directory {path} is busy; check status or retry later"
+            raise WriterBusyError(message)
+        scope = _Scope(*locked)
+        owner = WriterLock(path, scope, sync_directory)
         stack.callback(owner.activity.release)
         scope.owner = owner
         try:

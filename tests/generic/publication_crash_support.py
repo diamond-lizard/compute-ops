@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from multiprocessing.connection import Connection
 from pathlib import Path
 
+from publication_barrier_support import receipt_phase
 from publication_support import publish_copy, storage
 from state_support import ACCOUNT
 
@@ -17,7 +18,6 @@ from vast_engine.state.layout_entries import MARKER, RECEIPT, STAGE
 from vast_engine.state.locks import writer
 from vast_engine.state.native_rename import Move
 from vast_engine.state.publication import ensure_bound
-from vast_engine.state.publication_receipt import Switch, parse_receipt
 from vast_engine.state.transactions import Stamp
 
 
@@ -75,12 +75,13 @@ class Boundary:
 
     def sync(self, fd: int) -> None:
         """Distinguish real parent barriers by their receipt and tree mapping."""
+        phase = receipt_phase(self.root, fd) if self.moved else None
+        if phase == "stable":
+            self.pause("stable-visible")
         self.native.sync_directory(fd)
         if self.removing and not os.listdir(fd):
             self.pause("marker-removed")
-        if self.moved and os.path.samestat(os.fstat(fd), self.root.stat()):
-            receipt = parse_receipt((self.root / RECEIPT).read_bytes())
-            phase = receipt.phase.value if isinstance(receipt, Switch) else "stable"
+        if phase is not None:
             self.pause("synced" if phase == "prepared" else phase)
 
 
@@ -88,12 +89,11 @@ def run(root: Path, phase: str, prior: Stamp | None, pipe: Connection) -> None:
     """Run in a spawned, isolated interpreter only."""
     cut = Boundary(root, phase, pipe, native_filesystem())
     fs = replace(cut.native, rename=cut.rename, sync_directory=cut.sync)
-    media = storage(root.parent, fs)
     sys.addaudithook(cut.audit)
     if phase == "committing":
         sys.setprofile(cut.observe_sqlite)
     if prior is None:
         with writer(root, create=True) as owner:
-            ensure_bound(owner, media, lambda: ACCOUNT)
+            ensure_bound(owner, storage(root.parent, fs), lambda: ACCOUNT)
     else:
-        publish_copy(root, prior, media)
+        publish_copy(root, prior, storage(root.parent, fs))

@@ -2,6 +2,7 @@
 # Pin a private state directory and open its permanent writer lock safely.
 """Check named entries before opening and verify the locked inode afterwards."""
 
+import errno
 import fcntl
 from contextlib import ExitStack
 from pathlib import Path
@@ -17,13 +18,7 @@ from vast_engine.state.managed_paths import (
 from vast_engine.state.schema import StateError
 
 
-def verify_creation(directory: int, *, create: bool) -> None:
-    """Repeat the first-use check after winning any writer creation race."""
-    if create:
-        entries(directory).require_coordination(directory)
-
-
-def open_writer(
+def _open_writer(
     stack: ExitStack,
     root: Path,
     *,
@@ -42,6 +37,23 @@ def open_writer(
             fd = create_lock(stack, directory, WRITER)
         except FileExistsError:
             fd = open_existing(stack, directory, WRITER)
+    return directory, fd
+
+
+def acquire_writer(
+    stack: ExitStack, root: Path, *, create: bool
+) -> tuple[int, int] | None:
+    """Pin and lock W, returning no descriptors only on actual contention."""
+    directory, fd = _open_writer(stack, root, create=create)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError as error:
+        if error.errno not in (errno.EAGAIN, errno.EWOULDBLOCK):
+            raise
+        return None
+    verify_writer(root, directory, fd)
+    if create:
+        entries(directory).require_coordination(directory)
     return directory, fd
 
 

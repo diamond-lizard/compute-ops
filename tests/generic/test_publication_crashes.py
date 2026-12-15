@@ -33,7 +33,7 @@ def test_unpublished_stages_are_never_promoted(tmp_path: Path, phase: str) -> No
 
 @pytest.mark.parametrize("prior", [False, True])
 @pytest.mark.parametrize(
-    "phase", ["prepared", "renamed", "synced", "switched", "stable"]
+    "phase", ["prepared", "renamed", "synced", "switched", "stable-visible", "stable"]
 )
 def test_no_double_switch(tmp_path: Path, phase: str, *, prior: bool) -> None:
     root = tmp_path / "state"

@@ -74,6 +74,14 @@ def access_tree(
     owner: WriterLock | None = None,
 ) -> Iterator[Installation]:
     """Expire a pinned grant on exit; switch verification receives no writer."""
+    if owner is not None and expected is not None:
+        # Ordinary writers may not have called finish_publication after a crash.
+        owner.require_root(guard.root)
+        try:
+            owner.sync_directory(guard.directory())
+        except OSError as error:
+            message = f"Cannot sync publication at {guard.root}; inspect before writing"
+            raise StateError(message) from error
     access = _Access(guard, directory, owner)
     access.grant = Installation(path, access, expected)
     try:

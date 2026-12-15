@@ -78,13 +78,21 @@ def probe_filesystem(guard: Guard, fs: Filesystem) -> Mount:
     return mount
 
 
-def qualify(guard: Guard, fs: Filesystem, local_anchors: tuple[Anchor, ...]) -> Mount:
-    """Require a matching, independently qualified local mount before probing."""
+def sync_qualified_root(
+    guard: Guard, fs: Filesystem, local_anchors: tuple[Anchor, ...]
+) -> None:
+    """Confirm root durability without performing any namespace operations."""
     guard.require_exclusive().activity.require_idle()
     current = fs.mount(guard.directory())
     for anchor in local_anchors:
         if current == anchor.mount and guard.root.is_relative_to(anchor.path):
             sync_chain(guard, anchor, fs)
-            return probe_filesystem(guard, fs)
+            return
     message = f"No qualified durable local filesystem for {guard.root}"
     raise StateError(message)
+
+
+def qualify(guard: Guard, fs: Filesystem, local_anchors: tuple[Anchor, ...]) -> Mount:
+    """Require a matching, independently qualified local mount before probing."""
+    sync_qualified_root(guard, fs, local_anchors)
+    return probe_filesystem(guard, fs)

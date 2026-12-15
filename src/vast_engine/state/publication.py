@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 from vast_engine.state.bindings import VerifiedAccount, require_proof, verify_account
 from vast_engine.state.database import initialize, snapshot
+from vast_engine.state.filesystem_probe import sync_qualified_root
 from vast_engine.state.installation import guarded_installation
 from vast_engine.state.installation_guard import Guard, installation_guard
 from vast_engine.state.layout import Status, inspect_layout
@@ -15,7 +16,7 @@ from vast_engine.state.publication_receipt import Switch
 from vast_engine.state.publication_restart import reconcile
 from vast_engine.state.publication_seal import initial
 from vast_engine.state.publication_stage import reserve
-from vast_engine.state.publication_switch import commit_stage
+from vast_engine.state.publication_switch import UncertainPublicationError, commit_stage
 from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
@@ -57,14 +58,32 @@ def ensure_bound(
         return commit_stage(job, stage, initial(created, proof))
 
 
+def _settle(guard: Guard, storage: Storage, plan: Switch) -> Stamp | None:
+    """Keep a failed final receipt replacement or removal explicitly uncertain."""
+    try:
+        return reconcile(storage.checked(guard), plan)
+    except OSError as error:
+        message = f"Cannot confirm publication at {guard.root}; inspect state"
+        raise UncertainPublicationError(message) from error
+
+
 def finish_publication(owner: WriterLock, storage: Storage) -> Stamp | None:
     """Resolve an interrupted switch locally without replaying the original request."""
     with installation_guard(owner.root, exclusive=owner) as guard:
         layout = inspect_layout(guard)
         if isinstance(layout.receipt, Switch):
-            return reconcile(storage.checked(guard), layout.receipt)
-        if layout.stage is not None or layout.status is Status.LOST:
+            return _settle(guard, storage, layout.receipt)
+        if layout.stage is not None:
             message = "No proven switch to finish; preserve state for inspection"
+            raise StateError(message)
+        # A visible receipt replacement or unlink may have missed its final sync.
+        try:
+            sync_qualified_root(guard, storage.fs, storage.anchors)
+        except (OSError, StateError) as error:
+            message = f"Cannot confirm publication durability at {owner.root}: {error}"
+            raise UncertainPublicationError(message) from error
+        if layout.status is Status.LOST or inspect_layout(guard) != layout:
+            message = "Lost or changed installation; preserve state for inspection"
             raise StateError(message)
         if layout.active is None:
             return None
