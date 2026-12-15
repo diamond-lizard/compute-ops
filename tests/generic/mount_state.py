@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+# Fingerprint exactly the state that each mount crossing case must preserve.
+"""Compare modes, sizes, mtimes and content, never inode numbers or atimes."""
+
+import hashlib
+import stat
+from typing import TYPE_CHECKING
+
+from mount_case import at
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from mount_case import Case
+
+type State = dict[str, tuple[int, int, int, str]]
+type Preserved = tuple[set[str], State]
+
+
+def tree_state(path: Path) -> State:
+    """Fingerprint mode, size, mtime and content below a file or directory."""
+    items = [path, *sorted(path.rglob("*"))] if path.is_dir() else [path]
+    state: State = {}
+    for item in items:
+        info = item.lstat()
+        regular = stat.S_ISREG(info.st_mode)
+        content = hashlib.sha256(item.read_bytes()).hexdigest() if regular else ""
+        key = str(item.relative_to(path))
+        state[key] = (info.st_mode, info.st_size, info.st_mtime_ns, content)
+    return state
+
+
+def preserved(case: Case, root: Path) -> Preserved:
+    """Keep root names as well as the content the case promises to preserve."""
+    state: State = {}
+    for index, locate in enumerate(case.preserved or (at(),)):
+        for key, value in tree_state(locate(root)).items():
+            state[f"{index}:{key}"] = value
+    return {entry.name for entry in root.iterdir()}, state
