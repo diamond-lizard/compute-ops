@@ -5,16 +5,19 @@
 import os
 from contextlib import ExitStack
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 from vast_engine.state.layout import Layout, inspect_layout
 from vast_engine.state.layout_entries import RECEIPT, STAGE
 from vast_engine.state.publication_check import check_visible, verify_incoming
 from vast_engine.state.publication_disposal import check_disposal, discard
-from vast_engine.state.publication_io import Publication
 from vast_engine.state.publication_receipt import Phase, Stable, Switch
 from vast_engine.state.publication_tree import pin
 from vast_engine.state.schema import StateError
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    from vast_engine.state.publication_io import Publication
+    from vast_engine.state.transactions import Stamp
 
 
 class DisposalPendingError(StateError):
@@ -61,7 +64,7 @@ def reconcile(job: Publication, plan: Switch) -> Stamp | None:
     job.fs.sync_directory(job.root)
     installed = check_visible(job, plan)
     if layout.stage is not None and plan.outgoing is not None:
-        _predecessor(job, plan.token, plan.outgoing)
+        _predecessor(job, plan, plan.outgoing)
     if plan.phase is Phase.PREPARED:
         switched = replace(plan, phase=Phase.SWITCHED)
         job.persist(plan, switched)
@@ -72,11 +75,13 @@ def reconcile(job: Publication, plan: Switch) -> Stamp | None:
     return installed
 
 
-def _predecessor(job: Publication, token: str, expected: str) -> None:
+def _predecessor(job: Publication, plan: Switch, expected: str) -> None:
     with ExitStack() as stack:
-        prior = pin(stack, job, STAGE + token)
+        prior = pin(stack, job, STAGE + plan.token)
         prior.require_marker(expected)
-        if job.protected.identities:
+        # Only a prepared receipt needs overlap proof before advancement.
+        # Once switched, discard inventories every entry before its first unlink.
+        if plan.phase is Phase.PREPARED and job.protected.identities:
             check_disposal(prior)
 
 
@@ -85,5 +90,5 @@ def _dispose(job: Publication, plan: Switch, old: str) -> None:
         discard(job, plan, old)
     except (StateError, OSError) as error:
         path = job.guard.root / (STAGE + plan.token)
-        message = f"Installation switched; old-tree disposal pending at {path}"
+        message = f"Installation switched; old-tree disposal pending at {path}: {error}"
         raise DisposalPendingError(message) from error
