@@ -22,7 +22,7 @@ _EMPTY = (0, hashlib.sha256(b"").hexdigest())
 _FRAMES = (4152, "a" * 64)
 _MORE = (8272, "b" * 64)
 _URI = f"file:///state/active/{DATABASE}"
-_DISPOSALS = sorted(name for name in CASES if name.startswith("disposal"))
+_RO = ("sqlite3.connect", _URI + "?mode=ro")
 
 
 @pytest.mark.parametrize(
@@ -43,22 +43,22 @@ def test_wal_rule(before: Wal, after: Wal, *, kept: bool) -> None:
     assert wal_kept(before, after) is kept
 
 
-@pytest.mark.parametrize("name", _DISPOSALS)
 @pytest.mark.parametrize(
     ("opens", "allowed"),
     [
-        ([], True),
-        ([("sqlite3.connect", _URI + "?mode=ro")], True),
+        ([], False),  # The confirming read-only open must actually happen.
+        ([_RO], True),
+        ([_RO, _RO], True),
         ([("sqlite3.connect", _URI + "?mode=rw")], False),
         ([("sqlite3.connect", _URI + "?mode=rwc")], False),
-        ([("sqlite3.connect", _URI.removeprefix("file://"))], False),
+        ([("sqlite3.connect", _URI + "?mode=ro&mode=rw")], False),  # Last mode wins.
+        ([_RO, ("sqlite3.connect", _URI + "?mode=rw")], False),
+        ([("sqlite3.connect", _URI.removeprefix("file://") + "?mode=ro")], False),
         ([("open", "/state/active/" + DATABASE + "-wal")], False),
     ],
 )
-def test_disposal_opens(
-    name: str, opens: list[tuple[str, str]], *, allowed: bool
-) -> None:
-    assert CASES[name].permits(opens) is allowed
+def test_disposal_opens(opens: list[tuple[str, str]], *, allowed: bool) -> None:
+    assert CASES["disposal"].permits(opens) is allowed
 
 
 def _write(name: str, data: bytes = b"changed") -> Callable[[Path], object]:

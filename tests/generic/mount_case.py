@@ -4,6 +4,7 @@
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+from urllib.parse import parse_qs, urlsplit
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -11,6 +12,22 @@ if TYPE_CHECKING:
 
 type Step = Callable[[Path], str]
 type Locate = Callable[[Path], Path]
+type Seen = tuple[str, str]
+type Rule = tuple[str, str, str]  # Audit event, path suffix and exact URI mode.
+
+
+def _matches(rule: Rule, seen: Seen) -> bool:
+    """Parse the URI: SQLite applies the last `mode`, so allow exactly one."""
+    kind, suffix, mode = rule
+    event, target = seen
+    uri = urlsplit(target)
+    query = parse_qs(uri.query, keep_blank_values=True)
+    return (
+        event == kind
+        and uri.scheme == "file"
+        and uri.path.endswith(suffix)
+        and query == {"mode": [mode]}
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,15 +53,15 @@ class Case:
     prepare: Callable[[Path], None] | None = None
     control: str | None = "ok"
     preserved: tuple[Kept, ...] = ()
-    opens: tuple[tuple[str, str], ...] = ()
+    opens: tuple[Rule, ...] = ()
     wal: str | None = None  # The WAL situation the case must start from.
 
-    def permits(self, opens: Iterable[tuple[str, str]]) -> bool:
-        """Accept only declared opens, such as a read-only confirmation."""
-        return all(
-            any(event == kind and part in path for kind, part in self.opens)
-            for event, path in opens
-        )
+    def permits(self, opens: Iterable[Seen]) -> bool:
+        """Allow only declared opens, and require each declared open to occur."""
+        seen = list(opens)
+        allowed = all(any(_matches(rule, item) for rule in self.opens) for item in seen)
+        used = all(any(_matches(rule, item) for item in seen) for rule in self.opens)
+        return allowed and used
 
 
 def at(*parts: str) -> Locate:

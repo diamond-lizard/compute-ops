@@ -20,7 +20,7 @@ _ACTIVE = "active"
 # The WAL is compared separately; readers legitimately update the -shm index.
 _READ_INDEX = frozenset({".", DATABASE + "-wal", DATABASE + "-shm"})
 # Confirming the incoming installation may only open its database read-only.
-_CONFIRM = (("sqlite3.connect", f"/{_ACTIVE}/{DATABASE}?mode=ro"),)
+_CONFIRM = (("sqlite3.connect", f"/{_ACTIVE}/{DATABASE}", "ro"),)
 
 
 def _stage(root: Path) -> Path:
