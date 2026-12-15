@@ -2,10 +2,13 @@
 # Check test-helper visibility and precedence with make pytest.
 """Exercise the import checker against isolated production and test layouts."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from import_fixtures import check_tree
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize(

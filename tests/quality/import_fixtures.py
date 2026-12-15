@@ -2,10 +2,13 @@
 # Build isolated import-checker inputs for make pytest.
 """Provide small test checkouts without importing the code under inspection."""
 
-from collections.abc import Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from import_graph import check_imports
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 def check_tree(
