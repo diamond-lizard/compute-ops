@@ -5,17 +5,20 @@
 import os
 from contextlib import ExitStack
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from vast_engine.state.filesystem import Filesystem, Mount
-from vast_engine.state.installation_guard import Guard
 from vast_engine.state.layout_entries import RECEIPT
 from vast_engine.state.layout_files import read_receipt
 from vast_engine.state.managed_paths import create_lock, private_file, verify_file
 from vast_engine.state.native_rename import Move
-from vast_engine.state.publication_receipt import Stable, Switch
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from vast_engine.state.filesystem import Filesystem, Mount
+    from vast_engine.state.installation_guard import Guard
+    from vast_engine.state.publication_inputs import Protection
+    from vast_engine.state.publication_receipt import Stable, Switch
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +28,7 @@ class Publication:
     guard: Guard
     fs: Filesystem
     mount: Mount
-    protected: tuple[Path, ...] = ()
+    protected: Protection
 
     @property
     def root(self) -> int:
@@ -37,11 +40,7 @@ class Publication:
 
     def protect(self, name: str) -> None:
         """Never switch or dispose an input or its ancestor, including aliases."""
-        path = self.guard.root / name
-        resolved = (location.resolve(strict=True) for location in self.protected)
-        if any(p.is_relative_to(path) or path.is_relative_to(p) for p in resolved):
-            message = f"Protected input overlaps {path}"
-            raise StateError(message)
+        self.protected.require_separate(self.guard.root, name)
 
     def write(self, parent: int, name: str, data: bytes) -> os.stat_result:
         """Sync and close an exclusively created component before publication."""
@@ -75,7 +74,9 @@ class Publication:
     def require_receipt(self, expected: Stable | Switch) -> None:
         """Do not overwrite a moved receipt even if it has the same contents."""
         parent = self.root
+        self.protect(RECEIPT)
         before = private_file(parent, RECEIPT)
+        self.protected.exclude(before)
         actual = read_receipt(self.guard.root, parent)
         same = os.path.samestat(before, private_file(parent, RECEIPT))
         if actual != expected or not same:

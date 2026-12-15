@@ -9,7 +9,7 @@ from dataclasses import replace
 from vast_engine.state.layout import Layout, inspect_layout
 from vast_engine.state.layout_entries import RECEIPT, STAGE
 from vast_engine.state.publication_check import check_visible, verify_incoming
-from vast_engine.state.publication_disposal import discard
+from vast_engine.state.publication_disposal import check_disposal, discard
 from vast_engine.state.publication_io import Publication
 from vast_engine.state.publication_receipt import Phase, Stable, Switch
 from vast_engine.state.publication_tree import pin
@@ -61,8 +61,7 @@ def reconcile(job: Publication, plan: Switch) -> Stamp | None:
     job.fs.sync_directory(job.root)
     installed = check_visible(job, plan)
     if layout.stage is not None and plan.outgoing is not None:
-        with ExitStack() as stack:
-            pin(stack, job, STAGE + plan.token).require_marker(plan.outgoing)
+        _predecessor(job, plan.token, plan.outgoing)
     if plan.phase is Phase.PREPARED:
         switched = replace(plan, phase=Phase.SWITCHED)
         job.persist(plan, switched)
@@ -71,6 +70,14 @@ def reconcile(job: Publication, plan: Switch) -> Stamp | None:
         _dispose(job, plan, plan.outgoing)
     job.persist(plan, Stable(plan.incoming))
     return installed
+
+
+def _predecessor(job: Publication, token: str, expected: str) -> None:
+    with ExitStack() as stack:
+        prior = pin(stack, job, STAGE + token)
+        prior.require_marker(expected)
+        if job.protected.identities:
+            check_disposal(prior)
 
 
 def _dispose(job: Publication, plan: Switch, old: str) -> None:

@@ -39,6 +39,8 @@ class Tree:
         path = self.path / name
         fd = pin_directory(stack, path, self.fd)
         self.job.fs.require_mount(fd, self.job.mount)
+        if self.job.protected.identities:
+            self.job.protected.exclude(os.fstat(fd))
         return Tree(self.job, path, fd)
 
     def files(self) -> dict[str, os.stat_result]:
@@ -47,9 +49,13 @@ class Tree:
             names = {item.name for item in entries}
         if self.path.name not in CHILDREN:
             names.difference_update(CHILDREN)
+        contents = {}
         for name in names:
             _validate(self.path.name, name)
-        return {name: private_file(self.fd, name) for name in names}
+            info = private_file(self.fd, name)
+            self.job.protected.exclude(info)
+            contents[name] = info
+        return contents
 
     def require_marker(self, expected: str) -> None:
         """Match the actual independent marker before using the tree."""

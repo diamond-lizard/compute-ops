@@ -5,23 +5,29 @@
 import os
 from contextlib import ExitStack
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from vast_engine.state.filesystem import Filesystem
 from vast_engine.state.filesystem_probe import qualify
-from vast_engine.state.filesystem_sync import Anchor
-from vast_engine.state.installation_guard import Guard
 from vast_engine.state.layout import inspect_layout
 from vast_engine.state.layout_entries import GUARD, WRITER
 from vast_engine.state.lock_descriptors import descriptor
 from vast_engine.state.managed_paths import private_file, verify_file
 from vast_engine.state.publication_check import verify_outgoing
 from vast_engine.state.publication_disposal import check_disposal
+from vast_engine.state.publication_inputs import Protection
 from vast_engine.state.publication_io import Publication
-from vast_engine.state.publication_receipt import Stable
 from vast_engine.state.publication_tree import pin
 from vast_engine.state.schema import StateError
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.filesystem import Filesystem
+    from vast_engine.state.filesystem_sync import Anchor
+    from vast_engine.state.installation_guard import Guard
+    from vast_engine.state.publication_inputs import Inspect
+    from vast_engine.state.publication_receipt import Stable
+    from vast_engine.state.transactions import Stamp
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,13 +37,23 @@ class Storage:
     fs: Filesystem
     anchors: tuple[Anchor, ...]
     protected: tuple[Path, ...] = ()
+    input_stat: Inspect = os.stat
 
     def checked(self, guard: Guard) -> Publication:
         """Qualify actual operations and persist the stable coordination entries."""
+        inputs = Protection.capture(guard.root, self.protected, self.input_stat)
         mount = qualify(guard, self.fs, self.anchors)
-        job = Publication(guard, self.fs, mount, self.protected)
+        job = Publication(guard, self.fs, mount, inputs)
+        if inputs.identities:
+            _protect_receipt(job)
         _sync_locks(job)
         return job
+
+
+def _protect_receipt(job: Publication) -> None:
+    layout = inspect_layout(job.guard)
+    if layout.receipt is not None:
+        job.require_receipt(layout.receipt)
 
 
 def _sync_locks(job: Publication) -> None:
@@ -68,8 +84,8 @@ class Destination:
             raise StateError(message)
         job.protect("active")
         if self.active is not None:
-            verify_outgoing(job, self.active)
             _outgoing(job, self.inode)
+            verify_outgoing(job, self.active)
 
 
 def _outgoing(job: Publication, expected: tuple[int, int] | None) -> None:
