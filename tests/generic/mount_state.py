@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 
 from mount_case import Kept, at
 
+from vast_engine.state.installation_files import DATABASE
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -15,6 +17,7 @@ if TYPE_CHECKING:
 
 type State = dict[str, tuple[int, int, int, str]]
 type Preserved = tuple[set[str], State]
+type Wal = tuple[int, str] | None
 
 
 def tree_state(path: Path) -> State:
@@ -37,3 +40,29 @@ def preserved(case: Case, root: Path) -> Preserved:
         observed = tree_state(kept.locate(root)).items()
         state.update((f"{index}:{k}", v) for k, v in observed if k not in kept.volatile)
     return {entry.name for entry in root.iterdir()}, state
+
+
+def wal_state(root: Path) -> Wal:
+    """Fingerprint the active database's WAL, or report that it is absent."""
+    path = root / "active" / (DATABASE + "-wal")
+    if not path.is_file():
+        return None
+    data = path.read_bytes()
+    return len(data), hashlib.sha256(data).hexdigest()
+
+
+def wal_shape(wal: Wal) -> str:
+    """Name the WAL situation a case starts from."""
+    if wal is None:
+        return "absent"
+    return "empty" if wal[0] == 0 else "frames"
+
+
+def wal_kept(before: Wal, after: Wal) -> bool:
+    """Keep an existing WAL byte-identical; a new one may only be empty.
+
+    A read-only connection creates an empty WAL, but every commit adds frames.
+    """
+    if before is None:
+        return after is None or after[0] == 0
+    return after == before

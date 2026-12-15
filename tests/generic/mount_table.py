@@ -13,10 +13,14 @@ from vast_engine.state.layout_entries import MARKER, RECEIPT
 from vast_engine.state.pin_slots import slot_name
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 _ACTIVE = "active"
+# The WAL is compared separately; readers legitimately update the -shm index.
 _READ_INDEX = frozenset({".", DATABASE + "-wal", DATABASE + "-shm"})
+# Confirming the incoming installation may only open its database read-only.
+_CONFIRM = (("sqlite3.connect", f"/{_ACTIVE}/{DATABASE}?mode=ro"),)
 
 
 def _stage(root: Path) -> Path:
@@ -33,6 +37,21 @@ def _companion(suffix: str) -> Case:
         act.database,
         prepare=prep.sidecar(suffix),
         control=DATABASE,
+    )
+
+
+def _disposal(prepare: Callable[[Path], None], wal: str) -> Case:
+    # The capability probe changes root mtime but must leave no extra names.
+    keep = (Kept(_stage), Kept(at(RECEIPT)), Kept(at(_ACTIVE), _READ_INDEX))
+    return Case(
+        _stage_pins,
+        act.disposal,
+        expected=("disposal pending",),
+        prepare=prepare,
+        control=None,
+        preserved=keep,
+        opens=_CONFIRM,
+        wal=wal,
     )
 
 
@@ -59,18 +78,9 @@ CASES: dict[str, Case] = {
     "retirement": Case(
         prep.lock_file, act.retire, prepare=prep.prepare_lock, control=None
     ),
-    "disposal": Case(
-        _stage_pins,
-        act.disposal,
-        expected=("disposal pending",),
-        prepare=prep.interrupted,
-        control=None,
-        # The capability probe changes root mtime but must leave no extra names.
-        # The confirming read may add WAL index files, changing only active/'s mtime.
-        preserved=(Kept(_stage), Kept(at(RECEIPT)), Kept(at(_ACTIVE), _READ_INDEX)),
-        # Confirming the incoming installation legitimately opens only its database.
-        opens=(("sqlite3.connect", "/active/state.sqlite3"),),
-    ),
+    "disposal": _disposal(prep.interrupted, "absent"),
+    "disposal-read": _disposal(prep.read_before_disposal, "empty"),
+    "disposal-frames": _disposal(prep.frames_before_disposal, "frames"),
     "unrelated": Case(
         at("..", "unrelated"),
         act.grant,

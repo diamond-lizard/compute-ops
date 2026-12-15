@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import mount_namespace
 from mount_prepare import fixture
-from mount_state import preserved, tree_state
+from mount_state import preserved, tree_state, wal_state
 from mount_table import CASES
 
 from vast_engine.state.installation_files import DATABASE
@@ -18,10 +18,10 @@ from vast_engine.state.schema import StateError
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection
 
-    from mount_state import Preserved, State
+    from mount_state import Preserved, State, Wal
 
 type Opened = list[tuple[str, str]]
-type Report = tuple[str | None, str, Opened, Preserved, State, State]
+type Report = tuple[str | None, str, Opened, Preserved, State, State, Wal, Wal]
 
 
 def _chain(error: BaseException) -> str:
@@ -65,7 +65,7 @@ def run(name: str, root: str, conn: Connection) -> None:
     control = None if case.control is None else case.action(base)
     target, source = case.target(base), base.parent / "mounted"
     _copy(target, source)
-    before, copied = preserved(case, base), tree_state(source)
+    before, copied, wal = preserved(case, base), tree_state(source), wal_state(base)
     opens: Opened = []
     _watch(opens)
     mount_namespace.bind(source, target)
@@ -73,5 +73,6 @@ def run(name: str, root: str, conn: Connection) -> None:
         outcome = case.action(base)
     except StateError as error:
         outcome = _chain(error)
-    seen = list(opens)
-    conn.send((control, outcome, seen, before, copied, tree_state(source)))
+    seen = list(opens)  # Reading the WAL below must not count as a case open.
+    after = (tree_state(source), wal, wal_state(base))
+    conn.send((control, outcome, seen, before, copied, *after))

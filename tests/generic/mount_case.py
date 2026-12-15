@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
     from pathlib import Path
 
 type Step = Callable[[Path], str]
@@ -37,6 +37,14 @@ class Case:
     control: str | None = "ok"
     preserved: tuple[Kept, ...] = ()
     opens: tuple[tuple[str, str], ...] = ()
+    wal: str | None = None  # The WAL situation the case must start from.
+
+    def permits(self, opens: Iterable[tuple[str, str]]) -> bool:
+        """Accept only declared opens, such as a read-only confirmation."""
+        return all(
+            any(event == kind and part in path for kind, part in self.opens)
+            for event, path in opens
+        )
 
 
 def at(*parts: str) -> Locate:

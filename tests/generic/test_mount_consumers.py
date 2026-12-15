@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from mount_cases import run
-from mount_state import preserved
+from mount_state import preserved, wal_kept, wal_shape
 from mount_table import CASES
 
 if TYPE_CHECKING:
@@ -61,17 +61,17 @@ def test_consumer_refuses_real_crossing(tmp_path: Path, name: str) -> None:
     report = _spawn(name, root)
     if isinstance(report, str):
         pytest.skip(report)
-    control, outcome, opens, before, copied, after = report
+    control, outcome, opens, before, copied, after, wal_before, wal_after = report
     assert control == case.control
     if case.outcome is not None:
         assert outcome == case.outcome
     else:
         crossing = f"Managed state crosses a mount: {case.target(root).name}"
         assert all(text in outcome for text in (crossing, *case.expected)), outcome
-    assert all(
-        any(event == kind and part in path for kind, part in case.opens)
-        for event, path in opens
-    )
+    assert case.permits(opens), opens
+    if case.wal is not None:
+        assert wal_shape(wal_before) == case.wal
+    assert wal_kept(wal_before, wal_after)
     assert after == copied
     assert preserved(case, root) == before
     assert not _mounted_below(tmp_path)
