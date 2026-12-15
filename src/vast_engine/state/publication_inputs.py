@@ -44,8 +44,14 @@ def _observe(root: Path, location: Path, inspect: Inspect) -> Witness:
         if not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
             message = "Protected input must be a directory or regular file"
             raise StateError(message)
+        required = os.R_OK | os.X_OK if stat.S_ISDIR(info.st_mode) else os.R_OK
+        if os.access not in os.supports_effective_ids or not os.access(
+            location, required, effective_ids=True
+        ):
+            message = f"Cannot verify protected input access at {location}"
+            raise StateError(message)
         return Witness(location, resolved, endpoint, _ancestors(resolved, inspect))
-    except OSError as error:
+    except (OSError, NotImplementedError) as error:
         message = f"Cannot verify protected input {location}; preserve state"
         raise StateError(message) from error
 
