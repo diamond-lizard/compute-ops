@@ -3,18 +3,21 @@
 """Never grant writable access through an interrupted publication receipt."""
 
 from contextlib import ExitStack
+from typing import TYPE_CHECKING
 
 from vast_engine.state.database import snapshot
 from vast_engine.state.installation_access import access_tree
 from vast_engine.state.publication_files import pin_inventory, require_no_executions
-from vast_engine.state.publication_io import Publication
-from vast_engine.state.publication_receipt import Switch
 from vast_engine.state.publication_records import observed
-from vast_engine.state.publication_seal import Evidence
 from vast_engine.state.publication_tree import Tree, pin
 from vast_engine.state.recovery import pending_recovery
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
+
+if TYPE_CHECKING:
+    from vast_engine.state.publication_io import Publication
+    from vast_engine.state.publication_receipt import Switch
+    from vast_engine.state.publication_seal import Evidence
 
 
 def _read(tree: Tree, plan: Switch) -> Evidence:
@@ -25,7 +28,7 @@ def _read(tree: Tree, plan: Switch) -> Evidence:
     pins = pin_inventory(tree)
     with (
         access_tree(tree.path, tree.job.guard, tree.fd, expected) as grant,
-        snapshot(grant) as db,
+        tree.job.incoming_snapshot(grant) as db,
     ):
         if plan.prior is not None and pending_recovery(db) is None:
             message = "A replacement installation must require recovery"

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+from vast_engine.state.database import snapshot
 from vast_engine.state.layout_entries import RECEIPT
 from vast_engine.state.layout_files import read_receipt
 from vast_engine.state.managed_paths import create_lock, private_file, verify_file
@@ -15,6 +16,7 @@ from vast_engine.state.native_rename import Move
 from vast_engine.state.schema import StateError
 
 if TYPE_CHECKING:
+    from vast_engine.state.database import SnapshotReader
     from vast_engine.state.filesystem import Filesystem, Mount
     from vast_engine.state.installation_guard import Guard
     from vast_engine.state.publication_inputs import Protection
@@ -29,6 +31,7 @@ class Publication:
     fs: Filesystem
     mount: Mount
     protected: Protection
+    incoming_snapshot: SnapshotReader = snapshot
 
     @property
     def root(self) -> int:

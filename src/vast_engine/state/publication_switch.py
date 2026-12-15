@@ -2,22 +2,46 @@
 # Commit a checked namespace change and resolve it by its durable receipt.
 """Never retry an ambiguous exchange or roll back a verified installation."""
 
-from contextlib import ExitStack
+import sqlite3
+from contextlib import ExitStack, contextmanager
+from typing import TYPE_CHECKING
 
 from vast_engine.state.layout import inspect_layout
 from vast_engine.state.native_rename import Move
-from vast_engine.state.publication_io import Publication
-from vast_engine.state.publication_receipt import Switch
 from vast_engine.state.publication_restart import DisposalPendingError, reconcile
-from vast_engine.state.publication_seal import Evidence
-from vast_engine.state.publication_stage import Stage, seal
+from vast_engine.state.publication_stage import seal
 from vast_engine.state.publication_tree import pin
 from vast_engine.state.schema import StateError
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from vast_engine.state.publication_io import Publication
+    from vast_engine.state.publication_receipt import Switch
+    from vast_engine.state.publication_seal import Evidence
+    from vast_engine.state.publication_stage import Stage
+    from vast_engine.state.transactions import Stamp
 
 
 class UncertainPublicationError(StateError):
     """The caller must inspect the durable mapping before any further action."""
+
+
+@contextmanager
+def confirming(root: Path, *, switched: bool = True) -> Iterator[None]:
+    """Cover the whole verification snapshot, including transaction and close."""
+    try:
+        yield
+    except DisposalPendingError:
+        raise
+    except (StateError, OSError, sqlite3.Error) as error:
+        # Before an observed switch retain only the existing I/O uncertainty rule.
+        if not switched and not isinstance(error, OSError):
+            raise
+        reason = "SQLite failure" if isinstance(error, sqlite3.Error) else str(error)
+        message = f"Publication uncertain at {root}; inspect before retry: {reason}"
+        raise UncertainPublicationError(message) from error
 
 
 def _ready(job: Publication, stage: Stage, plan: Switch) -> None:
@@ -48,13 +72,8 @@ def commit_stage(job: Publication, stage: Stage, expected: Evidence) -> Stamp:
     except (StateError, OSError) as error:
         message = f"Publication uncertain at {job.guard.root}; inspect before retry"
         raise UncertainPublicationError(message) from error
-    try:
+    with confirming(job.guard.root):
         installed = reconcile(job, plan)
-    except DisposalPendingError:
-        raise
-    except (StateError, OSError) as error:
-        message = f"Cannot confirm switched installation at {job.guard.root}; inspect"
-        raise UncertainPublicationError(message) from error
     if installed is None:
         message = "Switch did not publish the prepared installation"
         raise UncertainPublicationError(message)

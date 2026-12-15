@@ -3,8 +3,8 @@
 """Local database operations. The caller owns filesystem and provider boundaries."""
 
 import sqlite3
-from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, ExitStack, contextmanager
 from pathlib import Path
 from uuid import uuid4
 
@@ -20,6 +20,10 @@ from vast_engine.state.transactions import (
     stamp,
     transaction,
 )
+
+type SnapshotReader = Callable[
+    [Installation], AbstractContextManager[sqlite3.Connection]
+]
 
 
 def initialize(

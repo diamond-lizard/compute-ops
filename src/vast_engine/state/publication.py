@@ -2,7 +2,7 @@
 # Establish bound private state before the first authorised local mutation.
 """Return a verified stamp, never permission to send a provider request."""
 
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from vast_engine.state.bindings import VerifiedAccount, require_proof, verify_account
 from vast_engine.state.database import initialize, snapshot
@@ -10,16 +10,20 @@ from vast_engine.state.filesystem_probe import sync_qualified_root
 from vast_engine.state.installation import guarded_installation
 from vast_engine.state.installation_guard import Guard, installation_guard
 from vast_engine.state.layout import Status, inspect_layout
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.publication_context import Destination, Storage
 from vast_engine.state.publication_receipt import Switch
 from vast_engine.state.publication_restart import reconcile
 from vast_engine.state.publication_seal import initial
 from vast_engine.state.publication_stage import reserve
-from vast_engine.state.publication_switch import UncertainPublicationError, commit_stage
+from vast_engine.state.publication_switch import commit_stage, confirming
 from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from vast_engine.state.locks import WriterLock
 
 
 def _existing(guard: Guard, proof: VerifiedAccount) -> Stamp:
@@ -58,13 +62,11 @@ def ensure_bound(
         return commit_stage(job, stage, initial(created, proof))
 
 
-def _settle(guard: Guard, storage: Storage, plan: Switch) -> Stamp | None:
-    """Keep a failed final receipt replacement or removal explicitly uncertain."""
-    try:
+def _settle(
+    guard: Guard, storage: Storage, plan: Switch, active: str | None
+) -> Stamp | None:
+    with confirming(guard.root, switched=active == plan.incoming):
         return reconcile(storage.checked(guard), plan)
-    except OSError as error:
-        message = f"Cannot confirm publication at {guard.root}; inspect state"
-        raise UncertainPublicationError(message) from error
 
 
 def finish_publication(owner: WriterLock, storage: Storage) -> Stamp | None:
@@ -72,20 +74,21 @@ def finish_publication(owner: WriterLock, storage: Storage) -> Stamp | None:
     with installation_guard(owner.root, exclusive=owner) as guard:
         layout = inspect_layout(guard)
         if isinstance(layout.receipt, Switch):
-            return _settle(guard, storage, layout.receipt)
+            return _settle(guard, storage, layout.receipt, layout.active)
         if layout.stage is not None:
             message = "No proven switch to finish; preserve state for inspection"
             raise StateError(message)
         # A visible receipt replacement or unlink may have missed its final sync.
-        try:
+        with confirming(guard.root):
             sync_qualified_root(guard, storage.fs, storage.anchors)
-        except (OSError, StateError) as error:
-            message = f"Cannot confirm publication durability at {owner.root}: {error}"
-            raise UncertainPublicationError(message) from error
         if layout.status is Status.LOST or inspect_layout(guard) != layout:
             message = "Lost or changed installation; preserve state for inspection"
             raise StateError(message)
         if layout.active is None:
             return None
-        with guarded_installation(guard) as active, snapshot(active) as db:
+        with (
+            confirming(guard.root),
+            guarded_installation(guard) as active,
+            snapshot(active) as db,
+        ):
             return stamp(db)
