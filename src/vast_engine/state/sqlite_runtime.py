@@ -3,6 +3,7 @@
 """Require a supported Python-linked SQLite release independently of WAL setup."""
 
 import sqlite3
+import sys
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
@@ -25,8 +26,14 @@ def eligible(version: tuple[int, ...]) -> bool:
     )
 
 
-def require_runtime() -> None:
-    """Reject unsupported engines and bindings before touching managed state."""
+def require_runtime(platform: str = sys.platform) -> None:
+    """Reject unsupported platforms, engines and bindings before managed state."""
+    if platform != "linux":
+        message = (
+            f"Managed state supports only Linux in this release; {platform} "
+            "is not supported"
+        )
+        raise StateError(message)
     if not eligible(sqlite3.sqlite_version_info):
         message = (
             f"Unsupported SQLite {sqlite3.sqlite_version} linked to Python; "

@@ -7,7 +7,11 @@ import sqlite3
 import pytest
 
 from vast_engine.state.schema import StateError
-from vast_engine.state.sqlite_runtime import eligible, require_reader_api
+from vast_engine.state.sqlite_runtime import (
+    eligible,
+    require_reader_api,
+    require_runtime,
+)
 
 
 @pytest.mark.parametrize(
@@ -57,3 +61,9 @@ def test_reader_needs_option_and_configuration_api(
 ) -> None:
     with pytest.raises(StateError, match="checkpoint-on-close"):
         require_reader_api(option, binding)
+
+
+@pytest.mark.parametrize("platform", ["darwin", "win32", "freebsd14"])
+def test_only_linux_is_supported(platform: str) -> None:
+    with pytest.raises(StateError, match=f"only Linux.*{platform}"):
+        require_runtime(platform)
