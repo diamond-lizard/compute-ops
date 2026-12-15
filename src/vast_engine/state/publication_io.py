@@ -60,8 +60,11 @@ class Publication:
 
     def persist(self, before: Stable | Switch | None, after: Stable | Switch) -> None:
         """Replace only the witnessed receipt, then sync the parent."""
-        parent = self.root
-        name = f"publication-tmp-{uuid4().hex}"
+        if before is None:
+            self.protect(RECEIPT)
+        else:
+            self.require_receipt(before)
+        parent, name = self.root, f"publication-tmp-{uuid4().hex}"
         expected = self.write(parent, name, after.encode())
         if not os.path.samestat(expected, private_file(parent, name)):
             message = "Temporary receipt changed before publication"
@@ -76,23 +79,21 @@ class Publication:
 
     def require_receipt(self, expected: Stable | Switch) -> None:
         """Do not overwrite a moved receipt even if it has the same contents."""
-        parent = self.root
+        fd = self.root
         self.protect(RECEIPT)
-        before = private_file(parent, RECEIPT)
+        before = private_file(fd, RECEIPT)
         self.protected.exclude(before)
-        actual = read_receipt(self.guard.root, parent)
-        same = os.path.samestat(before, private_file(parent, RECEIPT))
-        if actual != expected or not same:
+        same = read_receipt(self.guard.root, fd) == expected
+        if not same or not os.path.samestat(before, private_file(fd, RECEIPT)):
             message = "Publication receipt changed; inspect state before proceeding"
             raise StateError(message)
 
 
 def _write_all(fd: int, data: bytes) -> None:
     view = memoryview(data)
-    offset = 0
-    while offset < len(data):
-        written = os.write(fd, view[offset:])
+    while view:
+        written = os.write(fd, view)
         if not written:
             message = "Incomplete publication metadata write"
             raise StateError(message)
-        offset += written
+        view = view[written:]

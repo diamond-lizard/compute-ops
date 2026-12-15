@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from vast_engine.state.publication_traversal import traversed
 from vast_engine.state.schema import StateError
 
 type Inspect = Callable[[Path], os.stat_result]
@@ -30,7 +31,7 @@ class Witness:
     location: Path
     resolved: Path
     endpoint: Identity
-    ancestors: frozenset[Identity]
+    dependencies: frozenset[Identity]
 
 
 def _observe(root: Path, location: Path, inspect: Inspect) -> Witness:
@@ -50,7 +51,9 @@ def _observe(root: Path, location: Path, inspect: Inspect) -> Witness:
         ):
             message = f"Cannot verify protected input access at {location}"
             raise StateError(message)
-        return Witness(location, resolved, endpoint, _ancestors(resolved, inspect))
+        route = (_identity(step) for step in traversed(location, resolved))
+        dependencies = _ancestors(resolved, inspect).union(route)
+        return Witness(location, resolved, endpoint, dependencies)
     except (OSError, NotImplementedError) as error:
         message = f"Cannot verify protected input {location}; preserve state"
         raise StateError(message) from error
@@ -72,7 +75,7 @@ class Protection:
         witnesses = tuple(_observe(root, path, inspect) for path in paths)
         identities = {item.endpoint for item in witnesses}
         for item in witnesses:
-            identities.update(item.ancestors)
+            identities.update(item.dependencies)
         return cls(witnesses, frozenset(identities), inspect)
 
     def require_separate(self, root: Path, name: str) -> None:
@@ -80,10 +83,7 @@ class Protection:
         if not self.witnesses:
             return
         target = root / name
-        current = tuple(
-            _observe(root, item.location, self.inspect) for item in self.witnesses
-        )
-        if current != self.witnesses:
+        if any(_observe(root, w.location, self.inspect) != w for w in self.witnesses):
             message = "Protected input changed; repeat preflight"
             raise StateError(message)
         if any(item.resolved.is_relative_to(target) for item in self.witnesses):
