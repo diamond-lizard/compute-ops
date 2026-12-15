@@ -3,7 +3,10 @@
 """Use private bind mounts in a spawned child, and skip visibly if unavailable."""
 
 import multiprocessing
+import os
+import re
 import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -12,13 +15,23 @@ from mount_state import preserved
 from mount_table import CASES
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from mount_cases import Report
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "linux", reason="needs Linux user and mount namespaces"
 )
+
+
+_OCTAL = re.compile(rb"\\([0-7]{3})")
+
+
+def _mounted_below(path: Path) -> bool:
+    """Read this process's mount table; the child's private mounts must be gone."""
+    for line in Path("/proc/self/mountinfo").read_bytes().splitlines():
+        point = _OCTAL.sub(lambda m: bytes([int(m[1], 8)]), line.split()[4])
+        if Path(os.fsdecode(point)).is_relative_to(path):
+            return True
+    return False
 
 
 def _spawn(name: str, root: Path) -> Report | str:
@@ -50,11 +63,15 @@ def test_consumer_refuses_real_crossing(tmp_path: Path, name: str) -> None:
         pytest.skip(report)
     control, outcome, opens, before, copied, after = report
     assert control == case.control
-    assert all(text in outcome for text in case.expected), outcome
+    if case.outcome is not None:
+        assert outcome == case.outcome
+    else:
+        crossing = f"Managed state crosses a mount: {case.target(root).name}"
+        assert all(text in outcome for text in (crossing, *case.expected)), outcome
     assert all(
         any(event == kind and part in path for kind, part in case.opens)
         for event, path in opens
     )
     assert after == copied
     assert preserved(case, root) == before
-    assert not case.target(root).is_mount()
+    assert not _mounted_below(tmp_path)

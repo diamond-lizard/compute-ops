@@ -6,7 +6,7 @@ import hashlib
 import stat
 from typing import TYPE_CHECKING
 
-from mount_case import at
+from mount_case import Kept, at
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -33,7 +33,7 @@ def tree_state(path: Path) -> State:
 def preserved(case: Case, root: Path) -> Preserved:
     """Keep root names as well as the content the case promises to preserve."""
     state: State = {}
-    for index, locate in enumerate(case.preserved or (at(),)):
-        for key, value in tree_state(locate(root)).items():
-            state[f"{index}:{key}"] = value
+    for index, kept in enumerate(case.preserved or (Kept(at()),)):
+        observed = tree_state(kept.locate(root)).items()
+        state.update((f"{index}:{k}", v) for k, v in observed if k not in kept.volatile)
     return {entry.name for entry in root.iterdir()}, state

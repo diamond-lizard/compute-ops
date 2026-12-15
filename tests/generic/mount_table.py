@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import mount_actions as act
 import mount_prepare as prep
-from mount_case import Case, at
+from mount_case import Case, Kept, at
 
 from vast_engine.state.installation_files import DATABASE
 from vast_engine.state.layout_entries import MARKER, RECEIPT
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _ACTIVE = "active"
+_READ_INDEX = frozenset({".", DATABASE + "-wal", DATABASE + "-shm"})
 
 
 def _stage(root: Path) -> Path:
@@ -51,7 +52,7 @@ CASES: dict[str, Case] = {
     "liveness": Case(
         prep.lock_file,
         act.liveness,
-        expected=("UNKNOWN",),
+        outcome="UNKNOWN",
         prepare=prep.prepare_lock,
         control="INACTIVE",
     ),
@@ -61,18 +62,21 @@ CASES: dict[str, Case] = {
     "disposal": Case(
         _stage_pins,
         act.disposal,
-        expected=("disposal pending", "Managed state crosses a mount: known-hosts"),
+        expected=("disposal pending",),
         prepare=prep.interrupted,
         control=None,
         # The capability probe changes root mtime but must leave no extra names.
-        preserved=(_stage, at(RECEIPT), at(_ACTIVE, MARKER)),
+        # The confirming read may add WAL index files, changing only active/'s mtime.
+        preserved=(Kept(_stage), Kept(at(RECEIPT)), Kept(at(_ACTIVE), _READ_INDEX)),
         # Confirming the incoming installation legitimately opens only its database.
         opens=(("sqlite3.connect", "/active/state.sqlite3"),),
     ),
     "unrelated": Case(
         at("..", "unrelated"),
         act.grant,
-        expected=("ok",),
+        outcome="ok",
         prepare=prep.prepare_unrelated,
     ),
+    # A qualified anchor may itself be a mount root.
+    "root": Case(at(), act.grant, outcome="ok"),
 }

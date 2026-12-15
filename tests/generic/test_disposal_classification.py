@@ -2,14 +2,12 @@
 # Exercise confirmed publication with a real inaccessible predecessor on disk.
 """An unrelated protected backup cannot change the outcome of failed cleanup."""
 
-import os
-import stat
-from contextlib import contextmanager
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
 from installation_support import install
+from permission_support import inaccessible
 from publication_barrier_support import ReceiptBarrier
 from switch_support import pause_after_switch
 
@@ -23,19 +21,7 @@ from vast_engine.state.publication_restart import DisposalPendingError
 from vast_engine.state.publication_switch import UncertainPublicationError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
     from pathlib import Path
-
-
-@contextmanager
-def _inaccessible(directory: Path) -> Iterator[None]:
-    original = stat.S_IMODE(directory.stat().st_mode)
-    directory.chmod(0)
-    try:
-        assert not os.access(directory, os.R_OK, effective_ids=True), "Run unprivileged"
-        yield
-    finally:
-        directory.chmod(original)
 
 
 @pytest.mark.parametrize("protected", [False, True])
@@ -52,7 +38,7 @@ def test_failed_inventory_is_pending(tmp_path: Path, *, protected: bool) -> None
     pins = old / "known-hosts"
     active = (root / "active").stat().st_ino
     with (
-        _inaccessible(pins),
+        inaccessible(pins),
         writer(root) as owner,
         pytest.raises(DisposalPendingError) as caught,
     ):

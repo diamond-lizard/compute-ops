@@ -14,15 +14,28 @@ type Locate = Callable[[Path], Path]
 
 
 @dataclass(frozen=True, slots=True)
+class Kept:
+    """A preserved location, less entries a confirming read may create."""
+
+    locate: Locate
+    volatile: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True, slots=True)
 class Case:
-    """The component, operation and exact observation required by a case."""
+    """The component, operation and exact observation required by a case.
+
+    A refusal must name the target in the pre-open crossing check; `outcome`
+    instead requires an exact result for cases that must not refuse.
+    """
 
     target: Locate
     action: Step
-    expected: tuple[str, ...] = ("crosses a mount",)
+    outcome: str | None = None
+    expected: tuple[str, ...] = ()
     prepare: Callable[[Path], None] | None = None
     control: str | None = "ok"
-    preserved: tuple[Locate, ...] = ()
+    preserved: tuple[Kept, ...] = ()
     opens: tuple[tuple[str, str], ...] = ()
 
 
