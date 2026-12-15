@@ -18,6 +18,7 @@ from vast_engine.state.publication_stage import reserve
 from vast_engine.state.publication_switch import commit_stage, confirming
 from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError
+from vast_engine.state.state_root import bindings
 from vast_engine.state.transactions import Stamp, stamp
 
 if TYPE_CHECKING:
@@ -40,6 +41,9 @@ def ensure_bound(
 ) -> Stamp:
     """Prepare only a genuinely absent installation under continuous ownership."""
     root = owner.root
+    if bindings(root, storage) != owner.evidence:
+        message = "Protected inputs must match creating writer admission"
+        raise StateError(message)
     with installation_guard(root, exclusive=owner, prepare=True) as guard:
         before = inspect_layout(guard)
         if before.status not in (Status.ABSENT, Status.MANAGED):

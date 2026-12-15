@@ -42,18 +42,16 @@ class Storage:
     def checked(self, guard: Guard) -> Publication:
         """Qualify actual operations and persist the stable coordination entries."""
         inputs = Protection.capture(guard.root, self.protected, self.input_stat)
+        admitted = guard.require_exclusive().evidence
+        if admitted is not None and admitted != inputs:
+            message = "Protected inputs changed after writer admission"
+            raise StateError(message)
         mount = qualify(guard, self.fs, self.anchors)
         job = Publication(guard, self.fs, mount, inputs)
-        if inputs.identities:
-            _protect_receipt(job)
+        if inputs.identities and (receipt := inspect_layout(guard).receipt):
+            job.require_receipt(receipt)
         _sync_locks(job)
         return job
-
-
-def _protect_receipt(job: Publication) -> None:
-    layout = inspect_layout(job.guard)
-    if layout.receipt is not None:
-        job.require_receipt(layout.receipt)
 
 
 def _sync_locks(job: Publication) -> None:

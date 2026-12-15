@@ -3,8 +3,34 @@
 """Never turn a dangling alias or traversal into a new installation."""
 
 from pathlib import Path
+from typing import TYPE_CHECKING, Protocol
 
+from vast_engine.state.publication_inputs import Protection
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from vast_engine.state.publication_inputs import Inspect
+
+
+class Inputs(Protocol):
+    """The protected part of the creating operation's storage declaration."""
+
+    @property
+    def protected(self) -> tuple[Path, ...]:
+        """Return input paths that destination preparation must preserve."""
+        ...
+
+    @property
+    def input_stat(self) -> Inspect:
+        """Return the metadata reader for protected input identities."""
+        ...
+
+
+def bindings(root: Path, source: Inputs | None) -> Protection | None:
+    """No declared inputs is distinct from an unchecked, non-creating writer."""
+    if source is None or not source.protected:
+        return None
+    return Protection.capture(root, source.protected, source.input_stat)
 
 
 def existing_root(root: Path) -> Path | None:
@@ -25,16 +51,19 @@ def _ancestor(root: Path) -> tuple[Path, list[str]]:
     return path.resolve(strict=True), missing
 
 
-def prepare_root(root: Path, *, create: bool) -> Path:
+def prepare_root(
+    root: Path, *, create: bool, inputs: Inputs | None
+) -> tuple[Path, Protection | None]:
     """Allow an existing root alias; require missing components to be ordinary."""
     path, missing = _ancestor(root)
     if missing and not create:
         message = f"Cannot lock missing state directory {root}"
         raise StateError(message)
+    evidence = bindings(path, inputs)
     for name in reversed(missing):
         path = path / name
         _create(path)
-    return path
+    return path, evidence
 
 
 def _present(path: Path) -> bool:

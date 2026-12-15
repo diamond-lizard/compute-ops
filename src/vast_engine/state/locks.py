@@ -8,15 +8,16 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from vast_engine.state import lock_paths, sqlite_runtime
+from vast_engine.state import lock_paths, sqlite_runtime, state_root
 from vast_engine.state.operation_activity import Activity
 from vast_engine.state.schema import StateError
-from vast_engine.state.state_root import prepare_root
 from vast_engine.state.write_slot import WriteSlot
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
+
+    from vast_engine.state.publication_inputs import Protection
 
 
 class WriterBusyError(StateError):
@@ -41,6 +42,7 @@ class WriterLock:
     root: Path
     _scope: _Scope
     sync_directory: Callable[[int], None]
+    evidence: Protection | None
     activity: Activity = field(default_factory=Activity, init=False)
     write_slot: WriteSlot = field(default_factory=WriteSlot, init=False)
 
@@ -69,13 +71,14 @@ def _writer(
     root: Path,
     *,
     create: bool = False,
+    inputs: state_root.Inputs | None = None,
     sync_directory: Callable[[int], None] = os.fsync,
 ) -> Iterator[WriterLock]:
     """Take exclusive ownership, optionally preparing a private first-use root."""
     check()
     with ExitStack() as stack:
         try:
-            path = prepare_root(root, create=create)
+            path, evidence = state_root.prepare_root(root, create=create, inputs=inputs)
             locked = lock_paths.acquire_writer(stack, path, create=create)
         except OSError as error:
             message = f"Cannot lock state directory {root}; check access and layout"
@@ -84,7 +87,7 @@ def _writer(
             message = f"State directory {path} is busy; check status or retry later"
             raise WriterBusyError(message)
         scope = _Scope(*locked)
-        owner = WriterLock(path, scope, sync_directory)
+        owner = WriterLock(path, scope, sync_directory, evidence)
         stack.callback(owner.activity.release)
         scope.owner = owner
         try:

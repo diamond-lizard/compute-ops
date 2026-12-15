@@ -52,10 +52,13 @@ def test_external_alias_blocks_reservation(tmp_path: Path, relative: str) -> Non
 
 def test_missing_destination_still_checks_ancestry(tmp_path: Path) -> None:
     root = tmp_path / "state"
-    media = alternate(tmp_path, root)
-    with writer(root, create=True) as owner, pytest.raises(StateError, match="input"):
+    media = alternate(tmp_path, tmp_path)
+    with (
+        pytest.raises(StateError, match="input"),
+        writer(root, create=True, inputs=media) as owner,
+    ):
         ensure_bound(owner, media, lambda: ACCOUNT)
-    assert not (root / "active").exists()
+    assert not root.exists()
     assert not list(root.glob("stage-*"))
 
 
