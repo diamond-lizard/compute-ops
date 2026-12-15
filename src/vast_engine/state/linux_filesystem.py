@@ -5,11 +5,14 @@
 import ctypes
 import os
 import struct
-from collections.abc import Callable
-from typing import Final
+from functools import cache
+from typing import TYPE_CHECKING, Final
 
 from vast_engine.state.native_rename import Rename, RenameCall, sibling_rename
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 _RENAME_NOREPLACE: Final = 1
 _RENAME_EXCHANGE: Final = 2
@@ -25,7 +28,8 @@ def linux_rename(call: RenameCall) -> Rename:
     return sibling_rename(call, exclusive=_RENAME_NOREPLACE, exchange=_RENAME_EXCHANGE)
 
 
-def linux_mount_id() -> Callable[[int], int]:
+@cache
+def _statx() -> Callable[[int, bytes], bytes]:
     """Require kernel mount identity on actual open descriptors."""
     try:
         statx = ctypes.CDLL(None, use_errno=True).statx
@@ -41,14 +45,28 @@ def linux_mount_id() -> Callable[[int], int]:
     ]
     statx.restype = ctypes.c_int
 
-    def identify(fd: int) -> int:
+    def read(fd: int, name: bytes) -> bytes:
         data = ctypes.create_string_buffer(_STATX_SIZE)
-        if statx(fd, b"", _AT_EMPTY_PATH, _STATX_MNT_ID, data) != 0:
+        # AT_SYMLINK_NOFOLLOW | AT_NO_AUTOMOUNT for one direct child.
+        flags = 0x100 | 0x800 if name else _AT_EMPTY_PATH
+        if statx(fd, name, flags, _STATX_MNT_ID, data) != 0:
             code = ctypes.get_errno()
             raise OSError(code, os.strerror(code))
-        if not struct.unpack_from("=I", data)[0] & _STATX_MNT_ID:
-            message = "Kernel did not supply a mount ID; refusing publication"
-            raise StateError(message)
-        return int(struct.unpack_from("=Q", data, _MOUNT_OFFSET)[0])
+        return data.raw
 
-    return identify
+    return read
+
+
+def linux_mount_id(fd: int, name: bytes = b"") -> int:
+    """Read the live mount ID without opening a SQLite inode."""
+    return decode_mount(_statx()(fd, name))
+
+
+def decode_mount(data: bytes) -> int:
+    """Reject unsupported masks and automount triggers, never guess an ID."""
+    mask, attributes = struct.unpack_from("=I4xQ", data)
+    supported = struct.unpack_from("=Q", data, 0x38)[0]
+    if not mask & _STATX_MNT_ID or attributes & supported & 0x1000:
+        message = "Missing mount ID or automount trigger in managed state"
+        raise StateError(message)
+    return int(struct.unpack_from("=Q", data, _MOUNT_OFFSET)[0])

@@ -55,7 +55,7 @@ def native_filesystem(platform: str = sys.platform) -> Filesystem:
     """Build the adapter on demand, never resolve missing symbols at import."""
     if platform == "linux":
         move = linux_rename(system_rename("renameat2"))
-        return Filesystem(move, linux_mount_id(), os.fsync)
+        return Filesystem(move, linux_mount_id, os.fsync)
     if platform == "darwin":
         move = darwin.darwin_rename(system_rename("renameatx_np"))
         return Filesystem(move, darwin.darwin_mount_id, darwin.full_sync)
