@@ -5,6 +5,7 @@
 import multiprocessing
 import signal
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from publication_crash_support import run
@@ -12,12 +13,26 @@ from publication_crash_support import run
 from vast_engine.state.locks import WriterBusyError, writer
 from vast_engine.state.transactions import Stamp
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from multiprocessing.connection import Connection
+
 
 def kill_writer(root: Path, phase: str, prior: Stamp | None) -> None:
     """Verify writer exclusion before terminating the paused publisher."""
+    kill_child(run, root, phase, prior)
+
+
+def kill_child[T](
+    target: Callable[[Path, str, T, Connection], None],
+    root: Path,
+    phase: str,
+    detail: T,
+) -> None:
+    """Require the named pause and a held writer before terminating the child."""
     ctx = multiprocessing.get_context("spawn")
     parent, child = ctx.Pipe()
-    process = ctx.Process(target=run, args=(root, phase, prior, child))
+    process = ctx.Process(target=target, args=(root, phase, detail, child))
     process.start()
     child.close()
     try:

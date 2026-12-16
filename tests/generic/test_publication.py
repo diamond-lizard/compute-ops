@@ -76,3 +76,17 @@ def test_unqualified_storage_and_lost_active_refuse_creation(tmp_path: Path) -> 
             ensure_bound(owner, media, lambda: pytest.fail("unexpected account access"))
     assert inspect_installation(root).layout.receipt == Stable(first.installation_id)
     assert not (root / "active").exists()
+
+
+def test_redirected_active_is_refused_as_state(tmp_path: Path) -> None:
+    root = tmp_path / "state"
+    media = storage(tmp_path)
+    with writer(root, create=True) as owner:
+        ensure_bound(owner, media, lambda: ACCOUNT)
+        active = root / "active"
+        active.symlink_to(active.rename(tmp_path / "moved"), target_is_directory=True)
+        with pytest.raises(StateError, match="Cannot inspect"):
+            ensure_bound(owner, media, lambda: pytest.fail("unexpected account access"))
+        with pytest.raises(StateError, match="Cannot inspect"):
+            finish_publication(owner, media)
+    assert active.is_symlink()

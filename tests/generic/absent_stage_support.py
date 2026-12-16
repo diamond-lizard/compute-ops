@@ -28,7 +28,7 @@ def prepare_absent(job: Publication, source: Path, prior: Stamp | None) -> None:
     stage = reserve(job, Destination(previous, None, None))
     if prior is None:
         owner = job.guard.require_exclusive()
-        with guarded_installation(job.guard, owner, stage=stage.name) as tree:
+        with guarded_installation(job.guard, owner, stage=stage) as tree:
             first = initialize(tree.path, tree, ACCOUNT)
         expected = initial(first, ACCOUNT)
     else:

@@ -12,15 +12,17 @@ from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.database import initialize
 from vast_engine.state.installation import guarded_installation
 from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.layout_entries import MARKER, RECEIPT
-from vast_engine.state.locks import writer
+from vast_engine.state.layout_entries import MARKER, RECEIPT, STAGE
+from vast_engine.state.locks import WriterLock, writer
 from vast_engine.state.pin_slots import slot_name
+from vast_engine.state.publication_context import Destination
 from vast_engine.state.publication_receipt import Stable, marker
+from vast_engine.state.publication_stage import Stage
 from vast_engine.state.transactions import Stamp
 
 
 def _stage(root: Path, pin: bytes) -> Path:
-    stage = root / f"stage-{uuid4().hex}"
+    stage = root / f"{STAGE}{uuid4().hex}"
     stage.mkdir(mode=0o700)
     (stage / "operations").mkdir(mode=0o700)
     pins = stage / "known-hosts"
@@ -28,6 +30,15 @@ def _stage(root: Path, pin: bytes) -> Path:
     path = pins / slot_name(1)
     path.touch(mode=0o600)
     path.write_bytes(pin)
+    return stage
+
+
+def _reserve(owner: WriterLock, path: Path) -> Stage:
+    """Admit the hand-built fixture as this writer's own reservation."""
+    info = path.stat()
+    token = path.name.removeprefix(STAGE)
+    stage = Stage(token, (info.st_dev, info.st_ino), Destination(None, None, None))
+    owner.activity.reserve_stage(stage.token, stage.inode)
     return stage
 
 
@@ -42,7 +53,7 @@ def install(
         installation_guard(root, exclusive=owner, prepare=True) as guard,
     ):
         stage = _stage(root, pin)
-        with guarded_installation(guard, owner, stage=stage.name) as tree:
+        with guarded_installation(guard, owner, stage=_reserve(owner, stage)) as tree:
             first = initialize(tree.path, tree, account)
         assert guard.require_exclusive() is owner
         _switch(root, stage, first)

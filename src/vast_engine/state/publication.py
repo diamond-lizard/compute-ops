@@ -9,7 +9,7 @@ from vast_engine.state.database import initialize, snapshot
 from vast_engine.state.filesystem_probe import sync_qualified_root
 from vast_engine.state.installation import guarded_installation
 from vast_engine.state.installation_guard import Guard, installation_guard
-from vast_engine.state.layout import Status, inspect_layout
+from vast_engine.state.layout import Status
 from vast_engine.state.publication_context import Destination, Storage
 from vast_engine.state.publication_receipt import Switch
 from vast_engine.state.publication_restart import reconcile
@@ -20,6 +20,7 @@ from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError
 from vast_engine.state.state_root import bindings
 from vast_engine.state.transactions import Stamp, stamp
+from vast_engine.state.tree_access import classify
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -45,7 +46,7 @@ def ensure_bound(
         message = "Protected inputs must match creating writer admission"
         raise StateError(message)
     with installation_guard(root, exclusive=owner, prepare=True) as guard:
-        before = inspect_layout(guard)
+        before = classify(guard)
         if before.status not in (Status.ABSENT, Status.MANAGED):
             message = f"State lost or interrupted at {root}; inspect before writing"
             raise StateError(message)
@@ -54,14 +55,14 @@ def ensure_bound(
         message = "First use requires verified Vast inventory ownership"
         raise StateError(message)
     with installation_guard(root, exclusive=owner) as guard:
-        if inspect_layout(guard) != before:
+        if classify(guard) != before:
             message = "Installation changed during verification; repeat preflight"
             raise StateError(message)
         job = storage.checked(guard)
         if before.status is Status.MANAGED:
             return _existing(guard, proof)
         stage = reserve(job, Destination(None, None, None))
-        with guarded_installation(guard, owner, stage=stage.name) as grant:
+        with guarded_installation(guard, owner, stage=stage) as grant:
             created = initialize(grant.path, grant, proof)
         return commit_stage(job, stage, initial(created, proof))
 
@@ -76,7 +77,7 @@ def _settle(
 def finish_publication(owner: WriterLock, storage: Storage) -> Stamp | None:
     """Resolve an interrupted switch locally without replaying the original request."""
     with installation_guard(owner.root, exclusive=owner) as guard:
-        layout = inspect_layout(guard)
+        layout = classify(guard)
         if isinstance(layout.receipt, Switch):
             return _settle(guard, storage, layout.receipt, layout.active)
         if layout.stage is not None:
@@ -85,7 +86,7 @@ def finish_publication(owner: WriterLock, storage: Storage) -> Stamp | None:
         # A visible receipt replacement or unlink may have missed its final sync.
         with confirming(guard.root):
             sync_qualified_root(guard, storage.fs, storage.anchors)
-        if layout.status is Status.LOST or inspect_layout(guard) != layout:
+        if layout.status is Status.LOST or classify(guard) != layout:
             message = "Lost or changed installation; preserve state for inspection"
             raise StateError(message)
         if layout.active is None:

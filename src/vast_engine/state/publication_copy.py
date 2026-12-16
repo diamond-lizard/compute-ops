@@ -50,7 +50,7 @@ def prepare_copy(job: Publication, stage: Stage, incoming: CopyInput) -> Evidenc
     owner = job.guard.require_exclusive()
     with ExitStack() as stack:
         pin(stack, job, stage.name).require_inode(stage.inode)
-    with guarded_installation(job.guard, owner, stage=stage.name) as grant:
+    with guarded_installation(job.guard, owner, stage=stage) as grant:
         with connection(grant.path, grant, create=True) as db:
             incoming.source.backup(db)
         with connection(grant.path, grant) as db:

@@ -13,6 +13,7 @@ from vast_engine.state.database import snapshot
 from vast_engine.state.installation_guard import installation_guard
 from vast_engine.state.locks import writer
 from vast_engine.state.publication_switch import commit_stage
+from vast_engine.state.sqlite_policy import authorize_reader
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -33,19 +34,12 @@ class Denial:
     staged: bool = False
     refused: bool = False
 
-    def authorize(
-        self,
-        action: int,
-        name: str | None,
-        _column: str | None,
-        _database: str | None,
-        _source: str | None,
-    ) -> int:
-        """Refuse one statement and let SQLite roll back normally."""
+    def authorize(self, action: int, name: str | None, *details: str | None) -> int:
+        """Refuse one statement, otherwise keep the reader's own protections."""
         if action == self.operation and name == self.target:
             self.refused = True
             return sqlite3.SQLITE_DENY
-        return sqlite3.SQLITE_OK
+        return authorize_reader(action, name, *details)
 
     @contextmanager
     def read(self, grant: Installation) -> Iterator[sqlite3.Connection]:

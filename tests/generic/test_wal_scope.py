@@ -78,7 +78,7 @@ def test_interruption_releases_slot_and_statements(tmp_path: Path) -> None:
             assert reopened.execute("PRAGMA checkpoint_fullfsync").fetchone() == (1,)
 
 
-def test_readers_cannot_checkpoint_or_attach_writable_state(tmp_path: Path) -> None:
+def test_readers_cannot_checkpoint_leave_wal_or_attach(tmp_path: Path) -> None:
     path, _, first = staged(tmp_path)
     with snapshot(path) as db:
         assert db.getconfig(sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE)
@@ -87,6 +87,9 @@ def test_readers_cannot_checkpoint_or_attach_writable_state(tmp_path: Path) -> N
             db.execute("PRAGMA main.WAL_CHECKPOINT(TRUNCATE)")
         with pytest.raises(sqlite3.DatabaseError, match="authorized"):
             db.execute("ATTACH DATABASE ':memory:' AS other")
+        with pytest.raises(sqlite3.DatabaseError, match="authorized"):
+            db.execute("PRAGMA main.Journal_Mode = DELETE")
+        assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
         with pytest.raises(StateError, match="blob handles"):
             db.blobopen("binding", "provider", 1, readonly=True)
         assert stamp(db) == first

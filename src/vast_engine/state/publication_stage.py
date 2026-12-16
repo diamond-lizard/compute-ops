@@ -58,7 +58,9 @@ def reserve(job: Publication, destination: Destination) -> Stage:
         tree = pin(stack, job, name)
         for child in CHILDREN:
             os.mkdir(child, mode=0o700, dir_fd=tree.fd)
-        return Stage(token, directory_identity(tree.fd), destination)
+        stage = Stage(token, directory_identity(tree.fd), destination)
+    job.guard.require_exclusive().activity.reserve_stage(stage.token, stage.inode)
+    return stage
 
 
 def seal(job: Publication, stage: Stage, plan: Switch) -> None:
@@ -69,7 +71,7 @@ def seal(job: Publication, stage: Stage, plan: Switch) -> None:
         tree.require_inode(stage.inode)
         job.write(tree.fd, MARKER, marker(plan.incoming))
         verify_incoming(tree, plan)
-    with guarded_installation(job.guard, owner, stage=stage.name) as grant:
+    with guarded_installation(job.guard, owner, stage=stage) as grant:
         checkpoint(grant)
     with ExitStack() as stack:
         tree = pin(stack, job, stage.name)

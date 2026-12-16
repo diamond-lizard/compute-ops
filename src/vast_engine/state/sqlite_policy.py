@@ -41,20 +41,24 @@ def _restrict_reader(db: sqlite3.Connection) -> None:
     if db.execute("PRAGMA query_only").fetchone() != (1,):
         message = "SQLite query-only mode unavailable; check the Python build"
         raise StateError(message)
-    db.set_authorizer(_reader)
+    db.set_authorizer(authorize_reader)
 
 
-def _reader(
+def authorize_reader(
     action: int,
     name: str | None,
-    _argument: str | None,
+    argument: str | None,
     _database: str | None,
     _source: str | None,
 ) -> int:
-    """Do not let a read-only connection start checkpointing or attach a writer."""
+    """Do not let a read-only connection checkpoint, leave WAL or attach a writer."""
     if action == sqlite3.SQLITE_ATTACH:
         return sqlite3.SQLITE_DENY
-    if action == sqlite3.SQLITE_PRAGMA and name and name.casefold() == "wal_checkpoint":
+    if action != sqlite3.SQLITE_PRAGMA or not name:
+        return sqlite3.SQLITE_OK
+    pragma = name.casefold()
+    leaves_wal = pragma == "journal_mode" and argument is not None
+    if pragma == "wal_checkpoint" or leaves_wal:
         return sqlite3.SQLITE_DENY
     return sqlite3.SQLITE_OK
 
