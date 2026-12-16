@@ -42,7 +42,8 @@ def test_an_offer_taken_between_naming_and_accepting_fails_clearly(
 ) -> None:
     access, bound, _ = access_in(tmp_path)
     gone = refused(410, "no_such_ask", "no longer available")
-    transport = ScriptedTransport([ok(offer_answer()), gone, ok(NONE_LISTED)])
+    answers = [ok(offer_answer()), ok(offer_answer()), gone, ok(NONE_LISTED)]
+    transport = ScriptedTransport(answers)
     with pytest.raises(OfferGoneError):
         rent_named_offer(
             scripted_client(transport),
@@ -50,7 +51,8 @@ def test_an_offer_taken_between_naming_and_accepting_fails_clearly(
             request(),
             Confirmation(given_in_advance=True),
         )
-    assert [item.method for item in transport.requests] == ["POST", "PUT", "GET"]
+    methods = [item.method for item in transport.requests]
+    assert methods == ["POST", "POST", "PUT", "GET"]
     with viewed(bound.root) as db:
         (row,) = db.execute("SELECT attempt_id FROM attempt").fetchall()
         assert read_attempt(db, row[0]).status is AttemptStatus.UNCLEAR

@@ -17,10 +17,13 @@ from typing import TYPE_CHECKING
 from vast_engine.confirmation import Confirmation, confirmed
 from vast_engine.offer_lookup import look_up_offer
 from vast_engine.offer_validation import check_offer
+from vast_engine.rent_live import check_live_offer
 from vast_engine.rent_stages import carry_out
 from vast_engine.rent_summary import summarise_rental
 from vast_engine.rent_terms import MISSING, RentalTermsError, check_terms
 from vast_engine.volume_action import require_means
+from vast_engine.volume_plan import creates_volume
+from vast_engine.volume_provisioning import capacity_offer
 
 if TYPE_CHECKING:
     from vast_engine.rent_request import RentalRequest
@@ -51,10 +54,13 @@ def rent_named_offer(
     if terms is None:
         raise RentalTermsError(MISSING)
     require_means(request.volume_plan, request.mount_path, terms.volume)
-    rate = check_terms(terms, offer, request.requirement).hourly_rate
+    accepted = check_terms(terms, offer, request.requirement)
+    check_live_offer(offer, accepted)
+    if terms.volume is not None and creates_volume(request.volume_plan.intent):
+        capacity_offer(client, offer.machine_id, terms.volume)
     agreed = confirmed(
-        f"rent offer {offer.offer_id} at ${rate}/hour",
-        summarise_rental(offer, request.volume_plan),
+        f"rent offer {offer.offer_id} at ${accepted.hourly_rate:f}/hour",
+        summarise_rental(offer, request.volume_plan, terms),
         confirmation,
     )
     if not agreed:

@@ -8,6 +8,7 @@ from itertools import count
 from typing import TYPE_CHECKING
 
 from fake_client import scripted_client
+from shown_support import shown
 from state_fixtures import ScriptedOwner, bind
 
 from vast_engine.confirmation import Confirmation
@@ -16,7 +17,7 @@ from vast_engine.destroy_flow import (
     destroy_instance_deliberately,
     destroy_volume_deliberately,
 )
-from vast_engine.destroy_preview import instance_preview, volume_preview
+from vast_engine.identity import ResourceKind
 from vast_engine.state.deletion_types import DeleteBudget
 from vast_engine.state_access import StateAccess
 
@@ -75,7 +76,7 @@ def destroy_instance(
         scripted_client(transport),
         place.access,
         vast_id,
-        instance_preview(vast_id, "worker", 0.4, 3.0) if preview is None else preview,
+        shown(place, ResourceKind.INSTANCE, vast_id) if preview is None else preview,
         place.plan() if plan is None else plan,
     )
 
@@ -92,6 +93,6 @@ def destroy_volume(
         scripted_client(transport),
         place.access,
         vast_id,
-        volume_preview(vast_id, "disk", 20) if preview is None else preview,
+        shown(place, ResourceKind.VOLUME, vast_id) if preview is None else preview,
         place.plan() if plan is None else plan,
     )

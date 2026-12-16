@@ -25,17 +25,19 @@ SUITABLE = {
     "num_gpus": 1,
     "gpu_ram": 24576,
     "dph_total": 0.4,
+    "inet_down_cost": 0.01,
     "is_bid": False,
     "disk_space": 500.0,
 }
 CREATED = '{"success": true, "new_contract": 4242}'
-CAPACITY = json.dumps(
-    {
-        "offers": [
-            {"id": 333, "machine_id": 20, "disk_space": 4096.0, "storage_cost": 0.05}
-        ]
-    }
-)
+ROOM = {
+    "id": 333,
+    "machine_id": 20,
+    "disk_space": 4096.0,
+    "storage_cost": 0.045,
+    "storage_total_cost": 0.008,
+}
+CAPACITY = json.dumps({"offers": [ROOM]})
 MADE = '{"success": true, "volume_name": "V.1"}'
 MADE_VOLUME_ID = 99
 LISTED = json.dumps(
@@ -51,7 +53,7 @@ INSTANCE = Quote(
         Bandwidth(Applicability.NOT_APPLICABLE),
     ),
 )
-VOLUME = Quote("333", "USD", VolumeTerms(128, Decimal("0.05"), Decimal("0.0001")))
+VOLUME = Quote("333", "USD", VolumeTerms(128, Decimal("0.045"), Decimal("0.008")))
 SETTINGS = RentalSettings(2, 3, 30, 600, MountLevel.EXACT, 120)
 FIRST = VolumePlan(VolumeIntent.CREATE_VOLUME)
 
@@ -59,6 +61,11 @@ FIRST = VolumePlan(VolumeIntent.CREATE_VOLUME)
 def offer_answer(**changes: object) -> str:
     """Return a lookup answer for one offer, with any fields changed."""
     return json.dumps({"offers": [{**SUITABLE, **changes}]})
+
+
+def room_answer(**changes: object) -> str:
+    """Return a volume capacity answer for one offer, with any fields changed."""
+    return json.dumps({"offers": [{**ROOM, **changes}]})
 
 
 def terms(*, volume: bool = False) -> RentalTerms:

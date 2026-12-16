@@ -40,7 +40,8 @@ FRESH_OURS = replace(FRESH, prefix=TOOL_IDENTIFIER)
 def started(parent: Path, policy: Rental = OURS) -> Iterator[tuple[RentalRun, Bound]]:
     """Begin a rental whose first dispatch is its volume only when fresh."""
     access, bound, _ = access_in(parent)
-    with begin_rental(access, bound.account, policy, first_for(policy)) as run:
+    first = first_for(policy)
+    with begin_rental(access, bound.account, policy, first, lambda: None) as (run, _):
         yield run, bound
 
 
@@ -57,7 +58,8 @@ def first_for(policy: Rental) -> Quote:
 @contextmanager
 def again(bound: Bound) -> Iterator[RentalRun]:
     """Try to begin another instance rental on an already used root."""
-    with begin_rental(reopened(bound), bound.account, OURS, INSTANCE) as run:
+    root = reopened(bound)
+    with begin_rental(root, bound.account, OURS, INSTANCE, lambda: None) as (run, _):
         yield run
 
 

@@ -21,6 +21,10 @@ if TYPE_CHECKING:
 _FLAGS: Final = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
 
 
+class SlotOccupiedError(PinSlotError):
+    """The reserved slot already holds an entry that must never be reused."""
+
+
 def _create(directory: int, name: str) -> None:
     """Create one private empty file, refusing any existing entry or link."""
     try:
@@ -29,7 +33,7 @@ def _create(directory: int, name: str) -> None:
             os.fsync(fd)
     except FileExistsError as error:
         message = f"Pin slot entry {name} already exists; reconcile, never reuse it"
-        raise PinSlotError(message) from error
+        raise SlotOccupiedError(message) from error
 
 
 def reserve_slot(owner: WriterLock, pending: PendingPin) -> Path:

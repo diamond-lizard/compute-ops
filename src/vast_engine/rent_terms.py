@@ -64,8 +64,13 @@ def check_terms(
     return quoted
 
 
-def volume_gb(quote: Quote) -> int:
-    """Return the size the accepted volume terms were quoted for."""
+def volume_terms(quote: Quote) -> VolumeTerms:
+    """Return the accepted volume terms, refusing a quote that is not for a volume."""
     if not isinstance(quote.terms, VolumeTerms):
         raise RentalTermsError(NOT_VOLUME)
-    return quote.terms.requested_gb
+    return quote.terms
+
+
+def volume_gb(quote: Quote) -> int:
+    """Return the size the accepted volume terms were quoted for."""
+    return volume_terms(quote).requested_gb

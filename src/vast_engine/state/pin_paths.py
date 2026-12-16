@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 from vast_engine.state.installation import installation
 from vast_engine.state.managed_paths import entry, pin_directory, private_file
+from vast_engine.state.pin_path_rules import require_plain_path
 from vast_engine.state.pin_slots import PinSlotError, slot_name
 from vast_engine.state.schema import StateError
 
@@ -39,13 +40,17 @@ class Hosts:
         if not stat.S_ISREG(info.st_mode):
             message = f"Unexpected non-regular known-hosts entry {name}"
             raise PinSlotError(message)
-        return private_file(self.fd, name)
+        try:
+            return private_file(self.fd, name)
+        except StateError as error:
+            raise PinSlotError(str(error)) from error
 
 
 @contextmanager
 def pinned_hosts(tree: Installation) -> Iterator[Hosts]:
     """Pin the known-hosts directory below a live grant; close it on exit."""
     path = tree.path.parent / KNOWN_HOSTS
+    require_plain_path(str(path), PinSlotError)
     with ExitStack() as stack:
         try:
             fd = pin_directory(stack, path, tree.directory())
@@ -74,11 +79,7 @@ def entry_names(hosts: Hosts) -> tuple[str, ...]:
 
 
 def slot_path(owner: WriterLock, slot: int) -> Path:
-    """Return the absolute slot file path after the grant and directory checks.
-
-    The file may be absent or empty; links and special files are refused. Valid
-    only while the caller keeps the writer lock; never build this path elsewhere.
-    """
+    """Return the absolute slot file path after the grant and directory checks."""
     name = slot_name(slot)
     with writer_tree(owner) as tree, pinned_hosts(tree) as hosts:
         hosts.lookup(name)

@@ -7,7 +7,7 @@ import pytest
 from fake_access import EchoTransport, access_in, nothing_recorded
 from fake_agreement import holds
 from fake_client import scripted_client
-from fake_rental import CREATED, offer_answer, request, terms
+from fake_rental import CAPACITY, CREATED, offer_answer, request, terms
 from fake_terminal import FakeTerminal
 from fake_transport import lost_connection, ok
 from resource_fixtures import adopted
@@ -31,13 +31,13 @@ def test_the_volume_is_only_made_once_the_operator_has_agreed(
     tmp_path: Path,
 ) -> None:
     access, bound, _ = access_in(tmp_path)
-    transport = EchoTransport([ok(offer_answer())])
+    transport = EchoTransport([ok(offer_answer()), ok(CAPACITY)])
     plan = VolumePlan(VolumeIntent.CREATE_VOLUME)
     rented = request(volume_plan=plan, mount_path="/volume", terms=terms(volume=True))
     declined = Confirmation(ask=lambda _: "no", input_stream=FakeTerminal())
     with pytest.raises(RentalDeclinedError):
         rent_named_offer(scripted_client(transport), access, rented, declined)
-    assert len(transport.requests) == 1
+    assert len(transport.requests) == 2
     assert nothing_recorded(bound.root)
 
 
@@ -46,7 +46,7 @@ def test_an_existing_volume_is_attached_rather_than_another_being_made(
 ) -> None:
     access, bound, _ = access_in(tmp_path)
     adopted(bound, "9", ResourceKind.VOLUME)
-    answers = [ok(offer_answer()), holds(9, 20), ok(CREATED)]
+    answers = [ok(offer_answer()), holds(9, 20), ok(offer_answer()), ok(CREATED)]
     transport = EchoTransport(answers)
     made = rent_named_offer(
         scripted_client(transport),
@@ -54,10 +54,10 @@ def test_an_existing_volume_is_attached_rather_than_another_being_made(
         request(volume_plan=EXISTING, mount_path="/volume"),
         Confirmation(given_in_advance=True),
     )
-    sent = json.loads(transport.requests[2].body or b"{}")
+    sent = json.loads(transport.requests[3].body or b"{}")
     assert sent["volume_info"]["volume_id"] == 9
     methods = [item.method for item in transport.requests]
-    assert methods == ["POST", "GET", "PUT"]
+    assert methods == ["POST", "GET", "POST", "PUT"]
     with viewed(bound.root) as db:
         assert attached_volume(db, made.attempt_id or "") == ResourceId("vast", "9")
 
@@ -67,8 +67,8 @@ def test_cleanup_never_targets_reused_storage_even_when_the_create_is_lost(
 ) -> None:
     access, bound, _ = access_in(tmp_path)
     adopted(bound, "9", ResourceKind.VOLUME)
-    answers = [ok(offer_answer()), holds(9, 20), lost_connection(), ok("{}")]
-    transport = EchoTransport(answers)
+    started = [ok(offer_answer()), holds(9, 20), ok(offer_answer())]
+    transport = EchoTransport([*started, lost_connection(), ok("{}")])
     with pytest.raises(AmbiguousOutcomeError):
         rent_named_offer(
             scripted_client(transport),
@@ -86,12 +86,12 @@ def test_cleanup_never_targets_reused_storage_even_when_the_create_is_lost(
 
 def test_a_rental_with_no_cache_comes_up_without_a_volume(tmp_path: Path) -> None:
     access, _, _ = access_in(tmp_path)
-    transport = EchoTransport([ok(offer_answer()), ok(CREATED)])
+    transport = EchoTransport([ok(offer_answer()), ok(offer_answer()), ok(CREATED)])
     rent_named_offer(
         scripted_client(transport),
         access,
         request(),
         Confirmation(given_in_advance=True),
     )
-    sent = json.loads(transport.requests[1].body or b"{}")
+    sent = json.loads(transport.requests[2].body or b"{}")
     assert "volume_info" not in sent

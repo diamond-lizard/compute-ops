@@ -35,7 +35,7 @@ NONE_LISTED = '{"instances": [], "next_token": null}'
 
 def test_the_offer_named_is_the_offer_accepted(tmp_path: Path) -> None:
     access, bound, _ = access_in(tmp_path)
-    transport = ScriptedTransport([ok(offer_answer()), ok(CREATED)])
+    transport = ScriptedTransport([ok(offer_answer()), ok(offer_answer()), ok(CREATED)])
     rented = rent_named_offer(
         scripted_client(transport),
         access,
@@ -43,7 +43,7 @@ def test_the_offer_named_is_the_offer_accepted(tmp_path: Path) -> None:
         Confirmation(given_in_advance=True),
     )
     assert rented.target.identity == ResourceId("vast", "4242")
-    assert transport.requests[1].url.endswith("/api/v0/asks/77/")
+    assert transport.requests[2].url.endswith("/api/v0/asks/77/")
     with viewed(bound.root) as db:
         assert accepted_terms(db, rented) == INSTANCE
 
@@ -51,7 +51,16 @@ def test_the_offer_named_is_the_offer_accepted(tmp_path: Path) -> None:
 def test_the_volume_a_rental_attaches_is_named_in_the_request(tmp_path: Path) -> None:
     access, _, _ = access_in(tmp_path)
     transport = EchoTransport(
-        [ok(offer_answer()), ok(CAPACITY), ok(MADE), ok(LISTED), ok(CREATED)]
+        [
+            ok(offer_answer()),
+            ok(CAPACITY),
+            ok(offer_answer()),
+            ok(CAPACITY),
+            ok(MADE),
+            ok(LISTED),
+            ok(offer_answer()),
+            ok(CREATED),
+        ]
     )
     rent_named_offer(
         scripted_client(transport),

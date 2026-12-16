@@ -24,7 +24,7 @@ def test_unclaimed_unlisted_volume_warns_of_data_loss(tmp_path: Path) -> None:
     preview = volume_preview_for(client, place.access, 11)
     assert preview.label == UNCLAIMED
     assert preview.what == "volume 11"
-    assert "no local record" in preview.detail
+    assert "does not list it" in preview.detail
     assert "permanently erases all its data" in preview.detail
 
 
@@ -55,8 +55,9 @@ def test_a_recorded_volume_the_account_does_not_list_has_no_machine(
     adopted(place.bound, "11", ResourceKind.VOLUME)
     client = scripted_client(ScriptedTransport([UNLISTED]))
     preview = volume_preview_for(client, place.access, 11)
-    assert "no local record identifies its machine" in preview.detail
+    assert "does not list it, so its machine is unknown" in preview.detail
     assert "on machine" not in preview.detail
+    assert not preview.absent
 
 
 def test_an_instance_with_the_same_number_is_not_mistaken_for_the_volume(

@@ -16,7 +16,7 @@ from vast_engine.state.schema import StateError
 from vast_engine.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
     from vast_engine.state.bindings import VerifiedAccount
     from vast_engine.state.rental import Rental
@@ -25,14 +25,20 @@ if TYPE_CHECKING:
 
 
 @contextmanager
-def begin_rental(
+def begin_rental[T](
     access: StateAccess,
     proof: VerifiedAccount,
     policy: Rental,
     first: Quote,
-) -> Iterator[RentalRun]:
-    """Begin the rental and hold W and O until the block ends, however it ends."""
+    check: Callable[[], T],
+) -> Iterator[tuple[RentalRun, T]]:
+    """Begin the rental and hold W and O until the block ends, however it ends.
+
+    ``check`` runs once the writer is held and before anything is recorded; a
+    refusal from it records nothing. Whatever it returns is handed to the block.
+    """
     with writer(access.root) as owner:
+        checked = check()
         at = access.clock()
         stamp = local_evidence(owner.root).observed
         ask = CreateRequest(first, inspect_pins(owner.root / "active"))
@@ -42,6 +48,6 @@ def begin_rental(
             raise StateError(message)
         run = RentalRun(owner, proof, access.clock, started)
         try:
-            yield run
+            yield run, checked
         finally:
             run.finish()

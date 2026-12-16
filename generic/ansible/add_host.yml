@@ -57,5 +57,8 @@
         ansible_ssh_common_args: >-
           -o UserKnownHostsFile={{ instance_known_hosts_file }}
           -o StrictHostKeyChecking=yes
+          -o GlobalKnownHostsFile=none
+          -o KnownHostsCommand=none
+          -o UpdateHostKeys=no
           -o ServerAliveInterval=10
           -o ServerAliveCountMax=3

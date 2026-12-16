@@ -5,6 +5,7 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from vast_engine.destroy_binding import CHANGED
 from vast_engine.state.database import snapshot
 from vast_engine.state.delete_intent import Consent
 from vast_engine.state.deletion_types import Presence, TargetCheck
@@ -67,15 +68,11 @@ def start(
     choice = tries.decision()
     if recovering:
         if seen != choice.expected:
-            message = (
-                "Local state changed since you answered; run the command "
-                "again to be asked afresh"
-            )
-            raise StateError(message)
+            raise StateError(CHANGED)
         check = replace(check, interactive_at=seen)
     if pending is not None:
         resume(owner, choice, pending.op_id)
-        if recovering and not pending.in_flight:
+        if recovering and not pending.in_flight and check.presence is Presence.LIVE:
             renew_consent(owner, choice, pending, check)
         return pending, check
     started = begin(owner, choice, Consent(check, tries.budget, confirmed=True))

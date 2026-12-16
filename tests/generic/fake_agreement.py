@@ -77,8 +77,9 @@ def carry_out(
         adopted(bound, str(plan.existing_volume_id), ResourceKind.VOLUME)
         answers.append(holds(plan.existing_volume_id, plan.existing_machine_id))
     if makes:
-        answers += [ok(CAPACITY), ok(MADE), ok(LISTED)]
-    transport = EchoTransport([*answers, ok(CREATED)])
+        answers += [ok(CAPACITY), ok(offer_answer()), ok(CAPACITY)]
+        answers += [ok(MADE), ok(LISTED)]
+    transport = EchoTransport([*answers, ok(offer_answer()), ok(CREATED)])
     shown = io.StringIO()
     rent_named_offer(
         scripted_client(transport),

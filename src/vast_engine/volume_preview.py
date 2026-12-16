@@ -1,9 +1,8 @@
 """Look up the recorded label and live machine for a volume deletion preview."""
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from vast_engine.destroy_preview import UNCLAIMED, DestructionPreview, volume_preview
+from vast_engine.destroy_preview import CLOSES_PENDING, UNCLAIMED, DestructionPreview
 from vast_engine.identity import ResourceKind
 from vast_engine.preview_local import read_recorded, require_unchanged
 from vast_engine.vast_volumes import find_volume
@@ -22,13 +21,26 @@ def volume_preview_for(
     """Join the recorded label to the machine vast.ai says the volume sits on.
 
     Placement is a live fact, never a stored one: a volume the account does
-    not list is shown without a machine. A volume with no record is reported
-    as unclaimed.
+    not list is shown without a machine, or, when a deletion is still pending
+    for it, as one whose agreement only closes that deletion. A volume with no
+    record is reported as unclaimed.
     """
     seen = read_recorded(access, ResourceKind.VOLUME, volume_vast_id)
     listed = find_volume(client, volume_vast_id)
     machine = None if listed is None else whole(listed.get("machine_id"))
     require_unchanged(access, seen)
-    label = UNCLAIMED if seen.label is None else seen.label
-    shown = volume_preview(volume_vast_id, label, machine)
-    return replace(shown, recovery=seen.recovery)
+    absent = listed is None and seen.pending_deletion
+    if absent:
+        detail = CLOSES_PENDING
+    else:
+        where = "vast.ai does not list it, so its machine is unknown"
+        if machine is not None:
+            where = f"on machine {machine}"
+        detail = f"{where}; deleting this volume permanently erases all its data"
+    return DestructionPreview(
+        what=f"volume {volume_vast_id}",
+        label=UNCLAIMED if seen.label is None else seen.label,
+        detail=detail,
+        read=seen,
+        absent=absent,
+    )

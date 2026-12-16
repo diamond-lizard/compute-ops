@@ -12,6 +12,7 @@ from vast_engine.forgetting import (
 from vast_engine.instance_states import InstanceAbsentError
 from vast_engine.mount_check import VolumeNotMountedError
 from vast_engine.native_ids import NativeIdError
+from vast_engine.offer_changed import OfferChangedError
 from vast_engine.offer_validation import (
     OfferGoneError,
     OfferUnsuitableError,
@@ -34,6 +35,10 @@ from vast_engine.volume_action import VolumeMeansError
 from vast_engine.volume_capacity import NoVolumeCapacityError, StorageRateMissingError
 from vast_engine.volume_creation import UnidentifiedVolumeError
 from vast_engine.volume_provisioning import CapacityChangedError
+from vast_engine.volume_rates import (
+    VolumeQuoteInconsistentError,
+    VolumeRateChangedError,
+)
 from vast_engine.volume_reuse import ReuseUndeterminedError
 from vast_engine.volume_reuse_check import VolumeNotReusableError
 
@@ -56,8 +61,11 @@ _GENERIC_REFUSALS: tuple[type[Exception], ...] = (
     NoVolumeCapacityError,
     StorageRateMissingError,
     CapacityChangedError,
+    VolumeRateChangedError,
+    VolumeQuoteInconsistentError,
     UnidentifiedVolumeError,
     RentalTermsError,
+    OfferChangedError,
     ReuseUndeterminedError,
     VolumeNotReusableError,
     InstanceAbsentError,

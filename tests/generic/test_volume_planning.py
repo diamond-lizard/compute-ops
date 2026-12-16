@@ -1,5 +1,6 @@
 """Tests for what renting a given offer means for a workflow's cache."""
 
+from fake_rental import terms
 from test_rent_summary import OFFER
 
 from vast_engine.identity import ResourceId
@@ -39,9 +40,13 @@ def test_a_fresh_volume_can_be_asked_for_on_the_volume_s_own_machine() -> None:
 
 
 def test_every_case_is_stated_before_the_rental_is_confirmed() -> None:
-    reuse = summarise_rental(OFFER, plan_for(ON_TWENTY, 20, fresh_requested=False))
-    elsewhere = summarise_rental(OFFER, plan_for(ON_TWENTY, 30, fresh_requested=False))
-    asked = summarise_rental(OFFER, plan_for(ON_TWENTY, 20, fresh_requested=True))
+    accepted = terms(volume=True)
+    same = plan_for(ON_TWENTY, 20, fresh_requested=False)
+    other = plan_for(ON_TWENTY, 30, fresh_requested=False)
+    fresh = plan_for(ON_TWENTY, 20, fresh_requested=True)
+    reuse = summarise_rental(OFFER, same, accepted)
+    elsewhere = summarise_rental(OFFER, other, accepted)
+    asked = summarise_rental(OFFER, fresh, accepted)
     assert "will be attached and reused" in reuse
     assert "different machine" in elsewhere
     assert "you asked for a fresh one" in asked
@@ -50,7 +55,7 @@ def test_every_case_is_stated_before_the_rental_is_confirmed() -> None:
 def test_keeping_the_old_volume_and_its_cost_is_said_out_loud() -> None:
     for machine, fresh in ((30, False), (20, True)):
         plan = plan_for(ON_TWENTY, machine, fresh_requested=fresh)
-        summary = summarise_rental(OFFER, plan)
+        summary = summarise_rental(OFFER, plan, terms(volume=True))
         assert "is kept" in summary
         assert "goes on costing storage" in summary
 

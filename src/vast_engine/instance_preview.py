@@ -7,11 +7,16 @@ work on any live instance, independently of those records.
 
 from typing import TYPE_CHECKING
 
-from vast_engine.destroy_preview import UNCLAIMED, DestructionPreview, RunningWork
+from vast_engine.destroy_preview import (
+    CLOSES_PENDING,
+    UNCLAIMED,
+    DestructionPreview,
+    RunningWork,
+)
 from vast_engine.identity import ResourceKind
 from vast_engine.instance_preview_costs import detail
 from vast_engine.instance_start import started_at
-from vast_engine.instance_states import InstanceAbsentError
+from vast_engine.instance_states import absent_for_destroy
 from vast_engine.preview_local import read_recorded, require_unchanged
 from vast_engine.vast_charges import bandwidth_charges
 from vast_engine.vast_client import VastClient
@@ -31,17 +36,22 @@ def instance_preview_for(
 ) -> DestructionPreview:
     """Return what destroying one instance means, priced where possible.
 
-    An identifier the account does not list is refused here outright,
-    before anything is shown or asked.
+    An identifier the account does not list is refused here outright, before
+    anything is shown or asked, unless a deletion is still pending for it: the
+    preview then offers to close that deletion, which sends nothing.
     """
     seen = read_recorded(access, ResourceKind.INSTANCE, instance_vast_id)
     record = get_instance(client, instance_vast_id)
     if record is None:
-        raise InstanceAbsentError(
-            instance_vast_id,
-            "; there is nothing to destroy. If reconciliation reports a "
-            f"stale record for it, 'speakjump-ops forget instance "
-            f"{instance_vast_id}' discards it",
+        if not seen.pending_deletion:
+            raise absent_for_destroy(instance_vast_id)
+        require_unchanged(access, seen)
+        return DestructionPreview(
+            what=f"instance {instance_vast_id}",
+            label=UNCLAIMED if seen.label is None else seen.label,
+            detail=CLOSES_PENDING,
+            read=seen,
+            absent=True,
         )
     work = () if running_work is None else running_work(instance_vast_id)
     started = started_at(record)
@@ -56,5 +66,5 @@ def instance_preview_for(
         label=UNCLAIMED if seen.label is None else seen.label,
         detail=detail(record, seen.hourly_rate, now, bandwidth),
         work_in_progress=work,
-        recovery=seen.recovery,
+        read=seen,
     )

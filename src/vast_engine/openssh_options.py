@@ -1,13 +1,7 @@
 """The options every ssh and scp invocation carries, and why each is there.
 
-Two of these are load-bearing rather than merely tidy. ``IdentitiesOnly`` makes
-the configured key the only key offered, so which key an instance trusts is
-never a matter of what an agent happened to be holding. ``BatchMode`` means a
-connection never stops to ask a question, which matters when nobody is watching.
-
-Trust in the host's key is a mode chosen by the caller, never a default: only
-the first connection of a new rental may accept an unknown key, and every other
-connection insists on the key already recorded.
+``IdentitiesOnly`` offers only the configured key and ``BatchMode`` never asks.
+Host-key trust is the caller's mode: only a new rental may accept a new key.
 """
 
 from enum import StrEnum
@@ -18,6 +12,12 @@ from vast_engine.ssh_target import SshTarget
 SSH_COMMAND = "ssh"
 SCP_COMMAND = "scp"
 CONNECT_TIMEOUT_SECONDS = 10
+# Other sources of trust, switched off so only the pinned file decides.
+OTHER_KEY_SOURCES = (
+    "GlobalKnownHostsFile=none",
+    "KnownHostsCommand=none",
+    "UpdateHostKeys=no",
+)
 
 
 class HostKeyTrust(StrEnum):
@@ -46,13 +46,12 @@ def connection_options(
         f"UserKnownHostsFile={known_hosts}",
         "-o",
         f"StrictHostKeyChecking={trust.value}",
+        *(arg for value in OTHER_KEY_SOURCES for arg in ("-o", value)),
         "-o",
         f"ConnectTimeout={CONNECT_TIMEOUT_SECONDS}",
-        # ssh pings the peer every 10 s, keeping NAT and proxy state warm,
-        # and declares it dead after 30 s of silence instead of never: a
-        # dead stream then fails loudly, and every operation covered here
-        # is safe to re-run. 10/3 mirrors the cadence of vast.ai's own
-        # tunnel on this path.
+        # ssh pings the peer every 10 s and declares it dead after 30 s of
+        # silence, so a dead stream fails loudly; everything covered here
+        # is safe to re-run.
         "-o",
         "ServerAliveInterval=10",
         "-o",

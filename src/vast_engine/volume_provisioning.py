@@ -8,17 +8,21 @@ made it, and an interrupted attempt could never be traced.
 
 Which machine is not decided here. The operator has already named the offer they
 want; this only finds room on that machine and takes the cheapest that has it,
-then checks that it is exactly the capacity the accepted terms were quoted for.
-A capacity that differs is refused before anything is recorded or sent.
+then checks that it is exactly the capacity the accepted terms were quoted for,
+at the monthly rate and the hourly equivalent accepted. A capacity or rate that
+differs is refused before anything is recorded or sent.
 """
 
 from typing import TYPE_CHECKING
 
 from vast_engine.native_ids import native_text
 from vast_engine.offer_search import find_volume_offers
-from vast_engine.volume_capacity import choose_capacity
+from vast_engine.rent_terms import volume_gb
+from vast_engine.volume_capacity import choose_capacity, offer_id
+from vast_engine.volume_rates import check_rates
 
 if TYPE_CHECKING:
+    from vast_engine.state.terms import Quote
     from vast_engine.vast_client import VastClient
 
 
@@ -37,15 +41,17 @@ class CapacityChangedError(Exception):
         super().__init__(message)
 
 
-def capacity_offer(
-    client: VastClient,
-    machine_id: int,
-    handle: str,
-    size_gb: int,
-) -> int:
-    """Return the capacity offer to create from, once it matches the quote."""
-    offers = find_volume_offers(client, machine_id)
-    capacity = choose_capacity(offers, machine_id, size_gb)
-    if native_text(capacity) != handle:
-        raise CapacityChangedError(handle, native_text(capacity))
+def capacity_offer(client: VastClient, machine_id: int, quote: Quote) -> int:
+    """Return the capacity offer to create from, once it matches the quote.
+
+    The requested size travels with every search, since the hourly equivalent
+    quoted depends on it.
+    """
+    size = volume_gb(quote)
+    offers = find_volume_offers(client, machine_id, size)
+    chosen = choose_capacity(offers, machine_id, size)
+    capacity = offer_id(chosen)
+    if native_text(capacity) != quote.handle:
+        raise CapacityChangedError(quote.handle, native_text(capacity))
+    check_rates(chosen, quote)
     return capacity

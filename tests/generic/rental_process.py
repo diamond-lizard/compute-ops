@@ -31,8 +31,9 @@ if TYPE_CHECKING:
     from vast_engine.http_types import HttpRequest, HttpResponse
     from vast_engine.state.bindings import VerifiedAccount
 
-# Requests: offer, capacity, volume create, volume lookup, instance create.
-STOPS: Final = {"volume-sent": 3, "instance-sent": 4}
+# Requests: offer, capacity, capacity again, volume create, volume lookup,
+# offer again, instance create.
+STOPS: Final = {"volume-sent": 5, "instance-sent": 7}
 DISPATCH_CLOCK: Final = 3
 HOLD_SECONDS: Final = 60
 
@@ -42,7 +43,16 @@ class Pausing(EchoTransport):
 
     def __init__(self, stop: str, pipe: Connection) -> None:
         """Script the whole fresh rental, pausing at the named request."""
-        answers = [ok(offer_answer()), ok(CAPACITY), ok(MADE), ok(LISTED), ok(CREATED)]
+        answers = [
+            ok(offer_answer()),
+            ok(CAPACITY),
+            ok(offer_answer()),
+            ok(CAPACITY),
+            ok(MADE),
+            ok(LISTED),
+            ok(offer_answer()),
+            ok(CREATED),
+        ]
         super().__init__(answers)
         self.stop, self.pipe = STOPS.get(stop), pipe
 

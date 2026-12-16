@@ -48,6 +48,17 @@ def test_only_the_bootstrap_mode_accepts_an_unknown_key() -> None:
     assert "StrictHostKeyChecking=accept-new" not in later
 
 
+def test_no_other_source_can_vouch_for_a_host_key_in_either_trust_mode() -> None:
+    source = Path("in.txt")
+    for trust in HostKeyTrust:
+        ssh = ssh_command(target(), KNOWN_HOSTS, trust, "true")
+        scp = scp_command(target(), KNOWN_HOSTS, trust, source, "/root/in.txt")
+        for command in (ssh, scp):
+            assert "GlobalKnownHostsFile=none" in command
+            assert "KnownHostsCommand=none" in command
+            assert "UpdateHostKeys=no" in command
+
+
 def test_the_port_the_provider_handed_out_is_the_one_used() -> None:
     assert ssh_command(target(), KNOWN_HOSTS, PINNED, "true")[-4:] == [
         "-p",

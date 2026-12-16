@@ -10,7 +10,7 @@ from destroy_records import pinned_instance
 from destroy_recovery_support import destroy_interactively, restore, restored_site
 from destroy_support import site
 from fake_transport import ScriptedTransport
-from forget_support import forget
+from forget_support import answered, forget
 from pin_support import slot_file, slot_state
 from recovery_site_checks import disposals, require_settled_site
 from resource_fixtures import absent, live
@@ -38,7 +38,9 @@ def test_a_vanished_pinned_instance_is_forgotten_and_disposed_under_recovery(
     tmp_path: Path,
 ) -> None:
     place, _ = restored_site(tmp_path, pinned=True)
-    lines = forget(place, ResourceKind.INSTANCE, 9, EMPTY, EMPTY)
+    lines = forget(
+        place, ResourceKind.INSTANCE, 9, EMPTY, EMPTY, confirmation=answered()
+    )
     assert lines
     assert STRANDED not in lines
     assert recorded(place) == ()
@@ -55,7 +57,9 @@ def test_a_stranded_forget_is_finished_under_recovery(tmp_path: Path) -> None:
     assert recorded(place) == ()
     restore(place)
     assert slot_state(place.bound.root) == "removing"
-    assert forget(place, ResourceKind.INSTANCE, 9, EMPTY, EMPTY) == [STRANDED]
+    ask = answered()
+    lines = forget(place, ResourceKind.INSTANCE, 9, EMPTY, EMPTY, confirmation=ask)
+    assert lines == [STRANDED]
     assert not slot_file(place.bound.root).exists()
     assert slot_state(place.bound.root) == "retired"
     assert disposals(place) == ["9"]

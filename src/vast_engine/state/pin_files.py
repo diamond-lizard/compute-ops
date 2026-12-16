@@ -20,14 +20,14 @@ type Reader = Callable[[Path], tuple[str, ...]]
 type Inspect = Callable[[], tuple[Path, os.stat_result | None]]
 
 
-def _inspect(owner: WriterLock, slot: int) -> tuple[Path, os.stat_result | None]:
+def inspect_slot(owner: WriterLock, slot: int) -> tuple[Path, os.stat_result | None]:
     """Apply the private-file rules to the slot entry; None when it is absent."""
     name = slot_name(slot)
     with writer_tree(owner) as tree, pinned_hosts(tree) as hosts:
         return hosts.path / name, hosts.lookup(name)
 
 
-def _identity(info: os.stat_result) -> tuple[int, int, int, int]:
+def identity(info: os.stat_result) -> tuple[int, int, int, int]:
     """Name the exact file generation a reader was allowed to see."""
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
 
@@ -50,7 +50,7 @@ def judge(inspect: Inspect, target: PinTarget, reader: Reader) -> PinFile:
         message = "Cannot read the pin file fingerprints; inspect the slot"
         raise PinSlotError(message) from error
     after = inspect()[1]
-    if after is None or _identity(after) != _identity(info):
+    if after is None or identity(after) != identity(info):
         message = "Pin file changed while it was read; inspect the slot"
         raise PinSlotError(message)
     if len(found) != 1 or not found[0].strip():
@@ -61,4 +61,4 @@ def judge(inspect: Inspect, target: PinTarget, reader: Reader) -> PinFile:
 
 def read_pin(owner: WriterLock, target: PinTarget, reader: Reader) -> PinFile:
     """Judge the slot file under the writer; the reader runs outside every guard."""
-    return judge(lambda: _inspect(owner, target.slot), target, reader)
+    return judge(lambda: inspect_slot(owner, target.slot), target, reader)

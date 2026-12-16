@@ -83,7 +83,7 @@ def test_a_volume_record_of_another_origin_with_the_same_number_is_rejected(
             Confirmation(given_in_advance=True),
         )
     sent = [item.method for item in transport.requests]
-    assert sent == ["POST", "POST", "PUT", "GET"]
+    assert sent == ["POST"] * 4 + ["PUT", "GET"]
     with viewed(bound.root) as db:
         assert recorded_all(db) == (other,)
         later = db.execute("SELECT status, candidate_id FROM attempt").fetchall()

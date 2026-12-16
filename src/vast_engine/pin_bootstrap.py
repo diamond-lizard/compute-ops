@@ -5,12 +5,11 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from vast_engine.pin_refusal import reserve_or_close
 from vast_engine.state.bootstrap import record_ssh
 from vast_engine.state.pin_evidence import PinFile, PinRequest, PinTarget
-from vast_engine.state.pin_files import read_pin
-from vast_engine.state.pin_paths import slot_path
-from vast_engine.state.pin_reserve import reserve_slot
 from vast_engine.state.pin_settlement import settle_pin
+from vast_engine.state.pin_sync import read_synced_pin, reuse_slot
 from vast_engine.state.pin_writes import begin_pin
 from vast_engine.state.pins import pending_pin
 from vast_engine.state.schema import StateError
@@ -68,10 +67,10 @@ def begin_bootstrap(run: RentalRun, instance: Resource, endpoint: str) -> Bootst
     with run.step(at) as db:
         pending, fresh = _intent(db, run.proof, request, at)
     if not fresh:
-        known_hosts = slot_path(run.owner, target.slot)
-        if known_hosts.exists():
+        known_hosts = reuse_slot(run.owner, target.slot)
+        if known_hosts is not None:
             return Bootstrap(pending, known_hosts)
-    return Bootstrap(pending, reserve_slot(run.owner, pending))
+    return Bootstrap(pending, reserve_or_close(run, pending))
 
 
 def record_connection(run: RentalRun, boot: Bootstrap) -> None:
@@ -82,13 +81,15 @@ def record_connection(run: RentalRun, boot: Bootstrap) -> None:
 
 
 def settle_bootstrap(run: RentalRun, boot: Bootstrap, reader: Reader) -> PinFile:
-    """Read the slot file back outside any transaction, then record its key.
+    """Read the slot file back, sync it, then record its key.
 
+    The read runs outside any transaction; the file and its directory are
+    synced before anything is committed, and a failed sync commits nothing.
     A key that cannot be read, or several keys, is a refusal and records no
     trust; so is a connection that left no key behind. The intent stays pending
     so a later run can resume.
     """
-    seen = read_pin(run.owner, boot.pending.request.target, reader)
+    seen = read_synced_pin(run.owner, boot.pending.request.target, reader)
     if seen.fingerprint is None:
         message = "ssh connected but the slot file holds no host key; inspect it"
         raise StateError(message)

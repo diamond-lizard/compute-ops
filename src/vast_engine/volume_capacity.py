@@ -43,13 +43,12 @@ class StorageRateMissingError(Exception):
         super().__init__(message)
 
 
-def choose_capacity(offers: Sequence[Record], machine_id: int, size_gb: int) -> int:
+def choose_capacity(offers: Sequence[Record], machine_id: int, size_gb: int) -> Record:
     """Return the volume offer to create a volume from, cheapest first."""
     roomy = [offer for offer in offers if fits(offer, size_gb)]
     if not roomy:
         raise NoVolumeCapacityError(machine_id, size_gb)
-    cheapest = min(roomy, key=storage_cost)
-    return offer_id(cheapest)
+    return min(roomy, key=storage_cost)
 
 
 def offer_id(offer: Record) -> int:

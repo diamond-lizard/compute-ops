@@ -10,11 +10,9 @@ from destroy_records import instance, pinned_instance
 from destroy_support import destroy_instance, site
 from fake_terminal import FakeTerminal
 from installation_support import restore_copy
+from shown_support import shown
 
 from vast_engine.confirmation import Confirmation
-from vast_engine.destroy_preview import instance_preview, volume_preview
-from vast_engine.identity import ResourceKind
-from vast_engine.preview_local import read_recorded
 from vast_engine.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
@@ -25,7 +23,6 @@ if TYPE_CHECKING:
     from fake_transport import ScriptedTransport
 
     from vast_engine.destroy_flow import Plan
-    from vast_engine.destroy_preview import DestructionPreview
     from vast_engine.state.resources import Resource
 
 
@@ -60,19 +57,6 @@ def asked(place: Site, during: Callable[[], None] | None = None) -> Plan:
     return replace(place.plan(), confirmation=confirm)
 
 
-def bound_preview(
-    place: Site, kind: ResourceKind = ResourceKind.INSTANCE, vast_id: int = 9
-) -> DestructionPreview:
-    """Describe a target, bound to the recovery that is really pending now."""
-    shown = (
-        instance_preview(vast_id, "worker", 0.4, 3.0)
-        if kind is ResourceKind.INSTANCE
-        else volume_preview(vast_id, "disk", 20)
-    )
-    seen = read_recorded(place.access, kind, vast_id)
-    return replace(shown, recovery=seen.recovery)
-
-
 def destroy_interactively(
     place: Site, transport: ScriptedTransport, plan: Plan | None = None
 ) -> None:
@@ -81,5 +65,5 @@ def destroy_interactively(
         place,
         transport,
         asked(place) if plan is None else plan,
-        preview=bound_preview(place),
+        preview=shown(place),
     )

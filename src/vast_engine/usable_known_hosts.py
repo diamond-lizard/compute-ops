@@ -10,9 +10,9 @@ from vast_engine.state.database import snapshot
 from vast_engine.state.installation import installation
 from vast_engine.state.pin_evidence import PinTarget
 from vast_engine.state.pin_reads import read_pin_in, slot_location
+from vast_engine.state.pin_slots import PinSlotError
 from vast_engine.state.pins import usable_pin
 from vast_engine.state.resources import recorded
-from vast_engine.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -48,7 +48,7 @@ def _current(lookup: PinLookup, want: PinTarget) -> bool:
     """
     try:
         seen = read_pin_in(lookup.root, want, lookup.reader)
-    except StateError:
+    except PinSlotError:
         return False
     with installation(lookup.root) as tree, snapshot(tree) as db:
         return usable_pin(db, lookup.proof, want, seen)

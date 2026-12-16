@@ -27,12 +27,17 @@ class DestructionDeclinedError(Exception):
 class VolumeAbsentError(Exception):
     """Raised when the account no longer lists the volume to be deleted."""
 
-    def __init__(self, volume_vast_id: int) -> None:
-        """Record the absent identifier."""
+    def __init__(self, volume_vast_id: int, *, closed: bool = False) -> None:
+        """Record the absent identifier; ``closed`` says its deletion was closed."""
         self.volume_vast_id = volume_vast_id
+        outcome = (
+            "nothing was sent, and its pending deletion is now closed"
+            if closed
+            else "there is nothing to delete"
+        )
         super().__init__(
-            f"volume {volume_vast_id} is not on vast.ai's account; there is "
-            f"nothing to delete. If reconciliation reports a stale record for "
+            f"volume {volume_vast_id} is not on vast.ai's account; {outcome}. "
+            f"If reconciliation reports a stale record for "
             f"it, 'speakjump-ops forget volume {volume_vast_id}' discards it"
         )
 

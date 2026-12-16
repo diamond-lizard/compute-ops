@@ -48,7 +48,8 @@ def test_saying_there_is_no_cache_means_no_volume_is_attached(
     tmp_path: Path,
 ) -> None:
     access, _, _ = access_in(tmp_path)
-    transport = ScriptedTransport([ok(offer_answer()), ok(CREATED)])
+    answers = [ok(offer_answer()), ok(offer_answer()), ok(CREATED)]
+    transport = ScriptedTransport(answers)
     shown = io.StringIO()
     rent_named_offer(
         scripted_client(transport),
@@ -57,7 +58,7 @@ def test_saying_there_is_no_cache_means_no_volume_is_attached(
         Confirmation(given_in_advance=True, output=shown),
     )
     assert "Cache: none" in shown.getvalue()
-    assert "volume_info" not in json.loads(transport.requests[1].body or b"{}")
+    assert "volume_info" not in json.loads(transport.requests[2].body or b"{}")
 
 
 def test_promising_a_volume_with_no_way_to_make_one_rents_nothing(

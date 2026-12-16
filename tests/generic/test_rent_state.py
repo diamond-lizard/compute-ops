@@ -4,7 +4,7 @@
 
 from typing import TYPE_CHECKING
 
-from fake_rental import CREATED, INSTANCE, MADE_VOLUME_ID, VOLUME
+from fake_rental import CREATED, INSTANCE, MADE_VOLUME_ID, VOLUME, offer_answer
 from fake_transport import ok
 from rent_support import fresh, rent
 from state_fixtures import viewed
@@ -45,7 +45,7 @@ def test_one_operation_records_the_charged_quotes_and_linked_ids(
 
 
 def test_a_rental_without_a_volume_links_and_mounts_nothing(tmp_path: Path) -> None:
-    case = rent(tmp_path, [ok(CREATED)])
+    case = rent(tmp_path, [ok(offer_answer()), ok(CREATED)])
     with viewed(case.root) as db:
         ready = readiness(db, case.rented.attempt_id or "")
         assert (ready.volume, ready.mount_path) == (None, None)
@@ -56,7 +56,7 @@ def test_the_writer_is_held_from_the_first_record_to_the_last_send(
     tmp_path: Path,
 ) -> None:
     case = fresh(tmp_path)
-    assert case.transport.held == [False, False, True, True, True]
+    assert case.transport.held == [False, False] + [True] * 6
     assert case.owner.calls == 1
     assert len(list((case.root / "active" / "operations").glob("*.lock"))) == 1
     with writer(case.root):

@@ -23,9 +23,6 @@ INHERITED: Mapping[str, str] = MappingProxyType(
         "src/vast_engine/vast_charges.py": (
             "66f3146360ad0d4586c70278927bbcb3f2cad85ed15926c56681497211337a80"
         ),
-        "tests/generic/test_offer_search.py": (
-            "a18208e00d512c72d56d2873a8e65920ad21b4a1fe695dfe9e5f3bf5e388a46c"
-        ),
     },
 )
 

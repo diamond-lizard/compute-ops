@@ -80,7 +80,8 @@ def test_a_kill_keeps_the_obligation_and_never_repeats_a_create(
     with writer(bound.root) as owner:
         resume(owner, decided(owner, bound.account, 90), op_id)
         finish(owner, op_id)
-    transport = EchoTransport([ok(offer_answer()), ok(CAPACITY)])
+    rooms = [ok(CAPACITY), ok(offer_answer()), ok(CAPACITY)]
+    transport = EchoTransport([ok(offer_answer()), *rooms])
     with pytest.raises(StateError, match=r"Recover|Resolve"):
         rent_named_offer(
             scripted_client(transport),

@@ -33,7 +33,8 @@ if TYPE_CHECKING:
     from vast_engine.state.resources import Resource
     from vast_engine.state_access import StateAccess
 
-FRESH_ANSWERS = [ok(CAPACITY), ok(MADE), ok(LISTED), ok(CREATED)]
+FRESH_ANSWERS = [ok(CAPACITY), ok(offer_answer()), ok(CAPACITY), ok(MADE)]
+FRESH_ANSWERS += [ok(LISTED), ok(offer_answer()), ok(CREATED)]
 
 
 def writer_held(root: Path) -> bool:

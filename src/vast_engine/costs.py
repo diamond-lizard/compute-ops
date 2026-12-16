@@ -17,8 +17,6 @@ not its counterpart would tell half of what moving data costs.
 
 from decimal import Decimal
 
-type Price = Decimal | float
-
 SECONDS_PER_HOUR = 3600.0
 
 GIGABYTES_PER_TERABYTE = 1024
@@ -33,20 +31,13 @@ def elapsed_hours(started_at: float, now: float) -> float:
     return max(0.0, (now - started_at) / SECONDS_PER_HOUR)
 
 
-def exact(price_per_hour: Price) -> Decimal:
-    """Return a price as an exact decimal; a float is read as its shortest text."""
-    if isinstance(price_per_hour, Decimal):
-        return price_per_hour
-    return Decimal(str(price_per_hour))
-
-
-def accrued_cost(price_per_hour: Price, hours: float) -> Decimal:
+def accrued_cost(price_per_hour: Decimal, hours: float) -> Decimal:
     """Return the approximate cost of running for a given number of hours.
 
     The accepted price is exact, so it is multiplied exactly; only the elapsed
     time, which is measured, is approximate.
     """
-    return exact(price_per_hour) * Decimal(max(0.0, hours))
+    return price_per_hour * Decimal(max(0.0, hours))
 
 
 def bandwidth_rate(cost_per_gb: float | None) -> str:
@@ -59,7 +50,7 @@ def bandwidth_rate(cost_per_gb: float | None) -> str:
 
 
 def describe_cost(
-    price_per_hour: Price,
+    price_per_hour: Decimal,
     hours: float,
     *,
     inet_down_cost: float | None = None,

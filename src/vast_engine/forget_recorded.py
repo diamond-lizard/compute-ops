@@ -2,8 +2,10 @@
 # Read what the local state records about one resource, for a forget prompt.
 """A guarded snapshot of one exact provider, kind and number; nothing is written."""
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from vast_engine.destroy_binding import CHANGED
 from vast_engine.forgetting import NothingRecordedError
 from vast_engine.identity import ResourceKind
 from vast_engine.native_ids import native_number
@@ -12,12 +14,15 @@ from vast_engine.state.database import snapshot
 from vast_engine.state.installation import installation
 from vast_engine.state.removal import pending_disposal
 from vast_engine.state.resources import recorded
+from vast_engine.state.schema import StateError
+from vast_engine.state.transactions import stamp
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from vast_engine.identity import ResourceId
     from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.transactions import Stamp
 
 STRANDED = "host-key record (its removal was interrupted)"
 
@@ -28,13 +33,21 @@ def has_record(root: Path, identity: ResourceId, kind: ResourceKind) -> bool:
         return recorded(db, identity, kind) is not None
 
 
+@dataclass(frozen=True, slots=True)
+class Shown:
+    """The record lines a forget prompt lists and the stamp they were read at."""
+
+    observed: Stamp
+    lines: list[str]
+
+
 def recorded_lines(
     root: Path,
     proof: VerifiedAccount,
     identity: ResourceId,
     kind: ResourceKind,
-) -> list[str]:
-    """Return one line per local record the identity leaves behind.
+) -> Shown:
+    """Return one line per local record the identity leaves behind, with its stamp.
 
     An instance whose record is gone but whose pin slot is still being removed,
     after an interruption, leaves just that slot. Raises when nothing at all is
@@ -46,11 +59,30 @@ def recorded_lines(
         stranded = (
             kind is ResourceKind.INSTANCE and pending_disposal(db, identity) is not None
         )
+        observed = stamp(db)
     if item is None:
         if stranded:
-            return [STRANDED]
+            return Shown(observed, [STRANDED])
         raise NothingRecordedError(native_number(identity.native_id))
     lines = [f"{kind.value} record '{item.target.label}'"]
     if kind is ResourceKind.INSTANCE and item.slot is not None:
         lines.append("host-key record")
-    return lines
+    return Shown(observed, lines)
+
+
+def require_shown(
+    root: Path,
+    proof: VerifiedAccount,
+    target: tuple[ResourceId, ResourceKind],
+    shown: Shown,
+) -> None:
+    """Refuse unless what the prompt listed still stands, as read afresh.
+
+    A different installation voids the answer even at an equal revision; at
+    another revision of the same one the lines are derived again and compared.
+    """
+    now = recorded_lines(root, proof, *target)
+    if now.observed.installation_id != shown.observed.installation_id:
+        raise StateError(CHANGED)
+    if now.observed != shown.observed and now.lines != shown.lines:
+        raise StateError(CHANGED)

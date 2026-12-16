@@ -14,11 +14,11 @@ from destroy_support import destroy_instance, site
 from fake_client import scripted_client
 from fake_terminal import unexpected_prompt
 from fake_transport import ScriptedTransport
+from shown_support import shown
 from state_fixtures import ScriptedOwner
 
 from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
 from vast_engine.destroy_flow import Plan, destroy_instance_deliberately
-from vast_engine.destroy_preview import DestructionPreview, instance_preview
 from vast_engine.instance_states import InstanceAbsentError
 from vast_engine.state.schema import StateError
 
@@ -26,11 +26,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from destroy_support import Site
-
-
-def preview_of() -> DestructionPreview:
-    """Return the preview of destroying one instance that has run three hours."""
-    return instance_preview(9, "speakjump_ops_abc", 0.4, 3.0)
 
 
 def planned(place: Site, confirmation: Confirmation) -> Plan:
@@ -48,7 +43,7 @@ def test_a_non_interactive_caller_is_refused_rather_than_prompted(
             scripted_client(transport),
             place.access,
             9,
-            preview_of(),
+            shown(place),
             planned(
                 place,
                 Confirmation(ask=unexpected_prompt, input_stream=io.StringIO()),
@@ -67,7 +62,7 @@ def test_an_unverifiable_owner_refuses_before_any_send(tmp_path: Path) -> None:
             scripted_client(transport),
             unproven,
             9,
-            preview_of(),
+            shown(place),
             place.plan(),
         )
     assert transport.requests == []
@@ -80,7 +75,9 @@ def test_an_instance_the_account_no_longer_lists_is_never_sent_a_delete(
     place = site(tmp_path)
     instance(place)
     transport = ScriptedTransport([GONE])
-    with pytest.raises(InstanceAbsentError, match="nothing to destroy"):
+    with pytest.raises(
+        InstanceAbsentError, match=r"nothing to destroy.*forget instance"
+    ):
         destroy_instance(place, transport)
     assert deletes(transport.requests) == []
     assert recorded(place) == (("instance", "9"),)
