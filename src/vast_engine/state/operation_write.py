@@ -2,23 +2,27 @@
 # Route operation writes through normal admission or the recovery audit trail.
 """One stamp and verified account per short transaction; no provider I/O."""
 
-import sqlite3
-from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.connections import connection
 from vast_engine.state.database import change
-from vast_engine.state.deletion_types import TargetCheck
-from vast_engine.state.deletions import Deletion
 from vast_engine.state.installation import Installation, installation
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.operation_ids import RecoveryApproval
 from vast_engine.state.recovery import pending_recovery
 from vast_engine.state.recovery_delete import reauthorize
 from vast_engine.state.recovery_progress import Action, Resolution, repair
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    import sqlite3
+    from collections.abc import Iterator
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.deletion_types import TargetCheck
+    from vast_engine.state.deletions import Deletion
+    from vast_engine.state.locks import WriterLock
+    from vast_engine.state.transactions import Stamp
 
 
 @dataclass(frozen=True, slots=True)

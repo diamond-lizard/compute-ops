@@ -2,17 +2,21 @@
 # Consume a single rate-limit continuation or settle an interrupted wait.
 """Read-only recovery of a wait never yields permission to repeat a request."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.attempts import Attempt, authorize, read_attempt
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.creation_request import CreateRequest
 from vast_engine.state.dispatch import record_dispatch
 from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.operations_store import finish_failed_create
-from vast_engine.state.rejections import RetryWindow
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.creation_request import CreateRequest
+    from vast_engine.state.rejections import RetryWindow
 
 
 def retry_wait(

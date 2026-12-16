@@ -4,15 +4,18 @@
 
 import os
 from contextlib import ExitStack
+from typing import TYPE_CHECKING
 
 from vast_engine.state.connections import connection
-from vast_engine.state.installation import Installation
 from vast_engine.state.installation_files import DATABASE
 from vast_engine.state.layout_entries import MARKER, STAGE
 from vast_engine.state.lock_descriptors import descriptor
 from vast_engine.state.managed_paths import private_file, verify_file
 from vast_engine.state.publication_tree import CHILDREN, Tree
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from vast_engine.state.installation import Installation
 
 
 def checkpoint(stage: Installation) -> None:

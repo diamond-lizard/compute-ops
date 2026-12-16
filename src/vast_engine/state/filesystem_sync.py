@@ -5,14 +5,17 @@
 import os
 from contextlib import ExitStack
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
-from vast_engine.state.filesystem import Filesystem, Mount
-from vast_engine.state.installation_guard import Guard
 from vast_engine.state.lock_descriptors import descriptor
 from vast_engine.state.managed_paths import directory_identity, entry
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.filesystem import Filesystem, Mount
+    from vast_engine.state.installation_guard import Guard
 
 _FLAGS: Final = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY | os.O_NONBLOCK
 

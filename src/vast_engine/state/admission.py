@@ -2,17 +2,22 @@
 # Validate one rental admission after recovery and before creating an operation.
 """Keep live workloads, uncertain creates and outstanding charges distinct."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
-from vast_engine.state.attempts import unresolved
-from vast_engine.state.bindings import VerifiedAccount, verify_account
-from vast_engine.state.creation_request import CreateRequest
+from vast_engine.state.bindings import verify_account
 from vast_engine.state.deletion_types import Presence
-from vast_engine.state.exposure import ExposureReview
 from vast_engine.state.outstanding import Obligation, Target, outstanding
-from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
+from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.creation_request import CreateRequest
+    from vast_engine.state.exposure import ExposureReview
+    from vast_engine.state.rental import Rental
 
 
 def _check_targets(

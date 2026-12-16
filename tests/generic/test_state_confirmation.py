@@ -10,13 +10,14 @@ import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, identified, prepared
 from state_support import ACCOUNT, new_id, observed, staged
 
-from vast_engine.state.attempts import Attempt, AttemptStatus, read_attempt, unresolved
+from vast_engine.state.attempts import Attempt, AttemptStatus, read_attempt
 from vast_engine.state.confirmation import confirm, record_result
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import record_dispatch, start_rental
 from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.resources import Provenance, recorded
 from vast_engine.state.schema import StateError
+from vast_engine.state.unresolved_attempts import unresolved
 
 
 def interrupt_confirmation(db: sqlite3.Connection, sent: Attempt) -> None:

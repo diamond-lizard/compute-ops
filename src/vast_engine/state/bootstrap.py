@@ -2,16 +2,21 @@
 # Record independent SSH and initial pin facts for an active rental only.
 """A bootstrap file can repair pin bookkeeping, never an absent SSH result."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.attempts import authorize
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.pin_evidence import PendingPin, PinTarget
-from vast_engine.state.pins import require_instance, still_pending
+from vast_engine.state.pin_instances import require_instance
+from vast_engine.state.pins import still_pending
 from vast_engine.state.readiness import Readiness, readiness, require_stage
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.pin_evidence import PendingPin, PinTarget
 
 
 def _startup(db: sqlite3.Connection, attempt_id: str, target: PinTarget) -> Readiness:

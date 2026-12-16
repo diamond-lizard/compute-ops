@@ -17,7 +17,8 @@ from vast_engine.state.deletion_types import DeleteOutcome
 from vast_engine.state.locks import writer
 from vast_engine.state.operation_handoff import debit
 from vast_engine.state.operation_probe import Liveness
-from vast_engine.state.snapshots import bracket, observe
+from vast_engine.state.snapshot_bracket import bracket
+from vast_engine.state.snapshots import observe
 
 
 def test_create_requires_exact_active_label_kind_and_provider(tmp_path: Path) -> None:

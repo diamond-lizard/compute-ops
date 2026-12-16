@@ -5,8 +5,8 @@
 import fcntl
 import os
 from contextlib import ExitStack
+from typing import TYPE_CHECKING
 
-from vast_engine.state.installation import Installation
 from vast_engine.state.managed_paths import (
     create_lock,
     open_existing,
@@ -16,6 +16,9 @@ from vast_engine.state.managed_paths import (
 )
 from vast_engine.state.operation_ids import lock_name
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from vast_engine.state.installation import Installation
 
 
 def _directory(stack: ExitStack, tree: Installation) -> int:

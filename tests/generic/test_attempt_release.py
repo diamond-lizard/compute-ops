@@ -14,7 +14,6 @@ from vast_engine.state.attempts import (
     AttemptStatus,
     mark_unclear,
     read_attempt,
-    unresolved,
 )
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import start_rental
@@ -28,6 +27,7 @@ from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
 from vast_engine.state.settlement import release_attempt
 from vast_engine.state.terms import Quote
+from vast_engine.state.unresolved_attempts import unresolved
 
 
 @pytest.mark.parametrize(

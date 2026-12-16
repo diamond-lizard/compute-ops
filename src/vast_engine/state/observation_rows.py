@@ -2,13 +2,17 @@
 # Materialise current operation evidence inside a short read transaction.
 """Never infer execution from durable rows or inspect unbounded history."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.attempts import read_attempt
 from vast_engine.state.deletions import deletion
-from vast_engine.state.operation_observations import Outcome, Work
+from vast_engine.state.operation_observations import Work
+from vast_engine.state.operation_outcome import Outcome
 from vast_engine.state.readiness import readiness
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    import sqlite3
 
 
 def _work(db: sqlite3.Connection, outcome: Outcome, volume: str | None) -> Work:

@@ -2,12 +2,16 @@
 # Query the durable gate without consulting, refreshing or mutating provider state.
 """Only the current installation determines whether recovery remains mandatory."""
 
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
 
 
 @dataclass(frozen=True, slots=True)

@@ -10,12 +10,12 @@ from deletion_support import DISK, empty_ledger
 from history_support import refused, transfer
 from state_support import ACCOUNT, observed
 
-from vast_engine.state.attempts import unresolved
 from vast_engine.state.database import snapshot
 from vast_engine.state.deletions import pending_for
 from vast_engine.state.history import ArchiveError, archived_at
 from vast_engine.state.history_eligibility import candidates
 from vast_engine.state.release_evidence import released_label
+from vast_engine.state.unresolved_attempts import unresolved
 from vast_engine.state.volume_risk import require_reusable
 
 

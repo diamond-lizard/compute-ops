@@ -2,10 +2,13 @@
 # Persist and reconstruct quote details inside the caller's state transaction.
 """Map commercial terms to exactly one typed row per attempt."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.terms import Applicability, Bandwidth, InstanceTerms, VolumeTerms
 from vast_engine.state.values import decode_amount, encode_amount, required_price
+
+if TYPE_CHECKING:
+    import sqlite3
 
 
 def store_terms(

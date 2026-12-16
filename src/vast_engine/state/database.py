@@ -5,7 +5,7 @@
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, ExitStack, contextmanager
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from vast_engine.state.bindings import VerifiedAccount, bind, require_proof
@@ -20,6 +20,9 @@ from vast_engine.state.transactions import (
     stamp,
     transaction,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 type SnapshotReader = Callable[
     [Installation], AbstractContextManager[sqlite3.Connection]

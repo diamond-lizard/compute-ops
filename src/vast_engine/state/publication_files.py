@@ -5,11 +5,14 @@
 import os
 from contextlib import ExitStack
 from hashlib import file_digest
+from typing import TYPE_CHECKING
 
 from vast_engine.state.managed_paths import open_existing, verify_file
-from vast_engine.state.publication_seal import Pins
-from vast_engine.state.publication_tree import Tree
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from vast_engine.state.publication_seal import Pins
+    from vast_engine.state.publication_tree import Tree
 
 
 def pin_inventory(tree: Tree) -> Pins:

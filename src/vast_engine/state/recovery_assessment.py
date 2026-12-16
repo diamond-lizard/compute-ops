@@ -2,8 +2,8 @@
 # Commit the result of a fresh, complete assessment, never an individual repair.
 """Keep live assessment separate from transactional recovery completion."""
 
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.state.bindings import VerifiedAccount, verify_account
 from vast_engine.state.recovery import require_recovery
@@ -11,6 +11,9 @@ from vast_engine.state.recovery_checks import has_exposure, require_settled
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, transaction
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

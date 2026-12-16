@@ -15,7 +15,8 @@ from vast_engine.state.locks import writer
 from vast_engine.state.operation_probe import Liveness
 from vast_engine.state.operations import resume
 from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import bracket, observe
+from vast_engine.state.snapshot_bracket import bracket
+from vast_engine.state.snapshots import observe
 
 
 def test_shared_readers_and_unrelated_writer_are_not_execution(tmp_path: Path) -> None:

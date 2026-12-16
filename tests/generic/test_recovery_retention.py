@@ -12,7 +12,7 @@ from recovery_support import assessment, install
 from startup_support import startup
 from state_support import ACCOUNT, new_id, observed
 
-from vast_engine.state.attempts import read_attempt, unresolved
+from vast_engine.state.attempts import read_attempt
 from vast_engine.state.connections import connection
 from vast_engine.state.database import snapshot
 from vast_engine.state.dispatch import start_rental
@@ -25,6 +25,7 @@ from vast_engine.state.resources import Provenance, recorded
 from vast_engine.state.retention import Retention, retain
 from vast_engine.state.schema import StateError
 from vast_engine.state.terms import Quote
+from vast_engine.state.unresolved_attempts import unresolved
 
 
 @pytest.mark.parametrize(("policy", "quote"), [(POLICY, INSTANCE), (FRESH, VOLUME)])

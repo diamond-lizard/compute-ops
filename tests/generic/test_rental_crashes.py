@@ -17,11 +17,11 @@ from state_fixtures import decided, viewed
 
 from vast_engine.confirmation import Confirmation
 from vast_engine.rent import rent_named_offer
-from vast_engine.state.attempts import unresolved
 from vast_engine.state.locks import WriterBusyError, writer
 from vast_engine.state.operation_steps import finish
 from vast_engine.state.operations import resume
 from vast_engine.state.schema import StateError
+from vast_engine.state.unresolved_attempts import unresolved
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -2,17 +2,22 @@
 # Inspect durable attempts or retain uncertainty after a possible dispatch.
 """A lookup without a reliable match never proves a refusal."""
 
-import sqlite3
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceKind
-from vast_engine.state.bindings import VerifiedAccount, verify_account
+from vast_engine.state.bindings import verify_account
 from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError
 from vast_engine.state.term_reads import read_terms
 from vast_engine.state.terms import Quote
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
 
 
 class AttemptStatus(StrEnum):
@@ -61,15 +66,6 @@ def authorize(db: sqlite3.Connection, proof: VerifiedAccount, provider: str) -> 
         message = "Expected a transaction for the verified provider"
         raise StateError(message)
     verify_account(db, proof)
-
-
-def unresolved(db: sqlite3.Connection) -> tuple[str, ...]:
-    """Find blocking attempts across all bound providers and both resource kinds."""
-    rows = db.execute(
-        "SELECT attempt_id FROM attempt WHERE status IN ('unconfirmed', 'unclear') "
-        "ORDER BY created_at, attempt_id",
-    )
-    return tuple(row[0] for row in rows)
 
 
 def mark_unclear(

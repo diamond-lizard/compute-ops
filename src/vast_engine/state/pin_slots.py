@@ -3,14 +3,15 @@
 """Allocate fixed-width names independently of provider and native ID lengths."""
 
 import os
-import sqlite3
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from vast_engine.identity import ResourceId
 from vast_engine.state.pin_path_rules import require_plain_path
 from vast_engine.state.schema import MAX_INTEGER, StateError
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class PinSlotError(StateError):
@@ -61,39 +62,3 @@ def inspect_pins(active: Path) -> PinInventory:
         message = "Write and search access required for known-hosts"
         raise PinSlotError(message)
     return PinInventory(names)
-
-
-def next_slot(db: sqlite3.Connection, pins: PinInventory) -> int:
-    """Exclude all allocated slots, including tombstones, and reject stray files."""
-    last = db.execute("SELECT coalesce(max(slot), 0) FROM pin_slot").fetchone()[0]
-    if last >= MAX_INTEGER:
-        message = "Pin slots exhausted; cannot allocate another instance"
-        raise PinSlotError(message)
-    slot = checked_integer(last) + 1
-    if slot_name(slot) in pins.names:
-        message = "Next pin path is occupied; reconcile the existing evidence"
-        raise PinSlotError(message)
-    return slot
-
-
-def allocate_slot(
-    db: sqlite3.Connection,
-    instance: ResourceId,
-    pins: PinInventory | None,
-    at: int,
-) -> int:
-    """Reserve a never-used slot in the transaction recording this instance."""
-    if pins is None:
-        message = "No verified pin directory inventory"
-        raise PinSlotError(message)
-    slot = next_slot(db, pins)
-    try:
-        db.execute(
-            "INSERT INTO pin_slot (slot, provider, instance_id, state, allocated_at) "
-            "VALUES (?, ?, ?, 'active', ?)",
-            (slot, instance.provider, instance.native_id, at),
-        )
-    except sqlite3.IntegrityError as error:
-        message = "Conflicting pin reservation; reconcile before recording the instance"
-        raise PinSlotError(message) from error
-    return slot

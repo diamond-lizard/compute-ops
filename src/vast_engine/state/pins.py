@@ -2,8 +2,8 @@
 # Read current and pending pin evidence without opening any external files.
 """Only an exact, uncontested match can support a connection."""
 
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.bindings import VerifiedAccount, verify_account
@@ -14,9 +14,12 @@ from vast_engine.state.pin_evidence import (
     PinSource,
     PinTarget,
 )
-from vast_engine.state.resources import Resource, recorded
+from vast_engine.state.resources import recorded
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
+
+if TYPE_CHECKING:
+    import sqlite3
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,15 +60,6 @@ def host_key(db: sqlite3.Connection, slot: int) -> HostKey | None:
     target = PinTarget(ResourceId(row[0], row[1]), slot, row[2])
     evidence = PinFile(target, row[3])
     return HostKey(evidence, PinSource(row[4]), row[5], Stamp(row[6], row[7]))
-
-
-def require_instance(db: sqlite3.Connection, target: PinTarget) -> Resource:
-    """Reject orphaned slots and identifiers reassigned to another instance."""
-    record = recorded(db, target.instance, ResourceKind.INSTANCE)
-    if record is None or record.slot != target.slot:
-        message = "No recorded instance for this pin slot"
-        raise StateError(message)
-    return record
 
 
 def still_pending(db: sqlite3.Connection, pending: PendingPin) -> bool:

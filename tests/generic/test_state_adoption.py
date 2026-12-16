@@ -10,13 +10,14 @@ from attempt_support import EMPTY_PINS, INSTANCE, POLICY, identified, prepared
 from state_support import ACCOUNT, SECOND, new_id, observed, staged
 
 from vast_engine.identity import ResourceId, ResourceKind
-from vast_engine.state.attempts import mark_unclear, unresolved
+from vast_engine.state.attempts import mark_unclear
 from vast_engine.state.confirmation import record_result
 from vast_engine.state.creation_result import adopt_manual
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import start_rental
 from vast_engine.state.resources import Observation, Provenance, Target, recorded
 from vast_engine.state.schema import StateError
+from vast_engine.state.unresolved_attempts import unresolved
 
 
 @pytest.mark.parametrize("kind", list(ResourceKind))

@@ -2,12 +2,16 @@
 # Read bounded operation evidence before taking or retiring a liveness object.
 """Terminal state alone cannot exclude later linked cleanup."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.attempts import authorize
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
 
 
 def check_stamp(db: sqlite3.Connection, expected: Stamp) -> None:

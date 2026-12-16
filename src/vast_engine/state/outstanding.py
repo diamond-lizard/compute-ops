@@ -2,12 +2,15 @@
 # Enumerate outstanding deletion targets before a new rental is admitted.
 """Exposure covers explicit deletes and failed rentals, including pre-intent work."""
 
-import sqlite3
 from enum import Enum, auto
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.cleanup_state import Cleanup, cleanup_state
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    import sqlite3
 
 type Target = tuple[ResourceId, ResourceKind]
 

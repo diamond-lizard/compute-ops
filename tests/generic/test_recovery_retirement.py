@@ -11,7 +11,6 @@ from deletion_support import DISK, LIVE, empty_ledger
 from recovery_support import assessment, install
 from state_support import ACCOUNT, observed
 
-from vast_engine.state.attempts import unresolved
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.connections import connection
 from vast_engine.state.database import snapshot
@@ -23,6 +22,7 @@ from vast_engine.state.recovery_progress import Action, Resolution, repair
 from vast_engine.state.release_evidence import ReleaseReason, Settlement
 from vast_engine.state.schema import StateError
 from vast_engine.state.settlement import release_attempt
+from vast_engine.state.unresolved_attempts import unresolved
 from vast_engine.state.volume_risk import require_reusable
 
 

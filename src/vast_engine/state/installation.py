@@ -2,15 +2,20 @@
 # Scope SQLite and pin access to one guarded installation or private staging tree.
 """A writer may use exactly one database path until its guard is released."""
 
-from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.state.installation_access import Installation, access_tree
 from vast_engine.state.installation_guard import Guard, installation_guard
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.schema import StateError
 from vast_engine.state.tree_access import Reserved, pinned_tree
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from vast_engine.state.locks import WriterLock
+
 
 __all__ = ["Installation", "guarded_installation", "installation"]
 

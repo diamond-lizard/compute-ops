@@ -2,23 +2,26 @@
 # Protect deletion settlement and any reactivated rental with the correct locks.
 """No reader may observe a continuation between publishing and taking its lock."""
 
-import sqlite3
 from contextlib import ExitStack
+from typing import TYPE_CHECKING
 
 from vast_engine.state import operation_locks
 from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import Debit
 from vast_engine.state.delete_tries import charge_try
-from vast_engine.state.deletion_types import TargetCheck
-from vast_engine.state.deletions import Deletion
 from vast_engine.state.installation import installation
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.operation_effects import Affected, Effect, affected, apply
 from vast_engine.state.operation_ids import Coverage
+from vast_engine.state.operation_links import additional, cleanup_pending
 from vast_engine.state.operation_state import check_stamp, unfinished
 from vast_engine.state.operation_write import Decision, write
 from vast_engine.state.recovery_progress import Action
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from vast_engine.state.delete_evidence import Debit
+    from vast_engine.state.deletion_types import TargetCheck
+    from vast_engine.state.deletions import Deletion
+    from vast_engine.state.locks import WriterLock
 
 
 def debit(
@@ -37,23 +40,6 @@ def debit(
             return charge_try(scope, decision.proof, intent, check, decision.at)
 
 
-def _additional(current: str | None, work: Affected) -> str | None:
-    same_rental = work.primary is None and work.linked == current
-    if work.primary != current and not same_rental:
-        message = "Result does not belong to the executing operation"
-        raise StateError(message)
-    return work.linked if work.linked != current else None
-
-
-def _cleanup(db: sqlite3.Connection, linked: str | None) -> bool:
-    row = db.execute(
-        "SELECT 1 FROM operation WHERE op_id = ? AND disposition = 'unresolved' "
-        "AND stage IN ('cleanup_instance','cleanup_volume') AND ended_at IS NULL",
-        (linked,),
-    ).fetchone()
-    return row is not None
-
-
 def settle(
     owner: WriterLock,
     decision: Decision,
@@ -68,14 +54,16 @@ def settle(
             check_stamp(db, decision.expected)
             work = affected(db, effect)
             audit = decision.resolution(db, work.target, work.action)
-        extra = _additional(current, work)
+        extra = additional(current, work)
         if extra is not None:
             operation_locks.acquire(files, tree, extra, new=False)
         held = frozenset(key for key in (current, extra) if key is not None)
         with write(tree, decision, audit) as db:
             _record(Coverage(db, held), decision, effect, work)
             running = current is not None and unfinished(db, current, decision.proof)
-            handoff = continue_cleanup and extra is not None and _cleanup(db, extra)
+            handoff = (
+                continue_cleanup and extra is not None and cleanup_pending(db, extra)
+            )
         if handoff and extra is not None and not running:
             owner.activity.retain(extra, files)
         elif not running:

@@ -2,17 +2,22 @@
 # Prepare a request after checking terms and inspecting pin storage under lock.
 """Combine current preflight inputs without storing filesystem snapshots in SQL."""
 
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.attempts import authorize
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.exposure import ExposureReview
-from vast_engine.state.pin_slots import PinInventory, next_slot
+from vast_engine.state.pin_allocation import next_slot
 from vast_engine.state.schema import StateError
-from vast_engine.state.terms import Quote
 from vast_engine.state.volume_risk import require_reusable
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.exposure import ExposureReview
+    from vast_engine.state.pin_slots import PinInventory
+    from vast_engine.state.terms import Quote
 
 
 @dataclass(frozen=True, slots=True)

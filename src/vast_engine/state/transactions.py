@@ -3,12 +3,15 @@
 """Reject stale writer decisions and advance the installation revision once."""
 
 import sqlite3
-from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.state.database_identity import verify_identity
 from vast_engine.state.schema import MAX_INTEGER, StateError, verify_schema
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 
 @dataclass(frozen=True, slots=True)

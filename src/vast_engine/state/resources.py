@@ -2,18 +2,19 @@
 # Query and insert local resource records inside the caller's state transaction.
 """Management is not evidence of a live resource, readiness or current trust."""
 
-import sqlite3
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceId, ResourceKind, nonempty_text
-from vast_engine.state.pin_slots import PinInventory, allocate_slot
-from vast_engine.state.schema import StateError
+from vast_engine.state.pin_allocation import allocate_slot
+from vast_engine.state.resource_conflict import ResourceConflictError
 from vast_engine.state.values import checked_integer, require_enum, resource_key
 
+if TYPE_CHECKING:
+    import sqlite3
 
-class ResourceConflictError(StateError):
-    """An observed provider identity is already managed by another record."""
+    from vast_engine.state.pin_slots import PinInventory
 
 
 class Provenance(StrEnum):

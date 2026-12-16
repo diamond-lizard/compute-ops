@@ -4,11 +4,13 @@
 
 import re
 from decimal import Decimal
-from enum import StrEnum
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from vast_engine.identity import ResourceId, ResourceKind, nonempty_text
 from vast_engine.state.schema import MAX_INTEGER
+
+if TYPE_CHECKING:
+    from enum import StrEnum
 
 _CANONICAL: Final = re.compile(r"(?:0|[1-9][0-9]*)(?:\.[0-9]*[1-9])?")
 # Bound zero padding before expanding compact inputs such as 1e999999999.

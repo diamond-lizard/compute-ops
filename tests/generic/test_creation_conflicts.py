@@ -18,7 +18,7 @@ from attempt_support import (
 from state_support import ACCOUNT, SECOND, new_id, observed, staged
 
 from vast_engine.identity import ResourceId
-from vast_engine.state.attempts import AttemptStatus, read_attempt, unresolved
+from vast_engine.state.attempts import AttemptStatus, read_attempt
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.confirmation import record_result
 from vast_engine.state.creation_result import adopt_manual
@@ -28,6 +28,7 @@ from vast_engine.state.rental import Rental
 from vast_engine.state.resources import Observation, Provenance, Target, recorded
 from vast_engine.state.schema import StateError
 from vast_engine.state.terms import Quote
+from vast_engine.state.unresolved_attempts import unresolved
 
 
 @pytest.mark.parametrize(("policy", "quote"), [(POLICY, INSTANCE), (FRESH, VOLUME)])

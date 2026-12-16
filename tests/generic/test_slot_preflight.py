@@ -9,7 +9,7 @@ import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, identified, prepared
 from state_support import ACCOUNT, new_id, observed, staged
 
-from vast_engine.state.attempts import AttemptStatus, read_attempt, unresolved
+from vast_engine.state.attempts import AttemptStatus, read_attempt
 from vast_engine.state.confirmation import record_result
 from vast_engine.state.creation_request import CreateRequest
 from vast_engine.state.database import change, snapshot
@@ -20,6 +20,7 @@ from vast_engine.state.rental import Rental
 from vast_engine.state.retry import retry_wait
 from vast_engine.state.schema import StateError
 from vast_engine.state.terms import Quote
+from vast_engine.state.unresolved_attempts import unresolved
 
 
 @pytest.mark.parametrize(("policy", "quote"), [(POLICY, INSTANCE), (FRESH, VOLUME)])

@@ -4,13 +4,15 @@
 
 import os
 import stat
-from contextlib import ExitStack
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from vast_engine.state.lock_descriptors import descriptor
 from vast_engine.state.mount_evidence import require_mount
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from contextlib import ExitStack
+    from pathlib import Path
 
 _FLAGS: Final = os.O_NOFOLLOW | os.O_NONBLOCK | os.O_RDONLY
 

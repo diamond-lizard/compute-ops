@@ -2,24 +2,26 @@
 # Capture mutually consistent account, operation, recovery and pin evidence.
 """Read SQLite first, then fingerprint requested files outside the transaction."""
 
-import sqlite3
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from vast_engine.state.database import snapshot
-from vast_engine.state.installation import Installation
 from vast_engine.state.local_inventory import stored
 from vast_engine.state.observation_rows import current, transfers
-from vast_engine.state.operation_observations import ObservedOperation, Outcome, Work
-from vast_engine.state.operation_probe import LockProbe
-from vast_engine.state.pin_evidence import PendingPin
+from vast_engine.state.operation_observations import ObservedOperation, Work
 from vast_engine.state.pins import HostKey, host_key, pending_pin
 from vast_engine.state.recovery import Recovery, pending_recovery
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
 
 if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.installation import Installation
     from vast_engine.state.local_inventory import Inventory
+    from vast_engine.state.operation_outcome import Outcome
+    from vast_engine.state.operation_probe import LockProbe
+    from vast_engine.state.pin_evidence import PendingPin
 
 type Bindings = tuple[tuple[str, str], ...]
 type Digests = tuple[tuple[int, bytes | None], ...]

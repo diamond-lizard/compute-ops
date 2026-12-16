@@ -2,8 +2,10 @@
 # Select terminal operations using only the live inventory.
 """Archive complete operations by relevance, never by age or failed liveness probes."""
 
-import sqlite3
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    import sqlite3
 
 # Keep the predicate shared between discovery and rechecking under the writer lock.
 ELIGIBLE_OPERATIONS: Final = """CREATE VIEW archive_candidates AS

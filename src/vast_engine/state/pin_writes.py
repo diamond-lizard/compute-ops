@@ -2,16 +2,21 @@
 # Bracket an external file change with separate, short SQL transactions.
 """Persist the exact pending authority before permitting a pin file write."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.attempts import authorize
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.bootstrap import reserve_bootstrap
 from vast_engine.state.pin_evidence import PendingPin, PinFile, PinRequest
-from vast_engine.state.pins import host_key, pending_pin, require_instance
+from vast_engine.state.pin_instances import require_instance
+from vast_engine.state.pins import host_key, pending_pin
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
 
 
 def _check_previous(

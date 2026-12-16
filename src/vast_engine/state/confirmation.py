@@ -2,10 +2,8 @@
 # Confirm paid creates under the current writer and installation guards.
 """Record the resource before confirming its attempt, without inferring readiness."""
 
-import sqlite3
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from vast_engine.identity import ResourceKind
 from vast_engine.state import resources
 from vast_engine.state.attempts import (
     AttemptStatus,
@@ -13,14 +11,21 @@ from vast_engine.state.attempts import (
     mark_unclear,
     read_attempt,
 )
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.connections import Writer
+from vast_engine.state.confirmation_store import persist_result
 from vast_engine.state.creation_result import CreationResult, advance_creation
 from vast_engine.state.database import change
 from vast_engine.state.pin_slots import PinSlotError
 from vast_engine.state.recovery import require_normal
+from vast_engine.state.resource_conflict import ResourceConflictError
 from vast_engine.state.schema import StateError
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    import sqlite3
+    from pathlib import Path
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.connections import Writer
+    from vast_engine.state.transactions import Stamp
 
 
 def confirm(
@@ -54,27 +59,6 @@ def confirm(
     return resource
 
 
-def persist_result(
-    db: sqlite3.Connection,
-    attempt_id: str,
-    observation: resources.Observation,
-    provenance: resources.Provenance,
-) -> resources.Resource:
-    """Store the validated result without choosing a new lifecycle disposition."""
-    resource = resources.insert_resource(db, observation, provenance, attempt_id)
-    if observation.target.kind is ResourceKind.INSTANCE:
-        db.execute(
-            "INSERT INTO readiness (attempt_id) VALUES (?)",
-            (attempt_id,),
-        )
-    db.execute(
-        "UPDATE attempt SET status = 'confirmed', result_id = ?, changed_at = ? "
-        "WHERE attempt_id = ?",
-        (observation.target.identity.native_id, observation.at, attempt_id),
-    )
-    return resource
-
-
 def record_result(
     path: Path,
     owner: Writer,
@@ -86,7 +70,7 @@ def record_result(
     try:
         with change(path, owner, expected, proof) as db:
             return confirm(db, proof, result)
-    except PinSlotError, resources.ResourceConflictError:
+    except PinSlotError, ResourceConflictError:
         with change(path, owner, expected, proof) as db:
             mark_unclear(db, proof, result.attempt_id, result.observation.at)
             db.execute(

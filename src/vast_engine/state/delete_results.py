@@ -2,9 +2,8 @@
 # Resolve a charged request or classify an interrupted attempt after a fresh check.
 """A later observation of a live resource cannot cancel a possible delete."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.delete_evidence import (
     Debit,
     DeleteReport,
@@ -14,10 +13,15 @@ from vast_engine.state.delete_evidence import (
 from vast_engine.state.delete_resolution import observe_absence, settle_target
 from vast_engine.state.delete_tries import authorized_delete, finish_failed_try
 from vast_engine.state.deletion_types import DeleteOutcome, Presence, TargetCheck
-from vast_engine.state.deletions import Deletion
-from vast_engine.state.operation_ids import Coverage
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.deletions import Deletion
+    from vast_engine.state.operation_ids import Coverage
 
 
 def _finish(

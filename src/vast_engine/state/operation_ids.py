@@ -3,14 +3,18 @@
 """Keep allocation and publication collision checks identical across all ledgers."""
 
 import re
-import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Final
+from typing import TYPE_CHECKING, Final
 from uuid import UUID, uuid4
 
 from vast_engine.state.schema import StateError
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.transactions import Stamp
+
 
 type IdGenerator = Callable[[], UUID]
 

@@ -2,17 +2,21 @@
 # Apply durable recovery evidence before authorizing any failed-rental cleanup.
 """Resolve an interrupted startup without reconnecting or replaying a create."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.attempts import authorize
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.cleanup_progress import advance_failure
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.completion import complete_rental
-from vast_engine.state.deletion_types import TargetCheck
-from vast_engine.state.operation_ids import Coverage
 from vast_engine.state.readiness import Readiness, readiness
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.deletion_types import TargetCheck
+    from vast_engine.state.operation_ids import Coverage
 
 
 def _check_bootstrap(db: sqlite3.Connection, facts: Readiness) -> None:

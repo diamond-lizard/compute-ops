@@ -2,11 +2,14 @@
 # Advance linked obligations in the same transaction as the evidence change.
 """Keep an unresolved creation distinct from the end of automatic cleanup."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceKind
 from vast_engine.state.cleanup_state import Cleanup, cleanup_state
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
 
 
 def _volume_policy(work: Cleanup) -> str:

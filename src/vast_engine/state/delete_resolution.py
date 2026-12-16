@@ -2,16 +2,20 @@
 # Distinguish successful deletion from later observations and explicit forgetting.
 """Conclusive absence settles effects but never silently clears stale records."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.attempts import authorize
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.cleanup import record_disappearance
 from vast_engine.state.deletion_types import DeleteOutcome, Presence, TargetCheck
-from vast_engine.state.operation_ids import Coverage
 from vast_engine.state.removal import remove_record
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.operation_ids import Coverage
 
 
 def _close_marker(

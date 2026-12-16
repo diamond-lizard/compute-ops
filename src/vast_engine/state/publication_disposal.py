@@ -4,13 +4,16 @@
 
 import os
 from contextlib import ExitStack
+from typing import TYPE_CHECKING
 
 from vast_engine.state.layout_entries import MARKER, STAGE
 from vast_engine.state.managed_paths import entry, private_file, verify_directory
-from vast_engine.state.publication_io import Publication
-from vast_engine.state.publication_receipt import Switch
 from vast_engine.state.publication_tree import CHILDREN, Tree, pin
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from vast_engine.state.publication_io import Publication
+    from vast_engine.state.publication_receipt import Switch
 
 
 def _unlink(tree: Tree, name: str, expected: os.stat_result) -> None:

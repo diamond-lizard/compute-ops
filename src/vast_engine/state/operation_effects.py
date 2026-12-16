@@ -2,17 +2,22 @@
 # Determine which executions a deletion result may reopen before writing it.
 """Only a linked current rental can inherit a new cleanup obligation."""
 
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.state.delete_evidence import Debit, DeleteReport, classify
 from vast_engine.state.delete_resolution import observe_absence
 from vast_engine.state.delete_results import reconcile_delete, record_reply
 from vast_engine.state.deletion_types import Presence, TargetCheck
 from vast_engine.state.deletions import deletion
-from vast_engine.state.operation_ids import Coverage
-from vast_engine.state.operation_write import Decision
+from vast_engine.state.operation_origin import origin
 from vast_engine.state.recovery_progress import Action
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.operation_ids import Coverage
+    from vast_engine.state.operation_write import Decision
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,26 +57,11 @@ class Affected:
     action: Action
 
 
-def _origin(db: sqlite3.Connection, target: TargetCheck) -> str | None:
-    if target.presence is not Presence.ABSENT:
-        return None
-    row = db.execute(
-        "SELECT a.op_id FROM resource s JOIN attempt a USING (attempt_id) "
-        "JOIN rental r ON r.op_id = a.op_id JOIN operation o ON o.op_id = a.op_id "
-        "JOIN installation ON origin_installation = installation_id "
-        "WHERE s.provider = ? AND s.kind = ? AND s.native_id = ? "
-        "AND a.gone_at IS NULL AND r.retained_at IS NULL "
-        "AND r.cleanup_policy IN ('eligible','required')",
-        target.key,
-    ).fetchone()
-    return str(row[0]) if row else None
-
-
 def affected(db: sqlite3.Connection, effect: Effect) -> Affected:
     """Resolve the actual target from the debit, not from a caller-supplied ID."""
     if isinstance(effect, Absence):
         action = Action.FORGET if effect.forget_confirmed else Action.OUTCOME
-        return Affected(effect.target, None, _origin(db, effect.target), action)
+        return Affected(effect.target, None, origin(db, effect.target), action)
     if isinstance(effect, Receipt):
         intent = deletion(db, effect.debit.delete_id)
         gone = classify(intent, effect.report) == "confirmed"
@@ -81,7 +71,7 @@ def affected(db: sqlite3.Connection, effect: Effect) -> Affected:
         intent = deletion(db, effect.delete_id)
         target = effect.target
         intent.check_target(target)
-    return Affected(target, intent.op_id, _origin(db, target), Action.OUTCOME)
+    return Affected(target, intent.op_id, origin(db, target), Action.OUTCOME)
 
 
 def apply(scope: Coverage, decision: Decision, effect: Effect) -> None:

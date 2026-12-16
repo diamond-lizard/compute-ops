@@ -17,7 +17,8 @@ from vast_engine.state.installation import Installation
 from vast_engine.state.locks import writer
 from vast_engine.state.operation_probe import Liveness, probe
 from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import bracket, observe
+from vast_engine.state.snapshot_bracket import bracket
+from vast_engine.state.snapshots import observe
 
 
 def _busy_open(_stack: ExitStack, _directory: int, _name: str) -> int:

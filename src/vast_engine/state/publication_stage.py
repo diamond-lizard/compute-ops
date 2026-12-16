@@ -5,18 +5,21 @@
 import os
 from contextlib import ExitStack
 from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from vast_engine.state.installation import guarded_installation
 from vast_engine.state.layout_entries import MARKER, STAGE
 from vast_engine.state.managed_paths import directory_identity
 from vast_engine.state.publication_check import verify_incoming
-from vast_engine.state.publication_context import Destination
-from vast_engine.state.publication_io import Publication
 from vast_engine.state.publication_receipt import Phase, Switch, marker
-from vast_engine.state.publication_seal import Evidence
 from vast_engine.state.publication_sync import checkpoint, sync_stage
 from vast_engine.state.publication_tree import CHILDREN, pin
+
+if TYPE_CHECKING:
+    from vast_engine.state.publication_context import Destination
+    from vast_engine.state.publication_io import Publication
+    from vast_engine.state.publication_seal import Evidence
 
 
 @dataclass(frozen=True, slots=True)

@@ -2,16 +2,20 @@
 # Settle a specific unresolved attempt without granting permission to spend.
 """Only a locked negative recheck and deliberate consent can release uncertainty."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceKind
 from vast_engine.state.attempts import Attempt, AttemptStatus, authorize, read_attempt
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.operations_store import finish_failed_create
 from vast_engine.state.recovery import require_normal
 from vast_engine.state.release_evidence import ReleaseReason, Settlement
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
 
 
 def _check_prompt(db: sqlite3.Connection, attempt: Attempt) -> None:

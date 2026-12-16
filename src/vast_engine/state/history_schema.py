@@ -2,8 +2,10 @@
 # Derive the immutable history catalog from the same typed table declarations.
 """Keep the archived shape and internal foreign keys aligned with live evidence."""
 
-from collections.abc import Iterator
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 _TABLES: Final = (
     "operation",

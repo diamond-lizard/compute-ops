@@ -2,14 +2,18 @@
 # Revalidate rental-specific authority on every cleanup debit.
 """A linked volume never grants authority over its current occupant."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceKind
 from vast_engine.state.cleanup_state import Cleanup, cleanup_state
 from vast_engine.state.deletion_types import Presence, TargetCheck
-from vast_engine.state.deletions import Deletion
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.deletions import Deletion
 
 
 def _check_lookup(db: sqlite3.Connection, work: Cleanup, check: TargetCheck) -> None:

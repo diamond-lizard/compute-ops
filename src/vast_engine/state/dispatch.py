@@ -2,17 +2,21 @@
 # Persist accepted evidence before returning to the dispatching service.
 """Prepare exactly one creation attempt inside a short local transaction."""
 
+from typing import TYPE_CHECKING
+
 from vast_engine.state.admission import require_admission
 from vast_engine.state.attempts import Attempt, authorize, read_attempt
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.creation_request import CreateRequest
-from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.operations_store import open_rental
 from vast_engine.state.recovery import require_normal
-from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
 from vast_engine.state.term_rows import store_terms
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.creation_request import CreateRequest
+    from vast_engine.state.operation_ids import OperationIds
+    from vast_engine.state.rental import Rental
 
 
 def record_dispatch(

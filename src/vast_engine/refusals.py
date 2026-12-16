@@ -24,7 +24,7 @@ from vast_engine.ssh_access import SshKeyUnusableError
 from vast_engine.ssh_errors import SshError
 from vast_engine.state.locks import WriterBusyError
 from vast_engine.state.pin_slots import PinSlotError
-from vast_engine.state.resources import ResourceConflictError
+from vast_engine.state.resource_conflict import ResourceConflictError
 from vast_engine.state.schema import StateError
 from vast_engine.vast_errors import (
     ApiStatusError,

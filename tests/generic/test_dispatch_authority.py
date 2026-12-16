@@ -11,7 +11,7 @@ from cleanup_support import fresh_disk
 from deletion_support import DISK
 from state_support import ACCOUNT, SECOND, observed
 
-from vast_engine.state.attempts import read_attempt, unresolved
+from vast_engine.state.attempts import read_attempt
 from vast_engine.state.bindings import bind
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.database import change, snapshot
@@ -19,6 +19,7 @@ from vast_engine.state.dispatch import record_dispatch
 from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.resources import recorded
 from vast_engine.state.schema import StateError
+from vast_engine.state.unresolved_attempts import unresolved
 
 
 def test_other_bound_provider_cannot_continue_rental(tmp_path: Path) -> None:

@@ -18,8 +18,8 @@ from vast_engine.confirmation import Confirmation
 from vast_engine.identity import ResourceKind
 from vast_engine.rent import RentalDeclinedError, rent_named_offer
 from vast_engine.rent_terms import RentalTermsError
+from vast_engine.state.resource_conflict import ResourceConflictError
 from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.resources import ResourceConflictError
 from vast_engine.state.schema import StateError
 from vast_engine.state_access import StateAccess
 

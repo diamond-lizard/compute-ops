@@ -2,18 +2,22 @@
 # Authorize one verified live cleanup target using its original rental budget.
 """Repeated recovery resumes the same instruction and never refreshes its limit."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.attempts import authorize
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.cleanup_gate import require_target
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.delete_intent import insert_intent
-from vast_engine.state.deletion_types import TargetCheck
 from vast_engine.state.deletions import Deletion, pending_for
 from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.deletion_types import TargetCheck
 
 
 def authorize_cleanup(

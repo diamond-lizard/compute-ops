@@ -2,11 +2,14 @@
 # Check the durable part of a restoration assessment before lifting the gate.
 """Provider observations may add blockers but cannot waive unfinished local work."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
-from vast_engine.state.attempts import unresolved
 from vast_engine.state.readiness import readiness
 from vast_engine.state.schema import StateError
+from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    import sqlite3
 
 
 def require_settled(db: sqlite3.Connection) -> None:

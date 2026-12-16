@@ -3,15 +3,20 @@
 """Derive recovery expectations from the source, never the installation under test."""
 
 import sqlite3
-from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.state.database import verify_integrity
 from vast_engine.state.publication_queries import SELECTS
+from vast_engine.state.publication_rows import replace_row, retire_rental
 from vast_engine.state.publication_seal import Evidence, Pins, Row, inventory
-from vast_engine.state.recovery import RestoreReceipt
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, inspect_state
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from vast_engine.state.recovery import RestoreReceipt
 
 
 def observed(db: sqlite3.Connection, pins: Pins) -> Evidence:
@@ -62,11 +67,11 @@ class Transformation:
         if name == "installation":
             return 1, self.incoming.installation_id, 1, row["primary_provider"]
         if name == "operation" and row["disposition"] in ("open", "unresolved"):
-            return _replace(row, disposition="retired", changed_at=at, ended_at=at)
+            return replace_row(row, disposition="retired", changed_at=at, ended_at=at)
         if name == "deletion" and row["retired_at"] is None:
-            return _replace(row, retired_at=at)
+            return replace_row(row, retired_at=at)
         if name == "rental":
-            return _rental(db, row)
+            return retire_rental(db, row)
         return tuple(row)
 
     def expected(self, db: sqlite3.Connection, pins: Pins) -> Evidence:
@@ -78,19 +83,3 @@ class Transformation:
             raise StateError(message)
         tables = tuple(inventory(self._rows(db, name, sql)) for name, sql in SELECTS)
         return Evidence(self.incoming, tables, pins)
-
-
-def _replace(row: sqlite3.Row, **changes: str | int | None) -> Row:
-    columns = row.keys()
-    return tuple(changes.get(name, row[name]) for name in columns)
-
-
-def _rental(db: sqlite3.Connection, row: sqlite3.Row) -> Row:
-    if row["cleanup_policy"] not in ("eligible", "required"):
-        q = "SELECT 1 FROM attempt WHERE op_id=? AND status IN('unclear','unconfirmed')"
-        if db.execute(q, (row["op_id"],)).fetchone() is None:
-            return tuple(row)
-    volume = "retired" if row["attachment"] == "fresh" else row["volume_cleanup"]
-    return _replace(
-        row, retry_attempt_id=None, cleanup_policy="retired", volume_cleanup=volume
-    )
