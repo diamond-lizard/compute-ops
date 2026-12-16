@@ -8,6 +8,8 @@ is there an attempt left to make, and how long should the wait be.
 from vast_engine.call_kinds import CallKind
 from vast_engine.config_schema import RetryConfig
 from vast_engine.retry_errors import (
+    CREATE_ADVICE,
+    DESTROY_ADVICE,
     AmbiguousOutcomeError,
     TransientFailurePersistedError,
 )
@@ -22,8 +24,9 @@ def ensure_retryable(
     description: str,
 ) -> None:
     """Stop with an unclear outcome where this kind of call must not repeat."""
-    if not is_retryable(kind, failure.reason):
-        raise AmbiguousOutcomeError(description, failure)
+    if not is_retryable(kind):
+        advice = DESTROY_ADVICE if kind is CallKind.DESTROY else CREATE_ADVICE
+        raise AmbiguousOutcomeError(description, failure, advice)
 
 
 def ensure_attempts_remain(

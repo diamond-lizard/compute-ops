@@ -1,70 +1,83 @@
-"""Comparing vast.ai's account against the local records, in both directions.
+"""Comparing vast.ai's account against the local state, in both directions.
 
-The local record is never the final word on what exists; the account is. This
+The local state is never the final word on what exists; the account is. This
 check is what makes that principle usable: available at any time, it says what
-the account has that no record accounts for, what the records claim that the
-account no longer has, which of this project's own attempts it cannot vouch for,
-and which recorded host keys belong to instances that are gone.
+the account has that nothing records, what the records claim that the account
+no longer has, which of this project's own attempts it cannot vouch for, which
+pin files have no instance behind them, and what work stalled or is running.
 
-It only reads. Nothing here adopts, creates or destroys anything, and nothing is
-written to either workflow's records, so running it can never disturb the
-bookkeeping it is examining.
+It only reads. The provider is listed between two guarded captures of the
+local state, which must agree, so a report that comes back is consistent.
+Nothing here adopts, creates, destroys or prunes anything.
 """
 
 from collections.abc import Sequence
-from pathlib import Path
+from dataclasses import replace
+from typing import TYPE_CHECKING
 
-from vast_engine.reconcile_sources import live_resources, recorded_resources
+from vast_engine import reconcile_work as work
+from vast_engine.reconcile_keys import orphaned
+from vast_engine.reconcile_recorded import recorded_views, require_bound
+from vast_engine.reconcile_sources import live_resources
 from vast_engine.reconcile_types import Reconciliation, ResourceView
-from vast_engine.record_store import list_records
-from vast_engine.state_records import AttemptRecord, AttemptStatus, HostKeyRecord
+from vast_engine.state.bindings import require_proof
+from vast_engine.state.operation_probe import Liveness
+from vast_engine.state.snapshots import bracket
 from vast_engine.vast_client import VastClient
 
-SETTLED_STATUSES = frozenset(
-    {AttemptStatus.CONFIRMED.value, AttemptStatus.ABANDONED.value},
-)
+if TYPE_CHECKING:
+    from vast_engine.state.snapshots import ReportEvidence
+    from vast_engine.state_access import StateAccess
+
+type Key = tuple[str, int | None]
 
 
-def reconcile(client: VastClient, state_dirs: Sequence[Path]) -> Reconciliation:
-    """Return everywhere the account and both workflows' records disagree."""
-    live = live_resources(client)
-    recorded = recorded_resources(state_dirs)
-    return Reconciliation(
-        unattributable=tuple(missing_from(live, labels_of(recorded))),
-        vanished=tuple(missing_from(recorded, labels_of(live))),
-        unclear_attempts=tuple(unsettled_attempts(state_dirs)),
-        orphaned_host_keys=tuple(orphaned_host_keys(state_dirs, live)),
-        live=tuple(live),
-    )
+def reconcile(client: VastClient, access: StateAccess) -> Reconciliation:
+    """Return everywhere the account and the selected root's records disagree."""
+    proof = require_proof(access.verify())
+
+    def inventory(seen: ReportEvidence) -> Reconciliation:
+        """Compare inside the bracket, with the provider listed in between."""
+        require_bound(seen, proof)
+        recorded = recorded_views(access.root, seen, proof.provider)
+        return compare(proof.provider, seen, live_resources(client), recorded)
+
+    return bracket(access.root, inventory)[1]
 
 
-def labels_of(views: Sequence[ResourceView]) -> set[str]:
-    """Return the labels one side of the comparison knows about."""
-    return {view.label for view in views}
+def _key(view: ResourceView) -> Key:
+    """Return what identifies a resource within one provider: kind and number."""
+    return view.kind, view.vast_id
 
 
-def missing_from(views: Sequence[ResourceView], known: set[str]) -> list[ResourceView]:
-    """Return the resources whose label the other side never mentions."""
-    return [view for view in views if view.label not in known]
-
-
-def unsettled_attempts(state_dirs: Sequence[Path]) -> list[AttemptRecord]:
-    """Return the creation attempts this project cannot vouch for either way."""
-    found: list[AttemptRecord] = []
-    for state_dir in state_dirs:
-        attempts = list_records(state_dir, AttemptRecord)
-        found.extend(a for a in attempts if a.status not in SETTLED_STATUSES)
-    return found
-
-
-def orphaned_host_keys(
-    state_dirs: Sequence[Path],
+def compare(
+    provider: str,
+    seen: ReportEvidence,
     live: Sequence[ResourceView],
-) -> list[HostKeyRecord]:
-    """Return recorded host keys whose instance is no longer on the account."""
-    live_ids = {view.vast_id for view in live}
-    found: list[HostKeyRecord] = []
-    for state_dir in state_dirs:
-        keys = list_records(state_dir, HostKeyRecord)
-        found.extend(key for key in keys if key.instance_vast_id not in live_ids)
-    return found
+    recorded: Sequence[ResourceView],
+) -> Reconciliation:
+    """Join the two sides by kind and native ID, never by label or by number alone."""
+    claimed = {_key(view): view for view in recorded}
+    present = {_key(view) for view in live}
+    ops = seen.operations
+    busy = any(item.liveness is Liveness.ACTIVE for item in ops)
+    return Reconciliation(
+        unattributable=tuple(
+            v
+            for v in live
+            if _key(v) not in claimed and not work.creating(ops, provider, v)
+        ),
+        vanished=tuple(
+            v
+            for v in recorded
+            if _key(v) not in present and not work.deleting(ops, provider, v)
+        ),
+        unclear_attempts=work.unsettled(ops),
+        orphaned_host_keys=orphaned(seen.inventory, busy=busy),
+        live=tuple(
+            replace(v, rate=claimed[_key(v)].rate) if _key(v) in claimed else v
+            for v in live
+        ),
+        interrupted=work.interrupted_work(ops),
+        active=work.active_work(ops),
+    )

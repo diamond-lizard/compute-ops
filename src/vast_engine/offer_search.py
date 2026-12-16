@@ -30,14 +30,19 @@ def find_offers(
     return sorted(offers, key=price_of)
 
 
-def find_volume_offers(client: VastClient, machine_id: int) -> list[Record]:
+def find_volume_offers(
+    client: VastClient, machine_id: int, size_gb: int
+) -> list[Record]:
     """Return the volume capacity offered on one specific machine.
 
     Restricted to a machine because a volume can only ever be attached to an
     instance on the machine it was created on, so capacity anywhere else is not
-    capacity this instance could use.
+    capacity this instance could use. The requested size is always sent as the
+    allocation, never left to a default, because the hourly equivalent quoted
+    depends on it.
     """
-    return search_volume_offers(client, {"machine_id": {"eq": machine_id}})
+    query = {"machine_id": {"eq": machine_id}, "allocated_storage": size_gb}
+    return search_volume_offers(client, query)
 
 
 def price_of(offer: Offer) -> float:

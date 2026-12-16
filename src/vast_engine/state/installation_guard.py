@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Final
 
 from vast_engine.state import managed_paths as paths
-from vast_engine.state.lock_paths import GUARD, lock_guard
+from vast_engine.state.layout_entries import GUARD
+from vast_engine.state.lock_paths import lock_guard
 from vast_engine.state.locks import WriterLock
 from vast_engine.state.schema import StateError
 

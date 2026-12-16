@@ -3,13 +3,14 @@
 """Local database operations. The caller owns filesystem and provider boundaries."""
 
 import sqlite3
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, ExitStack, contextmanager
 from pathlib import Path
 from uuid import uuid4
 
 from vast_engine.state.bindings import VerifiedAccount, bind, require_proof
 from vast_engine.state.connections import Writer, connection
+from vast_engine.state.installation import Installation
 from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError, create_schema, verify_schema
 from vast_engine.state.transactions import (
@@ -19,6 +20,10 @@ from vast_engine.state.transactions import (
     stamp,
     transaction,
 )
+
+type SnapshotReader = Callable[
+    [Installation], AbstractContextManager[sqlite3.Connection]
+]
 
 
 def initialize(
@@ -54,10 +59,16 @@ def verify_integrity(db: sqlite3.Connection) -> None:
 
 
 @contextmanager
-def snapshot(path: Path) -> Iterator[sqlite3.Connection]:
+def snapshot(source: Path | Installation) -> Iterator[sqlite3.Connection]:
     """Yield a short read-only local snapshot of an existing installation."""
-    with connection(path) as db, atomic(db, write=False):
-        inspect_state(db)
+    with ExitStack() as stack:
+        try:
+            db = stack.enter_context(connection(source))
+            stack.enter_context(atomic(db, write=False))
+            inspect_state(db)
+        except sqlite3.Error as error:
+            message = "Cannot read state snapshot; check WAL access and integrity"
+            raise StateError(message) from error
         yield db
 
 

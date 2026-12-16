@@ -1,99 +1,54 @@
 """Tests for discarding records of resources vast.ai no longer has."""
 
-import io
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-import pytest
-from fake_client import scripted_client
-from fake_transport import ScriptedTransport
+from destroy_answers import EMPTY, UNLISTED
+from destroy_ledger import recorded
+from destroy_records import instance, pinned_instance
+from destroy_support import site
+from forget_support import forget
+from pin_support import slot_file
+from resource_fixtures import adopted
+from state_fixtures import viewed
 
-from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
-from vast_engine.forgetting import ForgetDeclinedError, forget_records
-from vast_engine.http_types import HttpResponse
-from vast_engine.record_store import read_record, save_record
-from vast_engine.state_records import HostKeyRecord, InstanceRecord, VolumeRecord
-from vast_engine.vast_client import VastClient
+from vast_engine.identity import ResourceKind
+from vast_engine.state.local_inventory import SlotState
+from vast_engine.state.resource_inventory import recorded_all
+from vast_engine.state.snapshots import observe
 
-ABSENT = '{"instances": [], "volumes": []}'
-
-
-def volume(vast_id: int) -> VolumeRecord:
-    """Return one volume record carrying the given identifier."""
-    return VolumeRecord(
-        attempt_id=f"a{vast_id}",
-        label=f"speakjump_ops_v{vast_id}",
-        offer_id=5,
-        price_per_hour=0.02,
-        machine_id=3,
-        vast_id=vast_id,
-    )
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
-def areas(tmp_path: Path) -> list[Path]:
-    """Return both workflows' state directories under one temporary root."""
-    return [tmp_path / "development", tmp_path / "production"]
-
-
-def agreed() -> Confirmation:
-    """Return a confirmation already given in advance."""
-    return Confirmation(given_in_advance=True)
-
-
-def answering(*bodies: str) -> VastClient:
-    """Return a client answering each request with one scripted body."""
-    return scripted_client(ScriptedTransport([HttpResponse(200, b) for b in bodies]))
-
-
-def save_volume(area: Path, vast_id: int) -> None:
-    """Write one volume record into one workflow's area."""
-    save_record(area, volume(vast_id))
-
-
-def test_a_vanished_volumes_record_goes_from_its_own_workflow_only(
+def test_one_vanished_kind_goes_and_the_same_number_of_another_stays(
     tmp_path: Path,
 ) -> None:
-    save_volume(areas(tmp_path)[0], 7)
-    save_volume(areas(tmp_path)[1], 8)
-    forgotten = forget_records(answering(ABSENT, ABSENT), areas(tmp_path), 7, agreed())
-    assert forgotten == ["volume record 'speakjump_ops_v7'"]
-    assert read_record(areas(tmp_path)[0], VolumeRecord, "a7") is None
-    assert read_record(areas(tmp_path)[1], VolumeRecord, "a8") == volume(8)
+    place = site(tmp_path)
+    adopted(place.bound, "7", ResourceKind.INSTANCE)
+    volume = adopted(place.bound, "7", ResourceKind.VOLUME)
+    forgotten = forget(place, ResourceKind.VOLUME, 7, UNLISTED, UNLISTED)
+    assert forgotten == [f"volume record '{volume.target.label}'"]
+    assert recorded(place) == (("instance", "7"),)
 
 
-def test_an_instance_its_host_key_and_nothing_else_go_together(
+def test_an_instance_and_its_host_key_go_together_and_the_file_with_them(
     tmp_path: Path,
 ) -> None:
-    area = areas(tmp_path)[0]
-    save_record(area, InstanceRecord("a9", "speakjump_ops_i9", 5, 0.3, vast_id=9))
-    key = HostKeyRecord(9, "SHA256:first", "2026-08-22T00:00:00")
-    save_record(area, key)
-    forgotten = forget_records(answering(ABSENT, ABSENT), areas(tmp_path), 9, agreed())
-    assert sorted(forgotten) == [
-        "host-key record",
-        "instance record 'speakjump_ops_i9'",
-    ]
-    assert read_record(area, InstanceRecord, "a9") is None
-    assert read_record(area, HostKeyRecord, "9") is None
+    place = site(tmp_path)
+    found = pinned_instance(place)
+    forgotten = forget(place, ResourceKind.INSTANCE, 9, EMPTY, EMPTY)
+    assert forgotten == [f"instance record '{found.target.label}'", "host-key record"]
+    assert recorded(place) == ()
+    assert not slot_file(place.bound.root).exists()
+    (slot,) = observe(place.bound.root).inventory.slots
+    assert slot.state is SlotState.RETIRED
 
 
-def test_saying_no_leaves_every_record_in_place(tmp_path: Path) -> None:
-    save_volume(areas(tmp_path)[0], 7)
-    ask = Confirmation(input_stream=FakeTty(""), ask=lambda _: "no")
-    with pytest.raises(ForgetDeclinedError):
-        forget_records(answering(ABSENT, ABSENT), areas(tmp_path), 7, ask)
-    assert read_record(areas(tmp_path)[0], VolumeRecord, "a7") == volume(7)
-
-
-class FakeTty(io.StringIO):
-    """A stream claiming somebody is reading from a terminal."""
-
-    def isatty(self) -> bool:
-        """Say yes."""
-        return True
-
-
-def test_without_anybody_to_ask_nothing_happens(tmp_path: Path) -> None:
-    save_volume(areas(tmp_path)[0], 7)
-    with pytest.raises(ConfirmationRequiredError):
-        forget_records(answering(ABSENT, ABSENT), areas(tmp_path), 7, Confirmation())
-    assert read_record(areas(tmp_path)[0], VolumeRecord, "a7") == volume(7)
+def test_the_forgotten_state_is_what_a_fresh_reader_finds(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    instance(place)
+    forget(place, ResourceKind.INSTANCE, 9, EMPTY, EMPTY)
+    with viewed(place.bound.root) as db:
+        assert recorded_all(db) == ()
+        row = db.execute("SELECT count(*) FROM attempt").fetchone()
+    assert row[0] == 1

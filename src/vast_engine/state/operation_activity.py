@@ -16,6 +16,7 @@ class Activity:
     current: str | None = None
     approval: RecoveryApproval | None = None
     _files: ExitStack = field(default_factory=ExitStack)
+    _stages: set[tuple[str, tuple[int, int]]] = field(default_factory=set)
 
     def require_idle(self) -> None:
         """Forbid a new execution or installation switch across unfinished work."""
@@ -26,7 +27,17 @@ class Activity:
     def require_current(self, op_id: str) -> None:
         """Require ownership of the precise operation before renewing or spending."""
         if self.current != op_id:
-            message = "Deletion requires its own execution lock"
+            message = "Operation requires its own execution lock"
+            raise StateError(message)
+
+    def reserve_stage(self, token: str, inode: tuple[int, int]) -> None:
+        """Remember a staging directory created under this continuous ownership."""
+        self._stages.add((token, inode))
+
+    def require_stage(self, token: str, inode: tuple[int, int]) -> None:
+        """Refuse a leftover stage that this writer did not reserve."""
+        if (token, inode) not in self._stages:
+            message = "Staging directory not reserved by this writer; inspect it"
             raise StateError(message)
 
     def retain(self, op_id: str, locked: ExitStack) -> None:

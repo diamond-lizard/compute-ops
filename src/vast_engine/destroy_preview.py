@@ -6,22 +6,44 @@ consent; it does not override the operator's decision.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from vast_engine.costs import describe_cost
+if TYPE_CHECKING:
+    from vast_engine.preview_local import Recorded
+    from vast_engine.state.transactions import Stamp
 
 RunningWork = Callable[[int], tuple[str, ...]]
 
 UNCLAIMED = "(no workflow claims this identifier)"
 
+CLOSES_PENDING = (
+    "vast.ai no longer lists it; agreeing closes the deletion left pending "
+    "for it, and nothing is sent"
+)
+
 
 @dataclass(frozen=True)
 class DestructionPreview:
-    """One resource, described as it stands at the moment of asking."""
+    """One resource, described as it stands at the moment of asking.
+
+    ``read`` is the recorded state the preview was built from: its stamp, the
+    label and accepted terms shown, and any pending deletion. A preview built
+    without one cannot authorise a destruction. ``absent`` says the account
+    did not list the target when it was shown, so that agreeing only closes
+    the pending deletion recorded for it and sends nothing.
+    """
 
     what: str
     label: str
     detail: str
     work_in_progress: tuple[str, ...] = ()
+    read: Recorded | None = None
+    absent: bool = False
+
+    @property
+    def recovery(self) -> Stamp | None:
+        """Return the pending restoration recovery the preview was read against."""
+        return None if self.read is None else self.read.recovery
 
 
 def describe_preview(preview: DestructionPreview) -> str:
@@ -38,43 +60,3 @@ def describe_preview(preview: DestructionPreview) -> str:
         f"  Work that may be interrupted: {item}" for item in preview.work_in_progress
     )
     return "\n".join(lines)
-
-
-def instance_preview(
-    instance_vast_id: int,
-    label: str,
-    price_per_hour: float,
-    hours: float,
-    *,
-    running_work: RunningWork | None = None,
-) -> DestructionPreview:
-    """Return what destroying one instance would destroy, and what it has cost.
-
-    The caller supplies elapsed hours based on the provider's start time.
-    If supplied, running_work returns descriptions of potentially unfinished
-    workloads for the given instance ID.
-    """
-    return DestructionPreview(
-        what=f"instance {instance_vast_id}",
-        label=label,
-        detail=describe_cost(price_per_hour, hours),
-        work_in_progress=() if running_work is None else running_work(instance_vast_id),
-    )
-
-
-def volume_preview(
-    volume_vast_id: int,
-    label: str,
-    machine_id: int | None,
-) -> DestructionPreview:
-    """Warn about data loss without assuming what the volume contains."""
-    location = (
-        "no local record identifies its machine"
-        if machine_id is None
-        else f"on machine {machine_id}"
-    )
-    return DestructionPreview(
-        what=f"volume {volume_vast_id}",
-        label=label,
-        detail=f"{location}; deleting this volume permanently erases all its data",
-    )

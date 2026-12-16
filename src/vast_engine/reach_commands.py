@@ -1,4 +1,9 @@
-"""Render SSH and SCP commands for callers without executing them."""
+"""Render SSH and SCP commands for callers without executing them.
+
+A command is only ever rendered around a known-hosts path the state layer has
+proven current. Without one there is nothing to render: no command, and no
+path that a caller could mistake for a recorded key.
+"""
 
 import shlex
 from pathlib import Path
@@ -6,34 +11,35 @@ from pathlib import Path
 from vast_engine.openssh_options import (
     SCP_COMMAND,
     SSH_COMMAND,
+    HostKeyTrust,
     connection_options,
 )
 from vast_engine.ssh_target import SshTarget
 
 
-def reach_command(target: SshTarget, known_hosts: Path) -> str:
+def reach_command(target: SshTarget, known_hosts: Path | None) -> str | None:
     """Return the ssh command that reaches one instance, ready to paste."""
+    if known_hosts is None:
+        return None
+    options = connection_options(target, known_hosts, HostKeyTrust.PINNED)
     return shlex.join(
-        [
-            SSH_COMMAND,
-            *connection_options(target, known_hosts),
-            "-p",
-            str(target.port),
-            target.destination,
-        ]
+        [SSH_COMMAND, *options, "-p", str(target.port), target.destination]
     )
 
 
 def fetch_command(
     target: SshTarget,
-    known_hosts: Path,
+    known_hosts: Path | None,
     remote_path: str,
-) -> str:
+) -> str | None:
     """Return the scp command that copies one remote path back here."""
+    if known_hosts is None:
+        return None
+    options = connection_options(target, known_hosts, HostKeyTrust.PINNED)
     return shlex.join(
         [
             SCP_COMMAND,
-            *connection_options(target, known_hosts),
+            *options,
             "-P",
             str(target.port),
             f"{target.destination}:{remote_path}",

@@ -2,19 +2,22 @@
 # Hold one state area's writer lock across the entire library operation.
 """Authorise nested work by scope rather than reacquiring a process-wide lock."""
 
-import errno
-import fcntl
 import os
 import threading
-from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from vast_engine.state.lock_paths import open_writer, verify_writer
-from vast_engine.state.managed_paths import prepare_root
+from vast_engine.state import lock_paths, sqlite_runtime, state_root
 from vast_engine.state.operation_activity import Activity
 from vast_engine.state.schema import StateError
+from vast_engine.state.write_slot import WriteSlot
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    from vast_engine.state.publication_inputs import Protection
 
 
 class WriterBusyError(StateError):
@@ -29,7 +32,7 @@ class _Scope:
     fd: int
     process: int = field(default_factory=os.getpid)
     thread: threading.Thread = field(default_factory=threading.current_thread)
-    owner: "WriterLock | None" = None
+    owner: WriterLock | None = None
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -38,20 +41,20 @@ class WriterLock:
 
     root: Path
     _scope: _Scope
+    sync_directory: Callable[[int], None]
+    evidence: Protection | None
     activity: Activity = field(default_factory=Activity, init=False)
+    write_slot: WriteSlot = field(default_factory=WriteSlot, init=False)
 
     def require_root(self, root: Path) -> int:
         """Check ownership and return the borrowed directory for guarded work."""
         scope = self._scope
-        if (
-            scope.owner is not self
-            or scope.process != os.getpid()
-            or scope.thread is not threading.current_thread()
-        ):
+        foreign = scope.owner is not self or scope.process != os.getpid()
+        if foreign or scope.thread is not threading.current_thread():
             message = "Writer ownership has expired or belongs to another execution"
             raise StateError(message)
         try:
-            verify_writer(self.root, scope.directory, scope.fd)
+            lock_paths.verify_writer(self.root, scope.directory, scope.fd)
             matches = root.resolve(strict=True) == self.root
         except OSError as error:
             message = f"Cannot verify writer ownership for {self.root}"
@@ -62,34 +65,35 @@ class WriterLock:
         return scope.directory
 
 
-def _acquire(root: Path, fd: int) -> None:
-    """Fail immediately on contention; do not mask filesystem errors as busy."""
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError as error:
-        if error.errno not in (errno.EAGAIN, errno.EWOULDBLOCK):
-            raise
-        message = f"State directory {root} is busy; check status or retry later"
-        raise WriterBusyError(message) from error
-
-
 @contextmanager
-def writer(root: Path, *, create: bool = False) -> Iterator[WriterLock]:
+def _writer(
+    check: sqlite_runtime.Check,
+    root: Path,
+    *,
+    create: bool = False,
+    inputs: state_root.Inputs | None = None,
+    sync_directory: Callable[[int], None] = os.fsync,
+) -> Iterator[WriterLock]:
     """Take exclusive ownership, optionally preparing a private first-use root."""
+    check()
     with ExitStack() as stack:
         try:
-            path = prepare_root(root, create=create)
-            directory, fd = open_writer(stack, path, create=create)
-            _acquire(path, fd)
-            verify_writer(path, directory, fd)
+            path, evidence = state_root.prepare_root(root, create=create, inputs=inputs)
+            locked = lock_paths.acquire_writer(stack, path, create=create)
         except OSError as error:
             message = f"Cannot lock state directory {root}; check access and layout"
             raise StateError(message) from error
-        scope = _Scope(directory, fd)
-        owner = WriterLock(path, scope)
+        if locked is None:
+            message = f"State directory {path} is busy; check status or retry later"
+            raise WriterBusyError(message)
+        scope = _Scope(*locked)
+        owner = WriterLock(path, scope, sync_directory, evidence)
         stack.callback(owner.activity.release)
         scope.owner = owner
         try:
             yield owner
         finally:
             scope.owner = None
+
+
+writer = sqlite_runtime.bind_runtime(_writer)

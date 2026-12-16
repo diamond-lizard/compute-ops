@@ -7,6 +7,12 @@ during one instance's life is a reason to stop and say so plainly.
 """
 
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+from vast_engine.instance_names import qualified
+
+if TYPE_CHECKING:
+    from vast_engine.identity import ResourceId
 
 
 class SshError(Exception):
@@ -38,18 +44,19 @@ class SshAuthenticationError(SshError):
 class HostKeyChangedError(SshError):
     """Raised when an instance's host key is not the one first recorded.
 
-    Recorded against the instance's own identifier rather than the address it
-    answers on, so this only ever fires for the same instance changing its key
-    --- never for a recycled address belonging to a different one.
+    Recorded against the instance's own provider-qualified identity rather than
+    the address it answers on, so this only ever fires for the same instance
+    changing its key --- never for a recycled address belonging to a different
+    one.
     """
 
-    def __init__(self, instance_vast_id: int, expected: str, found: str) -> None:
+    def __init__(self, instance: ResourceId, expected: str, found: str) -> None:
         """Record which instance changed, and what it changed from and to."""
-        self.instance_vast_id = instance_vast_id
+        self.instance = instance
         self.expected = expected
         self.found = found
         message = (
-            f"instance {instance_vast_id} now presents host key {found}, but "
+            f"instance {qualified(instance)} now presents host key {found}, but "
             f"{expected} was recorded when it was first connected to. Something "
             f"is wrong: nothing has been run on it"
         )
@@ -63,13 +70,13 @@ class InstanceNeverReadyError(SshError):
     booting; it has nothing to do with how long real work may then take.
     """
 
-    def __init__(self, instance_vast_id: int, seconds: float, detail: str) -> None:
+    def __init__(self, instance: ResourceId, seconds: float, detail: str) -> None:
         """Record which instance kept quiet, for how long, and what was seen."""
-        self.instance_vast_id = instance_vast_id
+        self.instance = instance
         self.seconds = seconds
         message = (
-            f"instance {instance_vast_id} was still not reachable over SSH after "
-            f"{seconds:.0f}s. It is left running, and has not been destroyed: "
-            f"{detail}"
+            f"instance {qualified(instance)} was still not reachable over SSH "
+            f"after {seconds:.0f}s. It is left running, and has not been "
+            f"destroyed: {detail}"
         )
         super().__init__(message)

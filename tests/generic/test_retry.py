@@ -43,27 +43,38 @@ def test_a_read_is_retried_after_every_kind_of_transient_failure() -> None:
     ]
 
 
-def test_a_destruction_is_retried_after_every_kind_of_transient_failure() -> None:
+@pytest.mark.parametrize(
+    "failure",
+    [rate_limited(), server_error(), lost_connection()],
+)
+def test_a_destruction_is_never_resent_without_a_fresh_charge(
+    failure: Answer,
+) -> None:
     recorded = recording_recovery()
-    transport = ScriptedTransport([lost_connection(), server_error(), ok()])
-    assert send(transport, CallKind.DESTROY, recorded.recovery).status == 200
+    transport = ScriptedTransport([failure, ok()])
+    with pytest.raises(AmbiguousOutcomeError) as raised:
+        send(transport, CallKind.DESTROY, recorded.recovery)
+    assert "look the target up" in str(raised.value)
+    assert transport.requests == [REQUEST]
+    assert recorded.notices == []
+    assert recorded.waits == []
 
 
-def test_a_creation_is_retried_only_after_a_rate_limit() -> None:
+@pytest.mark.parametrize(
+    "failure",
+    [rate_limited(), server_error(), lost_connection()],
+)
+def test_no_failure_is_retried_for_a_creation_not_even_a_rate_limit(
+    failure: Answer,
+) -> None:
     recorded = recording_recovery()
-    transport = ScriptedTransport([rate_limited(), ok()])
-    assert send(transport, CallKind.CREATE, recorded.recovery).status == 200
-    assert len(recorded.notices) == 1
-
-
-@pytest.mark.parametrize("failure", [server_error(), lost_connection()])
-def test_any_other_failure_leaves_a_creation_genuinely_unclear(failure: Answer) -> None:
-    recorded = recording_recovery()
-    transport = ScriptedTransport([failure])
+    transport = ScriptedTransport([failure, ok()])
     with pytest.raises(AmbiguousOutcomeError) as raised:
         send(transport, CallKind.CREATE, recorded.recovery)
     assert "cannot tell whether this succeeded" in str(raised.value)
     assert transport.requests == [REQUEST]
+    assert recorded.notices == []
+    assert recorded.waits == []
 
 
 def test_a_refusal_is_an_answer_rather_than_something_to_retry() -> None:

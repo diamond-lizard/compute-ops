@@ -1,14 +1,16 @@
 """Tests for what renting a given offer means for a workflow's cache."""
 
+from fake_rental import terms
 from test_rent_summary import OFFER
 
+from vast_engine.identity import ResourceId
 from vast_engine.rent_summary import summarise_rental
-from vast_engine.state_records import VolumeRecord
 from vast_engine.volume_plan import VolumeIntent
 from vast_engine.volume_planning import plan_for, volume_on_machine, without_volume
+from vast_engine.volume_view import ExistingVolume
 
-ON_TWENTY = VolumeRecord("abc", "speakjump_ops_abc", 333, 0.0, machine_id=20, vast_id=9)
-ELSEWHERE = VolumeRecord("def", "speakjump_ops_def", 333, 0.0, machine_id=11, vast_id=8)
+ON_TWENTY = ExistingVolume(ResourceId("vast", "9"), 20)
+ELSEWHERE = ExistingVolume(ResourceId("vast", "8"), 11)
 
 
 def test_a_workflow_with_no_volume_yet_has_its_first_one_made() -> None:
@@ -38,9 +40,13 @@ def test_a_fresh_volume_can_be_asked_for_on_the_volume_s_own_machine() -> None:
 
 
 def test_every_case_is_stated_before_the_rental_is_confirmed() -> None:
-    reuse = summarise_rental(OFFER, plan_for(ON_TWENTY, 20, fresh_requested=False))
-    elsewhere = summarise_rental(OFFER, plan_for(ON_TWENTY, 30, fresh_requested=False))
-    asked = summarise_rental(OFFER, plan_for(ON_TWENTY, 20, fresh_requested=True))
+    accepted = terms(volume=True)
+    same = plan_for(ON_TWENTY, 20, fresh_requested=False)
+    other = plan_for(ON_TWENTY, 30, fresh_requested=False)
+    fresh = plan_for(ON_TWENTY, 20, fresh_requested=True)
+    reuse = summarise_rental(OFFER, same, accepted)
+    elsewhere = summarise_rental(OFFER, other, accepted)
+    asked = summarise_rental(OFFER, fresh, accepted)
     assert "will be attached and reused" in reuse
     assert "different machine" in elsewhere
     assert "you asked for a fresh one" in asked
@@ -49,7 +55,7 @@ def test_every_case_is_stated_before_the_rental_is_confirmed() -> None:
 def test_keeping_the_old_volume_and_its_cost_is_said_out_loud() -> None:
     for machine, fresh in ((30, False), (20, True)):
         plan = plan_for(ON_TWENTY, machine, fresh_requested=fresh)
-        summary = summarise_rental(OFFER, plan)
+        summary = summarise_rental(OFFER, plan, terms(volume=True))
         assert "is kept" in summary
         assert "goes on costing storage" in summary
 

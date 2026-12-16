@@ -16,8 +16,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fake_access import access_in
 from fake_client import scripted_client
-from fake_rental import CREATED, offer_answer, request
+from fake_rental import CREATED, offer_answer, request, terms
 from fake_transport import ScriptedTransport, ok
 
 from vast_engine.confirmation import Confirmation
@@ -29,13 +30,14 @@ NO_CACHE = VolumePlan(VolumeIntent.DO_NOT_CREATE_VOLUME)
 REUSE = VolumePlan(VolumeIntent.REUSE, existing_volume_id=9, existing_machine_id=20)
 
 
-def refused(plan: VolumePlan, state_dir: Path, **means: Any) -> None:  # noqa: ANN401
+def refused(plan: VolumePlan, parent: Path, **means: Any) -> None:  # noqa: ANN401
     """Confirm a rental is refused, having created nothing and rented nothing."""
+    access, _, _ = access_in(parent)
     transport = ScriptedTransport([ok(offer_answer())])
     with pytest.raises(VolumeMeansError):
         rent_named_offer(
             scripted_client(transport),
-            state_dir,
+            access,
             request(volume_plan=plan, **means),
             Confirmation(given_in_advance=True, output=io.StringIO()),
         )
@@ -45,16 +47,18 @@ def refused(plan: VolumePlan, state_dir: Path, **means: Any) -> None:  # noqa: A
 def test_saying_there_is_no_cache_means_no_volume_is_attached(
     tmp_path: Path,
 ) -> None:
-    transport = ScriptedTransport([ok(offer_answer()), ok(CREATED)])
+    access, _, _ = access_in(tmp_path)
+    answers = [ok(offer_answer()), ok(offer_answer()), ok(CREATED)]
+    transport = ScriptedTransport(answers)
     shown = io.StringIO()
     rent_named_offer(
         scripted_client(transport),
-        tmp_path,
+        access,
         request(volume_plan=NO_CACHE),
         Confirmation(given_in_advance=True, output=shown),
     )
     assert "Cache: none" in shown.getvalue()
-    assert "volume_info" not in json.loads(transport.requests[1].body or b"{}")
+    assert "volume_info" not in json.loads(transport.requests[2].body or b"{}")
 
 
 def test_promising_a_volume_with_no_way_to_make_one_rents_nothing(
@@ -72,7 +76,7 @@ def test_promising_a_volume_with_nowhere_to_mount_it_rents_nothing(
 def test_promising_to_reuse_while_able_to_create_rents_nothing(
     tmp_path: Path,
 ) -> None:
-    refused(REUSE, tmp_path, mount_path="/volume", provision_volume=lambda: 99)
+    refused(REUSE, tmp_path, mount_path="/volume", terms=terms(volume=True))
 
 
 def test_promising_to_reuse_a_volume_that_is_not_named_rents_nothing(
@@ -84,7 +88,7 @@ def test_promising_to_reuse_a_volume_that_is_not_named_rents_nothing(
 def test_saying_there_is_no_cache_while_able_to_make_one_rents_nothing(
     tmp_path: Path,
 ) -> None:
-    refused(NO_CACHE, tmp_path, mount_path="/volume", provision_volume=lambda: 99)
+    refused(NO_CACHE, tmp_path, mount_path="/volume", terms=terms(volume=True))
 
 
 def test_refusing_says_which_intent_could_not_be_carried_out() -> None:

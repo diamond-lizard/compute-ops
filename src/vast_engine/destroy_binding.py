@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+# Bind a destruction to the installation and the facts its answer was given against.
+"""Under the writer, consent counts only for what was shown and where it was read."""
+
+from typing import TYPE_CHECKING
+
+from vast_engine.preview_local import read_under
+from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.destroy_preview import DestructionPreview
+    from vast_engine.identity import ResourceKind
+    from vast_engine.preview_local import Recorded
+    from vast_engine.state.bindings import VerifiedAccount
+
+CHANGED = (
+    "Local state changed since you answered; run the command again to be asked afresh"
+)
+
+
+def require_read(preview: DestructionPreview) -> Recorded:
+    """Return the state read a preview was built from, refusing one without.
+
+    A preview made without reading local state shows nothing that can be
+    checked again, so no answer to it can authorise a destruction.
+    """
+    if preview.read is None:
+        message = (
+            "This preview was not read from local state, so no answer to it "
+            "can authorise a destruction; run the command again"
+        )
+        raise StateError(message)
+    return preview.read
+
+
+def require_bound(
+    root: Path,
+    proof: VerifiedAccount,
+    target: tuple[ResourceKind, int],
+    preview: DestructionPreview,
+) -> None:
+    """Refuse unless the answer still stands for the installation and facts shown.
+
+    Call under the writer, before anything is recorded or sent. A different
+    installation voids the answer even at an equal revision. At another
+    revision of the same installation the label, accepted terms and pending
+    deletion the preview showed are read afresh and must be unchanged.
+    """
+    seen = require_read(preview)
+    now = read_under(root, proof, *target)
+    if now.observed.installation_id != seen.observed.installation_id:
+        raise StateError(CHANGED)
+    if now.observed != seen.observed and now.facts() != seen.facts():
+        raise StateError(CHANGED)

@@ -11,14 +11,15 @@ one that costs nothing and can be repeated harmlessly, such as registering an
 SSH public key. Any transient failure on these is simply tried again.
 
 ``CREATE`` is reserved for calls that create something chargeable, an instance
-or a volume. Only a rate-limit response proves such a call was rejected before
-it could take effect; every other transient failure might have created something
-this project never heard about, so it is reported as genuinely unclear rather
-than tried again, which could mean paying twice.
+or a volume. No transient failure, a rate limit included, proves such a call was
+rejected before it could take effect, so each might have created something this
+project never heard about. It is reported as genuinely unclear rather than tried
+again, which could mean paying twice.
 
 ``DESTROY`` covers destroying an instance or a volume. Destroying something
-twice is harmless --- the second attempt merely confirms it is gone --- so every
-transient failure is tried again.
+twice is harmless, but each send spends one try of a recorded budget, so no
+transient failure is retried here: the caller charges and sends again only
+after looking the target up, and an unclear outcome stays unclear until then.
 """
 
 from enum import StrEnum

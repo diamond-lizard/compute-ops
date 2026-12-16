@@ -7,7 +7,8 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from installation_support import install
+from installation_support import install, restore_copy
+from simulated_installation import simulated_install
 from state_support import ACCOUNT, SECOND
 
 from vast_engine.state.database import change
@@ -27,7 +28,7 @@ def test_inventory_cannot_mix_installations(tmp_path: Path) -> None:
         assert before.observed == first
         assert before.bindings == ((ACCOUNT.provider, ACCOUNT.account_id),)
         assert before.pins == ((1, hashlib.sha256(b"first").digest()), (2, None))
-        latest = install(tmp_path, other, b"second")
+        latest = simulated_install(tmp_path, other, b"second")
         assert latest.revision == first.revision
         return "old inventory"
 
@@ -42,7 +43,7 @@ def test_equal_revision_and_account_do_not_rescue_stale_consent(tmp_path: Path) 
     previous = install(tmp_path)
     with writer(tmp_path):
         preview = local_evidence(tmp_path, (1,))
-    current = install(tmp_path)
+    current = restore_copy(tmp_path, previous)
     assert previous.revision == current.revision
     assert previous.installation_id != current.installation_id
     with (

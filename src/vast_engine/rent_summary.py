@@ -7,38 +7,28 @@ confirmation was given in advance, so an unattended run still leaves a record of
 exactly what was agreed to.
 """
 
-from vast_engine.costs import bandwidth_rate
+from typing import TYPE_CHECKING
+
 from vast_engine.offers import Offer
-from vast_engine.volume_plan import VolumePlan, describe_plan
+from vast_engine.rent_accepted import describe_accepted, describe_live
+from vast_engine.volume_plan import VolumePlan, creates_volume, describe_plan
+
+if TYPE_CHECKING:
+    from vast_engine.rent_terms import RentalTerms
 
 
-def summarise_rental(offer: Offer, plan: VolumePlan) -> str:
+def summarise_rental(offer: Offer, plan: VolumePlan, terms: RentalTerms) -> str:
     """Return the whole summary shown before renting one named offer."""
+    accepted = describe_accepted(terms, creates=creates_volume(plan.intent))
     lines = [
         f"About to rent offer {offer.offer_id}:",
         f"  {describe_hardware(offer)}",
         f"  {describe_machine(offer)}",
-        f"  {describe_price(offer)}",
-        f"  {describe_bandwidth(offer)}",
+        *accepted,
+        f"  {describe_live(offer)}",
         f"  {describe_plan(plan)}",
     ]
     return "\n".join(lines)
-
-
-def describe_price(offer: Offer) -> str:
-    """Return the line describing what the machine costs, and for how long."""
-    return (
-        f"${offer.price_per_hour:.3f}/hour, with no ceiling enforced and no "
-        f"automatic shutdown; it runs until you destroy it."
-    )
-
-
-def describe_bandwidth(offer: Offer) -> str:
-    """Return the line saying what moving data on or off this machine costs."""
-    return (
-        f"bandwidth at {bandwidth_rate(offer.inet_down_cost)} down and "
-        f"{bandwidth_rate(offer.inet_up_cost)} up"
-    )
 
 
 def describe_hardware(offer: Offer) -> str:

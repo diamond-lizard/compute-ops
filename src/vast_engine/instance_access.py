@@ -1,27 +1,30 @@
-"""One instance, how to reach it, and where what is known about it is kept.
+"""One instance and how to reach it.
 
-These three always travel together --- there is no reaching an instance without
-a transport, no transport without a target, and no trusting what answers without
-the records the host key is remembered in --- so they are one value rather than
-three arguments threaded through everything that touches an instance.
+These always travel together --- there is no reaching an instance without a
+transport, and no transport without a target --- so they are one value rather
+than two arguments threaded through everything that touches an instance. What
+is trusted about the instance lives in the installation's pin state, never
+here.
 """
 
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.ssh_target import SshTarget
 from vast_engine.ssh_transport import SshTransport
 
+if TYPE_CHECKING:
+    from vast_engine.identity import ResourceId
+
 
 @dataclass(frozen=True)
 class Access:
-    """Everything needed to reach one instance and to know it is the same one."""
+    """Everything needed to reach one instance."""
 
     transport: SshTransport
     target: SshTarget
-    state_dir: Path
 
     @property
-    def instance_vast_id(self) -> int:
-        """Return the instance this access belongs to."""
-        return self.target.instance_vast_id
+    def instance(self) -> ResourceId:
+        """Return the provider-qualified instance this access belongs to."""
+        return self.target.instance

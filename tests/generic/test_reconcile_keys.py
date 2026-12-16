@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+# Check that pin files without an instance record are reported, qualified by slot.
+"""Tests for the leftover pin files a reconciliation names."""
+
+from typing import TYPE_CHECKING
+
+from destroy_records import pinned_instance
+from destroy_support import site
+from fake_client import scripted_client
+from fake_transport import ScriptedTransport
+from pin_support import write_key
+from rental_fixtures import running
+from report_support import NOW, client_for, completed, listed
+from resource_fixtures import destroyed, live
+
+from vast_engine.identity import ResourceId
+from vast_engine.reconcile import reconcile
+from vast_engine.reconcile_types import exit_status
+from vast_engine.reconcile_view import reconcile_payload
+from vast_engine.reconcile_work_types import OrphanedKey, describe_key
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+SLOT = "0000000000000001"
+
+
+def test_a_pin_file_whose_instance_is_gone_is_named_by_its_slot(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    destroyed(place.bound, live(pinned_instance(place, "9")))
+    result = reconcile(client_for([]), place.access)
+    kept = OrphanedKey(SLOT, ResourceId("vast", "9"))
+    assert result.orphaned_host_keys == (kept,)
+    assert describe_key(kept) == f"vast:9 (pin file {SLOT})"
+    assert exit_status(result) == 4
+
+
+def test_a_pin_file_nothing_reserved_is_reported_without_an_instance(
+    tmp_path: Path,
+) -> None:
+    place = site(tmp_path)
+    completed(place, "9")
+    stray = place.bound.root / "active" / "known-hosts" / "00000000000000ff"
+    write_key(stray, "SHA256:stray")
+    result = reconcile(client_for([listed(9)]), place.access)
+    assert result.orphaned_host_keys == (OrphanedKey(stray.name, None),)
+
+
+def test_a_removal_under_running_work_is_not_a_leftover(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    destroyed(place.bound, live(pinned_instance(place, "9")))
+    with running(place.bound) as run:
+        result = reconcile(client_for([]), place.access)
+        assert run.attempt.op_id in [w.op_id for w in result.active]
+    assert result.orphaned_host_keys == ()
+
+
+def test_the_payload_names_a_leftover_key_by_instance_and_slot(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    destroyed(place.bound, live(pinned_instance(place, "9")))
+    report = reconcile(client_for([]), place.access)
+    payload = reconcile_payload(scripted_client(ScriptedTransport([])), report, NOW)
+    assert payload["orphaned_host_keys"] == [f"vast:9 (pin file {SLOT})"]

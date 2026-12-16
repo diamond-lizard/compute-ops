@@ -1,76 +1,79 @@
-"""Tests for comparing vast.ai's account against both workflows' records."""
+"""Tests for comparing vast.ai's account against the selected root's records."""
 
-import json
-from pathlib import Path
+from dataclasses import replace
+from typing import TYPE_CHECKING
 
-from fake_client import scripted_client
-from fake_transport import ScriptedTransport, ok
+from attempt_support import COMPUTE
+from destroy_support import site
+from report_support import OURS, THEIRS, client_for, completed, listed
+from resource_fixtures import adopted
+from state_fixtures import committed, viewed
+from state_support import SECOND
 
-from vast_engine.labels import build_label
+from vast_engine.identity import ResourceKind
 from vast_engine.reconcile import reconcile
 from vast_engine.reconcile_types import is_settled
-from vast_engine.record_store import save_record
-from vast_engine.state_records import (
-    InstanceRecord,
-)
-from vast_engine.vast_client import VastClient
+from vast_engine.state import bindings
+from vast_engine.state.locks import writer
+from vast_engine.state.resource_inventory import recorded_all
 
-Records = list[dict[str, object]]
-
-OURS = build_label("abc123")
-THEIRS = "someone_elses_tool_zzz"
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
-def client_for(instances: Records, volumes: Records | None = None) -> VastClient:
-    """Return a client answering with one whole account state."""
-    page = json.dumps({"instances": instances, "next_token": None})
-    listing = json.dumps({"volumes": volumes or []})
-    return scripted_client(ScriptedTransport([ok(page), ok(listing)]))
-
-
-def tracked_instance(state_dir: Path, vast_id: int | None = 4242) -> None:
-    """Record an instance as one workflow's own."""
-    save_record(state_dir, InstanceRecord("abc123", OURS, 77, 0.4, vast_id))
-
-
-def test_a_tracked_instance_that_still_exists_is_settled(tmp_path: Path) -> None:
-    tracked_instance(tmp_path)
-    client = client_for([{"id": 4242, "label": OURS, "machine_id": 20}], [])
-    result = reconcile(client, [tmp_path])
+def test_a_recorded_instance_that_still_exists_is_settled(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    completed(place, "4242")
+    result = reconcile(client_for([listed(4242)]), place.access)
     assert is_settled(result)
     assert [view.vast_id for view in result.live] == [4242]
+    assert result.live[0].rate == COMPUTE.hourly_rate
 
 
-def test_a_labelled_resource_no_workflow_accounts_for_is_unattributable(
-    tmp_path: Path,
-) -> None:
-    client = client_for([{"id": 4242, "label": OURS, "machine_id": 20}], [])
-    result = reconcile(client, [tmp_path])
+def test_a_labelled_resource_nothing_records_is_unattributable(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    result = reconcile(client_for([listed(4242)]), place.access)
     assert [view.label for view in result.unattributable] == [OURS]
     assert result.vanished == ()
+    assert result.live[0].rate is None
 
 
-def test_the_other_workflow_s_records_stop_it_looking_unaccounted_for(
+def test_the_same_number_of_another_kind_accounts_for_nothing(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    adopted(place.bound, "4242", ResourceKind.VOLUME)
+    result = reconcile(client_for([listed(4242)]), place.access)
+    assert [view.kind for view in result.unattributable] == ["instance"]
+    assert [(view.kind, view.vast_id) for view in result.vanished] == [("volume", 4242)]
+
+
+def test_the_same_number_at_another_provider_accounts_for_nothing(
     tmp_path: Path,
 ) -> None:
-    development = tmp_path / "development"
-    production = tmp_path / "production"
-    tracked_instance(development)
-    client = client_for([{"id": 4242, "label": OURS, "machine_id": 20}], [])
-    result = reconcile(client, [development, production])
-    assert result.unattributable == ()
+    place = site(tmp_path)
+    root = place.bound.root
+    with writer(root) as owner, committed(owner, place.bound.account) as db:
+        bindings.bind(db, SECOND)
+    adopted(replace(place.bound, account=SECOND), "4242", ResourceKind.INSTANCE)
+    result = reconcile(client_for([listed(4242)]), place.access)
+    assert [view.vast_id for view in result.unattributable] == [4242]
+    assert result.vanished == ()
+    with viewed(root) as db:
+        assert len(recorded_all(db)) == 1
 
 
 def test_a_record_for_something_the_account_no_longer_has_is_vanished(
     tmp_path: Path,
 ) -> None:
-    tracked_instance(tmp_path)
-    result = reconcile(client_for([]), [tmp_path])
-    assert [view.label for view in result.vanished] == [OURS]
+    place = site(tmp_path)
+    kept = completed(place, "4242")
+    result = reconcile(client_for([]), place.access)
+    assert [view.label for view in result.vanished] == [kept.target.label]
+    with viewed(place.bound.root) as db:
+        assert recorded_all(db) == (kept,)
 
 
 def test_somebody_else_s_resources_are_left_entirely_alone(tmp_path: Path) -> None:
-    client = client_for([{"id": 1, "label": THEIRS, "machine_id": 3}], [])
-    result = reconcile(client, [tmp_path])
+    place = site(tmp_path)
+    result = reconcile(client_for([listed(1, THEIRS, 3)]), place.access)
     assert is_settled(result)
     assert result.live == ()

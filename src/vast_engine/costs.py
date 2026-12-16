@@ -15,6 +15,8 @@ that estimate only when both of them are known at once: naming one rate but
 not its counterpart would tell half of what moving data costs.
 """
 
+from decimal import Decimal
+
 SECONDS_PER_HOUR = 3600.0
 
 GIGABYTES_PER_TERABYTE = 1024
@@ -29,9 +31,13 @@ def elapsed_hours(started_at: float, now: float) -> float:
     return max(0.0, (now - started_at) / SECONDS_PER_HOUR)
 
 
-def accrued_cost(price_per_hour: float, hours: float) -> float:
-    """Return the approximate cost of running for a given number of hours."""
-    return price_per_hour * max(0.0, hours)
+def accrued_cost(price_per_hour: Decimal, hours: float) -> Decimal:
+    """Return the approximate cost of running for a given number of hours.
+
+    The accepted price is exact, so it is multiplied exactly; only the elapsed
+    time, which is measured, is approximate.
+    """
+    return price_per_hour * Decimal(max(0.0, hours))
 
 
 def bandwidth_rate(cost_per_gb: float | None) -> str:
@@ -44,7 +50,7 @@ def bandwidth_rate(cost_per_gb: float | None) -> str:
 
 
 def describe_cost(
-    price_per_hour: float,
+    price_per_hour: Decimal,
     hours: float,
     *,
     inet_down_cost: float | None = None,

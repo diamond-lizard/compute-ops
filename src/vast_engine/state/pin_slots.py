@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from vast_engine.identity import ResourceId
+from vast_engine.state.pin_path_rules import require_plain_path
 from vast_engine.state.schema import MAX_INTEGER, StateError
 from vast_engine.state.values import checked_integer
 
@@ -30,6 +31,7 @@ def check_bounds(directory: Path, name_max: int, path_max: int) -> None:
     if len(os.fsencode(directory / sample)) >= path_max:
         message = "Pin path too long; select a shorter state directory"
         raise PinSlotError(message)
+    require_plain_path(str(directory), PinSlotError)
 
 
 @dataclass(frozen=True, slots=True)

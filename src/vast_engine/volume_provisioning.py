@@ -1,31 +1,57 @@
-"""Making this workflow a volume on the machine it is about to rent on.
+"""Finding where this workflow's volume will be made on the machine to rent on.
 
-A volume is created in its own right, with its own label and its own attempt
-record, and only then attached to the instance being rented. vast.ai will also
-create one as part of creating an instance, which is not used here: a volume
-made that way cannot be given a name, so nothing would tie it back to the
-attempt that made it, and an interrupted attempt could never be traced.
+A volume is created in its own right, with its own label and its own attempt,
+and only then attached to the instance being rented. vast.ai will also create
+one as part of creating an instance, which is not used here: a volume made that
+way cannot be given a name, so nothing would tie it back to the attempt that
+made it, and an interrupted attempt could never be traced.
 
 Which machine is not decided here. The operator has already named the offer they
-want; this only finds room on that machine and takes the cheapest that has it.
+want; this only finds room on that machine and takes the cheapest that has it,
+then checks that it is exactly the capacity the accepted terms were quoted for,
+at the monthly rate and the hourly equivalent accepted. A capacity or rate that
+differs is refused before anything is recorded or sent.
 """
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
+from vast_engine.native_ids import native_text
 from vast_engine.offer_search import find_volume_offers
-from vast_engine.state_records import VolumeRecord
-from vast_engine.vast_client import VastClient
-from vast_engine.volume_capacity import choose_capacity
-from vast_engine.volume_creation import create_labelled_volume
+from vast_engine.rent_terms import volume_gb
+from vast_engine.volume_capacity import choose_capacity, offer_id
+from vast_engine.volume_rates import check_rates
+
+if TYPE_CHECKING:
+    from vast_engine.state.terms import Quote
+    from vast_engine.vast_client import VastClient
 
 
-def provision_volume(
-    client: VastClient,
-    state_dir: Path,
-    machine_id: int,
-    size_gb: int,
-) -> VolumeRecord:
-    """Create this workflow's own labelled volume on one particular machine."""
-    offers = find_volume_offers(client, machine_id)
-    capacity = choose_capacity(offers, machine_id, size_gb)
-    return create_labelled_volume(client, state_dir, capacity, size_gb, machine_id)
+class CapacityChangedError(Exception):
+    """Raised when the capacity on offer is not the capacity that was quoted."""
+
+    def __init__(self, quoted: str, offered: str) -> None:
+        """Record which capacity the terms were for and which is on offer."""
+        self.quoted = quoted
+        self.offered = offered
+        message = (
+            f"the accepted volume terms are for capacity offer {quoted}, but "
+            f"the cheapest adequate capacity on the machine is now {offered}. "
+            f"Nothing has been rented: have the terms confirmed again"
+        )
+        super().__init__(message)
+
+
+def capacity_offer(client: VastClient, machine_id: int, quote: Quote) -> int:
+    """Return the capacity offer to create from, once it matches the quote.
+
+    The requested size travels with every search, since the hourly equivalent
+    quoted depends on it.
+    """
+    size = volume_gb(quote)
+    offers = find_volume_offers(client, machine_id, size)
+    chosen = choose_capacity(offers, machine_id, size)
+    capacity = offer_id(chosen)
+    if native_text(capacity) != quote.handle:
+        raise CapacityChangedError(quote.handle, native_text(capacity))
+    check_rates(chosen, quote)
+    return capacity

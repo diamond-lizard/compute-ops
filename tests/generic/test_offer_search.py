@@ -47,10 +47,8 @@ def sent_query(transport: ScriptedTransport) -> dict[str, object]:
 def test_every_qualifying_offer_is_reported_with_its_price() -> None:
     transport = ScriptedTransport([ok(answer(DEAR, CHEAP))])
     offers = find_offers(scripted_client(transport), needing())
-    assert [(offer.offer_id, offer.price_per_hour) for offer in offers] == [
-        (2, 0.2),
-        (1, 0.9),
-    ]
+    priced = [(offer.offer_id, offer.price_per_hour) for offer in offers]
+    assert priced == [(2, 0.2), (1, 0.9)]
 
 
 def test_ordering_is_information_and_nothing_is_selected() -> None:
@@ -86,8 +84,9 @@ def test_offers_on_the_machine_holding_a_volume_are_marked() -> None:
 
 def test_volume_capacity_is_only_looked_for_on_the_machine_concerned() -> None:
     transport = ScriptedTransport([ok('{"offers": [{"id": 5, "machine_id": 20}]}')])
-    find_volume_offers(scripted_client(transport), 20)
-    assert sent_query(transport) == {"machine_id": {"eq": 20}}
+    find_volume_offers(scripted_client(transport), 20, 128)
+    wanted = {"machine_id": {"eq": 20}, "allocated_storage": 128}
+    assert sent_query(transport) == wanted
 
 
 def test_published_rates_travel_and_absent_ones_stay_none() -> None:

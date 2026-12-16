@@ -3,6 +3,7 @@
 """Account identity is independent of credentials and the time of verification."""
 
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from vast_engine.identity import nonempty_text
@@ -25,6 +26,9 @@ class VerifiedAccount:
             raise ValueError(message)
         nonempty_text(self.account_id, "account ID")
         checked_integer(self.verified_at)
+
+
+type VerifyOwner = Callable[[], VerifiedAccount | None]
 
 
 def require_proof(proof: VerifiedAccount | None) -> VerifiedAccount:

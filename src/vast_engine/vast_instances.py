@@ -1,8 +1,8 @@
 """Creating, inspecting and destroying vast.ai instances.
 
 Creating one costs money the moment it succeeds, which is why it is the one call
-here treated as a creation: a transient failure that is not a rate limit leaves
-its outcome genuinely unclear rather than being tried again.
+here treated as a creation: a transient failure of any kind leaves its outcome
+genuinely unclear rather than being tried again.
 
 Nothing here destroys anything as a side effect of anything else. Destroying is
 its own function, called deliberately, and never part of recovering from a

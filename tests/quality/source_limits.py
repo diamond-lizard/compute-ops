@@ -20,23 +20,8 @@ MAX_DEPTH = 3
 # Remove each entry when its file changes. Never refresh a digest to hide a change.
 INHERITED: Mapping[str, str] = MappingProxyType(
     {
-        "src/vast_engine/rent.py": (
-            "b568fc9344763138633a16e5a2ae3a4e4a4d63f93a23637159798cd6407f3b1e"
-        ),
         "src/vast_engine/vast_charges.py": (
             "66f3146360ad0d4586c70278927bbcb3f2cad85ed15926c56681497211337a80"
-        ),
-        "tests/generic/test_instance_creation.py": (
-            "23167c2f967bb0916249b8fea937f4f696f4a53d6494286beb848ebb0251632b"
-        ),
-        "tests/generic/test_offer_search.py": (
-            "a18208e00d512c72d56d2873a8e65920ad21b4a1fe695dfe9e5f3bf5e388a46c"
-        ),
-        "tests/generic/test_readiness_failures.py": (
-            "27cbacf016a555f83c4f666e55b9c6f1848369fdbc11890ceb6a8e16440a476c"
-        ),
-        "tests/generic/test_rent.py": (
-            "d13e7d4fc27ea3541c9f43506fe89a57054aaaad845b4d267f0f3c5fb5f54433"
         ),
     },
 )
@@ -91,7 +76,7 @@ def check_structure(
             unused.remove(key)
         try:
             yield from _checks(path, source, policy, exempt=exempt)
-        except (SyntaxError, tokenize.TokenError, UnicodeError):
+        except SyntaxError, tokenize.TokenError, UnicodeError:
             yield f"{key}: cannot parse Python source; fix syntax or encoding"
     yield from policy.finish()
     for key in sorted(unused):

@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 from installation_support import install
 
-from vast_engine.state.installation import installation
 from vast_engine.state.installation_files import DATABASE
 from vast_engine.state.installation_guard import installation_guard
 from vast_engine.state.locks import writer
@@ -85,14 +84,3 @@ def test_reject_redirected_active_directory(tmp_path: Path) -> None:
     with pytest.raises(StateError, match="Cannot access"):
         local_evidence(tmp_path)
     assert active.is_symlink()
-
-
-@pytest.mark.parametrize("stage", ["active", "../active", "", "stage-../other"])
-def test_staging_grant_cannot_redirect_to_active(tmp_path: Path, stage: str) -> None:
-    install(tmp_path)
-    with (
-        writer(tmp_path) as owner,
-        pytest.raises(StateError, match="staging"),
-        installation(tmp_path, owner, exclusive=True, stage=stage),
-    ):
-        pytest.fail("invalid staging grant")

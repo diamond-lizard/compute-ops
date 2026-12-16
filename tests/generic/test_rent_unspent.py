@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+# Check refusals and conflicts leave a rental unsent or unclear, with make pytest.
+"""Nothing is sent or recorded without consent, exact terms and a verified owner."""
+
+from typing import TYPE_CHECKING
+
+import pytest
+from fake_access import EchoTransport, access_in, nothing_recorded
+from fake_client import scripted_client
+from fake_rental import FIRST, MADE_VOLUME_ID, offer_answer, request, terms
+from fake_terminal import FakeTerminal
+from fake_transport import ok
+from rent_support import FRESH_ANSWERS
+from resource_fixtures import adopted
+from state_fixtures import ScriptedOwner, viewed
+
+from vast_engine.confirmation import Confirmation
+from vast_engine.identity import ResourceKind
+from vast_engine.rent import RentalDeclinedError, rent_named_offer
+from vast_engine.rent_terms import RentalTermsError
+from vast_engine.state.resource_inventory import recorded_all
+from vast_engine.state.resources import ResourceConflictError
+from vast_engine.state.schema import StateError
+from vast_engine.state_access import StateAccess
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+def test_a_declined_rental_sends_and_records_nothing(tmp_path: Path) -> None:
+    access, bound, owner = access_in(tmp_path)
+    transport = EchoTransport([ok(offer_answer())])
+    declined = Confirmation(ask=lambda _: "no", input_stream=FakeTerminal())
+    with pytest.raises(RentalDeclinedError):
+        rent_named_offer(scripted_client(transport), access, request(), declined)
+    assert len(transport.requests) == 1
+    assert owner.calls == 0
+    assert nothing_recorded(bound.root)
+
+
+def test_missing_terms_send_and_record_nothing(tmp_path: Path) -> None:
+    access, bound, owner = access_in(tmp_path)
+    transport = EchoTransport([ok(offer_answer())])
+    with pytest.raises(RentalTermsError, match="exact terms"):
+        rent_named_offer(
+            scripted_client(transport),
+            access,
+            request(terms=None),
+            Confirmation(given_in_advance=True),
+        )
+    assert len(transport.requests) == 1
+    assert (owner.calls, nothing_recorded(bound.root)) == (0, True)
+
+
+def test_an_unavailable_owner_refuses_before_anything_is_recorded(
+    tmp_path: Path,
+) -> None:
+    access, bound, _ = access_in(tmp_path)
+    nobody = StateAccess(access.root, ScriptedOwner((None,)), access.clock)
+    transport = EchoTransport([ok(offer_answer())])
+    with pytest.raises(StateError, match="Verify the provider account"):
+        rent_named_offer(
+            scripted_client(transport),
+            nobody,
+            request(),
+            Confirmation(given_in_advance=True),
+        )
+    assert len(transport.requests) == 1
+    assert nothing_recorded(bound.root)
+
+
+def test_a_volume_record_of_another_origin_with_the_same_number_is_rejected(
+    tmp_path: Path,
+) -> None:
+    access, bound, _ = access_in(tmp_path)
+    other = adopted(bound, str(MADE_VOLUME_ID), ResourceKind.VOLUME)
+    transport = EchoTransport([ok(offer_answer()), *FRESH_ANSWERS])
+    with pytest.raises(ResourceConflictError):
+        rent_named_offer(
+            scripted_client(transport),
+            access,
+            request(volume_plan=FIRST, mount_path="/volume", terms=terms(volume=True)),
+            Confirmation(given_in_advance=True),
+        )
+    sent = [item.method for item in transport.requests]
+    assert sent == ["POST"] * 4 + ["PUT", "GET"]
+    with viewed(bound.root) as db:
+        assert recorded_all(db) == (other,)
+        later = db.execute("SELECT status, candidate_id FROM attempt").fetchall()
+        assert later == [("unclear", str(MADE_VOLUME_ID))]

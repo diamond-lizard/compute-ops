@@ -44,7 +44,7 @@ def begin(
     """Acquire the new identity before publishing its first transaction."""
     owner.activity.require_idle()
     with installation(owner.root, owner, exclusive=True) as tree, ExitStack() as files:
-        with snapshot(tree.path) as db:
+        with snapshot(tree) as db:
             check_stamp(db, decision.expected)
             op_id = operation_ids.allocate_id(db, generate)
             audit = (
@@ -79,11 +79,11 @@ def resume(owner: WriterLock, decision: Decision, op_id: str) -> None:
     """Reacquire unfinished work for inspection, not authority to retry a send."""
     owner.activity.require_idle()
     with installation(owner.root, owner, exclusive=True) as tree, ExitStack() as files:
-        with snapshot(tree.path) as db:
+        with snapshot(tree) as db:
             check_stamp(db, decision.expected)
             require_resumable(db, op_id, decision.proof)
         operation_locks.acquire(files, tree, op_id, new=False)
-        with snapshot(tree.path) as db:
+        with snapshot(tree) as db:
             check_stamp(db, decision.expected)
             require_resumable(db, op_id, decision.proof)
         owner.activity.retain(op_id, files)
@@ -93,6 +93,6 @@ def retire(owner: WriterLock, op_id: str) -> bool:
     """Remove only provably obsolete objects, independently of history transfer."""
     owner.activity.require_idle()
     with installation(owner.root, owner, exclusive=True) as tree:
-        with snapshot(tree.path) as db:
+        with snapshot(tree) as db:
             require_obsolete(db, op_id)
         return operation_locks.remove_idle(tree, op_id)

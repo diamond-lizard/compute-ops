@@ -4,14 +4,23 @@
 
 import os
 import sqlite3
-from collections.abc import Iterator
-from contextlib import closing, contextmanager
-from pathlib import Path
-from typing import Final, Protocol
+from contextlib import ExitStack, contextmanager
+from typing import TYPE_CHECKING, Final, Protocol
 
+from vast_engine.state import sqlite_runtime
+from vast_engine.state.database_identity import require_private_file
+from vast_engine.state.installation import Installation
+from vast_engine.state.installation_files import DATABASE
 from vast_engine.state.schema import StateError
+from vast_engine.state.sqlite_policy import configure
+from vast_engine.state.sqlite_scope import StateConnection
 
-_MINIMUM_SQLITE: Final = (3, 37, 0)
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from vast_engine.state.write_slot import WriteSlot
+
 # Concurrent first opens can contend while SQLite rebuilds its shared WAL index.
 _WAL_OPEN_SECONDS: Final = 0.25
 
@@ -19,39 +28,19 @@ _WAL_OPEN_SECONDS: Final = 0.25
 class Writer(Protocol):
     """Evidence of the outer writer lock, owned through connection close."""
 
-    def require_writer(self, path: Path) -> None:
+    def require_writer(self, path: Path) -> WriteSlot:
         """Raise if this owner does not hold write authority for this database."""
         ...
 
 
-def _configure(db: sqlite3.Connection, *, create: bool, writable: bool) -> None:
-    """Require connection-local safety settings before any transaction."""
-    db.execute("PRAGMA foreign_keys = ON")
-    if db.execute("PRAGMA foreign_keys").fetchone() != (1,):
-        message = "SQLite foreign keys unavailable; use a supported SQLite build"
-        raise StateError(message)
-    pragma = "PRAGMA journal_mode = WAL" if create else "PRAGMA journal_mode"
-    if db.execute(pragma).fetchone() != ("wal",):
-        message = "WAL required; check local filesystem support and restore valid state"
-        raise StateError(message)
-    if writable:
-        db.execute("PRAGMA recursive_triggers = ON")
-        db.execute("PRAGMA synchronous = FULL")
-        if db.execute("PRAGMA recursive_triggers").fetchone() != (1,):
-            message = "SQLite trigger protection unavailable; check the SQLite build"
-            raise StateError(message)
-        if db.execute("PRAGMA synchronous").fetchone() != (2,):
-            message = "SQLite FULL synchronization required; check the SQLite build"
-            raise StateError(message)
-
-
-def _open(path: Path, mode: str) -> sqlite3.Connection:
+def _open(path: Path, mode: str) -> StateConnection:
     """Escape the entire filename before adding a non-creating URI mode."""
     uri = f"{path.absolute().as_uri()}?mode={mode}"
     try:
         return sqlite3.connect(
             uri,
             uri=True,
+            factory=StateConnection,
             autocommit=True,
             timeout=_WAL_OPEN_SECONDS,
         )
@@ -60,31 +49,51 @@ def _open(path: Path, mode: str) -> sqlite3.Connection:
         raise StateError(message) from error
 
 
+def _source(
+    source: Path | Installation, owner: Writer | None
+) -> tuple[Path, str | None]:
+    if isinstance(source, Installation):
+        if owner is not None and owner is not source:
+            message = "Cannot combine installation grants"
+            raise StateError(message)
+        return source.path, source.installation_id
+    if isinstance(owner, Installation):
+        return source, owner.installation_id
+    if source.name.casefold() == DATABASE:
+        message = "Managed database access requires a guarded installation"
+        raise StateError(message)
+    require_private_file(source)
+    return source, None
+
+
 @contextmanager
-def connection(
-    path: Path,
+def _connection(
+    check: sqlite_runtime.Check,
+    source: Path | Installation,
     owner: Writer | None = None,
     *,
     create: bool = False,
 ) -> Iterator[sqlite3.Connection]:
     """Open existing state, or exclusively reserve a new private staging file."""
-    if sqlite3.sqlite_version_info < _MINIMUM_SQLITE:
-        message = "Use SQLite 3.37 or later for strict state tables"
+    check()
+    path, expected = _source(source, owner)
+    if create and (owner is None or expected is not None):
+        message = "Cannot initialize state without a private staging writer"
         raise StateError(message)
-    if owner is not None:
-        owner.require_writer(path)
-    if create:
-        if owner is None:
-            message = "Cannot initialize state without writer ownership"
-            raise StateError(message)
-        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
-    mode = "ro" if owner is None else "rw"
-    with closing(_open(path, mode)) as db:
+    with ExitStack() as stack:
+        if owner is not None:
+            stack.enter_context(owner.require_writer(path))
+        if create:
+            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        db = _open(path, "ro" if owner is None else "rw")
+        stack.callback(db.close)
         try:
-            _configure(db, create=create, writable=owner is not None)
-            # Never carry the startup allowance into a transaction or checkpoint.
-            db.execute("PRAGMA busy_timeout = 0")
+            db.installation_id = expected
+            configure(db, create=create, writable=owner is not None)
         except sqlite3.Error as error:
             message = f"Cannot configure {path}; check WAL access, locks and integrity"
             raise StateError(message) from error
         yield db
+
+
+connection = sqlite_runtime.bind_runtime(_connection)

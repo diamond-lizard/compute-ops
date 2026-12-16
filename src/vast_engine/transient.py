@@ -2,9 +2,9 @@
 
 Three things go wrong temporarily rather than permanently: vast.ai asks for a
 slower rate, vast.ai itself fails, or the call never completes at all. They are
-told apart here because they are not equally informative --- only a rate limit
-proves a call was rejected before it could take effect, which is what makes it
-the one transient failure a creation call may safely repeat.
+told apart here because they are not equally informative for the person reading
+the notice. None of them proves a creation call was rejected before it could
+take effect, so none of them makes a creation call safe to repeat.
 """
 
 from dataclasses import dataclass
@@ -48,13 +48,14 @@ def failure_in(response: HttpResponse) -> TransientFailure | None:
     return None
 
 
-def is_retryable(kind: CallKind, reason: TransientReason) -> bool:
-    """Return whether a call of this kind may be repeated after this failure.
+def is_retryable(kind: CallKind) -> bool:
+    """Return whether a call of this kind may be repeated after a transient failure.
 
-    A creation call may only be repeated after a rate limit, because that alone
-    proves nothing was created. Anything else leaves open the possibility that
-    a resource now exists and is being paid for, unseen.
+    Only a read is repeated. A creation call is never repeated, whatever the
+    failure: a status code alone does not prove nothing was created, and a
+    resent create would bypass the recorded dispatch and its limit. A
+    destruction is not repeated here either, because every send of one must
+    first be charged against its recorded budget; its caller decides, after
+    looking the target up, whether another charged try is warranted.
     """
-    if kind is CallKind.CREATE:
-        return reason is TransientReason.RATE_LIMIT
-    return True
+    return kind is CallKind.READ

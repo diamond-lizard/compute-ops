@@ -29,6 +29,26 @@ class InstanceAbsentError(Exception):
         )
 
 
+def absent_for_destroy(
+    instance_vast_id: int, *, closed: bool = False
+) -> InstanceAbsentError:
+    """Refuse to destroy an instance the account does not list, and say what next.
+
+    ``closed`` says its pending deletion has just been closed without sending
+    anything. Either way the stale record is discarded by forgetting it.
+    """
+    outcome = (
+        "nothing was sent, and its pending deletion is now closed"
+        if closed
+        else "there is nothing to destroy"
+    )
+    return InstanceAbsentError(
+        instance_vast_id,
+        f"; {outcome}. If reconciliation reports a stale record for it, "
+        f"'speakjump-ops forget instance {instance_vast_id}' discards it",
+    )
+
+
 def reported_state(instance: Record) -> str:
     """Return the state vast.ai currently reports for an instance."""
     value = instance.get("actual_status")

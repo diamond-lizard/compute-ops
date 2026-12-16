@@ -1,28 +1,34 @@
 """Assemble the destruction warning from local and provider evidence.
 
-Local records supply the accepted price and label. Callers can identify work
-on any live instance, independently of those records.
+The recorded accepted price and label come from one guarded read of the state,
+which is checked again after the provider has answered. Callers can identify
+work on any live instance, independently of those records.
 """
 
-from collections.abc import Sequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from vast_engine.cost_report import started_at
-from vast_engine.costs import describe_cost, elapsed_hours
-from vast_engine.destroy_preview import UNCLAIMED, DestructionPreview, RunningWork
-from vast_engine.instance_states import InstanceAbsentError
-from vast_engine.reconcile_sources import claiming
-from vast_engine.vast_charges import BandwidthCharges, bandwidth_charges
+from vast_engine.destroy_preview import (
+    CLOSES_PENDING,
+    UNCLAIMED,
+    DestructionPreview,
+    RunningWork,
+)
+from vast_engine.identity import ResourceKind
+from vast_engine.instance_preview_costs import detail
+from vast_engine.instance_start import started_at
+from vast_engine.instance_states import absent_for_destroy
+from vast_engine.preview_local import read_recorded, require_unchanged
+from vast_engine.vast_charges import bandwidth_charges
 from vast_engine.vast_client import VastClient
 from vast_engine.vast_instances import get_instance
-from vast_engine.vast_payloads import Record, optional_number
 
-HOST_KEY_NOTE = "destroying is irreversible; the host key record goes too"
+if TYPE_CHECKING:
+    from vast_engine.state_access import StateAccess
 
 
 def instance_preview_for(
     client: VastClient,
-    areas: Sequence[Path],
+    access: StateAccess,
     instance_vast_id: int,
     now: float,
     *,
@@ -30,20 +36,23 @@ def instance_preview_for(
 ) -> DestructionPreview:
     """Return what destroying one instance means, priced where possible.
 
-    An identifier the account does not list is refused here outright,
-    before anything is shown or asked.
+    An identifier the account does not list is refused here outright, before
+    anything is shown or asked, unless a deletion is still pending for it: the
+    preview then offers to close that deletion, which sends nothing.
     """
-    claimed = claiming(areas, instance_vast_id)
+    seen = read_recorded(access, ResourceKind.INSTANCE, instance_vast_id)
     record = get_instance(client, instance_vast_id)
     if record is None:
-        raise InstanceAbsentError(
-            instance_vast_id,
-            "; there is nothing to destroy. If reconciliation reports a "
-            f"stale record for it, 'speakjump-ops forget "
-            f"{instance_vast_id}' discards it",
+        if not seen.pending_deletion:
+            raise absent_for_destroy(instance_vast_id)
+        require_unchanged(access, seen)
+        return DestructionPreview(
+            what=f"instance {instance_vast_id}",
+            label=UNCLAIMED if seen.label is None else seen.label,
+            detail=CLOSES_PENDING,
+            read=seen,
+            absent=True,
         )
-    price = claimed[1].price_per_hour if claimed else None
-    label = claimed[1].label if claimed else UNCLAIMED
     work = () if running_work is None else running_work(instance_vast_id)
     started = started_at(record)
     bandwidth = (
@@ -51,46 +60,11 @@ def instance_preview_for(
         if started is None
         else bandwidth_charges(client, instance_vast_id, int(started), int(now))
     )
-    detail = _detail(record, price, now, bandwidth)
+    require_unchanged(access, seen)
     return DestructionPreview(
         what=f"instance {instance_vast_id}",
-        label=label,
-        detail=detail,
+        label=UNCLAIMED if seen.label is None else seen.label,
+        detail=detail(record, seen.hourly_rate, now, bandwidth),
         work_in_progress=work,
+        read=seen,
     )
-
-
-def _detail(
-    record: Record,
-    price: float | None,
-    now: float,
-    bandwidth: BandwidthCharges | None,
-) -> str:
-    """Return the cost line for one instance, plus the host-key note."""
-    started = started_at(record)
-    if price is None:
-        cost = (
-            "its accepted price is not recorded here, so its accrued "
-            "cost cannot be estimated"
-        )
-    elif started is None:
-        cost = (
-            f"accepted at ${price:.3f}/hour; vast.ai reports no start "
-            "time, so what has accrued cannot be estimated"
-        )
-    else:
-        cost = describe_cost(
-            price,
-            elapsed_hours(started, now),
-            inet_down_cost=optional_number(record, "inet_down_cost"),
-            inet_up_cost=optional_number(record, "inet_up_cost"),
-        )
-    bill = (
-        ""
-        if bandwidth is None
-        else (
-            f"; vast.ai has billed ${bandwidth.down_dollars:.2f} downloading "
-            f"and ${bandwidth.up_dollars:.2f} uploading so far"
-        )
-    )
-    return f"{cost}{bill}; {HOST_KEY_NOTE}"

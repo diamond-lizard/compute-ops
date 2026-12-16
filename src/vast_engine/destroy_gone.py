@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+# Decide what a destruction does when the account no longer lists its target.
+"""A vanished target is only ever closed out, and only if that is what was shown."""
+
+from typing import TYPE_CHECKING
+
+from vast_engine.destroy_binding import CHANGED
+from vast_engine.destruction import VolumeAbsentError
+from vast_engine.identity import ResourceKind
+from vast_engine.instance_states import absent_for_destroy
+from vast_engine.state.deletion_types import Presence
+from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from vast_engine.destroy_preview import DestructionPreview
+    from vast_engine.state.deletion_types import TargetCheck
+
+
+def absent(kind: ResourceKind, vast_id: int, *, closed: bool = False) -> Exception:
+    """Name what is missing, in the words the preview used for it."""
+    if kind is ResourceKind.VOLUME:
+        return VolumeAbsentError(vast_id, closed=closed)
+    return absent_for_destroy(vast_id, closed=closed)
+
+
+def is_gone(
+    target: tuple[ResourceKind, int], preview: DestructionPreview, check: TargetCheck
+) -> bool:
+    """Return whether the target is gone, as the preview said it was.
+
+    A target that vanished after it was shown as listed is refused, with the
+    plain absence message. One shown as gone that is listed again is refused
+    as a change: nothing shown was agreed to for destroying it.
+    """
+    gone = check.presence is not Presence.LIVE
+    if gone != preview.absent:
+        raise absent(*target) if gone else StateError(CHANGED)
+    return gone

@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
+from vast_engine.state.database_identity import verify_identity
 from vast_engine.state.schema import MAX_INTEGER, StateError, verify_schema
 
 
@@ -21,13 +22,15 @@ class Stamp:
 def stamp(db: sqlite3.Connection) -> Stamp:
     """Read the installation in the current transaction, requiring a bound account."""
     row = db.execute(
-        "SELECT i.installation_id, i.revision FROM installation AS i "
+        "SELECT i.installation_id, i.revision, i.primary_provider "
+        "FROM installation AS i "
         "JOIN binding AS b ON i.primary_provider = b.provider "
         "WHERE i.singleton = 1 AND b.account_id <> ''",
     ).fetchone()
     if row is None:
         message = "Missing installation or primary account binding; restore state"
         raise StateError(message)
+    verify_identity(db, row[0], row[2])
     return Stamp(row[0], row[1])
 
 

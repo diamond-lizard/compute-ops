@@ -62,6 +62,7 @@ _OPERATIONAL: Final = (
 
 _CATALOG: Final = (*_OPERATIONAL, *history_schema(_OPERATIONAL))
 _EXPECTED: Final = frozenset(_CATALOG)
+TABLES: Final = tuple(s.split()[2] for s in _CATALOG if s.startswith("CREATE TABLE "))
 
 
 class StateError(Exception):
@@ -83,14 +84,16 @@ def verify_schema(db: sqlite3.Connection) -> None:
         raise StateError(message)
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version > SCHEMA_VERSION:
-        message = "Newer state schema; use a compatible release"
+        message = f"Newer state schema {version} > {SCHEMA_VERSION}; use newer software"
         raise StateError(message)
     if version < SCHEMA_VERSION:
-        message = "Older state schema; migrate with a compatible release"
+        message = (
+            f"Older state schema {version} < {SCHEMA_VERSION}; "
+            "run compute-ops migrate-state with the same config"
+        )
         raise StateError(message)
-    rows = db.execute(
-        "SELECT sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'",
-    )
+    sql = "SELECT sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'"
+    rows = db.execute(sql)
     if {row[0] for row in rows} != _EXPECTED:
         message = "Unexpected database catalog; restore a compatible backup"
         raise StateError(message)

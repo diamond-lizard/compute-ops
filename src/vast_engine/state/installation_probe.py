@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+# Classify state for non-creating callers without binding, migration or repair.
+"""Keep absence distinct from a published database with no current resources."""
+
+from contextlib import ExitStack
+from dataclasses import dataclass
+from pathlib import Path
+
+from vast_engine.state.database import snapshot
+from vast_engine.state.installation import guarded_installation
+from vast_engine.state.installation_guard import installation_guard
+from vast_engine.state.layout import Layout, Status, inspect_layout
+from vast_engine.state.layout_entries import GUARD, entries
+from vast_engine.state.managed_paths import pin_directory
+from vast_engine.state.recovery import Recovery, pending_recovery
+from vast_engine.state.schema import StateError
+from vast_engine.state.state_root import existing_root
+from vast_engine.state.transactions import Stamp, stamp
+
+
+@dataclass(frozen=True, slots=True)
+class Inspection:
+    """Report local evidence only; a writer must recheck under its own lock."""
+
+    layout: Layout
+    observed: Stamp | None = None
+    recovery: Recovery | None = None
+
+
+def _has_guard(root: Path) -> bool:
+    with ExitStack() as stack:
+        directory = pin_directory(stack, root)
+        found = entries(directory)
+        if GUARD in found.names:
+            return True
+        found.require_coordination(directory)
+        return False
+
+
+def inspect_installation(root: Path) -> Inspection:
+    """Inspect a guarded snapshot or report absence without preparing a root."""
+    try:
+        path = existing_root(root)
+        if path is None or not _has_guard(path):
+            return Inspection(Layout(None, None, None))
+        return _inspect(path)
+    except OSError as error:
+        message = f"Cannot inspect installation at {root}; check access and layout"
+        raise StateError(message) from error
+
+
+def _inspect(path: Path) -> Inspection:
+    with installation_guard(path) as guard:
+        layout = inspect_layout(guard)
+        if layout.status is not Status.MANAGED:
+            return Inspection(layout)
+        with guarded_installation(guard) as tree, snapshot(tree) as db:
+            return Inspection(layout, stamp(db), pending_recovery(db))

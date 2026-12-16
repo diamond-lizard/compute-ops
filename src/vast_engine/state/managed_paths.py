@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Final
 
 from vast_engine.state.lock_descriptors import descriptor
+from vast_engine.state.mount_evidence import require_mount
 from vast_engine.state.schema import StateError
 
 _FLAGS: Final = os.O_NOFOLLOW | os.O_NONBLOCK | os.O_RDONLY
@@ -34,6 +35,7 @@ def private_file(directory: int, name: str) -> os.stat_result:
     """Check an existing regular file by metadata alone, including SQLite files."""
     info = entry(directory, name)
     _private(info, directory=False)
+    require_mount(directory, name, info.st_dev)
     return info
 
 
@@ -49,15 +51,22 @@ def verify_directory(path: Path, fd: int) -> None:
 def pin_directory(stack: ExitStack, path: Path, parent: int | None = None) -> int:
     """Open the root or a single managed child relative to its pinned parent."""
     name = path if parent is None else path.name
+    if parent is not None:
+        require_mount(parent, path.name, entry(parent, path.name).st_dev)
     flags = _FLAGS | os.O_DIRECTORY
     fd = stack.enter_context(descriptor(name, flags, directory=parent))
     verify_directory(path, fd)
+    if parent is not None:
+        require_mount(parent, path.name, os.fstat(fd).st_dev, pinned=fd)
     return fd
 
 
 def verify_file(directory: int, name: str, fd: int) -> None:
     """Require the descriptor to refer to the current safe named entry."""
-    if not os.path.samestat(private_file(directory, name), os.fstat(fd)):
+    current = entry(directory, name)
+    _private(current, directory=False)
+    require_mount(directory, name, current.st_dev, pinned=fd)
+    if not os.path.samestat(current, os.fstat(fd)):
         message = f"State file changed during use: {name}"
         raise StateError(message)
 
@@ -80,10 +89,3 @@ def directory_identity(directory: int) -> tuple[int, int]:
     """Identify a pinned directory independently of spelling or aliases."""
     info = os.fstat(directory)
     return info.st_dev, info.st_ino
-
-
-def prepare_root(root: Path, *, create: bool) -> Path:
-    """Resolve aliases consistently, creating only on an explicit first use."""
-    if create:
-        root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    return root.resolve(strict=True)

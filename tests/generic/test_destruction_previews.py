@@ -1,38 +1,46 @@
 """Workload warnings and ownership in instance destruction previews."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+from destroy_answers import GONE, NOW
+from destroy_records import instance
+from destroy_support import site
 from fake_client import scripted_client
-from fake_preview import NO_START_ANSWER, NOW, areas, record_instance
-from fake_transport import ScriptedTransport
+from fake_transport import ScriptedTransport, ok
+from resource_fixtures import adopted
 
 from vast_engine.destroy_preview import UNCLAIMED, describe_preview
-from vast_engine.http_types import HttpResponse
+from vast_engine.identity import ResourceKind
 from vast_engine.instance_preview import instance_preview_for
 from vast_engine.instance_states import InstanceAbsentError
 
-GONE_ANSWER = '{"instances": null}'
+if TYPE_CHECKING:
+    from pathlib import Path
+
+NO_START = ok('{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100}}')
 
 
 def test_a_claimed_instance_warns_about_its_work(tmp_path: Path) -> None:
-    record_instance(areas(tmp_path)[1], 9)
+    place = site(tmp_path)
+    found = instance(place)
     preview = instance_preview_for(
-        scripted_client(ScriptedTransport([HttpResponse(200, NO_START_ANSWER)])),
-        areas(tmp_path),
+        scripted_client(ScriptedTransport([NO_START])),
+        place.access,
         9,
         NOW,
         running_work=lambda instance_id: (f"task on {instance_id}",),
     )
-    assert preview.label == "instance-9"
+    assert preview.label == found.target.label
     assert "may be interrupted: task on 9" in describe_preview(preview)
 
 
 def test_empty_workload_does_not_warn(tmp_path: Path) -> None:
-    record_instance(areas(tmp_path)[0], 9)
+    place = site(tmp_path)
+    instance(place)
     preview = instance_preview_for(
-        scripted_client(ScriptedTransport([HttpResponse(200, NO_START_ANSWER)])),
-        areas(tmp_path),
+        scripted_client(ScriptedTransport([NO_START])),
+        place.access,
         9,
         NOW,
         running_work=lambda _: (),
@@ -43,9 +51,10 @@ def test_empty_workload_does_not_warn(tmp_path: Path) -> None:
 def test_unclaimed_instance_warns_about_known_work_without_guessing_a_price(
     tmp_path: Path,
 ) -> None:
+    place = site(tmp_path)
     preview = instance_preview_for(
-        scripted_client(ScriptedTransport([HttpResponse(200, NO_START_ANSWER)])),
-        areas(tmp_path),
+        scripted_client(ScriptedTransport([NO_START])),
+        place.access,
         9,
         NOW,
         running_work=lambda instance_id: (f"batch on {instance_id}",),
@@ -55,14 +64,27 @@ def test_unclaimed_instance_warns_about_known_work_without_guessing_a_price(
     assert "may be interrupted: batch on 9" in describe_preview(preview)
 
 
+def test_a_manually_recorded_instance_has_a_label_but_no_accepted_price(
+    tmp_path: Path,
+) -> None:
+    place = site(tmp_path)
+    manual = adopted(place.bound, "9", ResourceKind.INSTANCE)
+    preview = instance_preview_for(
+        scripted_client(ScriptedTransport([NO_START])), place.access, 9, NOW
+    )
+    assert preview.label == manual.target.label
+    assert "accepted price is not recorded" in preview.detail
+
+
 def test_an_instance_gone_from_the_account_is_refused_before_any_prompt(
     tmp_path: Path,
 ) -> None:
-    record_instance(areas(tmp_path)[0], 9)
+    place = site(tmp_path)
+    instance(place)
     with pytest.raises(InstanceAbsentError, match="nothing to destroy"):
         instance_preview_for(
-            scripted_client(ScriptedTransport([HttpResponse(200, GONE_ANSWER)])),
-            areas(tmp_path),
+            scripted_client(ScriptedTransport([GONE])),
+            place.access,
             9,
             NOW,
             running_work=lambda _: pytest.fail("absent instance queried for work"),

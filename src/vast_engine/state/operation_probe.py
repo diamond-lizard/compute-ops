@@ -54,5 +54,5 @@ def probe(
             result = _shared(fd)
             verify_file(directory, name, fd)
             return result
-    except (OSError, StateError):
+    except OSError, StateError:
         return Liveness.UNKNOWN

@@ -64,7 +64,7 @@ def explicit(owner: WriterLock) -> tuple[Deletion, Receipt]:
 
 def check_outcome(root: Path, old: Deletion, key: str, *, committed: bool) -> None:
     """Both sides move together, without renewing or refunding either charge."""
-    with installation(root) as tree, snapshot(tree.path) as db:
+    with installation(root) as tree, snapshot(tree) as db:
         spent = deletion(db, old.delete_id)
         latest = deletion(db, key)
         assert spent.remaining == 0

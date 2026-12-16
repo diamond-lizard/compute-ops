@@ -13,13 +13,16 @@ visible to the reconciliation check until the operator removes it deliberately.
 """
 
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from vast_engine.state_records import VolumeRecord
 from vast_engine.volume_plan import VolumeIntent, VolumePlan
+
+if TYPE_CHECKING:
+    from vast_engine.volume_view import ExistingVolume
 
 
 def plan_for(
-    existing: VolumeRecord | None,
+    existing: ExistingVolume | None,
     machine_id: int,
     *,
     fresh_requested: bool,
@@ -35,7 +38,7 @@ def plan_for(
         return VolumePlan(VolumeIntent.CREATE_VOLUME)
     return VolumePlan(
         intent_for(existing, machine_id, fresh=fresh_requested),
-        existing_volume_id=existing.vast_id,
+        existing_volume_id=existing.volume_id,
         existing_machine_id=existing.machine_id,
     )
 
@@ -51,7 +54,7 @@ def without_volume() -> VolumePlan:
 
 
 def intent_for(
-    existing: VolumeRecord,
+    existing: ExistingVolume,
     machine_id: int,
     *,
     fresh: bool,
@@ -69,9 +72,9 @@ def intent_for(
 
 
 def volume_on_machine(
-    volumes: Sequence[VolumeRecord],
+    volumes: Sequence[ExistingVolume],
     machine_id: int,
-) -> VolumeRecord | None:
+) -> ExistingVolume | None:
     """Return this workflow's volume on one machine, if it has one there."""
     return next(
         (volume for volume in volumes if volume.machine_id == machine_id),

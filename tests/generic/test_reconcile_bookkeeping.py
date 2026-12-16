@@ -1,76 +1,84 @@
 """Tests for what reconciliation says about this tool's own bookkeeping."""
 
-import json
-from pathlib import Path
+from dataclasses import replace
+from typing import TYPE_CHECKING
 
-from fake_client import scripted_client
-from fake_transport import ScriptedTransport, ok
+from attempt_support import POLICY
+from destroy_support import site
+from rental_fixtures import running
+from report_support import OURS, client_for, listed
+from resource_fixtures import adopted
 
-from vast_engine.labels import build_label
+from vast_engine.identity import ResourceKind
 from vast_engine.reconcile import reconcile
-from vast_engine.reconcile_types import describe
-from vast_engine.record_store import save_record
-from vast_engine.state_records import (
-    AttemptRecord,
-    AttemptStatus,
-    HostKeyRecord,
-    InstanceRecord,
-    VolumeRecord,
-)
-from vast_engine.vast_client import VastClient
+from vast_engine.reconcile_types import describe, exit_status, is_settled
 
-OURS = build_label("abc123")
-Records = list[dict[str, object]]
+if TYPE_CHECKING:
+    from pathlib import Path
 
-
-def client_for(instances: Records, volumes: Records | None = None) -> VastClient:
-    """Return a client answering with one whole account state."""
-    page = json.dumps({"instances": instances, "next_token": None})
-    listing = json.dumps({"volumes": volumes or []})
-    return scripted_client(ScriptedTransport([ok(page), ok(listing)]))
-
-
-def tracked_instance(state_dir: Path, vast_id: int | None = 4242) -> None:
-    """Record an instance as one workflow's own."""
-    save_record(state_dir, InstanceRecord("abc123", OURS, 77, 0.4, vast_id))
+OWN = replace(POLICY, prefix="speakjump_ops")
 
 
 def test_an_attempt_this_tool_cannot_vouch_for_is_reported(tmp_path: Path) -> None:
-    save_record(
-        tmp_path,
-        AttemptRecord("abc123", "volume", OURS, AttemptStatus.UNCLEAR.value, "now"),
-    )
-    result = reconcile(client_for([]), [tmp_path])
-    assert [a.attempt_id for a in result.unclear_attempts] == ["abc123"]
+    place = site(tmp_path)
+    with running(place.bound, OWN) as run:
+        run.unclear()
+        run.finish()
+        sent = run.attempt.attempt_id
+    result = reconcile(client_for([]), place.access)
+    assert [a.attempt_id for a in result.unclear_attempts] == [sent]
+    assert result.interrupted == ()
+    assert exit_status(result) == 4
 
 
-def test_a_host_key_whose_instance_is_gone_is_reported_not_ignored(
-    tmp_path: Path,
-) -> None:
-    save_record(tmp_path, HostKeyRecord(4242, "SHA256:abc", "now"))
-    result = reconcile(client_for([]), [tmp_path])
-    assert [key.instance_vast_id for key in result.orphaned_host_keys] == [4242]
-
-
-def test_a_volume_is_reported_with_the_machine_it_cannot_leave(tmp_path: Path) -> None:
-    save_record(tmp_path, VolumeRecord("abc123", OURS, 333, 0.0, 20, 9))
-    result = reconcile(client_for([]), [tmp_path])
-    assert describe(result.vanished[0]) == f"volume 9 (label {OURS}, machine 20)"
-
-
-def test_reconciliation_writes_nothing_to_either_workflow(tmp_path: Path) -> None:
-    tracked_instance(tmp_path)
-    before = sorted(path.name for path in tmp_path.iterdir())
-    reconcile(client_for([]), [tmp_path])
-    assert sorted(path.name for path in tmp_path.iterdir()) == before
-
-
-def test_a_volume_left_behind_stays_visible_rather_than_disappearing(
-    tmp_path: Path,
-) -> None:
-    save_record(tmp_path, VolumeRecord("abc123", OURS, 333, 0.0, 11, 9))
-    client = client_for([], [{"id": 9, "machine_id": 11, "name": OURS}])
-    result = reconcile(client, [tmp_path])
-    assert [view.vast_id for view in result.live] == [9]
-    assert result.vanished == ()
+def test_work_running_now_is_shown_and_is_not_an_issue(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    with running(place.bound, OWN) as run:
+        mine = listed(9, run.attempt.label)
+        result = reconcile(client_for([mine]), place.access)
+        sent = run.attempt.attempt_id
+    assert [(w.attempts, w.provider) for w in result.active] == [((sent,), "vast")]
     assert result.unattributable == ()
+    assert [view.vast_id for view in result.live] == [9]
+    assert is_settled(result)
+    assert exit_status(result) == 0
+
+
+def test_running_work_excuses_only_the_resource_it_is_creating(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    with running(place.bound, OWN) as run:
+        rows = [listed(9, run.attempt.label), listed(10)]
+        result = reconcile(client_for(rows), place.access)
+    assert [view.vast_id for view in result.unattributable] == [10]
+    assert exit_status(result) == 4
+
+
+def test_work_that_stopped_unfinished_is_an_issue_of_its_own(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    with running(place.bound, OWN) as run:
+        run.confirm("9")
+        run.finish()
+        sent = run.attempt.attempt_id
+    result = reconcile(client_for([listed(9)]), place.access)
+    assert [(w.attempts, w.targets) for w in result.interrupted] == [
+        ((sent,), ("vast:9",))
+    ]
+    assert result.unclear_attempts == ()
+    assert result.active == ()
+    assert exit_status(result) == 4
+
+
+def test_a_volume_is_reported_with_the_machine_the_account_names(
+    tmp_path: Path,
+) -> None:
+    place = site(tmp_path)
+    disk = adopted(place.bound, "9", ResourceKind.VOLUME)
+    gone = reconcile(client_for([]), place.access)
+    assert describe(gone.vanished[0]) == (
+        f"volume 9 (label {disk.target.label}, machine not known)"
+    )
+    kept = reconcile(
+        client_for([], [{"id": 9, "machine_id": 11, "name": OURS}]), place.access
+    )
+    assert [(v.vast_id, v.machine_id) for v in kept.live] == [(9, 11)]
+    assert kept.vanished == kept.unattributable == ()

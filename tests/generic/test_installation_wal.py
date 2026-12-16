@@ -63,7 +63,7 @@ def _overlap(root: Path, channel: Connection, first: Stamp) -> None:
     """Check the old revision and a page not fetched before the second commit."""
     assert channel.poll(20)
     assert channel.recv_bytes() == b"ready"
-    with installation(root) as tree, snapshot(tree.path) as db:
+    with installation(root) as tree, snapshot(tree) as db:
         pinned = stamp(db)
         assert pinned == replace(first, revision=2)
         with ThreadPoolExecutor(1) as pool:
