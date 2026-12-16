@@ -10,7 +10,7 @@ from vast_engine.identity import ResourceKind
 from vast_engine.state.bindings import VerifiedAccount, verify_account
 from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError
-from vast_engine.state.term_rows import read_terms
+from vast_engine.state.term_reads import read_terms
 from vast_engine.state.terms import Quote
 from vast_engine.state.values import checked_integer
 

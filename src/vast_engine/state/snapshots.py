@@ -5,6 +5,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.state import report_evidence as evidence
 from vast_engine.state.database import snapshot
@@ -12,8 +13,12 @@ from vast_engine.state.installation import installation
 from vast_engine.state.operation_observations import ObservedOperation, Outcome
 from vast_engine.state.operation_probe import Liveness, LockProbe, probe
 from vast_engine.state.recovery import Recovery
+from vast_engine.state.report_frames import settled
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
+
+if TYPE_CHECKING:
+    from vast_engine.state.local_inventory import Inventory
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +44,7 @@ class ReportEvidence(LocalEvidence):
     archived: tuple[Outcome, ...]
     recovery: Recovery | None
     records: tuple[evidence.PinRecord, ...]
+    inventory: Inventory
 
     def require_inspected(self) -> None:
         """Refuse unsafe inventory joins without discarding independent local facts."""
@@ -65,12 +71,7 @@ def observe(
 ) -> ReportEvidence:
     """Probe outside SQL and retry once with fresh facts after concurrent change."""
     with installation(root) as tree:
-        frame = evidence.capture(tree, slots, None)
-        items = frame.inspect(tree, probe_lock)
-        latest = evidence.capture(tree, slots, frame)
-        if latest != frame:
-            items = latest.inspect(tree, probe_lock)
-            evidence.recheck(tree, slots, latest)
+        latest, items = settled(tree, slots, probe_lock)
     return ReportEvidence(
         latest.observed,
         latest.bindings,
@@ -79,6 +80,7 @@ def observe(
         latest.archived,
         latest.recovery,
         latest.records,
+        latest.inventory,
     )
 
 

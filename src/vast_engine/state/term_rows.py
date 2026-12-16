@@ -4,8 +4,6 @@
 
 import sqlite3
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.schema import StateError
 from vast_engine.state.terms import Applicability, Bandwidth, InstanceTerms, VolumeTerms
 from vast_engine.state.values import decode_amount, encode_amount, required_price
 
@@ -53,37 +51,26 @@ def store_terms(
     )
 
 
-def read_terms(
-    db: sqlite3.Connection,
-    attempt_id: str,
-    kind: ResourceKind,
-) -> InstanceTerms | VolumeTerms:
-    """Reconstruct the original quote or fail closed on missing evidence."""
-    if kind is ResourceKind.VOLUME:
-        row = db.execute(
-            "SELECT requested_gb, price_per_gb_month, quoted_hourly "
-            "FROM volume_terms WHERE attempt_id = ?",
-            (attempt_id,),
-        ).fetchone()
-        if row is not None:
-            return VolumeTerms(
-                row[0],
-                required_price(decode_amount(row[1])),
-                required_price(decode_amount(row[2])),
-            )
-    else:
-        row = db.execute(
-            "SELECT disk_gb, hourly_rate, inbound_mode, inbound_rate, inbound_unit, "
-            "outbound_mode, outbound_rate, outbound_unit FROM instance_terms "
-            "WHERE attempt_id = ?",
-            (attempt_id,),
-        ).fetchone()
-        if row is not None:
-            return InstanceTerms(
-                row[0],
-                required_price(decode_amount(row[1])),
-                Bandwidth(Applicability(row[2]), decode_amount(row[3]), row[4]),
-                Bandwidth(Applicability(row[5]), decode_amount(row[6]), row[7]),
-            )
-    message = "Missing accepted terms for creation attempt"
-    raise StateError(message)
+type VolumeRow = tuple[int, str, str]
+type InstanceRow = tuple[
+    int, str, str, str | None, str | None, str, str | None, str | None
+]
+
+
+def volume_from_row(row: VolumeRow) -> VolumeTerms:
+    """Rebuild the accepted storage rates from one stored row."""
+    return VolumeTerms(
+        row[0],
+        required_price(decode_amount(row[1])),
+        required_price(decode_amount(row[2])),
+    )
+
+
+def instance_from_row(row: InstanceRow) -> InstanceTerms:
+    """Rebuild the accepted compute and traffic rates from one stored row."""
+    return InstanceTerms(
+        row[0],
+        required_price(decode_amount(row[1])),
+        Bandwidth(Applicability(row[2]), decode_amount(row[3]), row[4]),
+        Bandwidth(Applicability(row[5]), decode_amount(row[6]), row[7]),
+    )

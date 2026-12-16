@@ -27,7 +27,7 @@ class Activity:
     def require_current(self, op_id: str) -> None:
         """Require ownership of the precise operation before renewing or spending."""
         if self.current != op_id:
-            message = "Deletion requires its own execution lock"
+            message = "Operation requires its own execution lock"
             raise StateError(message)
 
     def reserve_stage(self, token: str, inode: tuple[int, int]) -> None:
