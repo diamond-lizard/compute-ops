@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from vast_engine.state.pin_evidence import PinTarget
 
 type Reader = Callable[[Path], tuple[str, ...]]
+type Inspect = Callable[[], tuple[Path, os.stat_result | None]]
 
 
 def _inspect(owner: WriterLock, slot: int) -> tuple[Path, os.stat_result | None]:
@@ -31,16 +32,16 @@ def _identity(info: os.stat_result) -> tuple[int, int, int, int]:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
 
 
-def read_pin(owner: WriterLock, target: PinTarget, reader: Reader) -> PinFile:
+def judge(inspect: Inspect, target: PinTarget, reader: Reader) -> PinFile:
     """Describe the slot file as verified evidence, or refuse.
 
-    A missing or empty file is verified absence of a key. Otherwise the
-    injected reader, which runs outside every guard and transaction, must
-    return exactly one fingerprint. A group- or world-accessible file, a
-    reader failure, zero or several fingerprints, or a file that changed
-    while it was read are refusals. An empty string is never returned.
+    ``inspect`` applies the private-file rules each time it is called. A
+    missing or empty file is verified absence of a key. Otherwise the injected
+    reader must return exactly one fingerprint. A group- or world-accessible
+    file, a reader failure, zero or several fingerprints, or a file that
+    changed while it was read are refusals. An empty string is never returned.
     """
-    path, info = _inspect(owner, target.slot)
+    path, info = inspect()
     if info is None or info.st_size == 0:
         return PinFile(target, None)
     try:
@@ -48,7 +49,7 @@ def read_pin(owner: WriterLock, target: PinTarget, reader: Reader) -> PinFile:
     except (OSError, ValueError) as error:
         message = "Cannot read the pin file fingerprints; inspect the slot"
         raise PinSlotError(message) from error
-    after = _inspect(owner, target.slot)[1]
+    after = inspect()[1]
     if after is None or _identity(after) != _identity(info):
         message = "Pin file changed while it was read; inspect the slot"
         raise PinSlotError(message)
@@ -56,3 +57,8 @@ def read_pin(owner: WriterLock, target: PinTarget, reader: Reader) -> PinFile:
         message = "Expected exactly one fingerprint in the pin file; inspect it"
         raise PinSlotError(message)
     return PinFile(target, found[0])
+
+
+def read_pin(owner: WriterLock, target: PinTarget, reader: Reader) -> PinFile:
+    """Judge the slot file under the writer; the reader runs outside every guard."""
+    return judge(lambda: _inspect(owner, target.slot), target, reader)

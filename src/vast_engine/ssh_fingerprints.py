@@ -4,9 +4,14 @@ ssh writes the key it accepted into the known-hosts file it was pointed at, and
 ssh-keygen turns that into the fingerprint people compare. Reading it back that
 way, rather than parsing ssh's own chatter, means the fingerprint recorded is
 exactly the one ssh will check against next time.
+
+Nothing here ever answers with an empty string for "unknown": a file that
+cannot be read, or whose output is not made of fingerprints, is a refusal, and
+how many keys are acceptable is for the caller that receives them to decide.
 """
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from vast_engine.command_runner import CommandRunner
@@ -15,32 +20,46 @@ KEYGEN_COMMAND = "ssh-keygen"
 FINGERPRINT_MARKER = "SHA256:"
 
 
-def read_fingerprint(known_hosts: Path, run: CommandRunner) -> str:
-    """Return the fingerprint recorded for an instance, or an empty string.
+class FingerprintError(ValueError):
+    """Raised when a known-hosts file cannot be turned into fingerprints."""
 
-    An empty string means the fingerprint could not be read at all --- which is
-    reported as such rather than as a mismatch, since not knowing a key and
-    finding a different one are very different things.
+
+@dataclass(frozen=True, slots=True)
+class KeygenReader:
+    """Reads a known-hosts file's fingerprints with ssh-keygen.
+
+    Callable with a path and returning one fingerprint per key line, which is
+    what the state layer's pin reading expects of its injected reader.
     """
-    if not known_hosts.exists():
-        return ""
-    result = run([KEYGEN_COMMAND, "-l", "-f", str(known_hosts)])
-    if result.status != 0:
-        return ""
-    return fingerprint_in(result.stdout.splitlines())
+
+    run: CommandRunner
+
+    def __call__(self, known_hosts: Path) -> tuple[str, ...]:
+        """Return every fingerprint in the file, or raise rather than guess."""
+        result = self.run([KEYGEN_COMMAND, "-l", "-f", str(known_hosts)])
+        if result.status != 0:
+            message = f"ssh-keygen could not read the known-hosts file: {result.stderr}"
+            raise FingerprintError(message.strip())
+        return fingerprints_in(result.stdout.splitlines())
 
 
-def fingerprint_in(lines: Sequence[str]) -> str:
-    """Return the first fingerprint among ssh-keygen's lines of output.
+def fingerprints_in(lines: Sequence[str]) -> tuple[str, ...]:
+    """Return one fingerprint per line of ssh-keygen's output.
 
-    Each line reads like ``256 SHA256:abc... host (ED25519)``, and an instance
-    may present more than one key type; the first is what ssh itself offered.
+    Each line reads like ``256 SHA256:abc... host (ED25519)``. A blank line is
+    skipped; any other line without a fingerprint makes the whole output
+    malformed, since a key that cannot be read is not a key that can be trusted.
     """
+    found: list[str] = []
     for line in lines:
-        found = fingerprint_field(line)
-        if found:
-            return found
-    return ""
+        if not line.strip():
+            continue
+        field = fingerprint_field(line)
+        if not field:
+            message = f"not a fingerprint line: {line.strip()!r}"
+            raise FingerprintError(message)
+        found.append(field)
+    return tuple(found)
 
 
 def fingerprint_field(line: str) -> str:

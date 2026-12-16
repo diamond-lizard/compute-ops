@@ -8,7 +8,8 @@ and the same rental. Each test here builds a single rental and reads both.
 
 from pathlib import Path
 
-from fake_agreement import MADE_VOLUME_ID, carry_out
+from fake_agreement import carry_out
+from fake_rental import MADE_VOLUME_ID
 
 from vast_engine.volume_plan import VolumeIntent, VolumePlan
 

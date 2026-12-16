@@ -31,9 +31,9 @@ def test_disposal_removes_the_file_retires_the_slot_and_replays(
     assert slot_state(tmp_path) == "removing"
     sync = syncing(slot_file(tmp_path).parent)
     with writer(tmp_path, sync_directory=sync) as owner:
-        dispose(owner, ACCOUNT, ME)
+        dispose(owner, ACCOUNT, ME, 20)
         done = local_evidence(tmp_path)
-        dispose(owner, ACCOUNT, ME)
+        dispose(owner, ACCOUNT, ME, 20)
         assert local_evidence(tmp_path) == done
     assert slot_state(tmp_path) == "retired"
     assert not slot_file(tmp_path).exists()
@@ -49,11 +49,11 @@ def test_crash_between_unlink_and_retire_is_finished_on_reopen(
         writer(tmp_path, sync_directory=sync) as owner,
         pytest.raises(StateError, match="Cannot sync"),
     ):
-        dispose(owner, ACCOUNT, ME)
+        dispose(owner, ACCOUNT, ME, 20)
     assert not slot_file(tmp_path).exists()
     assert slot_state(tmp_path) == "removing"
     with writer(tmp_path) as owner:
-        dispose(owner, ACCOUNT, ME)
+        dispose(owner, ACCOUNT, ME, 20)
     assert slot_state(tmp_path) == "retired"
 
 
@@ -74,7 +74,7 @@ def test_unexpected_entries_are_refused_and_kept(tmp_path: Path, kind: str) -> N
         entry.write_text("key SHA256:first\n")
         entry.chmod(0o640 if kind == "group" else 0o604)
     with writer(tmp_path) as owner, pytest.raises(StateError):
-        dispose(owner, ACCOUNT, ME)
+        dispose(owner, ACCOUNT, ME, 20)
     assert entry.exists() or entry.is_symlink()
     assert outside.read_text() == "keep"
     assert slot_state(tmp_path) == "removing"
@@ -85,7 +85,7 @@ def test_active_instance_is_not_disposed(tmp_path: Path) -> None:
     with writer(tmp_path) as owner:
         reserve_slot(owner, intent)
         before = local_evidence(tmp_path)
-        dispose(owner, ACCOUNT, ME)
+        dispose(owner, ACCOUNT, ME, 20)
         assert local_evidence(tmp_path) == before
     assert slot_file(tmp_path).exists()
 
@@ -93,6 +93,6 @@ def test_active_instance_is_not_disposed(tmp_path: Path) -> None:
 def test_foreign_account_cannot_dispose(tmp_path: Path) -> None:
     removing_instance(tmp_path)
     with writer(tmp_path) as owner, pytest.raises(StateError, match="account"):
-        dispose(owner, SECOND, ME)
+        dispose(owner, SECOND, ME, 20)
     assert slot_file(tmp_path).exists()
     assert slot_state(tmp_path) == "removing"

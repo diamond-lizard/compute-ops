@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+# Run a real rental operation holding the writer and execution locks in tests.
+"""Every write is one stamped step of the operation; the locks stay held."""
+
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from attempt_support import INSTANCE, POLICY, VOLUME
+from state_fixtures import Bound, decided
+
+from vast_engine.identity import ResourceId
+from vast_engine.state.attempts import Attempt, mark_unclear
+from vast_engine.state.confirmation import confirm
+from vast_engine.state.creation_request import CreateRequest
+from vast_engine.state.creation_result import CreationResult
+from vast_engine.state.dispatch import record_dispatch
+from vast_engine.state.locks import WriterLock, writer
+from vast_engine.state.operation_ids import OperationIds
+from vast_engine.state.operation_steps import finish, step
+from vast_engine.state.operations import RentalStart, begin
+from vast_engine.state.pin_slots import inspect_pins
+from vast_engine.state.resources import Observation, Provenance, Resource, Target
+
+if TYPE_CHECKING:
+    import sqlite3
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from vast_engine.state.rental import Rental
+    from vast_engine.state.terms import Quote
+
+
+def offer(root: Path, quote: Quote) -> CreateRequest:
+    """Pair a rechecked quote with the installation's real pin directory."""
+    return CreateRequest(quote, inspect_pins(root / "active"))
+
+
+@dataclass(slots=True)
+class Execution:
+    """The running rental: its writer, latest dispatch and an advancing clock."""
+
+    owner: WriterLock
+    bound: Bound
+    attempt: Attempt
+    now: int
+
+    @contextmanager
+    def step(self) -> Iterator[sqlite3.Connection]:
+        """Open one guarded transaction of the running operation at the clock."""
+        choice = decided(self.owner, self.bound.account, self.now)
+        with step(self.owner, choice, self.attempt.op_id) as db:
+            yield db
+
+    def confirm(self, native_id: str, how: Provenance = Provenance.RENTAL) -> Resource:
+        """Record the resource created by the latest dispatch and confirm it."""
+        self.now += 1
+        sent = self.attempt
+        target = Target(
+            ResourceId(sent.provider, native_id), sent.quote.kind, sent.label
+        )
+        pins = inspect_pins(self.owner.root / "active")
+        result = CreationResult(
+            sent.attempt_id, Observation(target, self.now, pins), how
+        )
+        with self.step() as db:
+            return confirm(db, self.bound.account, result)
+
+    def dispatch_instance(self) -> Attempt:
+        """Begin the instance stage, after any fresh storage was confirmed."""
+        self.now += 1
+        ask = offer(self.owner.root, INSTANCE)
+        with self.step() as db:
+            slot = OperationIds(db, self.attempt.op_id)
+            self.attempt = record_dispatch(slot, self.bound.account, ask, self.now)
+        return self.attempt
+
+    def unclear(self) -> None:
+        """Retain the possible charge after an ambiguous reply."""
+        self.now += 1
+        with self.step() as db:
+            mark_unclear(db, self.bound.account, self.attempt.attempt_id, self.now)
+
+    def finish(self) -> None:
+        """Release the execution lock; durable obligations remain."""
+        finish(self.owner, self.attempt.op_id)
+
+
+@contextmanager
+def running(bound: Bound, policy: Rental = POLICY) -> Iterator[Execution]:
+    """Begin a rental under a fresh writer and hold W and O until the block ends."""
+    attached = policy.attachment
+    fresh = attached is not None and attached.existing is None
+    with writer(bound.root) as held:
+        choice = decided(held, bound.account, 1)
+        ask = offer(bound.root, VOLUME if fresh else INSTANCE)
+        started = begin(held, choice, RentalStart(policy, ask))
+        assert isinstance(started, Attempt)
+        yield Execution(held, bound, started, 1)

@@ -2,6 +2,7 @@
 
 Rendered from the same dictionary structured output carries, so the
 summary can never name a category the rest of the report does not show.
+Running work is mentioned but never counted as a disagreement.
 """
 
 from vast_engine.reconcile_types import ReconciliationPayload
@@ -16,25 +17,37 @@ def summary_line(payload: ReconciliationPayload) -> str:
             "unattributable resource",
             "unattributable resources",
         ),
+        _counted(
+            len(payload["unclear_attempts"]),
+            "unclear creation attempt",
+            "unclear creation attempts",
+        ),
+        _counted(
+            len(payload["orphaned_host_keys"]),
+            "orphaned host-key record",
+            "orphaned host-key records",
+        ),
+        _counted(
+            len(payload["interrupted"]),
+            "interrupted operation",
+            "interrupted operations",
+        ),
     ]
     found = [part for part in counted if part]
-    if not found:
-        return f"reconcile — account and records agree{_live_suffix(payload)}"
-    return f"reconcile — {', '.join(found)}{_live_suffix(payload)}"
+    head = ", ".join(found) if found else "account and records agree"
+    return f"reconcile — {head}{_live_suffix(payload, problems=bool(found))}"
 
 
-def _live_suffix(payload: ReconciliationPayload) -> str:
-    """Return how to mention the live resources in a summary line."""
-    if not payload["live"]:
-        return "; nothing is live" if _problems(payload) == 0 else ""
+def _live_suffix(payload: ReconciliationPayload, *, problems: bool) -> str:
+    """Return how to mention the live and running resources in a summary line."""
     count = len(payload["live"])
     noun = "resource" if count == 1 else "resources"
-    return f"; {count} live {noun}"
-
-
-def _problems(payload: ReconciliationPayload) -> int:
-    """Count every disagreement the summary names."""
-    return len(payload["vanished"]) + len(payload["unattributable"])
+    running = len(payload["active"])
+    active = f"; {running} operation{'' if running == 1 else 's'} running"
+    tail = active if running else ""
+    if count:
+        return f"; {count} live {noun}{tail}"
+    return tail if problems else f"; nothing is live{tail}"
 
 
 def _counted(count: int, singular: str, plural: str) -> str:

@@ -7,22 +7,16 @@ decided the record teaches nothing worth keeping, this discards it.
 
 Two refusals guard the discard. While vast.ai still lists the identifier,
 forgetting would erase bookkeeping about something real that is costing
-money; an account that cannot be reached is a question, not an answer.
+money; an account that cannot be reached is a question, not an answer. One
+kind is forgotten at a time, so a volume sharing a number with an instance is
+never swept away with it.
 """
 
 from collections.abc import Sequence
-from pathlib import Path
-
-from vast_engine.confirmation import Confirmation, confirmed
-from vast_engine.reconcile_sources import whole
-from vast_engine.stale_records import describe, discard_all, find_stale
-from vast_engine.vast_client import VastClient
-from vast_engine.vast_instance_listing import list_instances
-from vast_engine.vast_volumes import list_volumes
 
 
 class NothingRecordedError(Exception):
-    """Raised when neither workflow's records mention the identifier."""
+    """Raised when no local record mentions the identifier."""
 
     def __init__(self, vast_id: int) -> None:
         """Record the identifier nothing was found for."""
@@ -49,31 +43,11 @@ class ForgetDeclinedError(Exception):
         super().__init__("nothing was confirmed; no record was forgotten")
 
 
-def forget_records(
-    client: VastClient,
-    state_dirs: Sequence[Path],
-    vast_id: int,
-    confirmation: Confirmation,
-) -> list[str]:
-    """Discard every local record of one identifier, once shown and agreed."""
-    require_absent(client, vast_id)
-    recorded = find_stale(state_dirs, vast_id)
-    if not recorded:
-        raise NothingRecordedError(vast_id)
-    action = f"forget what is recorded about {vast_id}"
-    if not confirmed(action, describe(vast_id, recorded), confirmation):
-        raise ForgetDeclinedError
-    discard_all(state_dirs, vast_id)
-    return recorded
-
-
-def require_absent(client: VastClient, vast_id: int) -> None:
-    """Refuse while vast.ai still lists anything under this identifier."""
-    for record in list_instances(client):
-        if whole(record, "id") == vast_id:
-            kind = "instance"
-            raise StillOnAccountError(kind, vast_id)
-    for record in list_volumes(client):
-        if whole(record, "id") == vast_id:
-            kind = "volume"
-            raise StillOnAccountError(kind, vast_id)
+def describe(vast_id: int, recorded: Sequence[str]) -> str:
+    """Return what will be forgotten, and what forgetting means."""
+    listing = "\n".join(f"  - {item}" for item in recorded)
+    return (
+        f"Forgetting {vast_id} removes:\n{listing}\n"
+        "reconcile stops reporting them; if a cache lived on such a volume, "
+        "the next rental on that machine starts cold."
+    )

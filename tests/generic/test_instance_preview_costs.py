@@ -2,21 +2,30 @@
 # Check instance costs and bandwidth in destruction previews with make pytest.
 """Cost and bandwidth evidence in instance destruction previews."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
+from destroy_answers import NOW
+from destroy_records import instance
+from destroy_support import site
 from fake_client import scripted_client
-from fake_preview import NO_START_ANSWER, NOW, areas, record_instance
-from fake_transport import ScriptedTransport
+from fake_transport import ScriptedTransport, ok
 
-from vast_engine.http_types import HttpResponse
 from vast_engine.instance_preview import instance_preview_for
 
-INSTANCE_ANSWER = (
+if TYPE_CHECKING:
+    from pathlib import Path
+
+INSTANCE_ANSWER = ok(
     '{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100, '
     '"start_date": 1787000000.0, "inet_down_cost": 0.0025, '
     '"inet_up_cost": 0.0015625}}'
 )
-BILLED_ANSWER = (
+LEGACY_ANSWER = ok(
+    '{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100, '
+    '"start_date": 1787000000.0}}'
+)
+NO_START_ANSWER = ok('{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100}}')
+BILLED_ANSWER = ok(
     '{"results": ['
     '{"source": "instance-9", "items": ['
     '{"type": "bwd", "amount": 0.512}, {"type": "bwu", "amount": 0.128}, '
@@ -24,26 +33,22 @@ BILLED_ANSWER = (
     ' {"source": "volume-42", "items": [{"type": "bwd", "amount": 99.0}]}],'
     ' "next_token": null}'
 )
-UNBILLED_ANSWER = '{"results": [], "next_token": null}'
+UNBILLED_ANSWER = ok('{"results": [], "next_token": null}')
 
 
 def test_vast_ais_own_bandwidth_ledger_is_quoted_beside_the_estimate(
     tmp_path: Path,
 ) -> None:
-    area = areas(tmp_path)[0]
-    record_instance(area, 9)
+    place = site(tmp_path)
+    instance(place)
     preview = instance_preview_for(
-        scripted_client(
-            ScriptedTransport(
-                [HttpResponse(200, INSTANCE_ANSWER), HttpResponse(200, BILLED_ANSWER)]
-            )
-        ),
-        areas(tmp_path),
+        scripted_client(ScriptedTransport([INSTANCE_ANSWER, BILLED_ANSWER])),
+        place.access,
         9,
         NOW,
     )
-    assert "2.0h" in preview.detail
-    assert "$0.60 so far" in preview.detail
+    assert "2.0h at $0.012/hour" in preview.detail
+    assert "about $0.02 so far" in preview.detail
     assert "bandwidth at $2.56/TB down and $1.60/TB up" in preview.detail
     assert (
         "; vast.ai has billed $0.51 downloading and $0.13 uploading so far"
@@ -53,18 +58,11 @@ def test_vast_ais_own_bandwidth_ledger_is_quoted_beside_the_estimate(
 
 
 def test_a_record_publishing_no_rates_keeps_the_original_terms(tmp_path: Path) -> None:
-    legacy = (
-        '{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100, '
-        '"start_date": 1787000000.0}}'
-    )
-    record_instance(areas(tmp_path)[0], 9)
+    place = site(tmp_path)
+    instance(place)
     preview = instance_preview_for(
-        scripted_client(
-            ScriptedTransport(
-                [HttpResponse(200, legacy), HttpResponse(200, UNBILLED_ANSWER)]
-            )
-        ),
-        areas(tmp_path),
+        scripted_client(ScriptedTransport([LEGACY_ANSWER, UNBILLED_ANSWER])),
+        place.access,
         9,
         NOW,
     )
@@ -75,14 +73,10 @@ def test_a_record_publishing_no_rates_keeps_the_original_terms(tmp_path: Path) -
 def test_a_price_without_a_start_time_is_shown_without_an_estimate(
     tmp_path: Path,
 ) -> None:
-    record_instance(areas(tmp_path)[1], 9)
-    transport = ScriptedTransport([HttpResponse(200, NO_START_ANSWER)])
-    preview = instance_preview_for(
-        scripted_client(transport),
-        areas(tmp_path),
-        9,
-        NOW,
-    )
-    assert "$0.300/hour" in preview.detail
+    place = site(tmp_path)
+    instance(place)
+    transport = ScriptedTransport([NO_START_ANSWER])
+    preview = instance_preview_for(scripted_client(transport), place.access, 9, NOW)
+    assert "$0.012/hour" in preview.detail
     assert "so far" not in preview.detail
     assert len(transport.requests) == 1

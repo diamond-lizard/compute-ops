@@ -1,21 +1,14 @@
-"""Reading both sides of the comparison: the account, and the local records.
+"""Reading the provider's side of the comparison: what the account holds.
 
 Only resources carrying speakjump-ops's own label are read from the account, so
 nothing else the operator runs there is ever reported on, let alone acted upon.
-
-Both workflows' records are read, because the label says which tool created a
-resource but not which workflow did. Reading only one workflow's records would
-report the other's perfectly well-tracked instance as unaccounted for.
+The local side comes from the guarded state, never from here.
 """
-
-from collections.abc import Sequence
-from pathlib import Path
 
 from vast_engine.adoption import volume_name
 from vast_engine.labels import is_ours
 from vast_engine.reconcile_types import ResourceView
-from vast_engine.record_store import list_records
-from vast_engine.state_records import InstanceRecord, VolumeRecord
+from vast_engine.state.schema import StateError
 from vast_engine.vast_client import VastClient
 from vast_engine.vast_instance_listing import list_instances
 from vast_engine.vast_payloads import Record
@@ -26,7 +19,11 @@ VOLUME = "volume"
 
 
 def live_resources(client: VastClient) -> list[ResourceView]:
-    """Return everything on the account that carries this tool's own label."""
+    """Return everything on the account that carries this tool's own label.
+
+    A labelled row without a whole-number identifier cannot be told apart from
+    a record, so the listing is refused rather than guessed at.
+    """
     instances = [
         as_view(INSTANCE, str(record.get("label", "")), record)
         for record in list_instances(client)
@@ -37,47 +34,11 @@ def live_resources(client: VastClient) -> list[ResourceView]:
         for record in list_volumes(client)
         if is_ours(volume_name(record) or "")
     ]
-    return instances + volumes
-
-
-def recorded_resources(state_dirs: Sequence[Path]) -> list[ResourceView]:
-    """Return everything both workflows' records claim to have created."""
-    found: list[ResourceView] = []
-    for state_dir in state_dirs:
-        found.extend(recorded_in(state_dir))
+    found = instances + volumes
+    if any(view.vast_id is None for view in found):
+        message = "vast.ai listed a labelled resource without an identifier"
+        raise StateError(message)
     return found
-
-
-def claiming(
-    state_dirs: Sequence[Path],
-    instance_vast_id: int,
-) -> tuple[Path, InstanceRecord] | None:
-    """Return the first workflow whose records claim an instance, with its record.
-
-    The claim identifies the state directory containing its host key.
-    """
-    for state_dir in state_dirs:
-        claimed = [
-            record
-            for record in list_records(state_dir, InstanceRecord)
-            if record.vast_id == instance_vast_id
-        ]
-        if claimed:
-            return state_dir, claimed[0]
-    return None
-
-
-def recorded_in(state_dir: Path) -> list[ResourceView]:
-    """Return what one workflow's own records claim."""
-    instances = [
-        ResourceView(INSTANCE, record.label, record.vast_id)
-        for record in list_records(state_dir, InstanceRecord)
-    ]
-    volumes = [
-        ResourceView(VOLUME, record.label, record.vast_id, record.machine_id)
-        for record in list_records(state_dir, VolumeRecord)
-    ]
-    return instances + volumes
 
 
 def as_view(kind: str, label: str, record: Record) -> ResourceView:

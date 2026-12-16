@@ -12,22 +12,27 @@ that failed to mount.
 """
 
 import shlex
+from typing import TYPE_CHECKING
 
 from vast_engine.instance_access import Access
+from vast_engine.instance_names import qualified
 from vast_engine.pacing import Pacer
 from vast_engine.progress import Advance, waiting_progress
 from vast_engine.waiting import Waiting
+
+if TYPE_CHECKING:
+    from vast_engine.identity import ResourceId
 
 
 class VolumeNotMountedError(Exception):
     """Raised when a volume never appeared as a mount within the time allowed."""
 
-    def __init__(self, instance_vast_id: int, mount_path: str, seconds: float) -> None:
+    def __init__(self, instance: ResourceId, mount_path: str, seconds: float) -> None:
         """Record which instance, where the volume was expected, and for how long."""
-        self.instance_vast_id = instance_vast_id
+        self.instance = instance
         self.mount_path = mount_path
         message = (
-            f"nothing is mounted at {mount_path} on instance {instance_vast_id} "
+            f"nothing is mounted at {mount_path} on instance {qualified(instance)} "
             f"after {seconds:.0f}s; the instance is left running, and nothing "
             f"has been written to that path"
         )
@@ -54,11 +59,7 @@ def wait_until_mounted(access: Access, mount_path: str, waiting: Waiting) -> Non
     with waiting_progress(description, waiting.progress, bound) as bar:
         mounted = poll_for_mount(access, mount_path, waiting, bar)
     if not mounted:
-        raise VolumeNotMountedError(
-            access.instance_vast_id,
-            mount_path,
-            waiting.timeout_seconds,
-        )
+        raise VolumeNotMountedError(access.instance, mount_path, bound)
 
 
 def poll_for_mount(

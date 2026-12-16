@@ -1,54 +1,44 @@
 """Estimate instance costs from the accepted price and provider start time.
 
-Chargeable time comes from the provider rather than local bookkeeping.
+Chargeable time comes from the provider rather than local bookkeeping. The
+accepted hourly rate is an exact decimal on record: the estimate multiplies it
+exactly, and it is converted to a float only for the reported price field. A
+resource without accepted terms has no price, which is unknown, never zero.
 Omit estimates when an input is missing and show bandwidth terms only if
 published. Persistent volume storage is billed separately.
 """
 
 from collections.abc import Sequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.costs import describe_cost, elapsed_hours
-from vast_engine.reconcile_sources import INSTANCE, claiming
+from vast_engine.instance_start import started_at
+from vast_engine.reconcile_sources import INSTANCE
 from vast_engine.reconcile_types import ResourceView
 from vast_engine.vast_client import VastClient
 from vast_engine.vast_instances import get_instance
 from vast_engine.vast_payloads import Record, optional_number
 
-
-def started_at(record: Record) -> float | None:
-    """Return when vast.ai says an instance started, or None where it does not."""
-    value = record.get("start_date")
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value)
-
-
-def accepted_price(areas: Sequence[Path], instance_vast_id: int) -> float | None:
-    """Return the offer price accepted at rental, from whoever claims the instance.
-
-    Either workflow's record may hold it; neither is asked to vouch for the
-    instance still existing, which is reconciliation's question to settle.
-    """
-    claimed = claiming(areas, instance_vast_id)
-    return None if claimed is None else claimed[1].price_per_hour
+if TYPE_CHECKING:
+    from decimal import Decimal
 
 
 def cost_fields(
-    price_per_hour: float | None,
+    accepted: Decimal | None,
     record: Record,
     now: float,
 ) -> dict[str, object]:
     """Return the accepted price and cost-so-far fields shown for one instance."""
-    if price_per_hour is None:
+    if accepted is None:
         return {}
+    price_per_hour = float(accepted)
     started = started_at(record)
     if started is None:
         return {"price_per_hour": price_per_hour}
     return {
         "price_per_hour": price_per_hour,
         "cost_estimate": describe_cost(
-            price_per_hour,
+            accepted,
             elapsed_hours(started, now),
             inet_down_cost=optional_number(record, "inet_down_cost"),
             inet_up_cost=optional_number(record, "inet_up_cost"),
@@ -75,11 +65,14 @@ def entry_of(view: ResourceView) -> dict[str, object]:
 
 def live_costings(
     client: VastClient,
-    areas: Sequence[Path],
     views: Sequence[ResourceView],
     now: float,
 ) -> list[dict[str, object]]:
-    """Return every live resource with its machine and, where known, its cost."""
+    """Return every live resource with its machine and, where known, its cost.
+
+    Only a recorded instance with accepted terms is priced; anything else
+    shows no price at all.
+    """
     entries: list[dict[str, object]] = []
     for view in views:
         entry = entry_of(view)
@@ -89,6 +82,5 @@ def live_costings(
         record = get_instance(client, view.vast_id)
         if record is None:
             continue
-        price = accepted_price(areas, view.vast_id)
-        entry.update(cost_fields(price, record, now))
+        entry.update(cost_fields(view.rate, record, now))
     return entries

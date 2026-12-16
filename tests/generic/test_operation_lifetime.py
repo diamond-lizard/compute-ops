@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from deletion_support import LIVE
-from installation_support import install
+from installation_support import install, restore_copy
 from operation_support import busy, decision, destroy, object_path, start, update
 from state_support import ACCOUNT
 
@@ -57,7 +57,7 @@ def test_missing_lock_or_different_installation_cannot_resume(tmp_path: Path) ->
         with pytest.raises(StateError, match="execution lock"):
             debit(owner, before, intent, LIVE)
     assert not path.exists()
-    install(tmp_path)
+    restore_copy(tmp_path, local_evidence(tmp_path).observed)
     with writer(tmp_path) as owner:
         with pytest.raises(StateError, match="Stale"):
             resume(owner, before, intent.op_id)

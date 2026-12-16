@@ -11,10 +11,14 @@ alone decides when booting has failed.
 The wait is bounded by a short timeout of its own, which exists only to
 recognise an instance that will never finish booting. It has nothing to do with
 how long real work may take afterwards, which is deliberately unlimited.
+
+The wait only looks. Recording that ssh worked and what key was presented is
+separate, later work, so nothing here touches the installation.
 """
 
 from vast_engine.instance_access import Access
 from vast_engine.instance_states import RUNNING, InstanceAbsentError, observed
+from vast_engine.native_ids import native_number
 from vast_engine.pacing import Pacer
 from vast_engine.progress_preference import (
     ProgressPreference,
@@ -29,23 +33,24 @@ from vast_engine.waiting import Waiting
 HEARTBEAT_SECONDS = 60.0
 
 
-def wait_until_ready(client: VastClient, access: Access, waiting: Waiting) -> str:
-    """Wait until the instance answers, returning the host key it presented.
+def wait_until_ready(client: VastClient, access: Access, waiting: Waiting) -> None:
+    """Wait until the instance answers.
 
     Raises rather than returning on every other outcome: a key that was
     refused once the instance itself was up, a host key that has changed, or
     a boot that simply never finished inside its bound.
     """
-    return poll_until_ready(client, access, waiting)
+    poll_until_ready(client, access, waiting)
 
 
-def poll_until_ready(client: VastClient, access: Access, waiting: Waiting) -> str:
+def poll_until_ready(client: VastClient, access: Access, waiting: Waiting) -> None:
     """Look, wait, and look again until the instance answers or time runs out.
 
     The pacing comes before each look rather than after it, so that the very
     first look happens at once and every one after it is genuinely spaced out
     from the last.
     """
+    vast_id = native_number(access.instance.native_id)
     pacer = Pacer(waiting.interval_seconds, waiting.sleep, waiting.clock)
     started = waiting.clock()
     detail = "nothing was seen at all"
@@ -56,9 +61,9 @@ def poll_until_ready(client: VastClient, access: Access, waiting: Waiting) -> st
         pacer.wait()
         if waiting.clock() - started >= waiting.timeout_seconds:
             break
-        report = observed(client, access.instance_vast_id)
+        report = observed(client, vast_id)
         if report is None:
-            raise InstanceAbsentError(access.instance_vast_id)
+            raise InstanceAbsentError(vast_id)
         state, message = report
         elapsed = mmss(waiting.clock() - started)
         frame = f"[{elapsed} / {mmss(waiting.timeout_seconds)}]"
@@ -70,14 +75,10 @@ def poll_until_ready(client: VastClient, access: Access, waiting: Waiting) -> st
             narrate(waiting.progress, f"{frame} no change")
             narrated_at = waiting.clock()
         has_been_running = has_been_running or state.lower() == RUNNING
-        fingerprint, detail = check_once(access, has_been_running=has_been_running)
-        if fingerprint is not None:
-            return fingerprint
-    raise InstanceNeverReadyError(
-        access.instance_vast_id,
-        waiting.timeout_seconds,
-        detail,
-    )
+        answered, detail = check_once(access, has_been_running=has_been_running)
+        if answered:
+            return
+    raise InstanceNeverReadyError(access.instance, waiting.timeout_seconds, detail)
 
 
 def mmss(seconds: float) -> str:

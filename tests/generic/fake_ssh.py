@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from vast_engine.command_runner import CommandResult
+from vast_engine.identity import ResourceId
 from vast_engine.ssh_target import SshTarget
 from vast_engine.ssh_transport import Probe, Reachability
 
@@ -46,9 +47,9 @@ class ScriptedSsh:
         self.uploads.append((source, destination))
 
 
-def ready(fingerprint: str = "SHA256:first") -> Probe:
+def ready() -> Probe:
     """Return a probe answer from an instance that is up and trusts the key."""
-    return Probe(Reachability.READY, "connected", fingerprint)
+    return Probe(Reachability.READY, "connected")
 
 
 def unreachable() -> Probe:
@@ -66,11 +67,11 @@ def key_changed() -> Probe:
     return Probe(Reachability.KEY_CHANGED, "REMOTE HOST IDENTIFICATION HAS CHANGED")
 
 
-def target(instance_vast_id: int = 4242) -> SshTarget:
+def target(native_id: str = "4242", host: str = "ssh5.vast.ai") -> SshTarget:
     """Return somewhere to connect to, with the configured key."""
     return SshTarget(
-        instance_vast_id=instance_vast_id,
-        host="ssh5.vast.ai",
+        instance=ResourceId("vast", native_id),
+        host=host,
         port=10600,
         private_key_path=Path("/home/operator/.ssh/vast-ai"),
     )

@@ -4,68 +4,94 @@ import json
 from pathlib import Path
 
 import pytest
+from fake_access import EchoTransport, access_in, nothing_recorded
+from fake_agreement import holds
 from fake_client import scripted_client
-from fake_rental import CREATED, offer_answer, request
+from fake_rental import CREATED, offer_answer, request, terms
 from fake_terminal import FakeTerminal
-from fake_transport import ScriptedTransport, ok
+from fake_transport import lost_connection, ok
+from resource_fixtures import adopted
+from state_fixtures import viewed
 
 from vast_engine.confirmation import Confirmation
+from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.rent import RentalDeclinedError, rent_named_offer
-from vast_engine.state_records import VolumeRecord
+from vast_engine.retry_errors import AmbiguousOutcomeError
+from vast_engine.state.term_reads import attached_volume
 from vast_engine.volume_plan import VolumeIntent, VolumePlan
+
+EXISTING = VolumePlan(
+    VolumeIntent.REUSE,
+    existing_volume_id=9,
+    existing_machine_id=20,
+)
 
 
 def test_the_volume_is_only_made_once_the_operator_has_agreed(
     tmp_path: Path,
 ) -> None:
-    made: list[int] = []
-
-    def provision() -> int:
-        made.append(99)
-        return 99
-
-    transport = ScriptedTransport([ok(offer_answer())])
+    access, bound, _ = access_in(tmp_path)
+    transport = EchoTransport([ok(offer_answer())])
     plan = VolumePlan(VolumeIntent.CREATE_VOLUME)
-    rented = request(volume_plan=plan, mount_path="/volume", provision_volume=provision)
+    rented = request(volume_plan=plan, mount_path="/volume", terms=terms(volume=True))
     declined = Confirmation(ask=lambda _: "no", input_stream=FakeTerminal())
     with pytest.raises(RentalDeclinedError):
-        rent_named_offer(scripted_client(transport), tmp_path, rented, declined)
-    assert made == []
+        rent_named_offer(scripted_client(transport), access, rented, declined)
+    assert len(transport.requests) == 1
+    assert nothing_recorded(bound.root)
 
 
 def test_an_existing_volume_is_attached_rather_than_another_being_made(
     tmp_path: Path,
 ) -> None:
-    transport = ScriptedTransport([ok(offer_answer()), ok(CREATED)])
-    existing = VolumePlan(
-        VolumeIntent.REUSE,
-        existing_volume_id=9,
-        existing_machine_id=20,
-    )
-    rent_named_offer(
+    access, bound, _ = access_in(tmp_path)
+    adopted(bound, "9", ResourceKind.VOLUME)
+    answers = [ok(offer_answer()), holds(9, 20), ok(CREATED)]
+    transport = EchoTransport(answers)
+    made = rent_named_offer(
         scripted_client(transport),
-        tmp_path,
-        request(volume_plan=existing, mount_path="/volume"),
+        access,
+        request(volume_plan=EXISTING, mount_path="/volume"),
         Confirmation(given_in_advance=True),
     )
-    sent = json.loads(transport.requests[1].body or b"{}")
+    sent = json.loads(transport.requests[2].body or b"{}")
     assert sent["volume_info"]["volume_id"] == 9
+    methods = [item.method for item in transport.requests]
+    assert methods == ["POST", "GET", "PUT"]
+    with viewed(bound.root) as db:
+        assert attached_volume(db, made.attempt_id or "") == ResourceId("vast", "9")
 
 
-def test_a_rental_with_no_cache_comes_up_without_a_volume(
+def test_cleanup_never_targets_reused_storage_even_when_the_create_is_lost(
     tmp_path: Path,
 ) -> None:
-    transport = ScriptedTransport([ok(offer_answer()), ok(CREATED)])
+    access, bound, _ = access_in(tmp_path)
+    adopted(bound, "9", ResourceKind.VOLUME)
+    answers = [ok(offer_answer()), holds(9, 20), lost_connection(), ok("{}")]
+    transport = EchoTransport(answers)
+    with pytest.raises(AmbiguousOutcomeError):
+        rent_named_offer(
+            scripted_client(transport),
+            access,
+            request(volume_plan=EXISTING, mount_path="/volume"),
+            Confirmation(given_in_advance=True),
+        )
+    with viewed(bound.root) as db:
+        row = db.execute("SELECT attachment, volume_cleanup FROM rental").fetchone()
+        assert row == ("existing", "none")
+        fresh = db.execute("SELECT fresh_attempt_id FROM instance_terms").fetchone()
+        assert fresh == (None,)
+        assert db.execute("SELECT count(*) FROM deletion").fetchone() == (0,)
+
+
+def test_a_rental_with_no_cache_comes_up_without_a_volume(tmp_path: Path) -> None:
+    access, _, _ = access_in(tmp_path)
+    transport = EchoTransport([ok(offer_answer()), ok(CREATED)])
     rent_named_offer(
         scripted_client(transport),
-        tmp_path,
+        access,
         request(),
         Confirmation(given_in_advance=True),
     )
     sent = json.loads(transport.requests[1].body or b"{}")
     assert "volume_info" not in sent
-
-
-def test_a_volume_record_says_which_machine_it_can_never_leave() -> None:
-    record = VolumeRecord("abc", "speakjump_ops_abc", 333, 0.0, 20, 9)
-    assert record.machine_id == 20

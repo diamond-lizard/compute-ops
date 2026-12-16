@@ -4,62 +4,79 @@ import json
 from pathlib import Path
 
 import pytest
+from creation_support import FRESH_OURS, started, status_of
+from fake_access import LABEL, EchoTransport
 from fake_client import scripted_client
-from fake_transport import ScriptedTransport, ok
+from fake_transport import Answer, lost_connection, ok
+from state_fixtures import viewed
 
-from vast_engine.adoption import LabelNotVisibleError, adopted_volume_id
-from vast_engine.labels import build_label
-from vast_engine.record_store import list_records
-from vast_engine.state_records import AttemptRecord, AttemptStatus
-from vast_engine.volume_creation import create_labelled_volume
+from vast_engine.state.attempts import AttemptStatus
+from vast_engine.state.resource_inventory import recorded_all
+from vast_engine.state.resources import Provenance
+from vast_engine.vast_errors import VastApiError
+from vast_engine.volume_creation import UnidentifiedVolumeError, create_labelled_volume
 
-MADE = '{"success": true, "volume_name": "V.1"}'
-
-
-def attempts(state_dir: Path) -> list[AttemptRecord]:
-    """Return the attempt records written for a workflow."""
-    return list_records(state_dir, AttemptRecord)
+MADE = ok('{"success": true, "volume_name": "V.1"}')
+NAMED = {"id": 7, "machine_id": 20, "name": LABEL}
 
 
-def sent_label(transport: ScriptedTransport, index: int) -> str:
-    """Return the label carried by one request that was sent."""
-    body = transport.requests[index].body
-    assert body is not None
-    label: str = json.loads(body)["name"]
-    return label
+def listed(*volumes: dict[str, object]) -> Answer:
+    """Return a volume listing."""
+    return ok(json.dumps({"volumes": list(volumes)}))
 
 
-def test_a_volume_records_the_machine_it_can_never_leave(tmp_path: Path) -> None:
-    made = '{"success": true, "volume_name": "V.1"}'
-    transport = ScriptedTransport([ok(made), ok('{"volumes": []}')])
-    record = create_labelled_volume(scripted_client(transport), tmp_path, 333, 128, 20)
-    assert record.machine_id == 20
-    assert sent_label(transport, 0) == record.label
+def test_a_volume_is_created_under_its_attempt_label_and_confirmed(
+    tmp_path: Path,
+) -> None:
+    transport = EchoTransport([MADE, listed(NAMED)])
+    with started(tmp_path, FRESH_OURS) as (run, bound):
+        made = create_labelled_volume(scripted_client(transport), run, 333, 128)
+        label = run.attempt.label
+    sent = json.loads(transport.requests[0].body or b"{}")
+    assert sent == {"id": 333, "size": 128, "name": label}
+    assert made.provenance is Provenance.RENTAL
+    assert made.target.identity.native_id == "7"
+    assert status_of(bound, made.attempt_id or "") is AttemptStatus.CONFIRMED
 
 
 def test_a_volume_whose_identifier_cannot_be_told_is_left_unclear(
     tmp_path: Path,
 ) -> None:
-    made = '{"success": true, "volume_name": "V.1"}'
-    transport = ScriptedTransport([ok(made), ok('{"volumes": []}')])
-    record = create_labelled_volume(scripted_client(transport), tmp_path, 333, 128, 20)
-    assert record.vast_id is None
-    assert [a.status for a in attempts(tmp_path)] == [AttemptStatus.UNCLEAR.value]
+    transport = EchoTransport([MADE, listed()])
+    with (
+        started(tmp_path, FRESH_OURS) as (run, bound),
+        pytest.raises(UnidentifiedVolumeError, match="cannot tell which"),
+    ):
+        create_labelled_volume(scripted_client(transport), run, 333, 128)
+    assert [item.method for item in transport.requests] == ["PUT", "GET"]
+    assert status_of(bound, run.attempt.attempt_id) is AttemptStatus.UNCLEAR
+    with viewed(bound.root) as db:
+        assert recorded_all(db) == ()
 
 
-def test_a_volume_carrying_our_label_is_found_by_that_label() -> None:
-    label = build_label("abc123")
-    listing = json.dumps({"volumes": [{"id": 7, "machine_id": 20, "name": label}]})
-    transport = ScriptedTransport([ok(listing)])
-    assert adopted_volume_id(scripted_client(transport), label) == 7
+def test_a_lost_create_is_adopted_only_by_one_exact_label(tmp_path: Path) -> None:
+    transport = EchoTransport([lost_connection(), listed(NAMED)])
+    with started(tmp_path, FRESH_OURS) as (run, _):
+        made = create_labelled_volume(scripted_client(transport), run, 333, 128)
+    assert made.target.identity.native_id == "7"
 
 
-def test_volumes_reported_without_any_name_are_admitted_to_be_untellable() -> None:
-    transport = ScriptedTransport([ok('{"volumes": [{"id": 7, "machine_id": 20}]}')])
-    with pytest.raises(LabelNotVisibleError, match="cannot tell"):
-        adopted_volume_id(scripted_client(transport), build_label("abc123"))
-
-
-def test_an_account_with_no_volumes_at_all_is_an_honest_absence() -> None:
-    transport = ScriptedTransport([ok('{"volumes": []}')])
-    assert adopted_volume_id(scripted_client(transport), build_label("abc")) is None
+@pytest.mark.parametrize(
+    "found",
+    [
+        listed(NAMED, {"id": 8, "machine_id": 20, "name": LABEL}),
+        listed(NAMED, {"id": 8, "machine_id": 20}),
+    ],
+)
+def test_a_lost_create_with_an_unreliable_listing_stays_unclear(
+    tmp_path: Path, found: Answer
+) -> None:
+    transport = EchoTransport([lost_connection(), found])
+    with (
+        started(tmp_path, FRESH_OURS) as (run, bound),
+        pytest.raises(VastApiError),
+    ):
+        create_labelled_volume(scripted_client(transport), run, 333, 128)
+    assert status_of(bound, run.attempt.attempt_id) is AttemptStatus.UNCLEAR
+    with viewed(bound.root) as db:
+        assert recorded_all(db) == ()

@@ -31,22 +31,36 @@ class TransientFailurePersistedError(VastApiError):
         super().__init__(message)
 
 
+CREATE_ADVICE = (
+    "Nothing has been retried: check vast.ai for this attempt's label before "
+    "creating anything else"
+)
+DESTROY_ADVICE = (
+    "Nothing has been resent: look the target up on vast.ai before deciding "
+    "whether to spend another try"
+)
+
+
 class AmbiguousOutcomeError(VastApiError):
-    """Raised when a creation call's outcome genuinely cannot be determined.
+    """Raised when a call's outcome genuinely cannot be determined.
 
     The request may have taken effect before contact was lost, so this is never
-    retried automatically. What resolves it is asking vast.ai what exists under
-    this attempt's own label, and adopting whatever is found.
+    retried automatically. What resolves a creation is asking vast.ai what
+    exists under its own label; what resolves a destruction is asking whether
+    the target is still listed.
     """
 
-    def __init__(self, description: str, failure: TransientFailure) -> None:
+    def __init__(
+        self,
+        description: str,
+        failure: TransientFailure,
+        advice: str = CREATE_ADVICE,
+    ) -> None:
         """Record what was attempted and why its outcome is unknown."""
         self.description = description
         self.failure = failure
         message = (
             f"cannot tell whether this succeeded: {description}; "
-            f"a {failure.reason} interrupted it: {failure.detail}. "
-            f"Nothing has been retried: check vast.ai for this attempt's label "
-            f"before creating anything else"
+            f"a {failure.reason} interrupted it: {failure.detail}. {advice}"
         )
         super().__init__(message)

@@ -23,8 +23,7 @@ from vast_engine.state.transactions import Stamp, stamp
 from vast_engine.state.tree_access import classify
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
+    from vast_engine.state.bindings import VerifyOwner
     from vast_engine.state.locks import WriterLock
 
 
@@ -38,7 +37,7 @@ def _existing(guard: Guard, proof: VerifiedAccount) -> Stamp:
 def ensure_bound(
     owner: WriterLock,
     storage: Storage,
-    verify: Callable[[], VerifiedAccount | None],
+    verify: VerifyOwner,
 ) -> Stamp:
     """Prepare only a genuinely absent installation under continuous ownership."""
     root = owner.root

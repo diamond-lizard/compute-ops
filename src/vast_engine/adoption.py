@@ -5,52 +5,55 @@ the account itself can be asked what exists under that label. That is the only
 honest way to resolve an outcome that was lost to a broken connection: adopt
 what is genuinely there, rather than create a second one and pay twice.
 
-Where the account cannot answer that question --- vast.ai reporting volumes
-without any name at all would be such a case --- this says so rather than
-reporting an absence it cannot actually vouch for.
+Only an exact, unique match is ever adopted. Where the account cannot answer
+the question reliably --- a listing in which some volumes carry no name at all,
+or in which several carry the label --- this says so rather than reporting an
+absence or a match it cannot actually vouch for.
 """
 
+from typing import TYPE_CHECKING
+
+from vast_engine.label_visibility import LabelNotVisibleError
+from vast_engine.native_ids import native_text
 from vast_engine.vast_client import VastClient
 from vast_engine.vast_instance_listing import list_instances
 from vast_engine.vast_payloads import Record
 from vast_engine.vast_volumes import list_volumes
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
 NAME_FIELDS = ("name", "label", "volume_name")
 
 
-class LabelNotVisibleError(Exception):
-    """Raised when the account has volumes but reports no name for any of them.
-
-    Absence of a name is not absence of the volume: without a name there is no
-    way to tell whether one of them is the one an interrupted attempt created.
-    """
-
-    def __init__(self, label: str, volume_count: int) -> None:
-        """Record what was being looked for, and how much could not be told apart."""
-        self.label = label
-        self.volume_count = volume_count
-        message = (
-            f"cannot tell whether {label} is among your {volume_count} volumes: "
-            f"vast.ai reported no name for any of them. Check your account "
-            f"directly before creating another volume"
-        )
-        super().__init__(message)
-
-
 def find_instance_by_label(client: VastClient, label: str) -> Record | None:
-    """Return the instance carrying a label, or None when there is none."""
+    """Return the one instance carrying exactly this label, or None.
+
+    None also covers a listing that cannot vouch for itself: an entry without
+    a label, or several carrying this one.
+    """
     found = list_instances(client, {"label": {"eq": label}})
-    return found[0] if found else None
+    if not all(isinstance(item.get("label"), str) for item in found):
+        return None
+    return unique(found, label, lambda item: item.get("label"))
 
 
 def find_volume_by_label(client: VastClient, label: str) -> Record | None:
-    """Return the volume carrying a label as its name, or None when there is none."""
+    """Return the one volume named exactly this, or None when there is none."""
     volumes = list_volumes(client)
-    named = [volume for volume in volumes if volume_name(volume) is not None]
-    match = next((volume for volume in named if volume_name(volume) == label), None)
-    if match is None and volumes and not named:
+    if any(volume_name(volume) is None for volume in volumes):
         raise LabelNotVisibleError(label, len(volumes))
-    return match
+    return unique(volumes, label, volume_name)
+
+
+def unique(
+    records: Sequence[Record],
+    label: str,
+    name_of: Callable[[Record], object],
+) -> Record | None:
+    """Return the only record whose name is exactly the label, if there is one."""
+    matches = [record for record in records if name_of(record) == label]
+    return matches[0] if len(matches) == 1 else None
 
 
 def volume_name(volume: Record) -> str | None:
@@ -62,23 +65,19 @@ def volume_name(volume: Record) -> str | None:
     return None
 
 
-def settled_identifier(client: VastClient, label: str) -> int | None:
-    """Return the volume's identifier, or None where it cannot be established.
+def adopted_instance_id(client: VastClient, label: str) -> str | None:
+    """Return the identifier of the one instance carrying a label, if any."""
+    return identifier_of(find_instance_by_label(client, label))
 
-    An account whose volumes carry no name at all cannot be searched by label;
-    that is reported as an identifier not known rather than as an absent volume,
-    since one may well have been created.
-    """
-    try:
-        return adopted_volume_id(client, label)
-    except LabelNotVisibleError:
+
+def adopted_volume_id(client: VastClient, label: str) -> str | None:
+    """Return the identifier of the one volume carrying a label, if it can be told."""
+    return identifier_of(find_volume_by_label(client, label))
+
+
+def identifier_of(record: Record | None) -> str | None:
+    """Return a record's whole-number identifier as opaque text, if it has one."""
+    value = None if record is None else record.get("id")
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         return None
-
-
-def adopted_volume_id(client: VastClient, label: str) -> int | None:
-    """Return the identifier of the volume carrying a label, if it can be told."""
-    existing = find_volume_by_label(client, label)
-    if existing is None:
-        return None
-    value = existing.get("id")
-    return value if isinstance(value, int) else None
+    return native_text(value)

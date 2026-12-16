@@ -2,13 +2,14 @@
 
 from test_rent_summary import OFFER
 
+from vast_engine.identity import ResourceId
 from vast_engine.rent_summary import summarise_rental
-from vast_engine.state_records import VolumeRecord
 from vast_engine.volume_plan import VolumeIntent
 from vast_engine.volume_planning import plan_for, volume_on_machine, without_volume
+from vast_engine.volume_view import ExistingVolume
 
-ON_TWENTY = VolumeRecord("abc", "speakjump_ops_abc", 333, 0.0, machine_id=20, vast_id=9)
-ELSEWHERE = VolumeRecord("def", "speakjump_ops_def", 333, 0.0, machine_id=11, vast_id=8)
+ON_TWENTY = ExistingVolume(ResourceId("vast", "9"), 20)
+ELSEWHERE = ExistingVolume(ResourceId("vast", "8"), 11)
 
 
 def test_a_workflow_with_no_volume_yet_has_its_first_one_made() -> None:

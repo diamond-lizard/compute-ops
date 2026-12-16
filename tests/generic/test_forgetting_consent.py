@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+# Check that nothing is forgotten without real agreement, with make pytest.
+"""Tests that nothing is forgotten unless somebody really agreed."""
+
+import io
+from typing import TYPE_CHECKING
+
+import pytest
+from destroy_answers import UNLISTED
+from destroy_ledger import recorded
+from destroy_support import site
+from forget_support import forget, silent
+from resource_fixtures import adopted
+
+from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
+from vast_engine.forgetting import ForgetDeclinedError
+from vast_engine.identity import ResourceKind
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+class FakeTty(io.StringIO):
+    """A stream claiming somebody is reading from a terminal."""
+
+    def isatty(self) -> bool:
+        """Say yes."""
+        return True
+
+
+def test_saying_no_leaves_every_record_in_place(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    adopted(place.bound, "7", ResourceKind.VOLUME)
+    ask = Confirmation(
+        input_stream=FakeTty(""), ask=lambda _: "no", output=io.StringIO()
+    )
+    with pytest.raises(ForgetDeclinedError):
+        forget(place, ResourceKind.VOLUME, 7, UNLISTED, confirmation=ask)
+    assert recorded(place) == (("volume", "7"),)
+
+
+def test_without_anybody_to_ask_nothing_happens(tmp_path: Path) -> None:
+    place = site(tmp_path)
+    adopted(place.bound, "7", ResourceKind.VOLUME)
+    with pytest.raises(ConfirmationRequiredError):
+        forget(place, ResourceKind.VOLUME, 7, UNLISTED, confirmation=silent())
+    assert recorded(place) == (("volume", "7"),)

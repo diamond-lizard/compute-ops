@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+# Check the keys a bootstrap must not trust.
+"""Tests for the keys a bootstrap must not trust."""
+
+from typing import TYPE_CHECKING
+
+import pytest
+from bootstrap_support import ENDPOINT, run_of, target_of, wiring
+from bootstrap_watch import facts_of
+from fake_openssh import FakeOpenSsh
+from fake_waiting import FakeClock
+from pin_support import write_key
+from readiness_support import account
+from rental_fixtures import running
+from state_fixtures import bind, viewed
+
+from vast_engine.pin_bootstrap import begin_bootstrap
+from vast_engine.readiness_bootstrap import bootstrap_ready
+from vast_engine.ssh_errors import HostKeyChangedError
+from vast_engine.state.pin_slots import PinSlotError
+from vast_engine.state.pins import host_key, pending_pin
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+def test_a_key_that_differs_from_the_one_in_the_slot_is_refused(
+    tmp_path: Path,
+) -> None:
+    bound = bind(tmp_path)
+    with running(bound) as run:
+        instance = run.confirm("4242")
+        rental = run_of(run)
+        started = begin_bootstrap(rental, instance, ENDPOINT)
+        write_key(started.known_hosts, "SHA256:old")
+        args = (account(), rental, instance, target_of(instance))
+        fake = FakeOpenSsh("SHA256:new")
+        with pytest.raises(HostKeyChangedError) as raised:
+            bootstrap_ready(*args, wiring(fake, FakeClock()))
+    assert "vast:4242" in str(raised.value)
+    with viewed(bound.root) as db:
+        assert host_key(db, 1) is None
+        assert pending_pin(db, 1) is not None
+    assert facts_of(bound.root, instance).ssh_at is None
+
+
+def test_an_unreadable_fingerprint_is_not_trust(tmp_path: Path) -> None:
+    bound = bind(tmp_path)
+    fake = FakeOpenSsh()
+    fake.keygen_fails = True
+    with running(bound) as run:
+        instance = run.confirm("4242")
+        args = (account(), run_of(run), instance, target_of(instance))
+        with pytest.raises(PinSlotError, match="fingerprints"):
+            bootstrap_ready(*args, wiring(fake, FakeClock()))
+        with viewed(bound.root) as db:
+            assert host_key(db, 1) is None
+            assert pending_pin(db, 1) is not None
+        facts = facts_of(bound.root, instance)
+        assert (facts.ssh_at is not None, facts.pin_at) == (True, None)
+        fake.keygen_fails = False
+        seen = bootstrap_ready(*args, wiring(fake, FakeClock()))
+    assert seen.fingerprint == "SHA256:first"

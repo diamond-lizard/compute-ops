@@ -9,17 +9,30 @@ by hand, so nothing ever asked whether the two agreed about one same rental.
 import io
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from fake_access import EchoTransport, access_in
 from fake_client import scripted_client
-from fake_rental import CREATED, offer_answer, request
-from fake_transport import ScriptedTransport, ok
+from fake_rental import (
+    CAPACITY,
+    CREATED,
+    LISTED,
+    MADE,
+    MADE_VOLUME_ID,
+    offer_answer,
+    request,
+    terms,
+)
+from fake_transport import ok
+from resource_fixtures import adopted
 
 from vast_engine.confirmation import Confirmation
+from vast_engine.identity import ResourceKind
 from vast_engine.rent import rent_named_offer
-from vast_engine.volume_plan import VolumePlan
+from vast_engine.volume_plan import VolumeIntent, VolumePlan
 
-MADE_VOLUME_ID = 99
+if TYPE_CHECKING:
+    from fake_transport import Answer
 
 
 class Rental:
@@ -38,28 +51,45 @@ class Rental:
         return info["volume_id"] if isinstance(info, dict) else None
 
 
+def holds(volume_id: int | None, machine_id: int | None) -> Answer:
+    """Return the account's volume listing holding exactly one volume."""
+    volume = {"id": volume_id, "machine_id": machine_id}
+    return ok(json.dumps({"volumes": [volume]}))
+
+
 def carry_out(
     plan: VolumePlan,
-    state_dir: Path,
+    parent: Path,
     **means: Any,  # noqa: ANN401
 ) -> Rental:
-    """Rent one offer under a plan, capturing both halves of what happened."""
-    made: list[int] = []
+    """Rent one offer under a plan, capturing both halves of what happened.
 
-    def provision() -> int:
-        made.append(MADE_VOLUME_ID)
-        return MADE_VOLUME_ID
-
+    A plan that reuses a volume is given the volume it names, adopted into the
+    root and live on the plan's machine, as the account must hold it.
+    """
+    access, bound, _ = access_in(parent / plan.intent.name)
     supplied = dict(means)
-    if supplied.pop("can_make", False):
-        supplied["provision_volume"] = provision
-    transport = ScriptedTransport([ok(offer_answer()), ok(CREATED)])
+    makes = supplied.pop("can_make", False)
+    if makes:
+        supplied["terms"] = terms(volume=True)
+    answers: list[Answer] = [ok(offer_answer())]
+    if plan.intent is VolumeIntent.REUSE:
+        adopted(bound, str(plan.existing_volume_id), ResourceKind.VOLUME)
+        answers.append(holds(plan.existing_volume_id, plan.existing_machine_id))
+    if makes:
+        answers += [ok(CAPACITY), ok(MADE), ok(LISTED)]
+    transport = EchoTransport([*answers, ok(CREATED)])
     shown = io.StringIO()
     rent_named_offer(
         scripted_client(transport),
-        state_dir,
+        access,
         request(volume_plan=plan, **supplied),
         Confirmation(given_in_advance=True, output=shown),
     )
-    sent: dict[str, Any] = json.loads(transport.requests[1].body or b"{}")
+    sent: dict[str, Any] = json.loads(transport.requests[-1].body or b"{}")
+    made = [
+        MADE_VOLUME_ID
+        for item in transport.requests
+        if item.method == "PUT" and item.url.endswith("/api/v0/volumes/")
+    ]
     return Rental(shown.getvalue(), sent, made)

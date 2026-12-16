@@ -40,7 +40,7 @@ def test_slot_tombstones_and_names_follow_disposal(tmp_path: Path) -> None:
     assert [item.state for item in before.slots] == [SlotState.REMOVING]
     assert before.names == (slot_name(1),)
     with writer(tmp_path) as owner:
-        dispose(owner, ACCOUNT, LIVE.identity)
+        dispose(owner, ACCOUNT, LIVE.identity, 20)
     after = observe(tmp_path).inventory
     assert [item.state for item in after.slots] == [SlotState.RETIRED]
     assert after.names == ()

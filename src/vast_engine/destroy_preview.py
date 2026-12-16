@@ -6,8 +6,12 @@ consent; it does not override the operator's decision.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from vast_engine.costs import describe_cost
+from vast_engine.costs import Price, describe_cost
+
+if TYPE_CHECKING:
+    from vast_engine.state.transactions import Stamp
 
 RunningWork = Callable[[int], tuple[str, ...]]
 
@@ -16,12 +20,18 @@ UNCLAIMED = "(no workflow claims this identifier)"
 
 @dataclass(frozen=True)
 class DestructionPreview:
-    """One resource, described as it stands at the moment of asking."""
+    """One resource, described as it stands at the moment of asking.
+
+    ``recovery`` is the pending restoration recovery the preview was read
+    against, or None. A preview built without a local state read carries None,
+    which no destruction under a pending recovery accepts.
+    """
 
     what: str
     label: str
     detail: str
     work_in_progress: tuple[str, ...] = ()
+    recovery: Stamp | None = None
 
 
 def describe_preview(preview: DestructionPreview) -> str:
@@ -43,7 +53,7 @@ def describe_preview(preview: DestructionPreview) -> str:
 def instance_preview(
     instance_vast_id: int,
     label: str,
-    price_per_hour: float,
+    price_per_hour: Price,
     hours: float,
     *,
     running_work: RunningWork | None = None,

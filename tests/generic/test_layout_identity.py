@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import pytest
 from installation_support import install
-from state_support import ACCOUNT, SECOND
+from state_support import ACCOUNT
 
 from vast_engine.state.connections import connection
 from vast_engine.state.database import change, snapshot
@@ -75,12 +75,6 @@ def test_reidentification_requires_private_stage(tmp_path: Path) -> None:
     ):
         stage_recovery(db, first, RestoreReceipt("copy", 100))
     assert inspect_installation(tmp_path).observed == first
-
-
-def test_v1_requires_the_vast_owner(tmp_path: Path) -> None:
-    install(tmp_path, SECOND)
-    with pytest.raises(StateError, match="Vast binding"):
-        inspect_installation(tmp_path)
 
 
 @pytest.mark.parametrize(("version", "message"), [(0, "Older"), (2, "Newer")])

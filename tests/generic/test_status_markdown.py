@@ -1,5 +1,7 @@
 """Tests for the human-facing rendering of the status listing."""
 
+from payload_support import WORK
+
 from vast_engine.reconcile_types import ResourceView
 from vast_engine.status_render import status_markdown
 
@@ -44,3 +46,16 @@ def test_a_volume_row_shows_neither_price_nor_commands() -> None:
 
 def test_nothing_live_is_one_honest_line() -> None:
     assert status_markdown([], []) == "status — nothing is live"
+
+
+def test_running_work_is_listed_beneath_the_resources_as_no_issue() -> None:
+    text = status_markdown([INSTANCE], [ROW], [WORK])
+    assert text.startswith("status — 1 live resource")
+    assert "active — running now, not an issue" in text
+    assert "instance_create" in text
+
+
+def test_running_work_is_shown_even_when_nothing_is_live() -> None:
+    text = status_markdown([], [], [WORK])
+    assert text.startswith("status — nothing is live")
+    assert "op-7" in text

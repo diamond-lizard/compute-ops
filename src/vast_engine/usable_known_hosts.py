@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+# Give a known-hosts path to callers only while the recorded pin proves current.
+"""Anything short of an exact, uncontested match is no path and no command."""
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from vast_engine.identity import ResourceKind
+from vast_engine.state.database import snapshot
+from vast_engine.state.installation import installation
+from vast_engine.state.pin_evidence import PinTarget
+from vast_engine.state.pin_reads import read_pin_in, slot_location
+from vast_engine.state.pins import usable_pin
+from vast_engine.state.resources import recorded
+from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.identity import ResourceId
+    from vast_engine.ssh_target import SshTarget
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.installation import Installation
+    from vast_engine.state.pin_files import Reader
+
+
+@dataclass(frozen=True, slots=True)
+class PinLookup:
+    """One explicitly selected root, the verified owner and the fingerprint reader."""
+
+    root: Path
+    proof: VerifiedAccount
+    reader: Reader
+
+
+def _slot(tree: Installation, instance: ResourceId) -> int | None:
+    """Return the recorded instance's pin slot, if it has one."""
+    with snapshot(tree) as db:
+        found = recorded(db, instance, ResourceKind.INSTANCE)
+    return None if found is None else found.slot
+
+
+def _current(lookup: PinLookup, want: PinTarget) -> bool:
+    """Read the file with no grant and no SQL open, then judge it against state.
+
+    Any refusal to read the file --- a link, a file others can read, several
+    keys, an unreadable fingerprint --- means the pin is not usable.
+    """
+    try:
+        seen = read_pin_in(lookup.root, want, lookup.reader)
+    except StateError:
+        return False
+    with installation(lookup.root) as tree, snapshot(tree) as db:
+        return usable_pin(db, lookup.proof, want, seen)
+
+
+def usable_known_hosts(lookup: PinLookup, target: SshTarget) -> Path | None:
+    """Return the validated slot path when the recorded pin proves current.
+
+    Read-only: short shared installation grants, never the writer lock, so it
+    works while a rental or another process holds the writer. No grant is held
+    while the fingerprint reader runs. The pin must belong to this instance at
+    this endpoint, be settled rather than pending, and match what the file
+    really holds. An unreadable file, one with several keys, a missing record
+    or a pin for an old endpoint all give None. The path is a display value
+    proven current only at the moment of reading; it is opaque and is never to
+    be modified by the caller.
+    """
+    with installation(lookup.root) as tree:
+        slot = _slot(tree, target.instance)
+    if slot is None:
+        return None
+    want = PinTarget(target.instance, slot, target.endpoint)
+    if not _current(lookup, want):
+        return None
+    with installation(lookup.root) as tree:
+        return slot_location(tree, slot)

@@ -1,8 +1,11 @@
 """Tests for estimates from an accepted price and provider timing evidence."""
 
-from vast_engine.cost_report import cost_fields, started_at
+from decimal import Decimal
 
-PRICE = 0.3
+from vast_engine.cost_report import cost_fields
+from vast_engine.instance_start import started_at
+
+PRICE = Decimal("0.3")
 NOW = 1_787_007_200.0
 TWO_HOURS_AGO = 1_787_000_000.0
 
@@ -16,11 +19,18 @@ def test_a_start_time_must_be_a_real_number_to_count() -> None:
 
 def test_the_estimate_pairs_price_with_the_time_vast_ai_reported() -> None:
     fields = cost_fields(PRICE, {"start_date": TWO_HOURS_AGO}, NOW)
-    assert fields["price_per_hour"] == PRICE
+    assert fields["price_per_hour"] == float(PRICE)
     estimate = fields["cost_estimate"]
     assert isinstance(estimate, str)
     assert "2.0h" in estimate
     assert "$0.60 so far" in estimate
+
+
+def test_the_exact_decimal_is_converted_only_to_be_shown() -> None:
+    exact = Decimal("0.012345678901234567890123456789")
+    fields = cost_fields(exact, {"start_date": TWO_HOURS_AGO}, NOW)
+    assert fields["price_per_hour"] == 0.012345678901234568
+    assert "$0.012/hour" in str(fields["cost_estimate"])
 
 
 def test_published_rates_reach_the_estimate_from_the_record() -> None:
@@ -49,8 +59,14 @@ def test_no_accepted_price_means_nothing_is_estimated() -> None:
     assert cost_fields(None, {"start_date": TWO_HOURS_AGO}, NOW) == {}
 
 
+def test_a_genuine_zero_price_is_shown_as_zero() -> None:
+    fields = cost_fields(Decimal(0), {"start_date": TWO_HOURS_AGO}, NOW)
+    assert fields["price_per_hour"] == 0.0
+    assert "$0.00 so far" in str(fields["cost_estimate"])
+
+
 def test_no_reported_start_time_leaves_the_price_alone() -> None:
-    assert cost_fields(PRICE, {}, NOW) == {"price_per_hour": PRICE}
+    assert cost_fields(PRICE, {}, NOW) == {"price_per_hour": float(PRICE)}
 
 
 def test_a_future_start_time_has_cost_nothing_yet() -> None:

@@ -5,7 +5,8 @@ operator. Which machine to rent, and at what price per hour, is theirs and is
 never decided automatically; where on that already-chosen machine the storage
 comes from is a detail of carrying out what they asked for. The cheapest
 adequate capacity on that machine is taken, and what it costs is stated before
-the rental is confirmed.
+the rental is confirmed. Capacity that publishes no storage rate is never
+guessed at: there is nothing to state or to order by.
 """
 
 from collections.abc import Sequence
@@ -24,6 +25,20 @@ class NoVolumeCapacityError(Exception):
             f"machine {machine_id} is offering no volume capacity of {size_gb}GB "
             f"or more. Nothing has been rented: either name an offer on another "
             f"machine, or configure a smaller volume"
+        )
+        super().__init__(message)
+
+
+class StorageRateMissingError(Exception):
+    """Raised when capacity that would fit publishes no usable storage rate."""
+
+    def __init__(self, offer_id: int) -> None:
+        """Record which capacity offer gave no rate to order or quote by."""
+        self.offer_id = offer_id
+        message = (
+            f"volume capacity offer {offer_id} publishes no storage rate. "
+            f"Nothing has been rented: a price that is not stated is never "
+            f"assumed to be zero"
         )
         super().__init__(message)
 
@@ -50,6 +65,8 @@ def fits(offer: Record, size_gb: int) -> bool:
 
 
 def storage_cost(offer: Record) -> float:
-    """Return what an offer charges for storage, for ordering by it."""
+    """Return what an offer charges for storage, for ordering by it only."""
     cost = offer.get("storage_cost")
-    return float(cost) if isinstance(cost, int | float) else 0.0
+    if isinstance(cost, bool) or not isinstance(cost, int | float):
+        raise StorageRateMissingError(offer_id(offer))
+    return float(cost)

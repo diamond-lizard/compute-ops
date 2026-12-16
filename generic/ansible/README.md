@@ -13,17 +13,20 @@ ever offered. No operator-specific value appears in it.
 inventory. A playbook that works on an instance includes it first, passing
 what the lifecycle layer already holds:
 
-- `instance_vast_id` — the instance's vast.ai identifier;
-- `instance_host` and `instance_port` — the proxy host and port vast.ai
+- `instance_id` — the instance's provider-qualified identity;
+- `instance_host` and `instance_port` — the proxy host and port the provider
   handed out;
 - `instance_user` — the user to connect as;
 - `instance_ssh_private_key` — the configured SSH private key path;
-- `instance_known_hosts_file` — the per-instance known-hosts file recorded
-  when the lifecycle layer first connected.
+- `instance_known_hosts_file` — the validated known-hosts path the library
+  returned for the instance's recorded host key. It is opaque, absolute and in
+  OpenSSH format: never build, search for or modify it, and do not rely on its
+  directory or file name.
 
-The bridge refuses to add an instance whose host key was never recorded, so
-host key checking is never weakened to reach an instance. Later plays target
-the added host by name, or the `rented` group.
+The library returns that path only while the instance's recorded host key is
+current for its present endpoint. The bridge refuses to add an instance whose
+file is missing or empty, so host key checking is never weakened to reach an
+instance. Later plays target the added host by name, or the `rented` group.
 
 ## Roles
 

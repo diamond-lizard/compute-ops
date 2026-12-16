@@ -3,7 +3,7 @@
 from vast_engine.config_errors import ConfigError
 from vast_engine.confirmation import ConfirmationRequiredError
 from vast_engine.credential_errors import CredentialError
-from vast_engine.destruction import DestructionDeclinedError
+from vast_engine.destruction import DestructionDeclinedError, VolumeAbsentError
 from vast_engine.forgetting import (
     ForgetDeclinedError,
     NothingRecordedError,
@@ -11,22 +11,31 @@ from vast_engine.forgetting import (
 )
 from vast_engine.instance_states import InstanceAbsentError
 from vast_engine.mount_check import VolumeNotMountedError
+from vast_engine.native_ids import NativeIdError
 from vast_engine.offer_validation import (
     OfferGoneError,
     OfferUnsuitableError,
 )
 from vast_engine.rent import RentalDeclinedError
+from vast_engine.rent_terms import RentalTermsError
 from vast_engine.retry_errors import TransientFailurePersistedError
 from vast_engine.ssh_access import SshKeyUnusableError
 from vast_engine.ssh_errors import SshError
+from vast_engine.state.locks import WriterBusyError
+from vast_engine.state.pin_slots import PinSlotError
+from vast_engine.state.resources import ResourceConflictError
+from vast_engine.state.schema import StateError
 from vast_engine.vast_errors import (
     ApiStatusError,
     MalformedResponseError,
     MissingCredentialError,
 )
 from vast_engine.volume_action import VolumeMeansError
-from vast_engine.volume_capacity import NoVolumeCapacityError
+from vast_engine.volume_capacity import NoVolumeCapacityError, StorageRateMissingError
+from vast_engine.volume_creation import UnidentifiedVolumeError
+from vast_engine.volume_provisioning import CapacityChangedError
 from vast_engine.volume_reuse import ReuseUndeterminedError
+from vast_engine.volume_reuse_check import VolumeNotReusableError
 
 _GENERIC_REFUSALS: tuple[type[Exception], ...] = (
     SshError,
@@ -34,6 +43,7 @@ _GENERIC_REFUSALS: tuple[type[Exception], ...] = (
     OfferUnsuitableError,
     RentalDeclinedError,
     DestructionDeclinedError,
+    VolumeAbsentError,
     ConfirmationRequiredError,
     ConfigError,
     CredentialError,
@@ -44,12 +54,22 @@ _GENERIC_REFUSALS: tuple[type[Exception], ...] = (
     VolumeNotMountedError,
     VolumeMeansError,
     NoVolumeCapacityError,
+    StorageRateMissingError,
+    CapacityChangedError,
+    UnidentifiedVolumeError,
+    RentalTermsError,
     ReuseUndeterminedError,
+    VolumeNotReusableError,
     InstanceAbsentError,
+    NativeIdError,
     ForgetDeclinedError,
     NothingRecordedError,
     StillOnAccountError,
     TransientFailurePersistedError,
+    StateError,
+    WriterBusyError,
+    PinSlotError,
+    ResourceConflictError,
 )
 
 

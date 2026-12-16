@@ -7,15 +7,22 @@ import pytest
 from vast_engine.config_errors import MissingSettingError
 from vast_engine.confirmation import ConfirmationRequiredError
 from vast_engine.credential_errors import EntryUnreadableError
-from vast_engine.destruction import DestructionDeclinedError
+from vast_engine.destruction import DestructionDeclinedError, VolumeAbsentError
+from vast_engine.identity import ResourceId
 from vast_engine.mount_check import VolumeNotMountedError
 from vast_engine.refusals import register_refusals
 from vast_engine.ssh_access import SshKeyUnusableError
+from vast_engine.state.locks import WriterBusyError
+from vast_engine.state.pin_slots import PinSlotError
+from vast_engine.state.resources import ResourceConflictError
+from vast_engine.state.schema import StateError
 from vast_engine.vast_errors import (
     ApiStatusError,
     MalformedResponseError,
     MissingCredentialError,
 )
+
+INSTANCE = ResourceId("vast", "9")
 
 
 @pytest.mark.parametrize(
@@ -59,9 +66,14 @@ from vast_engine.vast_errors import (
             "the configured SSH key at",
         ),
         (
-            VolumeNotMountedError(9, "/volume", 30.0),
+            VolumeNotMountedError(INSTANCE, "/volume", 30.0),
             "nothing is mounted at",
         ),
+        (VolumeAbsentError(9), "nothing to delete"),
+        (StateError("Confirm removal of the instance"), "Confirm removal"),
+        (WriterBusyError("State directory is busy"), "is busy"),
+        (PinSlotError("Cannot pin the known-hosts directory"), "known-hosts"),
+        (ResourceConflictError("already managed"), "already managed"),
     ],
 )
 def test_every_designed_outcome_is_a_registered_refusal(
@@ -77,7 +89,7 @@ def test_registration_is_scoped_to_the_caller() -> None:
     extended = register_refusals(LookupError, ValueError)
     assert isinstance(KeyError(), extended)
     assert isinstance(ValueError(), extended)
-    assert isinstance(VolumeNotMountedError(9, "/volume", 30.0), extended)
+    assert isinstance(VolumeNotMountedError(INSTANCE, "/volume", 30.0), extended)
     assert not isinstance(TypeError(), extended)
     assert not isinstance(KeyError(), register_refusals(ValueError))
     assert not isinstance(ValueError(), register_refusals())

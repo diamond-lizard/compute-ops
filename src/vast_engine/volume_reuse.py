@@ -1,23 +1,31 @@
-"""Which volumes a workflow actually has, according to vast.ai rather than notes.
+"""Which volumes the one selected state root has, according to vast.ai.
 
-Only this workflow's own records are read, and only ever from its own state
-area, so the development and production workflows can never end up sharing a
-volume: neither can even see what the other created.
+Only the recorded volumes of the one selected root are considered, and only
+those with no unresolved deletion or reserved rental, so two roots can never end
+up sharing a volume: neither can even see what the other created.
 
-Every record is then confirmed against vast.ai before it is treated as usable,
-because the local record is a convenience and the account is the truth. Where
-vast.ai cannot be reached to confirm it, that is reported as undetermined rather
-than quietly answered from the record --- guessing "gone" would create a second
-volume, and guessing "there" would attach one that is not.
+Every recorded volume is then confirmed against vast.ai before it is treated as
+usable, and its machine comes from that listing alone: the local record is a
+convenience and the account is the truth. Where vast.ai cannot be reached to
+confirm it, that is reported as undetermined rather than quietly answered from
+the record --- guessing "gone" would create a second volume, and guessing
+"there" would attach one that is not.
 """
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from vast_engine.record_store import list_records
-from vast_engine.state_records import VolumeRecord
-from vast_engine.vast_client import VastClient
+from vast_engine.native_ids import native_text
+from vast_engine.state.bindings import require_proof
 from vast_engine.vast_errors import VastApiError
 from vast_engine.vast_volumes import list_volumes
+from vast_engine.volume_recorded import reusable_volumes
+from vast_engine.volume_view import ExistingVolume
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state_access import StateAccess
+    from vast_engine.vast_client import VastClient
 
 
 class ReuseUndeterminedError(Exception):
@@ -28,35 +36,46 @@ class ReuseUndeterminedError(Exception):
     has already been paid for.
     """
 
-    def __init__(self, state_dir: Path, reason: str) -> None:
+    def __init__(self, root: Path, reason: str) -> None:
         """Record whose volumes could not be confirmed, and why not."""
-        self.state_dir = state_dir
+        self.root = root
         message = (
             f"cannot tell which volumes still exist: vast.ai could not be "
-            f"reached to confirm what {state_dir} records. Nothing has been "
+            f"reached to confirm what {root} records. Nothing has been "
             f"created or attached: {reason}"
         )
         super().__init__(message)
 
 
-def existing_volumes(client: VastClient, state_dir: Path) -> list[VolumeRecord]:
-    """Return this workflow's volumes that vast.ai confirms it still has."""
-    recorded = list_records(state_dir, VolumeRecord)
+def existing_volumes(client: VastClient, access: StateAccess) -> list[ExistingVolume]:
+    """Return the selected root's volumes that vast.ai confirms it still has."""
+    recorded = reusable_volumes(access.root, require_proof(access.verify()))
     if not recorded:
         return []
-    live = live_volume_ids(client, state_dir)
-    return [volume for volume in recorded if volume.vast_id in live]
+    placed = live_machines(client, access.root)
+    return [
+        ExistingVolume(identity, placed[identity.native_id])
+        for identity in recorded
+        if identity.native_id in placed
+    ]
 
 
-def live_volume_ids(client: VastClient, state_dir: Path) -> set[int]:
-    """Return the identifiers of the volumes the account actually holds."""
+def live_machines(client: VastClient, root: Path) -> dict[str, int]:
+    """Return the machine of every volume the account actually holds."""
     try:
         volumes = list_volumes(client)
     except VastApiError as error:
-        raise ReuseUndeterminedError(state_dir, str(error)) from error
-    found: set[int] = set()
+        raise ReuseUndeterminedError(root, str(error)) from error
+    found: dict[str, int] = {}
     for volume in volumes:
-        identifier = volume.get("id")
-        if isinstance(identifier, int) and not isinstance(identifier, bool):
-            found.add(identifier)
+        identifier, machine = whole(volume.get("id")), whole(volume.get("machine_id"))
+        if identifier is not None and machine is not None:
+            found[native_text(identifier)] = machine
     return found
+
+
+def whole(value: object) -> int | None:
+    """Return a whole number as reported, or None for anything else."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value

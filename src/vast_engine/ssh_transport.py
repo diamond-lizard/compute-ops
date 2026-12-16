@@ -24,18 +24,16 @@ class Reachability(StrEnum):
 
 
 class Probe:
-    """What an attempt to connect found, and the key the host presented."""
+    """What an attempt to connect found.
 
-    def __init__(
-        self,
-        outcome: Reachability,
-        detail: str,
-        fingerprint: str = "",
-    ) -> None:
-        """Record the outcome, what was seen, and any fingerprint offered."""
+    Carries no key: what an instance presented is read back from the pin file
+    under the installation's own checks, never taken from the connection.
+    """
+
+    def __init__(self, outcome: Reachability, detail: str) -> None:
+        """Record the outcome and what was seen."""
         self.outcome = outcome
         self.detail = detail
-        self.fingerprint = fingerprint
 
 
 class SshTransport(Protocol):

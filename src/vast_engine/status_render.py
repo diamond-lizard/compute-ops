@@ -3,31 +3,37 @@
 The views and rows are the same live resources in the same order, handed
 over separately because rows alone do not carry a resource's kind or
 identifier. Rendering here keeps structured output exactly as it was.
+Running work is listed beneath the resources and is never an issue.
 """
 
 from collections.abc import Mapping, Sequence
 
 from vast_engine.cost_report import money
 from vast_engine.markdown_table import markdown_table
+from vast_engine.reconcile_tables import work_table
 from vast_engine.reconcile_types import ResourceView
 
 HEADERS = ("kind", "vast id", "machine", "price", "cost so far", "label")
+ACTIVE_HEADING = "active — running now, not an issue"
 
 
 def status_markdown(
     views: Sequence[ResourceView],
     rows: Sequence[Mapping[str, object]],
+    active: Sequence[Mapping[str, object]] = (),
 ) -> str:
     """Render the status listing for a person reading a terminal."""
     if not rows:
-        return "status — nothing is live"
-    noun = "resource" if len(rows) == 1 else "resources"
-    lines = [
-        f"status — {len(rows)} live {noun}",
-        "",
-        markdown_table(HEADERS, _cells(views, rows)),
-    ]
-    lines += _commands(views, rows)
+        lines = ["status — nothing is live"]
+    else:
+        noun = "resource" if len(rows) == 1 else "resources"
+        lines = [
+            f"status — {len(rows)} live {noun}",
+            "",
+            markdown_table(HEADERS, _cells(views, rows)),
+        ]
+        lines += _commands(views, rows)
+    lines += work_table(active, ACTIVE_HEADING)
     return "\n".join(lines)
 
 
