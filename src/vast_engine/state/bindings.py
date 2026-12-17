@@ -2,13 +2,16 @@
 # Compare verified account evidence with immutable provisioning bindings.
 """Account identity is independent of credentials and the time of verification."""
 
-import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import nonempty_text
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
 
 
 @dataclass(frozen=True, slots=True)

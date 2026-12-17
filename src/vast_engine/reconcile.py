@@ -11,7 +11,6 @@ local state, which must agree, so a report that comes back is consistent.
 Nothing here adopts, creates, destroys or prunes anything.
 """
 
-from collections.abc import Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -22,12 +21,14 @@ from vast_engine.reconcile_sources import live_resources
 from vast_engine.reconcile_types import Reconciliation, ResourceView
 from vast_engine.state.bindings import require_proof
 from vast_engine.state.operation_probe import Liveness
-from vast_engine.state.snapshots import bracket
-from vast_engine.vast_client import VastClient
+from vast_engine.state.snapshot_bracket import bracket
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from vast_engine.state.snapshots import ReportEvidence
     from vast_engine.state_access import StateAccess
+    from vast_engine.vast_client import VastClient
 
 type Key = tuple[str, int | None]
 

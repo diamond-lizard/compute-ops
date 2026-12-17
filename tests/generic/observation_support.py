@@ -2,7 +2,7 @@
 # Exercise durable startup stages with disposable provider evidence and make pytest.
 """Drive the same rental from creation through pin recording, mount and cleanup."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from attempt_support import FRESH, INSTANCE, identified, prepared
 from deletion_support import DISK, LIVE
@@ -16,16 +16,20 @@ from vast_engine.state.completion import MountEvidence, complete_rental, record_
 from vast_engine.state.confirmation import confirm
 from vast_engine.state.delete_evidence import DeleteReport, Reply
 from vast_engine.state.dispatch import record_dispatch
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.operation_effects import Receipt
 from vast_engine.state.operation_handoff import debit, settle
 from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.operation_observations import ObservedOperation
 from vast_engine.state.pin_evidence import PinFile, PinRequest, PinTarget
 from vast_engine.state.pin_settlement import settle_pin
 from vast_engine.state.pin_writes import begin_pin
 from vast_engine.state.rental import MountLevel
 from vast_engine.state.snapshots import observe
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.locks import WriterLock
+    from vast_engine.state.operation_observations import ObservedOperation
 
 
 def only(root: Path) -> ObservedOperation:

@@ -4,7 +4,7 @@
 
 import sqlite3
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from state_support import ACCOUNT, SECOND, observed, staged
@@ -14,6 +14,9 @@ from vast_engine.state.connections import connection
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.schema import MAX_INTEGER, StateError
 from vast_engine.state.transactions import stamp
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_reader_never_creates_or_changes_state(tmp_path: Path) -> None:

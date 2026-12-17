@@ -2,10 +2,13 @@
 # Check package initialization edges and cycle diagnostics with make pytest.
 """Exercise imports across regular and namespace package boundaries."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from import_fixtures import check_tree
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("statement", ["import pkg.child", "from pkg import child"])

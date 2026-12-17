@@ -4,7 +4,7 @@
 
 import sqlite3
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from deletion_support import DISK, empty_ledger
@@ -22,6 +22,9 @@ from vast_engine.state.recovery import (
 )
 from vast_engine.state.restoration import stage_recovery
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_new_installation_even_for_same_snapshot(tmp_path: Path) -> None:

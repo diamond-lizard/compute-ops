@@ -4,10 +4,8 @@
 
 import multiprocessing
 import signal
-from collections.abc import Iterator
 from contextlib import contextmanager
-from multiprocessing.connection import Connection
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from publication_support import storage
 from state_support import ACCOUNT
@@ -16,7 +14,13 @@ from wal_process import hold
 from vast_engine.state.installation_files import DATABASE
 from vast_engine.state.locks import writer
 from vast_engine.state.publication import ensure_bound
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from multiprocessing.connection import Connection
+    from pathlib import Path
+
+    from vast_engine.state.transactions import Stamp
 
 
 def fresh(root: Path) -> Stamp:

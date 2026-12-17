@@ -2,18 +2,21 @@
 # Retain a uniquely matched restored target without reviving the original rental.
 """Preserve prior commercial terms and readiness gaps after explicit retention."""
 
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state import resources
-from vast_engine.state.attempts import Attempt, AttemptStatus, read_attempt
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.confirmation import persist_result
-from vast_engine.state.readiness import readiness
+from vast_engine.state.attempts import read_attempt
 from vast_engine.state.recovery_progress import Action, Resolution, repair
+from vast_engine.state.retention_match import retain_match
 from vast_engine.state.schema import StateError
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state import resources
+    from vast_engine.state.attempts import Attempt
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.transactions import Stamp
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,29 +42,6 @@ def _validate(decision: Retention, attempt: Attempt, proof: VerifiedAccount) -> 
     ):
         message = "Retention requires consent and one exact live match"
         raise StateError(message)
-
-
-def _retain(
-    db: sqlite3.Connection,
-    attempt: Attempt,
-    live: resources.Observation,
-) -> resources.Resource:
-    target = live.target
-    if attempt.status in (AttemptStatus.UNCONFIRMED, AttemptStatus.UNCLEAR):
-        source = resources.Provenance.RESTORED
-        return persist_result(db, attempt.attempt_id, live, source)
-    prior = resources.recorded(db, target.identity, target.kind)
-    if (
-        attempt.status is not AttemptStatus.CONFIRMED
-        or target.kind is not ResourceKind.INSTANCE
-        or prior is None
-        or prior.target != target
-        or prior.attempt_id != attempt.attempt_id
-        or readiness(db, attempt.attempt_id).ready
-    ):
-        message = "Only an incomplete restored instance may be retained again"
-        raise StateError(message)
-    return prior
 
 
 def retain(
@@ -96,4 +76,4 @@ def retain(
         if result.rowcount != 1:
             message = "No eligible historical rental for retention"
             raise StateError(message)
-        return _retain(db, attempt, live)
+        return retain_match(db, attempt, live)

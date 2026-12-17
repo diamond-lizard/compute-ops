@@ -3,7 +3,7 @@
 """A negative label check is not a permanent absence or a substitute instance ID."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import identified
@@ -11,13 +11,16 @@ from cleanup_support import cleanup, possible_instance, rechecked
 from deletion_support import DISK, LIVE
 from state_support import ACCOUNT, observed
 
-from vast_engine.state.attempts import unresolved
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.confirmation import record_result
 from vast_engine.state.database import snapshot
 from vast_engine.state.delete_evidence import Reply
 from vast_engine.state.resources import Provenance
 from vast_engine.state.schema import StateError
+from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_each_volume_try_needs_fresh_evidence_and_cannot_target_occupant(

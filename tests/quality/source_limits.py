@@ -6,25 +6,23 @@ import hashlib
 import io
 import re
 import tokenize
-from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
-from patch_exceptions import Approval
 from patch_policy import PatchPolicy
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Mapping, Sequence
+
+    from patch_exceptions import Approval
 
 MAX_PYTHON_LINES = 99
 MAX_OTHER_LINES = 100
 MAX_DEPTH = 3
 
 # Remove each entry when its file changes. Never refresh a digest to hide a change.
-INHERITED: Mapping[str, str] = MappingProxyType(
-    {
-        "src/vast_engine/vast_charges.py": (
-            "66f3146360ad0d4586c70278927bbcb3f2cad85ed15926c56681497211337a80"
-        ),
-    },
-)
+INHERITED: Mapping[str, str] = MappingProxyType({})
 
 
 def excessive_depth(source: bytes) -> int | None:

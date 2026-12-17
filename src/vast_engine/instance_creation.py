@@ -11,20 +11,21 @@ rechecked once by exact label: one exact match is adopted, and anything else
 leaves the attempt recorded as unclear for the operator to resolve.
 """
 
-from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from vast_engine.adoption import adopted_instance_id
 from vast_engine.creation_recheck import recheck
 from vast_engine.native_ids import native_text
 from vast_engine.offer_validation import OfferGoneError, is_offer_gone
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_errors import ApiStatusError, VastApiError
 from vast_engine.vast_instances import create_instance
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from vast_engine.rental_run import RentalRun
     from vast_engine.state.resources import Resource
+    from vast_engine.vast_client import VastClient
 
 
 def create_labelled_instance(

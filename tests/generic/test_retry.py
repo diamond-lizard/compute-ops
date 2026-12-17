@@ -1,5 +1,7 @@
 """Tests for the one mechanism every vast.ai call recovers through."""
 
+from typing import TYPE_CHECKING
+
 import pytest
 from fake_client import recording_recovery
 from fake_transport import (
@@ -13,12 +15,14 @@ from fake_transport import (
 
 from vast_engine.call_kinds import CallKind
 from vast_engine.http_types import HttpRequest, HttpResponse
-from vast_engine.recovery import Recovery
 from vast_engine.retry import send_with_retries
 from vast_engine.retry_errors import (
     AmbiguousOutcomeError,
     TransientFailurePersistedError,
 )
+
+if TYPE_CHECKING:
+    from vast_engine.recovery import Recovery
 
 REQUEST = HttpRequest("POST", "https://console.vast.ai/api/v0/bundles/")
 

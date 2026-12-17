@@ -3,7 +3,7 @@
 """Reopening the original lock is not a new interactive decision."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from deletion_support import DISK, LIVE
@@ -19,6 +19,9 @@ from vast_engine.state.operation_handoff import debit
 from vast_engine.state.operation_write import renew_consent
 from vast_engine.state.operations import begin, resume
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("target", [LIVE, DISK])

@@ -3,13 +3,16 @@
 """Find circular imports, including those inside functions, without importing code."""
 
 import ast
-from collections.abc import Iterable, Iterator
 from graphlib import CycleError, TopologicalSorter
 from importlib.util import resolve_name
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from client_boundary import client_violations
 from import_resolution import ModuleIndex, module_name
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
+    from pathlib import Path
 
 
 def imports(path: Path, source: bytes, index: ModuleIndex) -> Iterator[str]:
@@ -24,9 +27,7 @@ def imports(path: Path, source: bytes, index: ModuleIndex) -> Iterator[str]:
 
 
 def from_targets(
-    node: ast.ImportFrom,
-    package: str,
-    index: ModuleIndex,
+    node: ast.ImportFrom, package: str, index: ModuleIndex
 ) -> Iterator[str]:
     """Resolve each from-import against the package containing the statement."""
     base = resolve_name("." * node.level + (node.module or ""), package)
@@ -88,9 +89,7 @@ def resolve_edges(
 
 
 def forbidden_edges(
-    path: Path,
-    edges: Iterable[str],
-    index: ModuleIndex,
+    path: Path, edges: Iterable[str], index: ModuleIndex
 ) -> Iterator[str]:
     """Keep tests and test dependencies outside the installed package."""
     for edge in sorted(edges):

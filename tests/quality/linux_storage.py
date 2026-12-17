@@ -3,8 +3,10 @@
 """Require recognized local disks beneath partitions and supported block stacks."""
 
 import re
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _MAX_DEPTH: Final = 16
 

@@ -4,18 +4,19 @@
 
 import multiprocessing
 import signal
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 from publication_crash_support import run
 
 from vast_engine.state.locks import WriterBusyError, writer
-from vast_engine.state.transactions import Stamp
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from multiprocessing.connection import Connection
+    from pathlib import Path
+
+    from vast_engine.state.transactions import Stamp
 
 
 def kill_writer(root: Path, phase: str, prior: Stamp | None) -> None:

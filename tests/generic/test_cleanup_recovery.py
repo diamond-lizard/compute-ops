@@ -2,7 +2,7 @@
 # Check interrupted startup and retained work with make pytest.
 """Recovery must use committed facts only, never new probes or replacement creates."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
@@ -22,6 +22,9 @@ from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.readiness import readiness
 from vast_engine.state.rejections import Rejection, reject
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_recovery_completes_proven_readiness_without_cleanup(tmp_path: Path) -> None:

@@ -3,12 +3,11 @@
 """Bind a unique target to a dispatch without inferring payment or trust."""
 
 import re
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceKind
 from vast_engine.state.attempts import Attempt, authorize
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.cleanup_progress import advance_failure
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.resources import (
@@ -19,6 +18,11 @@ from vast_engine.state.resources import (
 )
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import require_enum
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
 
 
 @dataclass(frozen=True, slots=True)

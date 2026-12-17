@@ -15,13 +15,14 @@ from typing import TYPE_CHECKING
 
 from vast_engine.label_visibility import LabelNotVisibleError
 from vast_engine.native_ids import native_text
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_instance_listing import list_instances
-from vast_engine.vast_payloads import Record
 from vast_engine.vast_volumes import list_volumes
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
+
+    from vast_engine.vast_client import VastClient
+    from vast_engine.vast_payloads import Record
 
 NAME_FIELDS = ("name", "label", "volume_name")
 

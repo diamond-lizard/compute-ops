@@ -3,7 +3,7 @@
 """An operator may retain historical work without inventing terms or readiness."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, identified, prepared
@@ -12,7 +12,7 @@ from recovery_support import assessment, install
 from startup_support import startup
 from state_support import ACCOUNT, new_id, observed
 
-from vast_engine.state.attempts import read_attempt, unresolved
+from vast_engine.state.attempts import read_attempt
 from vast_engine.state.connections import connection
 from vast_engine.state.database import snapshot
 from vast_engine.state.dispatch import start_rental
@@ -20,18 +20,21 @@ from vast_engine.state.pins import host_key
 from vast_engine.state.readiness import readiness
 from vast_engine.state.recovery import require_recovery
 from vast_engine.state.recovery_assessment import complete_recovery
-from vast_engine.state.rental import Rental
 from vast_engine.state.resources import Provenance, recorded
 from vast_engine.state.retention import Retention, retain
 from vast_engine.state.schema import StateError
-from vast_engine.state.terms import Quote
+from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.rental import Rental
+    from vast_engine.state.terms import Quote
 
 
 @pytest.mark.parametrize(("policy", "quote"), [(POLICY, INSTANCE), (FRESH, VOLUME)])
 def test_restored_attempt_requires_a_unique_confirmed_target(
-    tmp_path: Path,
-    policy: Rental,
-    quote: Quote,
+    tmp_path: Path, policy: Rental, quote: Quote
 ) -> None:
     ledger = empty_ledger(tmp_path)
     with ledger.write() as db:

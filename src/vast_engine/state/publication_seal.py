@@ -3,13 +3,17 @@
 """Compare a canonical, order-independent inventory without hashing SQLite files."""
 
 import hashlib
-from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.publication_receipt import Switch
 from vast_engine.state.schema import APPLICATION_ID, SCHEMA_VERSION, TABLES, StateError
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.publication_receipt import Switch
+    from vast_engine.state.transactions import Stamp
 
 type Scalar = str | int | bytes | None
 type Row = tuple[Scalar, ...]

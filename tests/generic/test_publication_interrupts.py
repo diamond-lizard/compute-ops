@@ -4,8 +4,7 @@
 
 import multiprocessing
 import signal
-from multiprocessing.connection import Connection
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from absent_stage_support import prepare_root
@@ -20,6 +19,10 @@ from vast_engine.state.locks import writer
 from vast_engine.state.publication import finish_publication
 from vast_engine.state.publication_receipt import Stable
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from multiprocessing.connection import Connection
+    from pathlib import Path
 
 
 def test_crash_after_seal_before_receipt_switch(tmp_path: Path) -> None:

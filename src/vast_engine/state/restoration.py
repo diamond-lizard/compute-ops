@@ -2,7 +2,7 @@
 # Prepare a private, validated snapshot copy before installation publication.
 """Replace local authority, never provider facts, in a single staging transaction."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from vast_engine.identity import nonempty_text
@@ -12,6 +12,9 @@ from vast_engine.state.recovery import Recovery, RestoreReceipt, require_recover
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, atomic, inspect_state
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
 
 
 def _retire(db: sqlite3.Connection, installation: str, at: int) -> None:

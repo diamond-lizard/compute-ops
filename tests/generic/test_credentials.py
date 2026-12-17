@@ -1,6 +1,6 @@
 """Tests for reading the vast.ai API key out of `pass`."""
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -11,6 +11,9 @@ from vast_engine.credential_errors import (
     PassUnavailableError,
 )
 from vast_engine.credentials import read_api_key
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 ENTRY = "vast.ai/api-key"
 

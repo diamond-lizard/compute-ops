@@ -2,10 +2,14 @@
 # Consult the same operational evidence at selection and dispatch.
 """One unresolved deletion effect is enough to make a volume unsafe to reuse."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
-from vast_engine.identity import ResourceId
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.identity import ResourceId
 
 
 def require_reusable(

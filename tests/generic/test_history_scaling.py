@@ -2,10 +2,8 @@
 # Check archive transfer work with make pytest, independently of wall-clock time.
 """Resolving deferred references must not rescan every earlier attempt."""
 
-import sqlite3
 from dataclasses import replace
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, prepared
 from state_support import ACCOUNT, new_id, staged
@@ -14,10 +12,15 @@ from vast_engine.state.connections import connection
 from vast_engine.state.dispatch import start_rental
 from vast_engine.state.history import archive, archived_at
 from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.rental import Rental
 from vast_engine.state.retry import retry_wait
-from vast_engine.state.terms import Quote
 from vast_engine.state.transactions import stamp, transaction
+
+if TYPE_CHECKING:
+    import sqlite3
+    from pathlib import Path
+
+    from vast_engine.state.rental import Rental
+    from vast_engine.state.terms import Quote
 
 _BATCH: Final = 256
 

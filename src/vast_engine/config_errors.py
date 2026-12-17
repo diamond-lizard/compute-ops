@@ -7,7 +7,10 @@ module ever quotes a setting's *value*, since one of those settings names the
 `pass` entry holding a credential.
 """
 
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class ConfigError(Exception):

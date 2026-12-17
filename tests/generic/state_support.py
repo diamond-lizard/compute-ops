@@ -2,16 +2,18 @@
 # Supply isolated database paths and account evidence in state tests.
 """Confine each simulated writer to its own disposable directory."""
 
-import sqlite3
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.database import initialize, snapshot
 from vast_engine.state.operation_ids import Coverage, OperationIds, allocate_id
 from vast_engine.state.transactions import Stamp, stamp
 from vast_engine.state.write_slot import WriteSlot
+
+if TYPE_CHECKING:
+    import sqlite3
+    from pathlib import Path
 
 ACCOUNT: Final = VerifiedAccount("vast", "0001:owner", 1_700_000_000_000_000)
 SECOND: Final = VerifiedAccount("another", "0001:owner", ACCOUNT.verified_at)

@@ -16,7 +16,8 @@ from vast_engine.state.pin_disposal import dispose
 from vast_engine.state.pin_reserve import reserve_slot
 from vast_engine.state.pin_slots import slot_name
 from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import bracket, observe
+from vast_engine.state.snapshot_bracket import bracket
+from vast_engine.state.snapshots import observe
 
 if TYPE_CHECKING:
     from pathlib import Path

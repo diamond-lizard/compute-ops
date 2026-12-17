@@ -1,7 +1,7 @@
 """Tests for creating a volume carefully, and admitting what cannot be told."""
 
 import json
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from creation_support import FRESH_OURS, started, status_of
@@ -15,6 +15,9 @@ from vast_engine.state.resource_inventory import recorded_all
 from vast_engine.state.resources import Provenance
 from vast_engine.vast_errors import VastApiError
 from vast_engine.volume_creation import UnidentifiedVolumeError, create_labelled_volume
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 MADE = ok('{"success": true, "volume_name": "V.1"}')
 NAMED = {"id": 7, "machine_id": 20, "name": LABEL}

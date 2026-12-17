@@ -10,8 +10,12 @@ message this project has not seen before delays a run at worst, instead of
 abandoning an instance already being paid for.
 """
 
-from vast_engine.command_runner import CommandResult
+from typing import TYPE_CHECKING
+
 from vast_engine.ssh_transport import Probe, Reachability
+
+if TYPE_CHECKING:
+    from vast_engine.command_runner import CommandResult
 
 KEY_CHANGED_MARKERS = (
     "remote host identification has changed",

@@ -16,7 +16,8 @@ The wait only looks. Recording that ssh worked and what key was presented is
 separate, later work, so nothing here touches the installation.
 """
 
-from vast_engine.instance_access import Access
+from typing import TYPE_CHECKING
+
 from vast_engine.instance_states import RUNNING, InstanceAbsentError, observed
 from vast_engine.native_ids import native_number
 from vast_engine.pacing import Pacer
@@ -27,8 +28,11 @@ from vast_engine.progress_preference import (
 )
 from vast_engine.readiness_checks import check_once
 from vast_engine.ssh_errors import InstanceNeverReadyError
-from vast_engine.vast_client import VastClient
-from vast_engine.waiting import Waiting
+
+if TYPE_CHECKING:
+    from vast_engine.instance_access import Access
+    from vast_engine.vast_client import VastClient
+    from vast_engine.waiting import Waiting
 
 HEARTBEAT_SECONDS = 60.0
 

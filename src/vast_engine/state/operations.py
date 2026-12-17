@@ -1,29 +1,28 @@
 #!/usr/bin/env python3
-# Start, resume and retire durable operations under one library writer.
+# Start and resume durable operations under one library writer.
 """Keep the execution lock across service calls, never a transaction or guard."""
 
 from contextlib import ExitStack
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from vast_engine.state import operation_ids, operation_locks
-from vast_engine.state.attempts import Attempt
-from vast_engine.state.creation_request import CreateRequest
 from vast_engine.state.database import snapshot
 from vast_engine.state.delete_intent import Consent, authorize_delete
 from vast_engine.state.deletions import Deletion
 from vast_engine.state.dispatch import start_rental
 from vast_engine.state.installation import installation
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.operation_ids import IdGenerator, OperationIds, RecoveryApproval
-from vast_engine.state.operation_state import (
-    check_stamp,
-    require_obsolete,
-    require_resumable,
-)
+from vast_engine.state.operation_state import check_stamp, require_resumable
 from vast_engine.state.operation_write import Decision, write
 from vast_engine.state.recovery_progress import Action
-from vast_engine.state.rental import Rental
+
+if TYPE_CHECKING:
+    from vast_engine.state.attempts import Attempt
+    from vast_engine.state.creation_request import CreateRequest
+    from vast_engine.state.locks import WriterLock
+    from vast_engine.state.rental import Rental
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,12 +86,3 @@ def resume(owner: WriterLock, decision: Decision, op_id: str) -> None:
             check_stamp(db, decision.expected)
             require_resumable(db, op_id, decision.proof)
         owner.activity.retain(op_id, files)
-
-
-def retire(owner: WriterLock, op_id: str) -> bool:
-    """Remove only provably obsolete objects, independently of history transfer."""
-    owner.activity.require_idle()
-    with installation(owner.root, owner, exclusive=True) as tree:
-        with snapshot(tree) as db:
-            require_obsolete(db, op_id)
-        return operation_locks.remove_idle(tree, op_id)

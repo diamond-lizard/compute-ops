@@ -7,7 +7,7 @@ answers a free offer search. Every call here is free and read-only, so a
 first test of a new setup never has to spend money.
 """
 
-from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
 from vast_engine.check_results import (
     API_KEY,
@@ -23,7 +23,6 @@ from vast_engine.config_build import build_generic_config
 from vast_engine.config_errors import ConfigError
 from vast_engine.config_file import config_path
 from vast_engine.config_reader import read_config_file
-from vast_engine.config_schema import GenericConfig
 from vast_engine.credential_errors import CredentialError
 from vast_engine.credentials import read_api_key
 from vast_engine.offer_query import Requirement
@@ -33,6 +32,11 @@ from vast_engine.ssh_access import SshKeyUnusableError, check_private_key
 from vast_engine.urllib_transport import UrllibTransport
 from vast_engine.vast_client import VastClient
 from vast_engine.vast_errors import VastApiError
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from vast_engine.config_schema import GenericConfig
 
 PROBE_REQUIREMENT = Requirement(gpu_count=1, gpu_ram_gb=0.1, disk_gb=10)
 _NO_CONFIGURATION = "held back: there is no usable configuration"

@@ -3,7 +3,7 @@
 """Current trust must never manufacture or replace original readiness facts."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from startup_support import startup
@@ -17,6 +17,9 @@ from vast_engine.state.pin_writes import begin_pin
 from vast_engine.state.pins import host_key, pending_pin, usable_pin
 from vast_engine.state.readiness import readiness
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_independent_write_cannot_fill_a_bootstrap_gap(tmp_path: Path) -> None:

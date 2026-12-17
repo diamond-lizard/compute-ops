@@ -3,8 +3,10 @@
 """Follow direct aliases and unions without importing or evaluating scanned code."""
 
 import ast
-from collections.abc import Iterable
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 type Names = tuple[str, ...]
 type Bindings = dict[str, Names]

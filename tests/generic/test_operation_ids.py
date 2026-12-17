@@ -2,7 +2,7 @@
 # Exercise generated identity collisions through real first writes with make pytest.
 """Keep locks and publication atomic when either generated identity is unusable."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 import pytest
@@ -19,6 +19,9 @@ from vast_engine.state.locks import writer
 from vast_engine.state.operations import RentalStart, begin
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshots import local_evidence
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("existing", [False, True])

@@ -4,7 +4,7 @@
 
 import sqlite3
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 import pytest
@@ -15,21 +15,23 @@ from vast_engine.state.attempts import (
     AttemptStatus,
     mark_unclear,
     read_attempt,
-    unresolved,
 )
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import record_dispatch, start_rental
 from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
-from vast_engine.state.terms import Quote
+from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.rental import Rental
+    from vast_engine.state.terms import Quote
 
 
 @pytest.mark.parametrize(("policy", "quote"), [(POLICY, INSTANCE), (FRESH, VOLUME)])
 def test_unsent_and_ambiguous_attempts_both_block_new_spend(
-    tmp_path: Path,
-    policy: Rental,
-    quote: Quote,
+    tmp_path: Path, policy: Rental, quote: Quote
 ) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
@@ -53,9 +55,7 @@ def test_unsent_and_ambiguous_attempts_both_block_new_spend(
 
 @pytest.mark.parametrize(("policy", "quote"), [(POLICY, VOLUME), (FRESH, INSTANCE)])
 def test_invalid_first_dispatch_does_not_strand_a_rental(
-    tmp_path: Path,
-    policy: Rental,
-    quote: Quote,
+    tmp_path: Path, policy: Rental, quote: Quote
 ) -> None:
     path, owner, first = staged(tmp_path)
     with (

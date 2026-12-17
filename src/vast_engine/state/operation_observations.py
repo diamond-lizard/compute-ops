@@ -3,37 +3,17 @@
 """Only exact, currently executing targets can explain transient inventory gaps."""
 
 from dataclasses import dataclass
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
-from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.attempts import Attempt, AttemptStatus
-from vast_engine.state.deletions import Deletion
-from vast_engine.state.installation import Installation
 from vast_engine.state.operation_probe import Liveness, LockProbe
-from vast_engine.state.readiness import Readiness
-from vast_engine.state.schema import StateError
 
-
-@dataclass(frozen=True, slots=True)
-class Outcome:
-    """Durable identity and progress, including a proven historical outcome."""
-
-    op_id: str
-    provider: str
-    origin: str
-    purpose: str
-    stage: str
-    disposition: str
-    ended_at: int | None
-
-    @property
-    def terminal(self) -> bool:
-        """Reject contradictions rather than converting them into activity."""
-        ended = self.disposition in ("successful", "failed", "retired")
-        if ended != (self.ended_at is not None):
-            message = "Inconsistent operation outcome; inspect local state"
-            raise StateError(message)
-        return ended
+if TYPE_CHECKING:
+    from vast_engine.identity import ResourceId, ResourceKind
+    from vast_engine.state.deletions import Deletion
+    from vast_engine.state.installation import Installation
+    from vast_engine.state.operation_outcome import Outcome
+    from vast_engine.state.readiness import Readiness
 
 
 @dataclass(frozen=True, slots=True)

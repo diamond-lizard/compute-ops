@@ -2,7 +2,7 @@
 # Check non-creating readers and unsafe installation layouts with make pytest.
 """Reject damaged or aliased paths instead of repairing them during reads."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from installation_support import install
@@ -12,6 +12,9 @@ from vast_engine.state.installation_guard import installation_guard
 from vast_engine.state.locks import writer
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshots import local_evidence
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_reader_and_writer_do_not_rebuild_missing_guard(tmp_path: Path) -> None:

@@ -2,7 +2,7 @@
 # Exercise durable evidence versus final bookkeeping with make pytest.
 """Startup completion must survive later changes in current connection trust."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import EMPTY_PINS, POLICY
@@ -20,6 +20,9 @@ from vast_engine.state.pins import usable_pin
 from vast_engine.state.readiness import readiness
 from vast_engine.state.resources import Observation, Target
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_success_requires_previously_committed_evidence(tmp_path: Path) -> None:

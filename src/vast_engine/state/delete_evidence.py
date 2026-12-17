@@ -2,13 +2,17 @@
 # Classify evidence from one charged request without consulting a provider.
 """Keep provider replies separate from later observations of target presence."""
 
-import sqlite3
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from vast_engine.state.deletion_types import Presence, TargetCheck
-from vast_engine.state.deletions import Deletion
 from vast_engine.state.values import require_enum
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.deletions import Deletion
 
 
 class Reply(StrEnum):

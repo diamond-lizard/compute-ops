@@ -2,23 +2,24 @@
 # Bracket external observations with short, independent installation reads.
 """Never join provider results or pin evidence across installations."""
 
-from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from vast_engine.state import report_evidence as evidence
 from vast_engine.state.database import snapshot
 from vast_engine.state.installation import installation
-from vast_engine.state.operation_observations import ObservedOperation, Outcome
 from vast_engine.state.operation_probe import Liveness, LockProbe, probe
-from vast_engine.state.recovery import Recovery
 from vast_engine.state.report_frames import settled
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from vast_engine.state.local_inventory import Inventory
+    from vast_engine.state.operation_observations import ObservedOperation
+    from vast_engine.state.operation_outcome import Outcome
+    from vast_engine.state.recovery import Recovery
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,18 +83,3 @@ def observe(
         latest.records,
         latest.inventory,
     )
-
-
-def bracket[T](
-    root: Path,
-    inventory: Callable[[ReportEvidence], T],
-    *,
-    slots: tuple[int, ...] = (),
-    probe_lock: LockProbe = probe,
-) -> tuple[ReportEvidence, T]:
-    """Return only consistent results; callers decide whether to refresh or stop."""
-    before = observe(root, slots, probe_lock=probe_lock)
-    before.require_inspected()
-    result = inventory(before)
-    before.require_current(observe(root, slots, probe_lock=probe_lock))
-    return before, result

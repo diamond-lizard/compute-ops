@@ -3,10 +3,13 @@
 """Do not assume a writable temporary location implies a disk-backed filesystem."""
 
 import plistlib
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from storage_probe import Storage, linux_mount, mac_volume
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize(

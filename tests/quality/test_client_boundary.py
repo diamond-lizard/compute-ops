@@ -2,11 +2,13 @@
 # Exercise static client isolation on disposable import graphs with make pytest.
 """Protect the injected-key boundary without banning the setup composition root."""
 
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import pytest
 from import_fixtures import check_tree
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _ROOT: Final = "src/vast_engine"
 _CLIENT: Final = f"{_ROOT}/vast_client.py"

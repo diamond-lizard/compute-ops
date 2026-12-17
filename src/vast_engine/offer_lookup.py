@@ -6,10 +6,14 @@ quotes storage with the price, the question carries the configured disk,
 so that what is confirmed is what will be charged.
 """
 
+from typing import TYPE_CHECKING
+
 from vast_engine.offer_validation import OfferGoneError
 from vast_engine.offers import Offer, as_offer
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_offers import search_offers
+
+if TYPE_CHECKING:
+    from vast_engine.vast_client import VastClient
 
 
 def look_up_offer(client: VastClient, offer_id: int, disk_gb: int) -> Offer:

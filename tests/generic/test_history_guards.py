@@ -3,7 +3,7 @@
 """History is local maintenance, never a workaround for unfinished obligations."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import INSTANCE, POLICY, prepared
@@ -13,7 +13,6 @@ from history_support import refused, transfer
 from startup_support import startup
 from state_support import ACCOUNT, new_id, observed, owned
 
-from vast_engine.state.attempts import unresolved
 from vast_engine.state.connections import connection
 from vast_engine.state.database import snapshot
 from vast_engine.state.delete_evidence import Reply
@@ -23,6 +22,10 @@ from vast_engine.state.dispatch import start_rental
 from vast_engine.state.history import ArchiveError, archive, archived_at
 from vast_engine.state.history_eligibility import candidates
 from vast_engine.state.rejections import Rejection, reject
+from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_live_records_block_terminal_transfer(tmp_path: Path) -> None:

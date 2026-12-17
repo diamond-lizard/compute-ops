@@ -8,13 +8,15 @@ operator's own file always shows the whole truth of what is in effect.
 
 import copy
 from collections.abc import Mapping, Sequence
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
 from vast_engine.config_errors import ConfigFileMissingError, ConfigMalformedError
 from vast_engine.config_values import section
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 CREATE_COMMAND = "speakjump-ops init-config"
 

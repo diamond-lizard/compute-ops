@@ -6,12 +6,15 @@ built separately by hand, so nothing ever asked whether the two agreed for one
 and the same rental. Each test here builds a single rental and reads both.
 """
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from fake_agreement import carry_out
 from fake_rental import MADE_VOLUME_ID
 
 from vast_engine.volume_plan import VolumeIntent, VolumePlan
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 REUSE = VolumePlan(VolumeIntent.REUSE, existing_volume_id=9, existing_machine_id=20)
 ELSEWHERE = VolumePlan(

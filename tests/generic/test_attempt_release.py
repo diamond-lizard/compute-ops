@@ -3,7 +3,7 @@
 """Release is a deliberate acceptance of risk, not proof of non-creation."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, prepared
@@ -14,7 +14,6 @@ from vast_engine.state.attempts import (
     AttemptStatus,
     mark_unclear,
     read_attempt,
-    unresolved,
 )
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import start_rental
@@ -24,10 +23,15 @@ from vast_engine.state.release_evidence import (
     Settlement,
     released_label,
 )
-from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
 from vast_engine.state.settlement import release_attempt
-from vast_engine.state.terms import Quote
+from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.rental import Rental
+    from vast_engine.state.terms import Quote
 
 
 @pytest.mark.parametrize(
@@ -40,10 +44,7 @@ from vast_engine.state.terms import Quote
     ],
 )
 def test_release_retains_exact_late_label_without_authorizing_replay(
-    tmp_path: Path,
-    policy: Rental,
-    quote: Quote,
-    reason: ReleaseReason,
+    tmp_path: Path, policy: Rental, quote: Quote, reason: ReleaseReason
 ) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:

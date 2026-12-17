@@ -9,11 +9,11 @@ exactly what was agreed to.
 
 from typing import TYPE_CHECKING
 
-from vast_engine.offers import Offer
 from vast_engine.rent_accepted import describe_accepted, describe_live
 from vast_engine.volume_plan import VolumePlan, creates_volume, describe_plan
 
 if TYPE_CHECKING:
+    from vast_engine.offers import Offer
     from vast_engine.rent_terms import RentalTerms
 
 

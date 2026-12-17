@@ -3,7 +3,7 @@
 """No replacement authority or silent retry after an uncertain dispatch."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
@@ -17,6 +17,9 @@ from vast_engine.state.delete_results import reconcile_delete
 from vast_engine.state.deletion_types import DeleteOutcome, Presence
 from vast_engine.state.deletions import pending_for
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_crash_after_only_debit_does_not_refund_it(tmp_path: Path) -> None:

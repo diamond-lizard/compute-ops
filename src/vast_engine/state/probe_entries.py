@@ -3,14 +3,18 @@
 """Keep handles until cleanup so an uncertain rename cannot redirect deletion."""
 
 import os
-from contextlib import ExitStack
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
-from vast_engine.state.filesystem import Filesystem, Mount
 from vast_engine.state.managed_paths import create_lock, entry, verify_file
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from contextlib import ExitStack
+    from pathlib import Path
+
+    from vast_engine.state.filesystem import Filesystem, Mount
+
 
 _PAYLOAD: Final = "proof"
 

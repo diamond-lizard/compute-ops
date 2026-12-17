@@ -6,8 +6,7 @@ import ctypes
 import errno
 import os
 import re
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -17,6 +16,10 @@ from vast_engine.state.linux_filesystem import linux_rename
 from vast_engine.state.lock_descriptors import descriptor
 from vast_engine.state.native_rename import Move, Rename, RenameCall, system_rename
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 
 @pytest.mark.parametrize(

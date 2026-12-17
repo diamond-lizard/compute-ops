@@ -5,9 +5,12 @@ Host-key trust is the caller's mode: only a new rental may accept a new key.
 """
 
 from enum import StrEnum
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from vast_engine.ssh_target import SshTarget
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.ssh_target import SshTarget
 
 SSH_COMMAND = "ssh"
 SCP_COMMAND = "scp"
@@ -28,9 +31,7 @@ class HostKeyTrust(StrEnum):
 
 
 def connection_options(
-    target: SshTarget,
-    known_hosts: Path,
-    trust: HostKeyTrust,
+    target: SshTarget, known_hosts: Path, trust: HostKeyTrust
 ) -> list[str]:
     """Return the options shared by every connection to one instance."""
     return [
@@ -60,10 +61,7 @@ def connection_options(
 
 
 def ssh_command(
-    target: SshTarget,
-    known_hosts: Path,
-    trust: HostKeyTrust,
-    remote: str,
+    target: SshTarget, known_hosts: Path, trust: HostKeyTrust, remote: str
 ) -> list[str]:
     """Return the whole command that runs something on an instance."""
     return [

@@ -3,11 +3,10 @@
 """Reuse the deletion ledger while opening a new connection at every boundary."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from attempt_support import FRESH, INSTANCE, VOLUME, identified, prepared
 from deletion_support import DISK, Ledger, empty_ledger
-from startup_support import Startup
 from state_support import ACCOUNT, new_id, observed
 
 from vast_engine.state.attempts import Attempt, mark_unclear, read_attempt
@@ -17,9 +16,15 @@ from vast_engine.state.confirmation import record_result
 from vast_engine.state.database import snapshot
 from vast_engine.state.delete_evidence import Reply
 from vast_engine.state.deletion_types import NegativeLookup, TargetCheck
-from vast_engine.state.deletions import Deletion
 from vast_engine.state.dispatch import record_dispatch, start_rental
 from vast_engine.state.operation_ids import OperationIds
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from startup_support import Startup
+
+    from vast_engine.state.deletions import Deletion
 
 
 def interrupted(run: Startup) -> tuple[Ledger, str]:

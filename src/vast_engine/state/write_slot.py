@@ -3,9 +3,12 @@
 """SQLite checkpointing can continue beyond COMMIT, including during close."""
 
 from dataclasses import dataclass
-from types import TracebackType
+from typing import TYPE_CHECKING
 
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from types import TracebackType
 
 
 @dataclass(slots=True)

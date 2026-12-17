@@ -5,8 +5,7 @@
 import multiprocessing
 import os
 import sqlite3
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import pytest
 from deletion_support import Ledger, empty_ledger
@@ -18,6 +17,9 @@ from vast_engine.state.connections import connection
 from vast_engine.state.database import snapshot, verify_integrity
 from vast_engine.state.history import ArchiveError, archive, archived_at
 from vast_engine.state.history_eligibility import candidates
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _BEFORE: Final = 71
 _AFTER: Final = 72

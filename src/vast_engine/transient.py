@@ -9,9 +9,12 @@ take effect, so none of them makes a creation call safe to repeat.
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from vast_engine.call_kinds import CallKind
-from vast_engine.http_types import HttpResponse
+
+if TYPE_CHECKING:
+    from vast_engine.http_types import HttpResponse
 
 RATE_LIMIT_STATUS = 429
 FIRST_SERVER_ERROR_STATUS = 500

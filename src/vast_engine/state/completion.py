@@ -2,17 +2,21 @@
 # Persist attachment verification before marking a rental successful.
 """Complete a rental from durable evidence, never from a new recovery probe."""
 
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from vast_engine.identity import ResourceId
 from vast_engine.state.attempts import authorize
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.readiness import readiness, require_stage
 from vast_engine.state.rental import MountLevel
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
 from vast_engine.state.values import checked_integer, require_enum
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.identity import ResourceId
+    from vast_engine.state.bindings import VerifiedAccount
 
 
 @dataclass(frozen=True, slots=True)

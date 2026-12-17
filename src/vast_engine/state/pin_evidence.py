@@ -4,10 +4,13 @@
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceId, nonempty_text
-from vast_engine.state.transactions import Stamp
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    from vast_engine.state.transactions import Stamp
 
 
 class PinSource(StrEnum):

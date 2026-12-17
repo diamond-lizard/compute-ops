@@ -3,13 +3,12 @@
 """First use requires positive authority, proven storage and continuous W."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from publication_support import storage
 from state_support import ACCOUNT, SECOND
 
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.installation_guard import installation_guard
 from vast_engine.state.installation_probe import inspect_installation
 from vast_engine.state.layout import Status, inspect_layout
@@ -19,6 +18,11 @@ from vast_engine.state.publication import ensure_bound, finish_publication
 from vast_engine.state.publication_receipt import Stable
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshots import local_evidence
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.bindings import VerifiedAccount
 
 
 def test_first_binding_and_same_account_rotation(tmp_path: Path) -> None:

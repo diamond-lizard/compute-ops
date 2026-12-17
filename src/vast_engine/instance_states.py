@@ -6,9 +6,13 @@ wait, whose operator chose to see every change the account reports rather
 than to have this layer judge any report a dead end.
 """
 
-from vast_engine.vast_client import VastClient
+from typing import TYPE_CHECKING
+
 from vast_engine.vast_instances import get_instance
-from vast_engine.vast_payloads import Record
+
+if TYPE_CHECKING:
+    from vast_engine.vast_client import VastClient
+    from vast_engine.vast_payloads import Record
 
 RUNNING = "running"
 

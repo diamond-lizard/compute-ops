@@ -10,11 +10,10 @@ here.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from vast_engine.ssh_target import SshTarget
-from vast_engine.ssh_transport import SshTransport
-
 if TYPE_CHECKING:
     from vast_engine.identity import ResourceId
+    from vast_engine.ssh_target import SshTarget
+    from vast_engine.ssh_transport import SshTransport
 
 
 @dataclass(frozen=True)

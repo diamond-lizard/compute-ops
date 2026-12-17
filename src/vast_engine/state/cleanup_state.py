@@ -2,23 +2,18 @@
 # Reconstruct cleanup solely from the failed rental's original evidence.
 """Select planned work independently of the current provider's occupants."""
 
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from vast_engine.identity import ResourceId, ResourceKind
+from vast_engine.identity import ResourceKind
+from vast_engine.state.cleanup_origins import origins
 from vast_engine.state.deletion_types import DeleteBudget
 from vast_engine.state.schema import StateError
 
+if TYPE_CHECKING:
+    import sqlite3
 
-@dataclass(frozen=True, slots=True)
-class Origin:
-    """One original creation, including uncertainty after a fresh volume is gone."""
-
-    attempt_id: str
-    label: str
-    identity: ResourceId | None
-    gone: bool
-    exhausted: bool
+    from vast_engine.state.cleanup_origins import Origin
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,25 +50,6 @@ class Cleanup:
         )
 
 
-def _origins(db: sqlite3.Connection, op_id: str) -> dict[ResourceKind, Origin]:
-    rows = db.execute(
-        "SELECT a.kind, a.attempt_id, a.label, a.provider, a.result_id, a.gone_at, "
-        "d.outcome FROM attempt a LEFT JOIN deletion d USING (op_id, kind) "
-        "WHERE a.op_id = ? AND a.status IN ('confirmed', 'unconfirmed', 'unclear')",
-        (op_id,),
-    )
-    return {
-        ResourceKind(kind): Origin(
-            attempt_id,
-            label,
-            ResourceId(provider, native) if native is not None else None,
-            gone is not None,
-            outcome == "exhausted",
-        )
-        for kind, attempt_id, label, provider, native, gone, outcome in rows
-    }
-
-
 def cleanup_state(db: sqlite3.Connection, op_id: str) -> Cleanup:
     """Load one rental under its originating installation, never restored consent."""
     row = db.execute(
@@ -86,13 +62,13 @@ def cleanup_state(db: sqlite3.Connection, op_id: str) -> Cleanup:
     if row is None:
         message = "No current rental authority for this operation"
         raise StateError(message)
-    origins = _origins(db, op_id)
+    found = origins(db, op_id)
     return Cleanup(
         op_id,
         row[0],
         DeleteBudget(row[1], row[2]),
-        origins.get(ResourceKind.INSTANCE),
-        origins.get(ResourceKind.VOLUME) if row[5] == "fresh" else None,
+        found.get(ResourceKind.INSTANCE),
+        found.get(ResourceKind.VOLUME) if row[5] == "fresh" else None,
         row[3],
         row[4],
     )

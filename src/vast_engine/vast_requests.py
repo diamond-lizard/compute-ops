@@ -5,11 +5,15 @@ carries it, so there is one place to check that nothing else ever copies it.
 """
 
 import json
-from collections.abc import Mapping
+from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
-from vast_engine.api_call import ApiCall
 from vast_engine.http_types import DEFAULT_TIMEOUT_SECONDS, HttpRequest
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from vast_engine.api_call import ApiCall
 
 JSON_CONTENT_TYPE = "application/json"
 

@@ -2,11 +2,9 @@
 # Drive independent SQLite writers to deterministic WAL boundaries with make pytest.
 """Keep real calls and locks intact while the parent inspects contention."""
 
-import sqlite3
 import sys
 from dataclasses import dataclass, replace
-from multiprocessing.connection import Connection
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from state_support import SECOND
 
@@ -15,6 +13,11 @@ from vast_engine.state.connections import connection
 from vast_engine.state.installation import installation
 from vast_engine.state.locks import writer
 from vast_engine.state.transactions import Stamp, transaction
+
+if TYPE_CHECKING:
+    import sqlite3
+    from multiprocessing.connection import Connection
+    from pathlib import Path
 
 
 @dataclass(slots=True)

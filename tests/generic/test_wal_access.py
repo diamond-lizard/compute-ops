@@ -4,10 +4,9 @@
 
 import os
 import stat
-from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from state_support import SECOND
@@ -17,6 +16,10 @@ from vast_engine.state.installation_probe import inspect_installation
 from vast_engine.state.layout_entries import MARKER, RECEIPT
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshots import local_evidence
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
 
 
 @contextmanager

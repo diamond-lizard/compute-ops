@@ -7,12 +7,16 @@ followed to the end.
 """
 
 import json
-from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
 from vast_engine.api_call import ApiCall
 from vast_engine.call_kinds import CallKind
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_payloads import Record, optional_text_under, records_under
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from vast_engine.vast_client import VastClient
 
 INSTANCE_LISTING_PATH = "/api/v1/instances/"
 PAGE_LIMIT = 25

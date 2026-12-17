@@ -3,7 +3,7 @@
 """Exercise the public transaction boundaries without sending provider requests."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from installation_support import install, restore_copy
 from operation_support import decision
@@ -14,10 +14,14 @@ from vast_engine.state.delete_intent import Consent
 from vast_engine.state.deletion_types import DeleteBudget, TargetCheck
 from vast_engine.state.deletions import Deletion, deletion
 from vast_engine.state.installation import installation
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.operation_effects import Receipt
 from vast_engine.state.operation_handoff import debit, settle
 from vast_engine.state.operations import begin
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.locks import WriterLock
 
 
 def restored(root: Path) -> None:

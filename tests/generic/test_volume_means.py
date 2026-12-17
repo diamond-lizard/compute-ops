@@ -12,8 +12,7 @@ test reading only the sentence shown would miss.
 
 import io
 import json
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from fake_access import access_in
@@ -25,6 +24,9 @@ from vast_engine.confirmation import Confirmation
 from vast_engine.rent import rent_named_offer
 from vast_engine.volume_action import VolumeMeansError
 from vast_engine.volume_plan import VolumeIntent, VolumePlan
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 NO_CACHE = VolumePlan(VolumeIntent.DO_NOT_CREATE_VOLUME)
 REUSE = VolumePlan(VolumeIntent.REUSE, existing_volume_id=9, existing_machine_id=20)

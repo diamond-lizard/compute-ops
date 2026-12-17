@@ -7,19 +7,20 @@ independently, and a record missing either field is a specific failure naming
 the field, because guessing an address is not a recoverable mistake.
 """
 
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from vast_engine.instance_names import qualified
 from vast_engine.instance_states import InstanceAbsentError
 from vast_engine.native_ids import native_number
 from vast_engine.ssh_target import SshTarget
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_instances import get_instance
 from vast_engine.vast_payloads import Record, text_under, whole_number_under
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from vast_engine.identity import ResourceId
+    from vast_engine.vast_client import VastClient
 
 
 def target_for_instance(

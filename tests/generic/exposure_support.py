@@ -4,17 +4,19 @@
 
 from dataclasses import replace
 from decimal import Decimal
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from attempt_support import INSTANCE, POLICY, prepared
 from deletion_support import DISK, LIVE, Ledger
 from state_support import ACCOUNT, new_id, observed
 
-from vast_engine.state.attempts import Attempt
 from vast_engine.state.deletion_types import Presence
 from vast_engine.state.dispatch import start_rental
 from vast_engine.state.exposure import Exposure, ExposureReview, ExposureScope, Rate
-from vast_engine.state.rental import Rental
+
+if TYPE_CHECKING:
+    from vast_engine.state.attempts import Attempt
+    from vast_engine.state.rental import Rental
 
 UNKNOWN: Final = Exposure(LIVE.identity, LIVE.kind, Presence.UNKNOWN, None)
 SURVIVOR: Final = Exposure(

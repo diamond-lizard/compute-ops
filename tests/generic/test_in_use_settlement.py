@@ -3,14 +3,14 @@
 """An in-use refusal contradicts an otherwise negative instance lookup."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from cleanup_support import exhausted_disk, possible_instance, rechecked
 from deletion_support import LIVE
 from state_support import ACCOUNT, observed
 
-from vast_engine.state.attempts import read_attempt, unresolved
+from vast_engine.state.attempts import read_attempt
 from vast_engine.state.database import snapshot
 from vast_engine.state.delete_evidence import Reply
 from vast_engine.state.release_evidence import (
@@ -21,6 +21,10 @@ from vast_engine.state.release_evidence import (
 )
 from vast_engine.state.schema import StateError
 from vast_engine.state.settlement import release_attempt
+from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("decision", [ReleaseReason.RETRY, ReleaseReason.QUIT])

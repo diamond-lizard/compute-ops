@@ -2,19 +2,18 @@
 
 from typing import TYPE_CHECKING
 
-from vast_engine.config_schema import GenericConfig
 from vast_engine.cost_report import cost_fields
 from vast_engine.identity import ResourceId
 from vast_engine.native_ids import native_text
 from vast_engine.reconcile_sources import INSTANCE
-from vast_engine.reconcile_types import Reconciliation
 from vast_engine.retrieval import instance_commands
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_instances import get_instance
 
 if TYPE_CHECKING:
-    from vast_engine.reconcile_types import ResourceView
+    from vast_engine.config_schema import GenericConfig
+    from vast_engine.reconcile_types import Reconciliation, ResourceView
     from vast_engine.usable_known_hosts import PinLookup
+    from vast_engine.vast_client import VastClient
 
 
 def status_rows(

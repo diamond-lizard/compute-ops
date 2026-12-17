@@ -12,9 +12,12 @@ collects what would have been printed.
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from vast_engine.config_schema import RetryConfig
 from vast_engine.retry_reporting import RetryNotice, report_to_stderr
+
+if TYPE_CHECKING:
+    from vast_engine.config_schema import RetryConfig
 
 RetryReporter = Callable[[RetryNotice], None]
 Sleeper = Callable[[float], None]

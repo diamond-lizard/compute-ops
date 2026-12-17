@@ -3,7 +3,7 @@
 """A spent volume budget does not establish that its instance is gone."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH, MOUNT, identified
@@ -21,6 +21,9 @@ from vast_engine.state.delete_resolution import observe_absence
 from vast_engine.state.deletion_types import DeleteOutcome, Presence
 from vast_engine.state.resources import Provenance
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_late_instance_blocks_new_volume_consent_until_removed(tmp_path: Path) -> None:

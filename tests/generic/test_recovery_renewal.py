@@ -3,7 +3,7 @@
 """Only committed interactive renewals grant the current execution a debit."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from deletion_support import DISK, LIVE
@@ -17,6 +17,9 @@ from vast_engine.state.operation_handoff import debit, settle
 from vast_engine.state.operation_write import renew_consent
 from vast_engine.state.operations import resume
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("target", [LIVE, DISK])

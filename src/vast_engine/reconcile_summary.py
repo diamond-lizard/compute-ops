@@ -5,7 +5,10 @@ summary can never name a category the rest of the report does not show.
 Running work is mentioned but never counted as a disagreement.
 """
 
-from vast_engine.reconcile_types import ReconciliationPayload
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from vast_engine.reconcile_types import ReconciliationPayload
 
 
 def summary_line(payload: ReconciliationPayload) -> str:

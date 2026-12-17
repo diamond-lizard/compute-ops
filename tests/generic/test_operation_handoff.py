@@ -4,7 +4,7 @@
 
 import fcntl
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from deletion_support import DISK, LIVE
@@ -21,6 +21,9 @@ from vast_engine.state.operation_handoff import settle
 from vast_engine.state.operation_ids import Coverage
 from vast_engine.state.operations import resume
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("continuing", [False, True])

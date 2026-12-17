@@ -3,7 +3,7 @@
 """A failed instance deletion must not consume or release the volume budget."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH
@@ -12,7 +12,6 @@ from deletion_support import DISK, LIVE
 from startup_support import startup
 from state_support import ACCOUNT, owned
 
-from vast_engine.state.attempts import unresolved
 from vast_engine.state.cleanup import recover_rental
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.database import snapshot
@@ -22,7 +21,11 @@ from vast_engine.state.deletion_types import Presence
 from vast_engine.state.release_evidence import ReleaseReason, Settlement, released_label
 from vast_engine.state.schema import StateError
 from vast_engine.state.settlement import release_attempt
+from vast_engine.state.unresolved_attempts import unresolved
 from vast_engine.state.volume_risk import require_reusable
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_spent_instance_budget_still_protects_the_disk(tmp_path: Path) -> None:

@@ -4,14 +4,16 @@
 
 import multiprocessing
 import signal
-from multiprocessing.connection import Connection
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import pytest
 
 from vast_engine.state.locks import WriterBusyError, WriterLock, writer
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from multiprocessing.connection import Connection
+    from pathlib import Path
 
 
 def _survive(channel: Connection, inherited: WriterLock | None) -> None:

@@ -4,7 +4,7 @@
 
 import os
 import sqlite3
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import EMPTY_PINS, INSTANCE, POLICY, prepared
@@ -13,14 +13,12 @@ from state_support import ACCOUNT, SECOND, new_id, observed, staged
 from vast_engine.identity import ResourceId
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import start_rental
-from vast_engine.state.pin_slots import (
-    PinSlotError,
-    allocate_slot,
-    check_bounds,
-    next_slot,
-    slot_name,
-)
+from vast_engine.state.pin_allocation import allocate_slot, next_slot
+from vast_engine.state.pin_slots import PinSlotError, check_bounds, slot_name
 from vast_engine.state.schema import MAX_INTEGER
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_absolute_pin_path_includes_filename_and_terminator(tmp_path: Path) -> None:

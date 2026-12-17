@@ -4,7 +4,7 @@
 
 import sqlite3
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from deletion_support import DISK, LIVE, empty_ledger
@@ -17,6 +17,9 @@ from vast_engine.state.delete_results import record_reply
 from vast_engine.state.delete_tries import charge_try
 from vast_engine.state.deletion_types import DeleteBudget, DeleteOutcome, Presence
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_no_authority_without_confirmation_and_live_evidence(tmp_path: Path) -> None:

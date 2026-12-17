@@ -2,18 +2,21 @@
 # Pin and classify installation trees under an already-held guard.
 """Separate private stage access from the one published installation."""
 
-from contextlib import ExitStack
-from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
-from vast_engine.state.installation_guard import Guard
 from vast_engine.state.layout import Layout, inspect_layout, pin_layout
 from vast_engine.state.layout_entries import STAGE
 from vast_engine.state.layout_files import require_children
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.managed_paths import directory_identity, pin_directory
 from vast_engine.state.publication_receipt import Switch
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from contextlib import ExitStack
+    from pathlib import Path
+
+    from vast_engine.state.installation_guard import Guard
+    from vast_engine.state.locks import WriterLock
 
 
 class Reserved(Protocol):

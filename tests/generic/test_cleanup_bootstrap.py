@@ -3,7 +3,7 @@
 """A missing database update is not proof that bootstrap failed."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH
@@ -20,6 +20,9 @@ from vast_engine.state.pin_settlement import settle_pin
 from vast_engine.state.pins import pending_pin
 from vast_engine.state.readiness import readiness
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("fingerprint", ["SHA256:first", None])

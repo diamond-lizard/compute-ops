@@ -4,7 +4,7 @@
 
 import os
 from contextlib import ExitStack
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.state.layout_entries import MARKER, RECEIPT
 from vast_engine.state.managed_paths import open_existing, pin_directory
@@ -16,6 +16,9 @@ from vast_engine.state.publication_receipt import (
     parse_receipt,
 )
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _read(directory: int, name: str) -> bytes:

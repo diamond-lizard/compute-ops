@@ -5,14 +5,18 @@
 from contextlib import ExitStack
 from dataclasses import dataclass
 from enum import Enum, auto
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from vast_engine.state.installation_guard import Guard
 from vast_engine.state.layout_entries import RECEIPT, STAGE, entries
 from vast_engine.state.layout_files import read_marker, read_receipt
 from vast_engine.state.managed_paths import pin_directory
 from vast_engine.state.publication_receipt import Stable, Switch, identity
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.installation_guard import Guard
 
 
 class Status(Enum):

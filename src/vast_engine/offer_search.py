@@ -9,11 +9,15 @@ When a volume is selected, mark offers on its machine so the operator can
 see where it can be reused.
 """
 
+from typing import TYPE_CHECKING
+
 from vast_engine.offer_query import OfferFilters, Requirement, build_query
 from vast_engine.offers import Offer, as_offer
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_offers import search_offers, search_volume_offers
-from vast_engine.vast_payloads import Record
+
+if TYPE_CHECKING:
+    from vast_engine.vast_client import VastClient
+    from vast_engine.vast_payloads import Record
 
 
 def find_offers(

@@ -4,14 +4,18 @@
 
 import os
 import sys
-from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.state import darwin_filesystem as darwin
-from vast_engine.state.installation_guard import Guard
 from vast_engine.state.linux_filesystem import linux_mount_id, linux_rename
 from vast_engine.state.native_rename import Move, Rename, system_rename
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from vast_engine.state.installation_guard import Guard
 
 
 @dataclass(frozen=True, slots=True)

@@ -2,7 +2,7 @@
 # Prove pending first-use and known-loss restart behaviour with make pytest.
 """Only a proven first-use abandonment can return to a locks-only root."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from publication_support import storage
 from state_support import ACCOUNT
@@ -14,12 +14,16 @@ from vast_engine.state.locks import writer
 from vast_engine.state.publication import ensure_bound
 from vast_engine.state.publication_context import Destination
 from vast_engine.state.publication_copy import CopyInput, prepare_copy
-from vast_engine.state.publication_io import Publication
 from vast_engine.state.publication_receipt import Stable
 from vast_engine.state.publication_seal import initial
 from vast_engine.state.publication_stage import reserve, seal
 from vast_engine.state.recovery import RestoreReceipt
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.publication_io import Publication
+    from vast_engine.state.transactions import Stamp
 
 
 def prepare_absent(job: Publication, source: Path, prior: Stamp | None) -> None:

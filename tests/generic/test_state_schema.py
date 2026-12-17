@@ -4,7 +4,7 @@
 
 import sqlite3
 from contextlib import closing
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 import pytest
@@ -15,6 +15,9 @@ from vast_engine.state.connections import connection
 from vast_engine.state.database import change, initialize, snapshot, verify_integrity
 from vast_engine.state.schema import StateError, create_schema
 from vast_engine.state.transactions import atomic
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_first_installation_is_bound_and_exclusive(tmp_path: Path) -> None:

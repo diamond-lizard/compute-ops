@@ -5,14 +5,18 @@ nothing else the operator runs there is ever reported on, let alone acted upon.
 The local side comes from the guarded state, never from here.
 """
 
+from typing import TYPE_CHECKING
+
 from vast_engine.adoption import volume_name
 from vast_engine.labels import is_ours
 from vast_engine.reconcile_types import ResourceView
 from vast_engine.state.schema import StateError
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_instance_listing import list_instances
-from vast_engine.vast_payloads import Record
 from vast_engine.vast_volumes import list_volumes
+
+if TYPE_CHECKING:
+    from vast_engine.vast_client import VastClient
+    from vast_engine.vast_payloads import Record
 
 INSTANCE = "instance"
 VOLUME = "volume"

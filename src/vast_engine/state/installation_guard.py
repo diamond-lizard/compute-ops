@@ -3,29 +3,21 @@
 """Never wait for the writer under a guard, upgrade a guard or replace its inode."""
 
 import os
-import threading
-from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from vast_engine.state import managed_paths as paths
+from vast_engine.state.guard_registry import Held
 from vast_engine.state.layout_entries import GUARD
 from vast_engine.state.lock_paths import lock_guard
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.schema import StateError
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
 
-class _Held(threading.local):
-    """Prevent a thread from waiting on its own open description."""
-
-    def __init__(self) -> None:
-        """Start with no guards in this thread."""
-        self.roots: dict[tuple[int, tuple[int, int]], Guard] = {}
-
-
-_HELD: Final = _Held()
+    from vast_engine.state.locks import WriterLock
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -56,6 +48,9 @@ class Guard:
             raise StateError(message)
         self.directory()
         return self._writer
+
+
+_HELD: Final = Held[Guard]()
 
 
 def _acquire(

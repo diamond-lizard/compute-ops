@@ -2,11 +2,14 @@
 # Look up released labels independently of the operational attempt tables.
 """Retain permanent label evidence when an operator accepts residual uncertainty."""
 
-import sqlite3
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
-from vast_engine.identity import ResourceKind
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.identity import ResourceKind
 
 
 class ReleaseReason(StrEnum):

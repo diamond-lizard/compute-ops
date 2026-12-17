@@ -2,17 +2,20 @@
 # Open one explicitly requested resolution against the installed snapshot.
 """Commit a sanitized action summary together with each local recovery change."""
 
-import sqlite3
-from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceKind
 from vast_engine.state.bindings import VerifiedAccount, verify_account
 from vast_engine.state.recovery import require_recovery
 from vast_engine.state.transactions import Stamp, transaction
 from vast_engine.state.values import checked_integer, require_enum
+
+if TYPE_CHECKING:
+    import sqlite3
+    from collections.abc import Iterator
 
 
 class Action(StrEnum):

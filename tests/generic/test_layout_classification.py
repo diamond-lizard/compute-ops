@@ -2,7 +2,7 @@
 # Verify non-creating application inspection and prior loss handling with make pytest.
 """No missing or interrupted installation may silently turn into an empty account."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
@@ -16,6 +16,9 @@ from vast_engine.state.locks import writer
 from vast_engine.state.publication_receipt import Phase, Stable, Switch
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshots import local_evidence
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_absence_does_not_prepare_any_files(tmp_path: Path) -> None:

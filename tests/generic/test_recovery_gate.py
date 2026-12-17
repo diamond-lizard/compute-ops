@@ -3,7 +3,7 @@
 """Neither repair nor acknowledgement alone grants permission to spend."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import INSTANCE, POLICY, prepared
@@ -17,6 +17,9 @@ from vast_engine.state.dispatch import start_rental
 from vast_engine.state.recovery import pending_recovery, require_recovery
 from vast_engine.state.recovery_assessment import complete_recovery
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_clean_completion_is_separate_and_cannot_be_repeated(tmp_path: Path) -> None:

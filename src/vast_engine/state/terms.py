@@ -3,11 +3,14 @@
 """Commercial terms for a single possible dispatch, not live billing data."""
 
 from dataclasses import dataclass
-from decimal import Decimal
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceKind, nonempty_text
 from vast_engine.state.values import checked_integer, require_enum, required_price
+
+if TYPE_CHECKING:
+    from decimal import Decimal
 
 
 class Applicability(StrEnum):

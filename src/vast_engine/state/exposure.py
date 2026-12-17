@@ -3,15 +3,19 @@
 """One-rental consent covers rates and uncertainty, not elapsed time or deletion."""
 
 from dataclasses import dataclass
-from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceId, ResourceKind, nonempty_text
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.deletion_types import Presence
-from vast_engine.state.rental import Rental
-from vast_engine.state.terms import Quote
-from vast_engine.state.transactions import Stamp
 from vast_engine.state.values import require_enum, required_price
+
+if TYPE_CHECKING:
+    from decimal import Decimal
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.rental import Rental
+    from vast_engine.state.terms import Quote
+    from vast_engine.state.transactions import Stamp
 
 
 @dataclass(frozen=True, slots=True)

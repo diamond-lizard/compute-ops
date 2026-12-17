@@ -4,20 +4,25 @@
 
 from dataclasses import replace
 from decimal import Decimal
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import COMPUTE, FRESH, INSTANCE, MOUNT, POLICY, VOLUME, prepared
 from state_support import ACCOUNT, new_id, observed, staged
 
 from vast_engine.identity import ResourceId
-from vast_engine.state.attempts import AttemptStatus, read_attempt, unresolved
+from vast_engine.state.attempts import AttemptStatus, read_attempt
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import start_rental
 from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
 from vast_engine.state.terms import Applicability, Bandwidth, Quote
+from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.rental import Rental
 
 
 def test_existing_attachment_and_terms_survive_reopen(tmp_path: Path) -> None:
@@ -82,9 +87,7 @@ def test_no_negative_rate_or_boolean_allocation() -> None:
 
 @pytest.mark.parametrize(("policy", "quote"), [(POLICY, INSTANCE), (FRESH, VOLUME)])
 def test_definite_refusal_is_terminal(
-    tmp_path: Path,
-    policy: Rental,
-    quote: Quote,
+    tmp_path: Path, policy: Rental, quote: Quote
 ) -> None:
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:

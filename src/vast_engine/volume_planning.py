@@ -12,12 +12,13 @@ or by asking for a fresh one, is kept, goes on costing storage, and stays
 visible to the reconciliation check until the operator removes it deliberately.
 """
 
-from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from vast_engine.volume_plan import VolumeIntent, VolumePlan
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from vast_engine.volume_view import ExistingVolume
 
 

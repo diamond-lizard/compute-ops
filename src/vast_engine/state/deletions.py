@@ -2,13 +2,16 @@
 # Persist and inspect target-specific authority independently of local ownership.
 """An operation can have only one budget per target kind."""
 
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.deletion_types import DeleteBudget, DeleteOutcome, TargetCheck
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    import sqlite3
 
 
 @dataclass(frozen=True, slots=True)

@@ -14,14 +14,14 @@ that failed to mount.
 import shlex
 from typing import TYPE_CHECKING
 
-from vast_engine.instance_access import Access
 from vast_engine.instance_names import qualified
 from vast_engine.pacing import Pacer
 from vast_engine.progress import Advance, waiting_progress
-from vast_engine.waiting import Waiting
 
 if TYPE_CHECKING:
     from vast_engine.identity import ResourceId
+    from vast_engine.instance_access import Access
+    from vast_engine.waiting import Waiting
 
 
 class VolumeNotMountedError(Exception):

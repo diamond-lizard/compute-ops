@@ -5,12 +5,15 @@
 import os
 from concurrent.futures import ThreadPoolExecutor
 from copy import copy
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from vast_engine.state.locks import WriterBusyError, WriterLock, writer
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _nested(owner: WriterLock, root: Path) -> None:

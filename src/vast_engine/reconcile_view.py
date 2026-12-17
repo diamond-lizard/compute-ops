@@ -6,6 +6,8 @@ what was found. Categories usually empty stay single lines; only those
 holding something become tables.
 """
 
+from typing import TYPE_CHECKING
+
 from vast_engine.cost_report import entry_of, live_costings
 from vast_engine.markdown_table import markdown_table
 from vast_engine.reconcile_summary import summary_line
@@ -18,9 +20,11 @@ from vast_engine.reconcile_tables import (
     live_row,
     work_table,
 )
-from vast_engine.reconcile_types import Reconciliation, ReconciliationPayload
 from vast_engine.reconcile_work_types import describe_key, operation_entry
-from vast_engine.vast_client import VastClient
+
+if TYPE_CHECKING:
+    from vast_engine.reconcile_types import Reconciliation, ReconciliationPayload
+    from vast_engine.vast_client import VastClient
 
 
 def reconcile_payload(

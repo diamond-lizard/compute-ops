@@ -2,16 +2,20 @@
 # Retire trust in two phases around a separately synchronized file removal.
 """Remove local evidence by exact key without unlinking anything inside SQLite."""
 
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.attempts import authorize
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.deletion_types import TargetCheck
 from vast_engine.state.pin_slots import PinInventory, slot_name
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.deletion_types import TargetCheck
 
 
 @dataclass(frozen=True, slots=True)

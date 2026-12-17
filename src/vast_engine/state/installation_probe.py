@@ -4,7 +4,7 @@
 
 from contextlib import ExitStack
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.state.database import snapshot
 from vast_engine.state.installation import guarded_installation
@@ -16,6 +16,9 @@ from vast_engine.state.recovery import Recovery, pending_recovery
 from vast_engine.state.schema import StateError
 from vast_engine.state.state_root import existing_root
 from vast_engine.state.transactions import Stamp, stamp
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @dataclass(frozen=True, slots=True)

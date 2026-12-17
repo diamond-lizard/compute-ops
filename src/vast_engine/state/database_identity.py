@@ -2,12 +2,15 @@
 # Carry the guarded installation identity from open into each SQL transaction.
 """A readable SQLite catalog is not proof that this is the selected installation."""
 
-import sqlite3
 import stat
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.state.schema import StateError
 from vast_engine.state.sqlite_scope import StateConnection
+
+if TYPE_CHECKING:
+    import sqlite3
+    from pathlib import Path
 
 
 def require_private_file(path: Path) -> None:

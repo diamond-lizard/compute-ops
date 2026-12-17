@@ -3,7 +3,7 @@
 """An inconclusive identified deletion is not an unidentified creation."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH, MOUNT, POLICY
@@ -14,14 +14,17 @@ from startup_support import startup
 from state_support import ACCOUNT, SECOND, new_id, observed, owned
 
 from vast_engine.identity import ResourceId
-from vast_engine.state.attempts import unresolved
 from vast_engine.state.cleanup_state import cleanup_state
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.delete_intent import Consent, authorize_delete
 from vast_engine.state.delete_results import reconcile_delete
 from vast_engine.state.deletion_types import DeleteBudget, Presence
 from vast_engine.state.schema import StateError
+from vast_engine.state.unresolved_attempts import unresolved
 from vast_engine.state.volume_risk import require_reusable
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_inconclusive_cleanup_allows_only_unrelated_spend(tmp_path: Path) -> None:

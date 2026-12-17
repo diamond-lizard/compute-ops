@@ -4,10 +4,9 @@
 
 from dataclasses import replace
 from decimal import Decimal
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from vast_engine.identity import ResourceId
-from vast_engine.state.attempts import Attempt
 from vast_engine.state.creation_request import CreateRequest
 from vast_engine.state.creation_result import CreationResult
 from vast_engine.state.pin_slots import PinInventory
@@ -20,6 +19,9 @@ from vast_engine.state.terms import (
     Quote,
     VolumeTerms,
 )
+
+if TYPE_CHECKING:
+    from vast_engine.state.attempts import Attempt
 
 POLICY: Final = Rental(
     prefix="compute_ops",

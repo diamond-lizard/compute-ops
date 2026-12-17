@@ -2,15 +2,19 @@
 # Keep a rental and its immutable recovery settings across individual dispatches.
 """Local operation creation and failure dispositions, without provider I/O."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.cleanup_progress import advance_failure
 from vast_engine.state.cleanup_state import cleanup_state
-from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.rental import Rental
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.operation_ids import OperationIds
+    from vast_engine.state.rental import Rental
 
 
 def open_rental(slot: OperationIds, provider: str, policy: Rental, at: int) -> None:

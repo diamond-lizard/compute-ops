@@ -4,7 +4,7 @@
 
 import os
 from contextlib import ExitStack
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from state_support import ACCOUNT
 
@@ -20,14 +20,18 @@ from vast_engine.state.managed_paths import directory_identity
 from vast_engine.state.publication_context import Destination, Storage
 from vast_engine.state.publication_copy import CopyInput, prepare_copy
 from vast_engine.state.publication_files import pin_inventory
-from vast_engine.state.publication_io import Publication
 from vast_engine.state.publication_receipt import Stable
-from vast_engine.state.publication_seal import Evidence
 from vast_engine.state.publication_stage import Stage, reserve
 from vast_engine.state.publication_switch import commit_stage
 from vast_engine.state.publication_tree import pin
 from vast_engine.state.recovery import RestoreReceipt
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.publication_io import Publication
+    from vast_engine.state.publication_seal import Evidence
+    from vast_engine.state.transactions import Stamp
 
 
 def storage(anchor: Path, fs: Filesystem | None = None) -> Storage:

@@ -10,10 +10,13 @@ during a wait is exactly when it helps least.
 """
 
 import time
-from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from vast_engine.progress_preference import ProgressPreference
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 @dataclass(frozen=True)

@@ -6,12 +6,13 @@ is not, and no amount of waiting will change it; a host key that has changed
 during one instance's life is a reason to stop and say so plainly.
 """
 
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from vast_engine.instance_names import qualified
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from vast_engine.identity import ResourceId
 
 

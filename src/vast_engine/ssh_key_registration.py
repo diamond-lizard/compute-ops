@@ -11,9 +11,13 @@ refusal, and the refusal is still tolerated in case something registered the key
 between asking and trying.
 """
 
-from vast_engine.vast_client import VastClient
+from typing import TYPE_CHECKING
+
 from vast_engine.vast_errors import ApiStatusError
 from vast_engine.vast_keys import list_ssh_keys, register_ssh_key
+
+if TYPE_CHECKING:
+    from vast_engine.vast_client import VastClient
 
 ALREADY_EXISTS = "already exists"
 KEY_FIELDS = ("public_key", "key", "ssh_key")

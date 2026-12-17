@@ -3,20 +3,27 @@
 """Exercise data access boundaries without depending on query planner wording."""
 
 import sqlite3
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+from attempt_support import INSTANCE, POLICY, prepared
 from deletion_support import DISK, empty_ledger
 from history_support import refused, transfer
-from state_support import ACCOUNT, observed
+from state_support import ACCOUNT, new_id, observed
 
-from vast_engine.state.attempts import unresolved
+from vast_engine.state import release_evidence as releases
 from vast_engine.state.database import snapshot
 from vast_engine.state.deletions import pending_for
+from vast_engine.state.dispatch import start_rental
 from vast_engine.state.history import ArchiveError, archived_at
 from vast_engine.state.history_eligibility import candidates
 from vast_engine.state.release_evidence import released_label
+from vast_engine.state.settlement import release_attempt
+from vast_engine.state.unresolved_attempts import unresolved
 from vast_engine.state.volume_risk import require_reusable
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _deny_history_reads(
@@ -60,3 +67,23 @@ def test_conflicting_copy_is_not_overwritten(tmp_path: Path) -> None:
     with snapshot(ledger.path) as db:
         assert archived_at(db, old.op_id) == 40
         assert candidates(db) == (old.op_id,)
+
+
+def test_released_label_remains_discoverable_after_transfer(tmp_path: Path) -> None:
+    ledger = empty_ledger(tmp_path)
+    with ledger.write() as db:
+        sent = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
+    reason = releases.ReleaseReason.SETTLEMENT
+    answer = releases.Settlement(
+        sent.attempt_id, INSTANCE.kind, sent.label, negative=True, decision=reason
+    )
+    with ledger.write() as db:
+        release_attempt(db, ACCOUNT, answer, 3)
+    transfer(ledger, sent.op_id)
+    provider = ACCOUNT.provider
+    with snapshot(ledger.path) as db:
+        found = releases.released_label(db, provider, INSTANCE.kind, sent.label)
+        assert found == releases.Release(sent.attempt_id, 3, reason)
+        assert releases.released_label(db, provider, DISK.kind, sent.label) is None
+        partial = releases.released_label(db, provider, INSTANCE.kind, sent.label[1:])
+        assert partial is None

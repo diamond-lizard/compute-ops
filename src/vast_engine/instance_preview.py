@@ -19,11 +19,11 @@ from vast_engine.instance_start import started_at
 from vast_engine.instance_states import absent_for_destroy
 from vast_engine.preview_local import read_recorded, require_unchanged
 from vast_engine.vast_charges import bandwidth_charges
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_instances import get_instance
 
 if TYPE_CHECKING:
     from vast_engine.state_access import StateAccess
+    from vast_engine.vast_client import VastClient
 
 
 def instance_preview_for(

@@ -1,7 +1,7 @@
 """Tests for when a volume is made, and which one an instance comes up with."""
 
 import json
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from fake_access import EchoTransport, access_in, nothing_recorded
@@ -20,6 +20,9 @@ from vast_engine.retry_errors import AmbiguousOutcomeError
 from vast_engine.state.term_reads import attached_volume
 from vast_engine.volume_plan import VolumeIntent, VolumePlan
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
 EXISTING = VolumePlan(
     VolumeIntent.REUSE,
     existing_volume_id=9,
@@ -27,9 +30,7 @@ EXISTING = VolumePlan(
 )
 
 
-def test_the_volume_is_only_made_once_the_operator_has_agreed(
-    tmp_path: Path,
-) -> None:
+def test_the_volume_is_only_made_once_the_operator_has_agreed(tmp_path: Path) -> None:
     access, bound, _ = access_in(tmp_path)
     transport = EchoTransport([ok(offer_answer()), ok(CAPACITY)])
     plan = VolumePlan(VolumeIntent.CREATE_VOLUME)

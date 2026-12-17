@@ -4,8 +4,7 @@
 
 import errno
 import fcntl
-from contextlib import ExitStack
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.state.layout_entries import GUARD, WRITER, entries
 from vast_engine.state.managed_paths import (
@@ -16,6 +15,10 @@ from vast_engine.state.managed_paths import (
     verify_file,
 )
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from contextlib import ExitStack
+    from pathlib import Path
 
 
 def _open_writer(

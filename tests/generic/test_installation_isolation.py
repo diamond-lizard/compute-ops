@@ -4,7 +4,7 @@
 
 import hashlib
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from installation_support import install, restore_copy
@@ -17,7 +17,11 @@ from vast_engine.state.installation_guard import installation_guard
 from vast_engine.state.locks import writer
 from vast_engine.state.pin_slots import slot_name
 from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import LocalEvidence, bracket, local_evidence
+from vast_engine.state.snapshot_bracket import bracket
+from vast_engine.state.snapshots import LocalEvidence, local_evidence
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_inventory_cannot_mix_installations(tmp_path: Path) -> None:

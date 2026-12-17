@@ -8,19 +8,20 @@ Omit estimates when an input is missing and show bandwidth terms only if
 published. Persistent volume storage is billed separately.
 """
 
-from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from vast_engine.costs import describe_cost, elapsed_hours
 from vast_engine.instance_start import started_at
 from vast_engine.reconcile_sources import INSTANCE
-from vast_engine.reconcile_types import ResourceView
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_instances import get_instance
 from vast_engine.vast_payloads import Record, optional_number
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from decimal import Decimal
+
+    from vast_engine.reconcile_types import ResourceView
+    from vast_engine.vast_client import VastClient
 
 
 def cost_fields(

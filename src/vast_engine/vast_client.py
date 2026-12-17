@@ -12,13 +12,17 @@ credential store involved at all. Every call is made from wherever this object
 lives --- the operator's own machine --- and never from a rented instance.
 """
 
-from vast_engine.api_call import ApiCall
-from vast_engine.http_transport import HttpTransport
-from vast_engine.recovery import Recovery
+from typing import TYPE_CHECKING
+
 from vast_engine.retry import send_with_retries
 from vast_engine.vast_errors import MissingCredentialError
 from vast_engine.vast_requests import build_request
 from vast_engine.vast_responses import decoded_payload
+
+if TYPE_CHECKING:
+    from vast_engine.api_call import ApiCall
+    from vast_engine.http_transport import HttpTransport
+    from vast_engine.recovery import Recovery
 
 DEFAULT_BASE_URL = "https://console.vast.ai"
 

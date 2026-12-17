@@ -2,11 +2,15 @@
 # Match approved patch statements exactly once during make structure.
 """Static checks cover common APIs; review dynamic rebinding and helper indirection."""
 
-from collections.abc import Iterator, Sequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from patch_exceptions import Approval
 from patch_sites import Site, sites
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Sequence
+    from pathlib import Path
+
+    from patch_exceptions import Approval
 
 
 class PatchPolicy:

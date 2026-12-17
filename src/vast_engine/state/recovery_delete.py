@@ -2,16 +2,20 @@
 # Guard explicit recovery deletes with revalidated, interactive authority.
 """Normal consent never substitutes for an interactive recovery decision."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.attempts import authorize
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.deletion_types import Presence, TargetCheck
 from vast_engine.state.deletions import Deletion, pending_for
-from vast_engine.state.operation_ids import Coverage
 from vast_engine.state.recovery import pending_recovery, require_recovery
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.operation_ids import Coverage
 
 
 def require_interactive(db: sqlite3.Connection, check: TargetCheck) -> None:

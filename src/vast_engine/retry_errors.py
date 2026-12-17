@@ -7,8 +7,12 @@ treating an unclear creation as a failure is exactly what would cause a
 duplicate resource to be created and paid for.
 """
 
-from vast_engine.transient import TransientFailure
+from typing import TYPE_CHECKING
+
 from vast_engine.vast_errors import VastApiError
+
+if TYPE_CHECKING:
+    from vast_engine.transient import TransientFailure
 
 
 class TransientFailurePersistedError(VastApiError):

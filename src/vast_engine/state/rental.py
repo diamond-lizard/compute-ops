@@ -5,9 +5,12 @@
 import re
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
-from vast_engine.identity import ResourceId
 from vast_engine.state.values import checked_integer, mount_path, require_enum
+
+if TYPE_CHECKING:
+    from vast_engine.identity import ResourceId
 
 
 class MountLevel(StrEnum):

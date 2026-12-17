@@ -6,9 +6,10 @@ script instead of from the network --- no rate limit to provoke, no server error
 to wait for, and no money at risk.
 """
 
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
-from vast_engine.http_types import HttpRequest, HttpResponse
+if TYPE_CHECKING:
+    from vast_engine.http_types import HttpRequest, HttpResponse
 
 
 class HttpTransport(Protocol):

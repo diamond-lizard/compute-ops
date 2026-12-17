@@ -3,12 +3,16 @@
 """Only this acquisition may wait. A timeout leaves the attempt unsettled."""
 
 import math
-from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.state.locks import WriterBusyError, WriterLock, writer
-from vast_engine.waiting import Waiting
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from vast_engine.waiting import Waiting
 
 
 def _acquire(stack: ExitStack, root: Path, waiting: Waiting) -> WriterLock:

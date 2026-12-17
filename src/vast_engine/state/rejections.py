@@ -2,16 +2,20 @@
 # Handle proven negative replies inside the active rental's write transaction.
 """Only a proven rate rejection in the original live loop permits a repeat."""
 
-import sqlite3
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from vast_engine.state.attempts import AttemptStatus, authorize, read_attempt
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.operations_store import finish_failed_create
 from vast_engine.state.recovery import require_normal
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
 
 
 class Rejection(StrEnum):

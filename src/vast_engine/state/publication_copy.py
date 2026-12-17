@@ -2,22 +2,26 @@
 # Validate and reidentify a privately staged recovery candidate before publication.
 """Only accept a checked logical source, never an arbitrary replacement pathname."""
 
-import sqlite3
 from contextlib import ExitStack
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.state.bindings import VerifiedAccount, verify_account
 from vast_engine.state.connections import connection
 from vast_engine.state.installation import guarded_installation
-from vast_engine.state.publication_io import Publication
 from vast_engine.state.publication_records import Transformation
-from vast_engine.state.publication_seal import Evidence, Pins
-from vast_engine.state.publication_stage import Stage
 from vast_engine.state.publication_tree import pin
-from vast_engine.state.recovery import RestoreReceipt
 from vast_engine.state.restoration import stage_recovery
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, inspect_state
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.publication_io import Publication
+    from vast_engine.state.publication_seal import Evidence, Pins
+    from vast_engine.state.publication_stage import Stage
+    from vast_engine.state.recovery import RestoreReceipt
 
 
 @dataclass(frozen=True, slots=True)

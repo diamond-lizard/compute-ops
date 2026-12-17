@@ -2,13 +2,14 @@
 # Resolve the selected state root and create only private directory components.
 """Never turn a dangling alias or traversal into a new installation."""
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 from vast_engine.state.publication_inputs import Protection
 from vast_engine.state.schema import StateError
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from vast_engine.state.publication_inputs import Inspect
 
 

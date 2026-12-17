@@ -3,7 +3,7 @@
 """A new operation cannot draw on restored authority or refund a crashed dispatch."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from deletion_support import DISK, LIVE, empty_ledger
@@ -23,6 +23,9 @@ from vast_engine.state.recovery_assessment import complete_recovery
 from vast_engine.state.recovery_delete import reauthorize
 from vast_engine.state.recovery_progress import Action
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("target", [LIVE, DISK])

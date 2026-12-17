@@ -4,7 +4,7 @@
 
 import sqlite3
 from contextlib import closing
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
@@ -18,6 +18,9 @@ from vast_engine.state.layout_entries import MARKER, RECEIPT
 from vast_engine.state.locks import writer
 from vast_engine.state.publication_receipt import Stable
 from vast_engine.state.schema import StateError, create_schema
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("directory", ["known-hosts", "operations"])

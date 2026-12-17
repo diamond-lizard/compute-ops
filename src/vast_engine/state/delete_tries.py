@@ -2,20 +2,24 @@
 # Charge each possible deletion before dispatch, including tries lost to a crash.
 """Attempt accounting under the caller's writer lock and short SQL transaction."""
 
-import sqlite3
+from typing import TYPE_CHECKING
 
 from vast_engine.state.attempts import authorize
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.cleanup_gate import require_order
 from vast_engine.state.cleanup_progress import advance_cleanup
 from vast_engine.state.delete_evidence import Debit
 from vast_engine.state.deletion_types import Presence, TargetCheck
 from vast_engine.state.deletions import Deletion, deletion
-from vast_engine.state.operation_ids import Coverage
 from vast_engine.state.recovery_delete import require_session
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
 from vast_engine.state.values import checked_integer
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.operation_ids import Coverage
 
 
 def authorized_delete(

@@ -17,9 +17,13 @@ refusal that outlasts boot does. Waiting past an early one delays at worst,
 and the wait's own bound still ends it.
 """
 
-from vast_engine.instance_access import Access
+from typing import TYPE_CHECKING
+
 from vast_engine.ssh_errors import HostKeyChangedError, SshAuthenticationError
 from vast_engine.ssh_transport import Probe, Reachability
+
+if TYPE_CHECKING:
+    from vast_engine.instance_access import Access
 
 RECORDED_KEY = "the key recorded when it was first connected to"
 

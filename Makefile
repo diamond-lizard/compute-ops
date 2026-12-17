@@ -5,7 +5,7 @@
 .NOTPARALLEL:
 
 .PHONY: help format-check format ruff ruff-fix mypy pytest ansible-lint yamllint
-.PHONY: structure imports lint test check audit-type-imports
+.PHONY: structure imports lint test check
 .PHONY: check-persistent test-persistent pytest-persistent
 
 help:
@@ -19,7 +19,6 @@ help:
 	@echo '  format-check      Check Python formatting without rewriting files'
 	@echo '  format            Reformat Python files in place'
 	@echo '  ruff              Lint Python with Ruff'
-	@echo '  audit-type-imports  Report advisory type-only imports without edits'
 	@echo '  ruff-fix          Apply available Ruff lint fixes in place'
 	@echo '  structure         Check source limits and test substitutions'
 	@echo '  imports           Check import cycles and dependencies on test code'
@@ -40,9 +39,6 @@ format:
 
 ruff:
 	uv run ruff check src tests
-
-audit-type-imports:
-	uv run --no-sync ruff check --no-cache --no-fix --select TC001,TC002,TC003 --exit-zero src tests
 
 ruff-fix:
 	uv run ruff check --fix src tests

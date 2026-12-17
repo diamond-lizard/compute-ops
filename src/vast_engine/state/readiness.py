@@ -2,12 +2,15 @@
 # Read provisioning evidence separately from mutable endpoint and pin records.
 """Reconstruct the precise attachment and evidence that startup promised."""
 
-import sqlite3
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceId
 from vast_engine.state.rental import MountLevel
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    import sqlite3
 
 
 @dataclass(frozen=True, slots=True)

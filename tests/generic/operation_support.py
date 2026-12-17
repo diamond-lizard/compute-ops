@@ -3,10 +3,8 @@
 """Only disposable installations and scripted provider observations."""
 
 import fcntl
-import sqlite3
-from collections.abc import Iterator
 from contextlib import contextmanager
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from attempt_support import INSTANCE, POLICY, VOLUME, prepared
 from deletion_support import LIVE
@@ -18,12 +16,18 @@ from vast_engine.state.delete_intent import Consent
 from vast_engine.state.deletion_types import DeleteBudget
 from vast_engine.state.deletions import Deletion
 from vast_engine.state.installation import installation
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.operation_ids import lock_name
 from vast_engine.state.operation_write import Decision
 from vast_engine.state.operations import RentalStart, begin
-from vast_engine.state.rental import Rental
 from vast_engine.state.snapshots import local_evidence
+
+if TYPE_CHECKING:
+    import sqlite3
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from vast_engine.state.locks import WriterLock
+    from vast_engine.state.rental import Rental
 
 
 def decision(owner: WriterLock, at: int) -> Decision:

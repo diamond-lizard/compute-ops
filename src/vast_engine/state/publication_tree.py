@@ -4,10 +4,8 @@
 
 import os
 import re
-from contextlib import ExitStack
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from vast_engine.state.installation_files import DATABASE
 from vast_engine.state.layout_entries import MARKER, STAGE
@@ -18,9 +16,14 @@ from vast_engine.state.managed_paths import (
     private_file,
 )
 from vast_engine.state.operation_ids import lock_name
-from vast_engine.state.publication_io import Publication
 from vast_engine.state.publication_receipt import identity
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from contextlib import ExitStack
+    from pathlib import Path
+
+    from vast_engine.state.publication_io import Publication
 
 CHILDREN: Final = ("known-hosts", "operations")
 _FILES: Final = frozenset({DATABASE, DATABASE + "-shm", DATABASE + "-wal", MARKER})
