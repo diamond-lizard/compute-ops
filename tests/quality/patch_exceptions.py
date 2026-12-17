@@ -55,7 +55,7 @@ APPROVED: Final = (
             "solely for testing could bypass account, revision and audit checks."
         ),
         isolation=(
-            "One spawned child with disposable state. The handoff_support.boundary "
+            "One spawned child with disposable state. The handoff_barrier.boundary "
             "decorator delegates to the real write and changes only timing."
         ),
         cleanup=(

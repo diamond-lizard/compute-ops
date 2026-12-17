@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Start, resume and retire durable operations under one library writer.
+# Start and resume durable operations under one library writer.
 """Keep the execution lock across service calls, never a transaction or guard."""
 
 from contextlib import ExitStack
