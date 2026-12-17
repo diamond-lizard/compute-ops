@@ -12,7 +12,7 @@ from vast_engine.state.publication_files import require_no_executions
 from vast_engine.state.publication_records import observed
 from vast_engine.state.publication_tree import pin
 from vast_engine.state.recovery import pending_recovery
-from vast_engine.state.restore_stage_pins import require_no_pin_files
+from vast_engine.state.restore_stage_copy import staged_pins
 from vast_engine.state.schema import StateError
 
 if TYPE_CHECKING:
@@ -44,11 +44,15 @@ def _contents(job: Publication, stage: Stage) -> None:
 def verify_staged(job: Publication, stage: Stage, evidence: Evidence) -> Recovery:
     """Reopen the stage and require the recovery gate, whatever the destination.
 
-    The gate is required even when no installation is being replaced. Records
-    are compared with the expected evidence and the stage must hold no pin file.
+    The gate is required even when no installation is being replaced. The pin
+    files actually in the stage must be exactly the intended set, and the
+    records are compared with the expected evidence.
     """
     owner = job.guard.require_exclusive()
-    pins = require_no_pin_files(job, stage)
+    pins = staged_pins(job, stage)
+    if pins != evidence.pins:
+        message = "Staged known-hosts differ from the preserved pin set"
+        raise SnapshotMismatchError(message)
     _contents(job, stage)
     with (
         guarded_installation(job.guard, owner, stage=stage) as grant,

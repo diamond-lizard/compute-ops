@@ -7,6 +7,7 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from pin_support import fingerprints
 from publication_support import storage
 from state_support import ACCOUNT
 
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     from restore_verify_support import Fixture
 
     from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.pin_files import Reader
     from vast_engine.state.publication_io import Publication
 
 RECEIPT = RestoreReceipt("snapshot", 100)
@@ -49,12 +51,12 @@ def stage(
     fx: Fixture,
     outgoing: Destination | None = None,
     proof: VerifiedAccount = ACCOUNT,
+    reader: Reader = fingerprints,
 ) -> StagedRestore:
     """Stage the fixture's backup, by default into an absent destination."""
     where = Destination(None, None, None) if outgoing is None else outgoing
-    return stage_restore(
-        job, fx.backup, fx.scratch, RestoreRequest(proof, RECEIPT, where)
-    )
+    request = RestoreRequest(proof, RECEIPT, where, reader)
+    return stage_restore(job, fx.backup, fx.scratch, request)
 
 
 def stage_dir(root: Path) -> list[Path]:

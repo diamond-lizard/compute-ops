@@ -40,3 +40,18 @@ def test_failed_replacement_staging_removes_its_stage_and_spares_active(
         stage(job, fx, outgoing(job, first), SECOND)
     assert active_state(root, tmp_path / "after") == before
     assert stage_dir(root) == []
+
+
+def test_replacement_staging_carries_the_eligible_pin_and_spares_active(
+    tmp_path: Path,
+) -> None:
+    fx = consistent(tmp_path)
+    root = tmp_path / "dest"
+    first = install(root)
+    before = active_state(root, tmp_path / "before")
+    with destination(tmp_path) as job:
+        staged = stage(job, fx, outgoing(job, first))
+    assert active_state(root, tmp_path / "after") == before
+    folder = root / staged.stage.name / "known-hosts"
+    assert [p.name for p in folder.iterdir()] == [fx.slot]
+    assert [slot for slot, _, _ in staged.evidence.pins] == [fx.slot]

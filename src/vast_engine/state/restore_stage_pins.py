@@ -1,47 +1,62 @@
 #!/usr/bin/env python3
-# Classify backed-up pins for a restore stage; none is ever installed.
-"""No trusted endpoint proof exists here, so no pin file becomes trust."""
+# Choose which backed-up pins a restore stage may carry; the rest stay out.
+"""A pin is kept only when its bytes, its database record and the capture agree."""
 
-from contextlib import ExitStack
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.publication_files import pin_inventory
-from vast_engine.state.publication_tree import pin
+from vast_engine.state.backup_pins_compare import compare
 
 if TYPE_CHECKING:
     from vast_engine.state.backup_manifest import BackupManifest
     from vast_engine.state.backup_manifest_records import PinRecord
-    from vast_engine.state.publication_io import Publication
+    from vast_engine.state.backup_pins_provenance import Provenance
     from vast_engine.state.publication_seal import Pins
-    from vast_engine.state.publication_stage import Stage
 
 type Reason = Literal["discrepant", "unproven"]
 type Finding = tuple[str, Reason]
 
 
-def classify_pins(
-    manifest: BackupManifest, pins: tuple[PinRecord, ...]
-) -> tuple[Finding, ...]:
-    """Report every verified pin as kept out of the stage, and why.
+@dataclass(frozen=True, slots=True)
+class Selection:
+    """The pins to copy verbatim, every other pin with its reason, recorded keys."""
 
-    A pin the manifest flags at capture is ``discrepant``. Any other pin is
-    ``unproven``: restoring it would be reuse of trust, which needs a current
-    endpoint proof that staging cannot obtain. A discrepancy takes precedence.
+    preserved: tuple[PinRecord, ...]
+    excluded: tuple[Finding, ...]
+    keys: dict[str, str]
+
+    @property
+    def inventory(self) -> Pins:
+        """The exact pin set the stage must hold: slot, size and SHA-256 digest."""
+        return tuple((p.slot, p.size, bytes.fromhex(p.digest)) for p in self.preserved)
+
+
+def select_pins(
+    manifest: BackupManifest,
+    pins: tuple[PinRecord, ...],
+    recorded: tuple[Provenance, ...],
+) -> Selection:
+    """Keep a verified pin only if a recorded host key backs it and nothing flags it.
+
+    ``recorded`` is read from the verified private database copy. A slot is
+    ``discrepant`` when the manifest names it or when the database's own
+    evidence, compared without any file reader, contradicts the file: a pending
+    write, an unrecorded or empty file, or a bootstrap record that disagrees. A
+    discrepancy always wins, even when the bytes match the manifest. A pin
+    that is neither flawed nor backed by a recorded key with content is
+    ``unproven``. Nothing here consults a provider or an endpoint.
     """
     flawed = {d.slot for d in manifest.discrepancies}
-    return tuple(
-        (pin.slot, "discrepant" if pin.slot in flawed else "unproven") for pin in pins
-    )
-
-
-def require_no_pin_files(job: Publication, stage: Stage) -> Pins:
-    """Reread the stage's known-hosts directory; it must hold no file at all."""
-    with ExitStack() as stack:
-        tree = pin(stack, job, stage.name)
-        tree.require_inode(stage.inode)
-        seen = pin_inventory(tree)
-    if seen:
-        message = "Staged known-hosts holds files that no proof supports"
-        raise SnapshotMismatchError(message)
-    return seen
+    flawed.update(slot for slot, _ in compare(recorded, pins, {}))
+    keyed = {i.slot: i.fingerprint for i in recorded if i.fingerprint is not None}
+    kept: list[PinRecord] = []
+    left: list[Finding] = []
+    for pin in pins:
+        if pin.slot in flawed:
+            left.append((pin.slot, "discrepant"))
+        elif pin.size and pin.slot in keyed:
+            kept.append(pin)
+        else:
+            left.append((pin.slot, "unproven"))
+    keys = {pin.slot: keyed[pin.slot] for pin in kept}
+    return Selection(tuple(kept), tuple(left), keys)

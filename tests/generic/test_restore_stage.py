@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Stage verified backups privately; no pin file ever becomes trust.
+# Stage verified backups privately; only proven pin files are ever carried over.
 """Fresh identity, retired authority, recovery gate and pin evidence reporting."""
 
 from typing import TYPE_CHECKING
@@ -47,19 +47,6 @@ def test_fresh_identity_gate_and_retired_authority_without_prior_installation(
     assert query(root, staged, LIVE) == [(0,)]
     assert query(root, staged, RETIRED) != [(0,)]
     assert query(root, staged, LIVE_DELETES) == [(0,)]
-
-
-def test_consistent_pin_is_reported_unproven_and_not_installed(
-    tmp_path: Path,
-) -> None:
-    fx = consistent(tmp_path)
-    with destination(tmp_path) as job:
-        staged = stage(job, fx)
-    folder = tmp_path / "dest" / staged.stage.name / "known-hosts"
-    assert list(folder.iterdir()) == []
-    assert staged.pins == ((fx.slot, "unproven"),)
-    # The recorded key stays as evidence; without a file it is not trust.
-    assert query(tmp_path / "dest", staged, "SELECT count(*) FROM host_key") == [(1,)]
 
 
 def test_pin_with_capture_time_discrepancy_is_reported_discrepant(

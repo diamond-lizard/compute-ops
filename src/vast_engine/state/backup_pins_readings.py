@@ -29,7 +29,8 @@ class Reading:
     failure: Failure | None = None
 
 
-def _read(path: Path, reader: Reader) -> Reading:
+def read_file(path: Path, reader: Reader) -> Reading:
+    """Read one file with the injected reader; a malformed result is a failure."""
     try:
         found = reader(path)
     except ValueError:
@@ -49,4 +50,4 @@ def read_staged(
     network. Its output is never stored as evidence of trust.
     """
     base = staged.path / DIRECTORY
-    return {pin.slot: _read(base / pin.slot, reader) for pin in pins if pin.size}
+    return {pin.slot: read_file(base / pin.slot, reader) for pin in pins if pin.size}

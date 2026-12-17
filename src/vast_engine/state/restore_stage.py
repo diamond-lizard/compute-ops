@@ -5,9 +5,11 @@
 import sqlite3
 from typing import TYPE_CHECKING
 
+from vast_engine.state.backup_pins_provenance import capture_provenance
 from vast_engine.state.publication_copy import CopyInput, prepare_copy
+from vast_engine.state.restore_stage_agree import carry_pins
 from vast_engine.state.restore_stage_check import require_fresh, verify_staged
-from vast_engine.state.restore_stage_pins import classify_pins
+from vast_engine.state.restore_stage_pins import select_pins
 from vast_engine.state.restore_stage_residue import (
     Reserved,
     release,
@@ -36,14 +38,19 @@ def _build(
     manifest = opened.manifest
     expected = Stamp(manifest.installation_id, manifest.revision)
     with source_snapshot(opened) as db:
+        chosen = select_pins(manifest, opened.pins, capture_provenance(db))
         stage = reserve_tracked(job, request.destination, held)
-        incoming = CopyInput(db, expected, request.proof, request.receipt, ())
+        incoming = CopyInput(
+            db, expected, request.proof, request.receipt, chosen.inventory
+        )
         evidence = prepare_copy(job, stage, incoming)
+    carry_pins(job, stage, opened.source, chosen, request.reader)
     require_fresh(request.destination, evidence)
     recovery = verify_staged(job, stage, evidence)
     request.destination.verify(job, stage.token)
-    pins = classify_pins(manifest, opened.pins)
-    return StagedRestore(stage, evidence, recovery, pins, tuple(manifest.discrepancies))
+    return StagedRestore(
+        stage, evidence, recovery, chosen.excluded, tuple(manifest.discrepancies)
+    )
 
 
 def _converted(error: BaseException) -> BaseException:
@@ -63,14 +70,18 @@ def stage_restore(
     Runs under the caller's exclusive guard. The database bytes and every pin
     file are checked against the manifest first. The stage holds a fresh
     installation identity, retired restored authority and a persisted
-    recovery gate, and no pin file: no trusted endpoint proof exists, so each
-    backed-up pin is reported as discrepant or unproven instead. Nothing is
-    published, nothing contacts a provider and the active installation and
-    receipt are left as they were, and rechecked. On any failure the stage is
-    removed when this writer provably owns it; otherwise it, or any stage
-    directory a failed reservation left, is kept and named in a note on the
-    raised error. Raises ``IncompatibleBackupError`` or ``SnapshotMismatchError``
-    for a bad backup and ``StateError`` for everything else, including storage
+    recovery gate. A pin file is copied verbatim from the pinned backup only
+    when the manifest flags no discrepancy for it and the database copy holds
+    a recorded host key for its slot; the request's local reader must then
+    return exactly that key from the staged copy, else the stage is refused,
+    and the staged inventory must equal exactly that set. Every other pin is
+    reported as discrepant or unproven and gets no file. Nothing is published,
+    nothing contacts a provider and the active installation and receipt are
+    left as they were, and rechecked. On any failure the stage is removed when
+    this writer provably owns it; otherwise it, or any stage directory a
+    failed reservation left, is kept and named in a note on the raised error.
+    Raises ``IncompatibleBackupError`` or ``SnapshotMismatchError`` for a bad
+    backup or stage and ``StateError`` for everything else, including storage
     failures.
     """
     held = Reserved()
