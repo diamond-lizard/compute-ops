@@ -7,19 +7,14 @@ from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from vast_engine.state.backup_media import BackupMedia
-from vast_engine.state.connections import connection
-from vast_engine.state.installation import installation
 from vast_engine.state.locks import writer
-from vast_engine.state.migration_atomic import migrate_atomic
+from vast_engine.state.migration_apply import apply_migration
 from vast_engine.state.migration_preview import (
     MigrationPreview,
     inspect_candidate,
     migration_writer,
 )
-from vast_engine.state.migration_source import (
-    MigrationRequest,
-    backup_source_locked,
-)
+from vast_engine.state.migration_source import MigrationRequest
 from vast_engine.state.schema import StateError
 
 if TYPE_CHECKING:
@@ -32,10 +27,14 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class MigrationResult:
-    """An absent, current, declined or successfully migrated installation."""
+    """An absent, current, declined or successfully migrated installation.
+
+    ``backup`` is the verified backup actually published, only for "migrated".
+    """
 
     outcome: str
     preview: MigrationPreview | None = None
+    backup: Path | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,7 +90,5 @@ def _migrate(
             message = "Migration source changed after confirmation; refresh the preview"
             raise StateError(message)
         request = MigrationRequest(recipe.step.read_source, expected, backup.name)
-        backup_source_locked(owner, reader, media, request)
-        with installation(owner.root, owner) as tree, connection(tree.path, tree) as db:
-            migrate_atomic(db, recipe.step, expected)
-    return MigrationResult("migrated", plan)
+        saved = apply_migration(owner, recipe.step, request, reader, media)
+    return MigrationResult("migrated", plan, saved)
