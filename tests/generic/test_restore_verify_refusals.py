@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from restore_verify_support import MANIFEST, Fixture, make, refuse
 
+from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
 from vast_engine.state.backup_snapshot_files import NAME
 from vast_engine.state.restore_verify import verify_backup
 from vast_engine.state.schema import StateError
@@ -48,7 +49,9 @@ def _open_directory(fx: Fixture) -> None:
 
 
 def _hosts_entry_dir(fx: Fixture) -> None:
-    (fx.backup / "known-hosts" / "0000000000000009").mkdir(mode=0o700)
+    pin = fx.backup / "known-hosts" / fx.slot
+    pin.unlink()
+    pin.mkdir(mode=0o700)
 
 
 @pytest.mark.parametrize(
@@ -61,7 +64,6 @@ def _hosts_entry_dir(fx: Fixture) -> None:
         _hardlink,
         _open_mode,
         _open_directory,
-        _hosts_entry_dir,
     ],
 )
 def test_unsafe_source_is_refused_unchanged(
@@ -78,3 +80,12 @@ def test_source_path_that_is_a_link_is_refused(tmp_path: Path) -> None:
     link.symlink_to(fx.backup)
     with pytest.raises(StateError, match="Cannot open the backup"):
         verify_backup(link, fx.scratch)
+
+
+def test_declared_pin_that_is_a_directory_fails_type_validation(
+    tmp_path: Path,
+) -> None:
+    fx = make(tmp_path)
+    _hosts_entry_dir(fx)
+    error = refuse(fx, StateError, "private state directory or file")
+    assert not isinstance(error, SnapshotMismatchError)

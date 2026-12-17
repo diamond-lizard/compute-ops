@@ -40,6 +40,11 @@ class VerifiedBackup:
     gaps: tuple[Discrepancy, ...]
 
 
+def _manifest(root: int) -> BackupManifest:
+    """Read and judge manifest.json before the backup layout is enforced."""
+    return read_manifest(manifest_bytes(root))
+
+
 def verify_backup(backup: Path, scratch: Path) -> VerifiedBackup:
     """Verify ``backup`` using a private copy made under ``scratch``.
 
@@ -52,8 +57,8 @@ def verify_backup(backup: Path, scratch: Path) -> VerifiedBackup:
     """
     try:
         with ExitStack() as stack:
-            source = stack.enter_context(pinned_source(backup.absolute()))
-            manifest = read_manifest(manifest_bytes(source))
+            pinned = pinned_source(backup.absolute(), _manifest)
+            source, manifest = stack.enter_context(pinned)
             pins = verify_pins(source, manifest)
             parent = pinned_scratch(scratch.absolute(), source.identities)
             space = stack.enter_context(workspace(stack.enter_context(parent)))

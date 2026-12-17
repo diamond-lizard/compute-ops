@@ -9,7 +9,6 @@ from vast_engine.state.schema import StateError
 FORMAT: Final = "format version"
 APPLICATION: Final = "application ID"
 SCHEMA: Final = "schema version"
-DATABASE_SCHEMA: Final = "database schema version"
 
 
 def _advice(what: str, detected: int, supported: int) -> str:

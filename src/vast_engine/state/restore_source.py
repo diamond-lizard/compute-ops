@@ -20,8 +20,10 @@ from vast_engine.state.pin_paths import KNOWN_HOSTS
 from vast_engine.state.schema import StateError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
+
+    from vast_engine.state.backup_manifest import BackupManifest
 
 ROOT: Final = frozenset({MANIFEST_NAME, NAME, KNOWN_HOSTS})
 
@@ -64,9 +66,13 @@ def _recheck(source: Source) -> None:
 
 
 @contextmanager
-def pinned_source(path: Path) -> Iterator[Source]:
-    """Pin the directory, require private modes and the exact inventory.
+def pinned_source(
+    path: Path, accept: Callable[[int], BackupManifest]
+) -> Iterator[tuple[Source, BackupManifest]]:
+    """Pin the directory, judge its manifest, then require the exact inventory.
 
+    ``accept`` reads and judges manifest.json before any layout rule applies,
+    so a format with other entries is reported as incompatible, not malformed.
     A link, wrong type, foreign owner, group or world access, extra hard link,
     mount crossing, extra or missing entry is refused. Nothing is created,
     opened for writing or opened by SQLite. The inventory is rechecked on a
@@ -75,13 +81,17 @@ def pinned_source(path: Path) -> Iterator[Source]:
     with ExitStack() as stack:
         try:
             root = pin_directory(stack, path)
+            manifest = accept(root)
+        except OSError as error:
+            message = "Cannot open the backup directory safely"
+            raise StateError(message) from error
+        try:
             _require_names(root)
-            private_file(root, MANIFEST_NAME)
             private_file(root, NAME)
             hosts = pin_directory(stack, path / KNOWN_HOSTS, root)
         except OSError as error:
             message = "Cannot open the backup directory safely"
             raise StateError(message) from error
         source = Source(path, root, hosts)
-        yield source
+        yield source, manifest
         _recheck(source)

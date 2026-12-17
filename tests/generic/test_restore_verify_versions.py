@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from restore_verify_support import MANIFEST, make, patch_database, refuse, rewrite
 
+from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
 from vast_engine.state.restore_verify_errors import IncompatibleBackupError
 from vast_engine.state.schema import StateError
 
@@ -59,26 +60,15 @@ def test_manifest_schema_and_application_mismatch_are_incompatible(
     assert _refused(fx).detected == value
 
 
-@pytest.mark.parametrize("version", [0, 2])
-def test_database_header_schema_mismatch_reports_the_detected_version(
-    tmp_path: Path, version: int
+@pytest.mark.parametrize(("offset", "value"), [(60, 0), (60, 2), (68, 7)])
+def test_database_header_contradicting_the_manifest_is_an_evidence_mismatch(
+    tmp_path: Path, offset: int, value: int
 ) -> None:
     fx = make(tmp_path)
-    patch_database(fx, 60, version.to_bytes(4, "big"))
-    error = _refused(fx)
-    assert (error.what, error.detected, error.supported) == (
-        "database schema version",
-        version,
-        1,
-    )
-
-
-def test_database_with_another_application_id_is_incompatible(
-    tmp_path: Path,
-) -> None:
-    fx = make(tmp_path)
-    patch_database(fx, 68, (7).to_bytes(4, "big"))
-    assert _refused(fx).what == "application ID"
+    patch_database(fx, offset, value.to_bytes(4, "big"))
+    error = refuse(fx, SnapshotMismatchError, "contradicting its manifest")
+    assert not isinstance(error, IncompatibleBackupError)
+    assert str(value) in str(error)
 
 
 def test_database_without_a_sqlite_header_is_refused_without_opening_it(

@@ -9,6 +9,7 @@ from restore_verify_support import Fixture, make, refuse, rewrite, tree
 from vast_engine.state.backup_manifest_records import Discrepancy
 from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
 from vast_engine.state.restore_verify import verify_backup
+from vast_engine.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -80,4 +81,5 @@ def test_non_canonical_pin_name_is_refused(tmp_path: Path) -> None:
     odd = _hosts(fx) / "known_hosts.bak"
     odd.write_bytes(b"x")
     odd.chmod(0o600)
-    refuse(fx, Exception, "Unexpected known-hosts entry")
+    error = refuse(fx, StateError, "Unexpected known-hosts entry")
+    assert not isinstance(error, SnapshotMismatchError)

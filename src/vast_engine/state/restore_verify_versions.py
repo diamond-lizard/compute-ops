@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING, Final
 
 from vast_engine.state.backup_manifest_codec import parse_document, validate_manifest
 from vast_engine.state.backup_manifest_types import FORMAT_VERSION
+from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
 from vast_engine.state.restore_verify_errors import (
     APPLICATION,
-    DATABASE_SCHEMA,
     FORMAT,
     SCHEMA,
     IncompatibleBackupError,
@@ -49,12 +49,19 @@ def read_manifest(data: bytes) -> BackupManifest:
 
 
 def require_database_header(head: bytes) -> None:
-    """Refuse a database whose own header is not this release's, before SQLite."""
+    """Refuse a database whose header contradicts the manifest already accepted.
+
+    The manifest passed the version checks, so a different header is evidence
+    that disagrees with it, not a backup from another release. SQLite is not
+    opened.
+    """
     if len(head) < _HEADER.size or not head.startswith(_MAGIC):
         message = "Backup database is not a SQLite database file"
         raise StateError(message)
     schema, application = _HEADER.unpack_from(head)
-    if application != APPLICATION_ID:
-        raise IncompatibleBackupError(APPLICATION, application, APPLICATION_ID)
-    if schema != SCHEMA_VERSION:
-        raise IncompatibleBackupError(DATABASE_SCHEMA, schema, SCHEMA_VERSION)
+    if (application, schema) != (APPLICATION_ID, SCHEMA_VERSION):
+        message = (
+            f"Backup database header declares application ID {application} and "
+            f"schema version {schema}, contradicting its manifest"
+        )
+        raise SnapshotMismatchError(message)

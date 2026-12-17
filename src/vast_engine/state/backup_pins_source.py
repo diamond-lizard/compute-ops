@@ -36,7 +36,7 @@ def read_digest(fd: int) -> tuple[int, str]:
         hasher.update(chunk)
         size += len(chunk)
     if os.fstat(fd).st_size != size:
-        message = "Known-hosts file changed during backup capture"
+        message = "File size changed while it was being read"
         raise StateError(message)
     return size, hasher.hexdigest()
 
