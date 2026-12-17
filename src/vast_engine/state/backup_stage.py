@@ -6,6 +6,12 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
+from vast_engine.state.backup_diagnostics import (
+    Where,
+    locate,
+    publication_failure,
+    unconfirmed,
+)
 from vast_engine.state.backup_parent import Parent, named, require_absent, verify_parent
 from vast_engine.state.managed_paths import directory_identity
 from vast_engine.state.native_rename import Move
@@ -62,19 +68,16 @@ class StagedDirectory:
             self.outcome = Outcome.UNCERTAIN
             self.filesystem.rename(parent, self.name, self.final, Move.EXCLUSIVE)
         except OSError as error:
-            self._reopen_if_unmoved()
-            message = f"Backup publication failed; stage kept: {self.path}"
-            raise StateError(message) from error
+            raise self._failed() from error
         return self._confirm()
 
-    def _reopen_if_unmoved(self) -> None:
-        """Allow discard only when the stage provably never left its name."""
-        try:
-            unmoved = named(self.parent.fd, self.name) == self.identity
-        except OSError:
-            unmoved = False
-        if unmoved:
+    def _failed(self) -> StateError:
+        """Reopen only a provably unmoved stage; say where the data is."""
+        where = locate(self.parent.fd, self.name, self.identity)
+        if where is Where.UNMOVED:
             self.outcome = Outcome.OPEN
+        final = self.parent.path / self.final
+        return StateError(publication_failure(where, self.path, final))
 
     def _require_output(self) -> None:
         parent = self.parent.fd
@@ -85,11 +88,12 @@ class StagedDirectory:
 
     def _confirm(self) -> Path:
         """Prove the final name is the stage inode, then persist the parent."""
+        final = self.parent.path / self.final
         try:
             self._require_output()
             verify_parent(self.parent)
         except (OSError, StateError) as error:
-            message = "Backup output may exist but is unconfirmed"
+            message = unconfirmed(final)
             raise StateError(message) from error
         self.outcome = Outcome.PUBLISHED
-        return self.parent.path / self.final
+        return final

@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # Run an injected fingerprint reader over staged known-hosts copies only.
-"""A reader failure is a finding about the captured file, never trust."""
+"""A malformed reading is a finding about the captured file, never trust.
+
+An ``OSError`` from the reader is a tool or environment failure, not a fact
+about the file; it propagates and aborts the backup.
+"""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
@@ -14,7 +18,7 @@ if TYPE_CHECKING:
     from vast_engine.state.backup_stage import StagedDirectory
     from vast_engine.state.pin_files import Reader
 
-type Failure = Literal["unreadable_file", "malformed_file"]
+type Failure = Literal["malformed_file"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,8 +32,6 @@ class Reading:
 def _read(path: Path, reader: Reader) -> Reading:
     try:
         found = reader(path)
-    except OSError:
-        return Reading(failure="unreadable_file")
     except ValueError:
         return Reading(failure="malformed_file")
     if len(found) != 1 or not found[0].strip():

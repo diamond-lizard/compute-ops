@@ -43,19 +43,24 @@ def test_post_rename_sync_failure_keeps_output(parent: Parent) -> None:
     filesystem = replace(native_filesystem(), sync_directory=sync)
     with staged_directory(parent, "out", filesystem) as stage:
         fill(stage.fd)
-        with pytest.raises(StateError, match="unconfirmed"):
+        with pytest.raises(StateError, match="unconfirmed") as caught:
             stage.publish()
+    assert str(parent.path / "out") in str(caught.value)
     assert stage.outcome is Outcome.UNCERTAIN
     assert names(parent) == ["out"]
     assert (parent.path / "out" / "data").read_text() == "payload"
 
 
-def test_rename_that_moves_then_raises_never_deletes_output(parent: Parent) -> None:
+def test_rename_that_moves_then_raises_names_the_published_output(
+    parent: Parent,
+) -> None:
     filesystem = moving(native_filesystem(), OSError(5, "lost reply"))
     with staged_directory(parent, "out", filesystem) as stage:
         fill(stage.fd)
-        with pytest.raises(StateError, match="stage kept"):
+        with pytest.raises(StateError, match="may exist at") as caught:
             stage.publish()
+    assert str(parent.path / "out") in str(caught.value)
+    assert "stage kept" not in str(caught.value)
     assert stage.outcome is Outcome.UNCERTAIN
     assert (parent.path / "out" / "data").read_text() == "payload"
     assert names(parent) == ["out"]

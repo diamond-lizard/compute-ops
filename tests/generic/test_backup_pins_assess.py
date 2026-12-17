@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check recorded pins against their staged files with make pytest.
-"""Missing, mismatched, unreadable and malformed pins are findings, not errors."""
+"""Missing, mismatched and malformed pins are findings; tool failures abort."""
 
 from typing import TYPE_CHECKING
 
@@ -9,8 +9,6 @@ from backup_pins_assess_support import GOOD, ONE, OTHER, assess
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    from vast_engine.state.pin_files import Reader
 
 
 def test_a_consistent_pin_has_no_finding(tmp_path: Path) -> None:
@@ -34,18 +32,17 @@ def test_a_recorded_key_against_its_file(
 
 
 def _unreadable(_: object) -> tuple[str, ...]:
-    raise OSError(5, "unreadable")
+    raise OSError(2, "ssh-keygen is not installed")
 
 
 def _garbled(_: object) -> tuple[str, ...]:
     raise ValueError
 
 
-@pytest.mark.parametrize(
-    ("reader", "kind"),
-    [(_unreadable, "unreadable_file"), (_garbled, "malformed_file")],
-)
-def test_reader_failures_are_findings(
-    tmp_path: Path, reader: Reader, kind: str
-) -> None:
-    assert assess(tmp_path, reader=reader) == ((ONE, kind),)
+def test_malformed_reader_output_is_a_finding(tmp_path: Path) -> None:
+    assert assess(tmp_path, reader=_garbled) == ((ONE, "malformed_file"),)
+
+
+def test_a_tool_failure_aborts_instead_of_becoming_a_finding(tmp_path: Path) -> None:
+    with pytest.raises(OSError, match="not installed"):
+        assess(tmp_path, reader=_unreadable)

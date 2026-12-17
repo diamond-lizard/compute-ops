@@ -45,14 +45,14 @@ def ancestry(fd: int) -> frozenset[Identity]:
 
 
 def require_outside(fd: int, live: Live) -> None:
-    """Refuse the live tree, its aliases and any non-backups root descendant."""
+    """Refuse the live tree, its aliases and any root parent but ``backups`` itself."""
     chain = ancestry(fd)
     if chain & live.active:
         message = "Backup destination overlaps the live installation"
         raise StateError(message)
-    if live.root in chain and live.backups not in chain:
+    if live.root in chain and identity(os.fstat(fd)) != live.backups:
         message = (
-            "Backup destination under the state root must be inside its "
-            "private backups directory"
+            "Backup destination under the state root must be its private "
+            "backups directory itself"
         )
         raise StateError(message)

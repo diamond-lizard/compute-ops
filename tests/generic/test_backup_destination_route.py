@@ -18,17 +18,21 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def test_private_backups_hold_explicit_destinations(tmp_path: Path) -> None:
+def test_only_the_private_backups_directory_holds_explicit_destinations(
+    tmp_path: Path,
+) -> None:
     root = make_root(tmp_path)
     nested = root / "backups" / "nested"
-    nested.mkdir(parents=True)
-    for path in (root / "backups", nested):
+    stage = root / "backups" / ".backup-stage-kept"
+    for path in (root / "backups", nested, stage):
+        path.mkdir(parents=True, exist_ok=True)
         path.chmod(0o700)
-    for target in (root / "backups" / "x", nested / "x"):
-        with opened(root, target) as dest:
-            assert dest.final == "x"
+    with opened(root, root / "backups" / "x") as dest:
+        assert dest.final == "x"
+    for inside in (nested, stage, root):
+        refused(tmp_path, root, inside / "y", "backups directory itself")
     (root / "backups").chmod(0o755)
-    refused(tmp_path, root, nested / "y", "private backups")
+    refused(tmp_path, root, root / "backups" / "z", "private backups")
 
 
 def test_other_writable_parent_needs_sticky_ownership(tmp_path: Path) -> None:

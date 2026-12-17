@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING
 import pytest
 from installation_support import install
 
-from vast_engine.state.backup import BackupMedia, backup_state
+from vast_engine.state.backup import backup_state
 from vast_engine.state.backup_manifest_codec import decode_manifest
+from vast_engine.state.backup_media import BackupMedia
 from vast_engine.state.backup_snapshot_files import NAME
 from vast_engine.state.database import snapshot
 from vast_engine.state.locks import WriterBusyError, writer
@@ -73,3 +74,19 @@ def test_backup_space_refusal_leaves_explicit_destination_unpublished(
     with pytest.raises(StateError, match="Insufficient space"):
         backup_state(root, _fingerprint, parent / "backup", media=media)
     assert list(parent.iterdir()) == []
+
+
+def test_missing_fingerprint_tool_aborts_and_names_the_kept_stage(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "source"
+    install(root, pin=b"a local public test key")
+
+    def missing(_: Path) -> tuple[str, ...]:
+        raise FileNotFoundError(2, "ssh-keygen")
+
+    with pytest.raises(StateError, match="incomplete stage kept") as caught:
+        backup_state(root, missing)
+    [kept] = (root / "backups").iterdir()
+    assert kept.name.startswith(".backup-stage-")
+    assert str(kept) in str(caught.value)
