@@ -18,7 +18,8 @@ if TYPE_CHECKING:
     from vast_engine.state.restore_verify_workspace import Workspace
 
 
-def _require_same(manifest: BackupManifest, actual: SnapshotEvidence) -> None:
+def require_same(manifest: BackupManifest, actual: SnapshotEvidence) -> None:
+    """Require evidence read from a copy to equal the manifest's expectations."""
     if Stamp(manifest.installation_id, manifest.revision) != actual.stamp:
         message = "Backup database is stale or from another installation"
         raise SnapshotMismatchError(message)
@@ -57,4 +58,4 @@ def verify_database(space: Workspace, manifest: BackupManifest) -> None:
     if identity(space.fd) != copy:
         message = "Private database copy was replaced during verification"
         raise StateError(message)
-    _require_same(manifest, actual)
+    require_same(manifest, actual)
