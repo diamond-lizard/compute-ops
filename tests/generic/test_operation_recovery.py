@@ -3,7 +3,7 @@
 """Continuation cannot replay creation or inherit a restored deletion budget."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH, INSTANCE, identified, prepared
@@ -29,6 +29,9 @@ from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.operations import begin, resume
 from vast_engine.state.resources import Provenance
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_late_instance_retains_rental_lock_and_preempts_volume(tmp_path: Path) -> None:

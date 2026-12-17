@@ -2,7 +2,7 @@
 # Kill a real publication child before and after sync and exchange with make pytest.
 """An early child exit is never accepted as proof of a crash boundary."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from installation_support import install
@@ -14,6 +14,9 @@ from vast_engine.state.layout import Status
 from vast_engine.state.locks import writer
 from vast_engine.state.publication import finish_publication
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("phase", ["reserving", "reserved", "committing", "committed"])

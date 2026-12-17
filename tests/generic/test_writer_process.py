@@ -4,12 +4,15 @@
 
 import multiprocessing
 import signal
-from multiprocessing.connection import Connection
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from vast_engine.state.locks import WriterBusyError, writer
+
+if TYPE_CHECKING:
+    from multiprocessing.connection import Connection
+    from pathlib import Path
 
 
 def _hold(root: Path, channel: Connection) -> None:

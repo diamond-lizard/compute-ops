@@ -3,7 +3,7 @@
 """The marker is the final proof of ownership; an unrelated inode never qualifies."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from installation_support import install
@@ -18,6 +18,9 @@ from vast_engine.state.publication import finish_publication
 from vast_engine.state.publication_receipt import Phase, Stable
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshots import local_evidence
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_real_exchange_preserves_pins_and_backups(tmp_path: Path) -> None:

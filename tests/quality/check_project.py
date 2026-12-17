@@ -5,12 +5,15 @@
 import re
 import sys
 import tomllib
-from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from import_graph import check_imports
 from patch_exceptions import APPROVED
 from source_limits import INHERITED, check_structure
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Sequence
 
 SOURCE_SUFFIXES = frozenset({".py", ".yml", ".yaml", ".sh"})
 USAGE = """Usage: ./tests/quality/check_project.py {structure|imports}

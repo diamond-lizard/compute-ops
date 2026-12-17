@@ -4,12 +4,15 @@
 
 import os
 import stat
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from vast_engine.state.locks import writer
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_read_existing_does_not_prepare_missing_state(tmp_path: Path) -> None:

@@ -2,11 +2,8 @@
 # Build disposable startup records with separate commit boundaries for make pytest.
 """Local evidence for a rental whose original bootstrap intent is durable."""
 
-import sqlite3
-from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from attempt_support import INSTANCE, POLICY, VOLUME, identified, prepared
 from state_support import ACCOUNT, PrivateWriter, new_id, observed, staged
@@ -20,7 +17,13 @@ from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.pin_evidence import PendingPin, PinFile, PinRequest, PinTarget
 from vast_engine.state.pin_settlement import settle_pin
 from vast_engine.state.pin_writes import begin_pin
-from vast_engine.state.rental import Rental
+
+if TYPE_CHECKING:
+    import sqlite3
+    from contextlib import AbstractContextManager
+    from pathlib import Path
+
+    from vast_engine.state.rental import Rental
 
 INSTANCE_ID: Final = ResourceId(ACCOUNT.provider, "0009")
 VOLUME_ID: Final = ResourceId(ACCOUNT.provider, "0011")

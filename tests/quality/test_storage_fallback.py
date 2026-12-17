@@ -2,12 +2,15 @@
 # Exercise the storage preflight boundary with make pytest.
 """Try the next candidate only before handing the workspace to the suite."""
 
-from collections.abc import Iterator
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from storage_probe import Storage
 from temp_storage import PERSISTENT_ROOT, Choice, choices, workspace
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("persistent", [False, True])

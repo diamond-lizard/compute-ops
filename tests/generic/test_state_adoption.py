@@ -3,7 +3,7 @@
 """Ownership decisions must not imply payment, readiness or cleanup consent."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import EMPTY_PINS, INSTANCE, POLICY, identified, prepared
@@ -18,6 +18,9 @@ from vast_engine.state.dispatch import start_rental
 from vast_engine.state.resources import Observation, Provenance, Target, recorded
 from vast_engine.state.schema import StateError
 from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("kind", list(ResourceKind))

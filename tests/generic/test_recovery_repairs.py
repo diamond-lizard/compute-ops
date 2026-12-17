@@ -3,7 +3,7 @@
 """Repair, reassessment, and successful provisioning are independent decisions."""
 
 import sqlite3
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import INSTANCE, POLICY, identified, prepared
@@ -28,6 +28,9 @@ from vast_engine.state.resources import recorded
 from vast_engine.state.retention import Retention, retain
 from vast_engine.state.schema import StateError
 from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_interrupted_adoption_is_all_or_nothing(tmp_path: Path) -> None:

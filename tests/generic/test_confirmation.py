@@ -1,7 +1,7 @@
 """Tests for confirming something that costs money or destroys work."""
 
 import io
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import pytest
 from fake_terminal import FakeTerminal, unexpected_prompt
@@ -11,6 +11,9 @@ from vast_engine.confirmation import (
     ConfirmationRequiredError,
     confirmed,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 def replying(answer: str) -> Callable[[str], str]:

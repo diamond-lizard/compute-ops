@@ -6,12 +6,16 @@ import hashlib
 import io
 import re
 import tokenize
-from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
-from patch_exceptions import Approval
 from patch_policy import PatchPolicy
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Mapping, Sequence
+
+    from patch_exceptions import Approval
 
 MAX_PYTHON_LINES = 99
 MAX_OTHER_LINES = 100

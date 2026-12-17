@@ -3,7 +3,7 @@
 """Return fresh durable outcomes or refuse the join, never recycle a stale probe."""
 
 from functools import partial
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from installation_support import install
@@ -17,6 +17,9 @@ from vast_engine.state.operations import resume
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshot_bracket import bracket
 from vast_engine.state.snapshots import ReportEvidence, observe
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("transfer", [False, True])
@@ -41,11 +44,7 @@ def test_completion_supersedes_a_busy_probe(
 
 
 @pytest.mark.parametrize("churn", [False, True])
-def test_refresh_is_bounded(
-    tmp_path: Path,
-    *,
-    churn: bool,
-) -> None:
+def test_refresh_is_bounded(tmp_path: Path, *, churn: bool) -> None:
     install(tmp_path)
     with writer(tmp_path) as owner:
         sent = start(owner)

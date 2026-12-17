@@ -2,17 +2,21 @@
 # Build disposable installations for isolation tests with make pytest.
 """Publish through the real first-use publisher; restore through the real exchange."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from publication_support import publish_copy, storage
 from state_support import ACCOUNT
 
-from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.installation_guard import installation_guard
 from vast_engine.state.locks import writer
 from vast_engine.state.pin_slots import slot_name
 from vast_engine.state.publication import ensure_bound
-from vast_engine.state.transactions import Stamp
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.state.transactions import Stamp
 
 
 def install(

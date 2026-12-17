@@ -5,12 +5,14 @@
 import os
 import signal
 import sys
-from collections.abc import Sequence
-from types import FrameType
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import pytest
 from temp_storage import choices, workspace
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from types import FrameType
 
 USAGE: Final = """Usage: ./tests/quality/run_tests.py {routine|persistent}
   routine     Prefer tmpfs, otherwise use the normal pytest temporary location.

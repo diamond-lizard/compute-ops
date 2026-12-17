@@ -3,7 +3,7 @@
 """Retirement ends authority, not uncertainty or resource exposure."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from cleanup_support import cleanup, fresh_disk, possible_instance
@@ -24,6 +24,9 @@ from vast_engine.state.schema import StateError
 from vast_engine.state.settlement import release_attempt
 from vast_engine.state.unresolved_attempts import unresolved
 from vast_engine.state.volume_risk import require_reusable
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("state", ["unused", "sent", "exhausted"])

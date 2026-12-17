@@ -6,7 +6,7 @@ import errno
 import os
 from contextlib import ExitStack
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -17,6 +17,9 @@ from vast_engine.state.installation_guard import installation_guard
 from vast_engine.state.locks import writer
 from vast_engine.state.managed_paths import directory_identity, pin_directory
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _anchor(path: Path, fs: Filesystem) -> Anchor:

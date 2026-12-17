@@ -3,7 +3,7 @@
 """Neither SSH success alone nor a weaker observation satisfies the rental."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH, MOUNT, POLICY
@@ -16,6 +16,9 @@ from vast_engine.state.database import snapshot
 from vast_engine.state.readiness import readiness
 from vast_engine.state.rental import MountLevel
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_fresh_volume_needs_exact_bound_evidence(tmp_path: Path) -> None:

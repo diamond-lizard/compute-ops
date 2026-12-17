@@ -5,7 +5,7 @@
 import errno
 import os
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from installation_support import install
@@ -22,6 +22,9 @@ from vast_engine.state.publication import ensure_bound, finish_publication
 from vast_engine.state.publication_receipt import Phase, Stable, Switch
 from vast_engine.state.publication_restart import DisposalPendingError
 from vast_engine.state.publication_switch import UncertainPublicationError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_failed_active_sync_never_retries_rename(tmp_path: Path) -> None:

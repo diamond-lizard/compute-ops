@@ -3,7 +3,7 @@
 """Evidence survives reopen without converting a partial startup to success."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
@@ -20,6 +20,9 @@ from vast_engine.state.pin_settlement import settle_pin
 from vast_engine.state.pins import host_key, pending_pin, usable_pin
 from vast_engine.state.readiness import readiness
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_synced_file_repairs_pin_but_never_invents_ssh(tmp_path: Path) -> None:

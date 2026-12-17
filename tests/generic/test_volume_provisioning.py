@@ -1,7 +1,7 @@
 """Tests for making a workflow a volume, and attaching it to what is rented."""
 
 import json
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from creation_support import FRESH_OURS, started
@@ -16,6 +16,9 @@ from vast_engine.volume_capacity import StorageRateMissingError
 from vast_engine.volume_creation import create_labelled_volume
 from vast_engine.volume_provisioning import CapacityChangedError, capacity_offer
 from vast_engine.volume_rates import VolumeRateChangedError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 PRICELESS = '{"offers": [{"id": 333, "machine_id": 20, "disk_space": 4096.0}]}'
 

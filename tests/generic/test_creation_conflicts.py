@@ -3,7 +3,7 @@
 """A conflicting result is evidence, not authority to adopt a different resource."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import (
@@ -24,11 +24,15 @@ from vast_engine.state.confirmation import record_result
 from vast_engine.state.creation_result import adopt_manual
 from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import start_rental
-from vast_engine.state.rental import Rental
 from vast_engine.state.resources import Observation, Provenance, Target, recorded
 from vast_engine.state.schema import StateError
-from vast_engine.state.terms import Quote
 from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.rental import Rental
+    from vast_engine.state.terms import Quote
 
 
 @pytest.mark.parametrize(("policy", "quote"), [(POLICY, INSTANCE), (FRESH, VOLUME)])

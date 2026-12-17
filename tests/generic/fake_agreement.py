@@ -8,7 +8,6 @@ by hand, so nothing ever asked whether the two agreed about one same rental.
 
 import io
 import json
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from fake_access import EchoTransport, access_in
@@ -32,6 +31,8 @@ from vast_engine.rent import rent_named_offer
 from vast_engine.volume_plan import VolumeIntent, VolumePlan
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from fake_transport import Answer
 
 

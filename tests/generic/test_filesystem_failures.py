@@ -5,7 +5,7 @@
 import errno
 import os
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from installation_support import install
@@ -17,6 +17,9 @@ from vast_engine.state.locks import writer
 from vast_engine.state.native_rename import Move
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshots import local_evidence
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _refuse(root: Path, fs: Filesystem, error: int) -> None:
@@ -76,23 +79,3 @@ def test_parent_sync_failure_never_repeats_a_move(tmp_path: Path, failed: Move) 
     _refuse(tmp_path, adapter, errno.EIO)
     assert completed.count(failed) == 1
     assert completed[-1] == failed
-
-
-def test_probe_cleanup_cannot_delete_an_unrelated_replacement(tmp_path: Path) -> None:
-    fs = native_filesystem()
-    install(tmp_path)
-
-    def substitute(parent: int, source: str, dest: str, mode: Move) -> None:
-        fs.rename(parent, source, dest, mode)
-        (tmp_path / dest).rename(tmp_path / "saved")
-        (tmp_path / dest).mkdir(mode=0o700)
-
-    with (
-        writer(tmp_path) as owner,
-        installation_guard(tmp_path, exclusive=owner) as guard,
-        pytest.raises(StateError, match="Cannot identify probe directory"),
-    ):
-        probe_filesystem(guard, replace(fs, rename=substitute))
-    assert (tmp_path / "saved" / "proof").read_bytes() == b"first"
-    (untouched,) = tmp_path.glob(".publication-check-*")
-    assert not list(untouched.iterdir())

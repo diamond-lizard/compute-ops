@@ -3,7 +3,7 @@
 """Neither a second process nor another grant from the same W may overlap."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from state_support import SECOND
@@ -23,6 +23,9 @@ from vast_engine.state.locks import WriterBusyError, writer
 from vast_engine.state.native_rename import Move
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_external_writer_excluded_through_checkpoint_and_close(tmp_path: Path) -> None:

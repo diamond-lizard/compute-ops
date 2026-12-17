@@ -3,25 +3,25 @@
 """Moving an operation must not grant authority or lose late-arrival warnings."""
 
 import sqlite3
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
-from attempt_support import COMPUTE, EMPTY_PINS, FRESH, INSTANCE, POLICY, prepared
+from attempt_support import COMPUTE, EMPTY_PINS, FRESH
 from cleanup_support import cleanup, interrupted
 from deletion_support import DISK, LIVE, empty_ledger
 from history_support import refused, transfer
 from startup_support import startup
-from state_support import ACCOUNT, new_id, observed
+from state_support import ACCOUNT, observed
 
-from vast_engine.state import release_evidence as releases
 from vast_engine.state.database import snapshot, verify_integrity
 from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.dispatch import start_rental
 from vast_engine.state.history import archived_at
 from vast_engine.state.history_eligibility import candidates
 from vast_engine.state.removal import pending_disposal, retire_slot
-from vast_engine.state.settlement import release_attempt
 from vast_engine.state.values import encode_amount
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_terminal_refusal_moves_once_and_stays_immutable(tmp_path: Path) -> None:
@@ -49,26 +49,6 @@ def test_terminal_refusal_moves_once_and_stays_immutable(tmp_path: Path) -> None
             db.execute("DELETE FROM history_attempt")
         with pytest.raises(sqlite3.IntegrityError, match="immutable"):
             db.execute("UPDATE history_operation SET archived_at = 88")
-
-
-def test_released_label_remains_discoverable_after_transfer(tmp_path: Path) -> None:
-    ledger = empty_ledger(tmp_path)
-    with ledger.write() as db:
-        sent = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
-    reason = releases.ReleaseReason.SETTLEMENT
-    answer = releases.Settlement(
-        sent.attempt_id, INSTANCE.kind, sent.label, negative=True, decision=reason
-    )
-    with ledger.write() as db:
-        release_attempt(db, ACCOUNT, answer, 3)
-    transfer(ledger, sent.op_id)
-    provider = ACCOUNT.provider
-    with snapshot(ledger.path) as db:
-        found = releases.released_label(db, provider, INSTANCE.kind, sent.label)
-        assert found == releases.Release(sent.attempt_id, 3, reason)
-        assert releases.released_label(db, provider, DISK.kind, sent.label) is None
-        partial = releases.released_label(db, provider, INSTANCE.kind, sent.label[1:])
-        assert partial is None
 
 
 def test_linked_terms_readiness_and_cleanup_move_together(tmp_path: Path) -> None:

@@ -1,8 +1,7 @@
 """Tests for reading the operator's configuration file and overriding it."""
 
 from collections.abc import Mapping
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -14,6 +13,9 @@ from vast_engine.config_reader import (
     program_section,
     read_config_file,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_reads_and_parses_a_file(tmp_path: Path) -> None:

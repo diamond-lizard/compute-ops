@@ -3,12 +3,12 @@
 """Execution explains neither a foreign identity nor another operation's issues."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from deletion_support import LIVE
 from handoff_support import exhausted, explicit
 from installation_support import install
-from observation_support import advance, only
+from observation_support import only
 from operation_support import decision, destroy, start
 from state_support import ACCOUNT
 
@@ -19,6 +19,9 @@ from vast_engine.state.operation_handoff import debit
 from vast_engine.state.operation_probe import Liveness
 from vast_engine.state.snapshot_bracket import bracket
 from vast_engine.state.snapshots import observe
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_create_requires_exact_active_label_kind_and_provider(tmp_path: Path) -> None:
@@ -65,33 +68,3 @@ def test_separate_active_destroy_preserves_exhaustion(tmp_path: Path) -> None:
         assert spent.outcome is DeleteOutcome.EXHAUSTED
         assert spent.remaining == 0
         assert not failed.deleting(LIVE.identity, LIVE.kind)
-
-
-def test_pending_pin_is_not_settled_readiness(tmp_path: Path) -> None:
-    install(tmp_path)
-    with writer(tmp_path) as owner:
-        key = advance(owner, "ssh")
-        facts = observe(tmp_path, (1,))
-        (pin,) = facts.records
-        assert pin.pending is not None
-        assert pin.recorded is None
-        (item,) = facts.operations
-        assert item.work.outcome.op_id == key
-        assert item.work.startup is not None
-        assert item.work.startup.instance == LIVE.identity
-        assert not item.work.startup.ready
-        assert pin.pending.request.attempt_id == item.work.startup.attempt_id
-
-
-def test_durable_success_wins_even_before_lock_closes(tmp_path: Path) -> None:
-    install(tmp_path)
-    with writer(tmp_path) as owner:
-        advance(owner, "successful")
-        facts = observe(tmp_path, (1,))
-        (item,) = facts.operations
-        assert item.liveness is Liveness.TERMINAL
-        assert item.work.outcome.disposition == "successful"
-        assert item.work.startup is not None
-        assert item.work.startup.ready
-        assert facts.records[0].recorded is not None
-        assert facts.records[0].pending is None

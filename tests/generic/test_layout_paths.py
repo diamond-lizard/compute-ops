@@ -2,7 +2,7 @@
 # Check reserved root names, lost coordination and private file safety with make pytest.
 """Never read legacy contents or repair a foreign directory to allow reuse."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
@@ -13,6 +13,9 @@ from vast_engine.state.layout import Status
 from vast_engine.state.layout_entries import GUARD, MARKER, RECEIPT, WRITER
 from vast_engine.state.locks import writer
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize(

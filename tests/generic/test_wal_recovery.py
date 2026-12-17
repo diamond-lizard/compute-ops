@@ -6,7 +6,7 @@ import shutil
 import sqlite3
 from contextlib import closing
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from state_support import SECOND
@@ -21,6 +21,9 @@ from vast_engine.state.locks import writer
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshots import local_evidence
 from vast_engine.state.transactions import Stamp, inspect_state, stamp
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _only_main(root: Path, path: Path, initial: Stamp) -> None:

@@ -2,11 +2,8 @@
 # Drive the real exhaustion-to-cleanup transition with make pytest.
 """Exhaust the instance budget while preserving the fresh volume's only try."""
 
-import sqlite3
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from attempt_support import FRESH, INSTANCE, identified, prepared
 from deletion_support import DISK, LIVE
@@ -21,13 +18,14 @@ from vast_engine.state.database import snapshot
 from vast_engine.state.delete_evidence import DeleteReport, Reply
 from vast_engine.state.deletions import Deletion, deletion
 from vast_engine.state.dispatch import record_dispatch
-from vast_engine.state.installation import Installation, installation
+from vast_engine.state.installation import installation
 from vast_engine.state.locks import WriterLock, writer
 from vast_engine.state.operation_effects import Receipt
 from vast_engine.state.operation_handoff import debit, settle
 from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.operation_write import Decision, write
-from vast_engine.state.recovery_progress import Resolution
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def exhausted(root: Path) -> Deletion:
@@ -78,21 +76,3 @@ def check_outcome(root: Path, old: Deletion, key: str, *, committed: bool) -> No
             assert state == ("cleanup_volume", "unresolved")
         else:
             assert state == ("cleanup_instance", "failed")
-
-
-@contextmanager
-def boundary(
-    tree: Installation,
-    choice: Decision,
-    audit: Resolution | None,
-    *,
-    pause: Callable[[], None],
-    after: bool,
-) -> Iterator[sqlite3.Connection]:
-    """Stop immediately before or after real commit while still under the guard."""
-    with write(tree, choice, audit) as db:
-        yield db
-        if not after:
-            pause()
-    if after:
-        pause()

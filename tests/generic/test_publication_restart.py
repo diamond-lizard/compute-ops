@@ -2,7 +2,7 @@
 # Check publication restart holds and abandonment with make pytest.
 """Only a proven first-use abandonment can return to a locks-only root."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from absent_stage_support import prepare_root
@@ -16,6 +16,9 @@ from vast_engine.state.locks import writer
 from vast_engine.state.publication import ensure_bound, finish_publication
 from vast_engine.state.publication_receipt import Stable
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("lost", [True, False])

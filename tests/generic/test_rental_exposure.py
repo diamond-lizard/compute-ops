@@ -4,7 +4,7 @@
 
 from dataclasses import replace
 from decimal import Decimal
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import INSTANCE, POLICY
@@ -18,6 +18,9 @@ from vast_engine.state.deletion_types import Presence
 from vast_engine.state.exposure import Rate
 from vast_engine.state.rejections import Rejection, reject
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_mixed_exposure_needs_a_separate_complete_answer(tmp_path: Path) -> None:

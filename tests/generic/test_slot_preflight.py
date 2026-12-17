@@ -3,7 +3,7 @@
 """No provider calls; isolated pin inventories model changes between checks."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, identified, prepared
@@ -16,18 +16,20 @@ from vast_engine.state.database import change, snapshot
 from vast_engine.state.dispatch import start_rental
 from vast_engine.state.pin_slots import PinSlotError, inspect_pins, slot_name
 from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.rental import Rental
 from vast_engine.state.retry import retry_wait
 from vast_engine.state.schema import StateError
-from vast_engine.state.terms import Quote
 from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.rental import Rental
+    from vast_engine.state.terms import Quote
 
 
 @pytest.mark.parametrize(("policy", "quote"), [(POLICY, INSTANCE), (FRESH, VOLUME)])
 def test_occupied_path_blocks_even_the_first_volume_charge(
-    tmp_path: Path,
-    policy: Rental,
-    quote: Quote,
+    tmp_path: Path, policy: Rental, quote: Quote
 ) -> None:
     path, owner, first = staged(tmp_path)
     directory = tmp_path / "known-hosts"

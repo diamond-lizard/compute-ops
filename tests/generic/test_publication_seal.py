@@ -4,7 +4,7 @@
 
 import sqlite3
 from contextlib import closing
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from installation_support import install
@@ -19,6 +19,9 @@ from vast_engine.state.pin_slots import slot_name
 from vast_engine.state.publication import finish_publication
 from vast_engine.state.publication_receipt import Phase, Stable, marker
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _damage(active: Path, damage: str) -> None:

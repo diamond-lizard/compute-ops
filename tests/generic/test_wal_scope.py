@@ -5,7 +5,7 @@
 import sqlite3
 import sys
 from contextlib import closing
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from state_support import ACCOUNT, staged
@@ -17,6 +17,9 @@ from vast_engine.state.installation import installation
 from vast_engine.state.locks import writer
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("writable", [True, False])

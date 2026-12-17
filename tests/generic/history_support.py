@@ -2,8 +2,9 @@
 # Exercise historical transfer against disposable, writer-owned SQLite databases.
 """Create committed terminal evidence independently of later maintenance."""
 
+from typing import TYPE_CHECKING
+
 from attempt_support import INSTANCE, POLICY, prepared
-from deletion_support import Ledger
 from state_support import ACCOUNT, new_id, observed
 
 from vast_engine.state.attempts import Attempt, AttemptStatus, read_attempt
@@ -11,6 +12,9 @@ from vast_engine.state.connections import connection
 from vast_engine.state.dispatch import start_rental
 from vast_engine.state.history import archive
 from vast_engine.state.rejections import Rejection, reject
+
+if TYPE_CHECKING:
+    from deletion_support import Ledger
 
 
 def refused(ledger: Ledger) -> Attempt:

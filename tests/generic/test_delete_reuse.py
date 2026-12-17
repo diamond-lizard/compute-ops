@@ -3,7 +3,7 @@
 """Unresolved effects and fresh storage must both prevent unsafe attachment."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH, INSTANCE, MOUNT, POLICY, VOLUME, identified, prepared
@@ -20,6 +20,9 @@ from vast_engine.state.rejections import Rejection, reject
 from vast_engine.state.retry import retry_wait
 from vast_engine.state.schema import StateError
 from vast_engine.state.volume_risk import require_reusable
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_earlier_uncertainty_survives_newer_refusals(tmp_path: Path) -> None:

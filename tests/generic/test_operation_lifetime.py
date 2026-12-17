@@ -2,7 +2,7 @@
 # Exercise operation publication and recovery ownership with make pytest.
 """A durable identity links interrupted executions without granting replay."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from deletion_support import LIVE
@@ -17,6 +17,9 @@ from vast_engine.state.operation_handoff import debit
 from vast_engine.state.operations import resume
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshots import local_evidence
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_unresolved_release_and_resume_share_the_same_inode(tmp_path: Path) -> None:

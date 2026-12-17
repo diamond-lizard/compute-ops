@@ -1,7 +1,7 @@
 """Tests for the offers and situations renting refuses outright."""
 
 import io
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from fake_access import access_in
@@ -13,6 +13,9 @@ from fake_transport import ScriptedTransport, ok
 from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
 from vast_engine.offer_validation import OfferUnsuitableError
 from vast_engine.rent import RentalDeclinedError, rent_named_offer
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_an_interruptible_offer_is_refused_before_anything_is_rented(

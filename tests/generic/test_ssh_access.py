@@ -1,7 +1,7 @@
 """Tests for the SSH key checks that happen before anything is rented."""
 
 import json
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from fake_client import scripted_client
@@ -13,6 +13,9 @@ from vast_engine.ssh_access import (
     prepare_ssh_access,
     read_public_key,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 REGISTERED = '{"success": true, "key": {"id": 123}}'
 

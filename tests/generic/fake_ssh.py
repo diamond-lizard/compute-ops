@@ -5,13 +5,17 @@ answers as a real instance might, so that waiting, mounting and host-key logic
 are all exercised for real without a machine, a network, or a rented instance.
 """
 
-from collections.abc import Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from vast_engine.command_runner import CommandResult
 from vast_engine.identity import ResourceId
 from vast_engine.ssh_target import SshTarget
 from vast_engine.ssh_transport import Probe, Reachability
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from vast_engine.command_runner import CommandResult
 
 
 class ScriptedSsh:

@@ -2,10 +2,9 @@
 # Schedule reader and writer interleavings during make pytest.
 """Synchronise the real probe and commit with bounded waits instead of sleeps."""
 
-from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from threading import Barrier
+from typing import TYPE_CHECKING
 
 from attempt_support import identified
 from deletion_support import LIVE
@@ -17,10 +16,15 @@ from vast_engine.state.confirmation import confirm
 from vast_engine.state.connections import connection
 from vast_engine.state.history import archive
 from vast_engine.state.installation import Installation, installation
-from vast_engine.state.locks import WriterLock
 from vast_engine.state.operation_probe import Liveness, probe
 from vast_engine.state.rejections import Rejection, reject
 from vast_engine.state.snapshots import ReportEvidence, observe
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from vast_engine.state.locks import WriterLock
 
 
 def race(

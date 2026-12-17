@@ -4,13 +4,16 @@
 
 import ast
 import hashlib
-from collections.abc import Iterator
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from patch_bindings import bind, parameters
 from patch_symbols import UNKNOWN, Bindings, Names, resolve
 from patch_targets import describe, recognised, targets
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
 
 type Definition = ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef
 

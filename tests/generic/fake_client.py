@@ -5,12 +5,15 @@ recovery is wired together, and none of them ever really waits.
 """
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from vast_engine.config_schema import RetryConfig
-from vast_engine.http_transport import HttpTransport
 from vast_engine.recovery import Recovery
-from vast_engine.retry_reporting import RetryNotice
 from vast_engine.vast_client import VastClient
+
+if TYPE_CHECKING:
+    from vast_engine.http_transport import HttpTransport
+    from vast_engine.retry_reporting import RetryNotice
 
 API_KEY = "not-a-real-key-0123456789"
 POLICY = RetryConfig(initial_backoff_seconds=1, max_backoff_seconds=4, max_attempts=3)

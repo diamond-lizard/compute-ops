@@ -10,8 +10,7 @@ a member without a row fails at once; adding a row that does not describe what
 really happens fails as soon as it is rented under.
 """
 
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fake_agreement import carry_out
 
@@ -21,6 +20,9 @@ from vast_engine.volume_plan import (
     creates_volume,
     describe_plan,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # Every intent, and whether renting under it ends with a volume attached.
 ATTACHES: dict[VolumeIntent, bool] = {

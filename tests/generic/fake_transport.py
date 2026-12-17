@@ -6,9 +6,12 @@ against real responses in a controlled order, with no network and no money at
 risk.
 """
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from vast_engine.http_types import HttpRequest, HttpResponse, NetworkFailureError
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 Answer = HttpResponse | NetworkFailureError
 

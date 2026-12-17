@@ -3,7 +3,7 @@
 """An idle lock can still belong to an operation with future obligations."""
 
 import fcntl
-from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
@@ -20,6 +20,9 @@ from vast_engine.state.operation_retirement import retire
 from vast_engine.state.operations import resume
 from vast_engine.state.rejections import Rejection, reject
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("archive_first", [False, True])

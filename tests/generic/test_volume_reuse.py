@@ -1,7 +1,7 @@
 """Tests for which volumes a root has, and for keeping two roots apart."""
 
 import json
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH
@@ -12,9 +12,13 @@ from rental_fixtures import running
 from resource_fixtures import adopted
 
 from vast_engine.identity import ResourceId, ResourceKind
-from vast_engine.vast_client import VastClient
 from vast_engine.volume_reuse import ReuseUndeterminedError, existing_volumes
 from vast_engine.volume_view import ExistingVolume
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.vast_client import VastClient
 
 
 def account_with(*volume_ids: int, machine: int = 20) -> VastClient:

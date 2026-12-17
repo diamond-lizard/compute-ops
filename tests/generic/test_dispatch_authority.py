@@ -3,7 +3,7 @@
 """A valid account for another provider cannot continue a fresh-volume rental."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH, INSTANCE, prepared
@@ -20,6 +20,9 @@ from vast_engine.state.operation_ids import OperationIds
 from vast_engine.state.resources import recorded
 from vast_engine.state.schema import StateError
 from vast_engine.state.unresolved_attempts import unresolved
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_other_bound_provider_cannot_continue_rental(tmp_path: Path) -> None:

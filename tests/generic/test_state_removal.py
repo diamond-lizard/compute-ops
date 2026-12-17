@@ -3,7 +3,7 @@
 """A volume and instance sharing an ID must never share a deletion or pin."""
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import EMPTY_PINS, POLICY
@@ -24,6 +24,9 @@ from vast_engine.state.pins import host_key, pending_pin, usable_pin
 from vast_engine.state.removal import pending_disposal, retire_slot
 from vast_engine.state.resources import Observation, Target, recorded
 from vast_engine.state.schema import StateError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_later_absence_preserves_record_until_confirmed_forget(tmp_path: Path) -> None:

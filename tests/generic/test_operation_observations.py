@@ -4,7 +4,7 @@
 
 import fcntl
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from installation_support import install, restore_copy
@@ -17,6 +17,9 @@ from vast_engine.state.operations import resume
 from vast_engine.state.schema import StateError
 from vast_engine.state.snapshot_bracket import bracket
 from vast_engine.state.snapshots import observe
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_shared_readers_and_unrelated_writer_are_not_execution(tmp_path: Path) -> None:

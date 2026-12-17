@@ -6,8 +6,7 @@ import multiprocessing
 import os
 import signal
 from dataclasses import replace
-from multiprocessing.connection import Connection
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from publication_support import publish_copy, storage
@@ -19,6 +18,10 @@ from vast_engine.state.installation_probe import inspect_installation
 from vast_engine.state.locks import writer
 from vast_engine.state.publication import ensure_bound
 from vast_engine.state.snapshots import local_evidence
+
+if TYPE_CHECKING:
+    from multiprocessing.connection import Connection
+    from pathlib import Path
 
 
 def _mkdir(path: Path, pipe: Connection) -> None:

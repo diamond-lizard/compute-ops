@@ -2,11 +2,8 @@
 # Exercise real short SQLite transactions for each simulated delete step.
 """Disposable deletion scenarios with no network or external resource access."""
 
-import sqlite3
-from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from startup_support import INSTANCE_ID, VOLUME_ID
 from state_support import ACCOUNT, PrivateWriter, new_id, observed, owned, staged
@@ -19,6 +16,11 @@ from vast_engine.state.delete_results import record_reply
 from vast_engine.state.delete_tries import charge_try
 from vast_engine.state.deletion_types import DeleteBudget, Presence, TargetCheck
 from vast_engine.state.deletions import Deletion, deletion
+
+if TYPE_CHECKING:
+    import sqlite3
+    from contextlib import AbstractContextManager
+    from pathlib import Path
 
 LIVE: Final = TargetCheck(INSTANCE_ID, ResourceKind.INSTANCE, Presence.LIVE)
 DISK: Final = TargetCheck(VOLUME_ID, ResourceKind.VOLUME, Presence.LIVE)

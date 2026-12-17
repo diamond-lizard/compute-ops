@@ -4,14 +4,18 @@
 
 import hashlib
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-import pytest
 from check_project import report
 from patch_exceptions import APPROVED
 from patch_policy import PatchPolicy
 from patch_sites import sites
 from source_limits import check_structure
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    import pytest
 
 
 def test_inherited_size_entry_cannot_hide_runtime_substitution(tmp_path: Path) -> None:

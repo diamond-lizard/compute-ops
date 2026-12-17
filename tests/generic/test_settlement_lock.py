@@ -3,7 +3,7 @@
 """Reacquiring a writer does not revive old facts or retry a settlement."""
 
 from contextlib import ExitStack
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from fake_waiting import FakeClock, instant_waiting
@@ -12,6 +12,9 @@ from vast_engine.state.locks import WriterBusyError, writer
 from vast_engine.state.schema import StateError
 from vast_engine.state.settlement_lock import settlement_writer
 from vast_engine.waiting import Waiting
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class _ReleaseClock(FakeClock):

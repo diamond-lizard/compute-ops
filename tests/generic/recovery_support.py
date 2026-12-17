@@ -2,20 +2,25 @@
 # Build isolated installation changes for make pytest, never publish any files.
 """Simulate the storage boundary on a disposable SQLite staging database."""
 
-import sqlite3
-from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import TYPE_CHECKING
 
-from deletion_support import Ledger
 from state_support import ACCOUNT, observed
 
 from vast_engine.state.connections import connection
 from vast_engine.state.database import snapshot
-from vast_engine.state.deletion_types import TargetCheck
 from vast_engine.state.recovery import Recovery, RestoreReceipt, require_recovery
 from vast_engine.state.recovery_assessment import Assessment
 from vast_engine.state.recovery_progress import Action, Resolution, repair
 from vast_engine.state.restoration import stage_recovery
+
+if TYPE_CHECKING:
+    import sqlite3
+    from collections.abc import Iterator
+
+    from deletion_support import Ledger
+
+    from vast_engine.state.deletion_types import TargetCheck
 
 
 def install(ledger: Ledger) -> Recovery:

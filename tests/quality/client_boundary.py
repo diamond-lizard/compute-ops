@@ -3,8 +3,10 @@
 """Check the resolved import graph, not the spelling of a particular import."""
 
 from collections import deque
-from collections.abc import Iterator, Mapping
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
 
 _CLIENT: Final = "vast_engine.vast_client"
 _FORBIDDEN: Final = frozenset(

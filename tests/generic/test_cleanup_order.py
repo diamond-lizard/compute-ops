@@ -4,7 +4,7 @@
 
 import sqlite3
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH, MOUNT, POLICY
@@ -22,6 +22,9 @@ from vast_engine.state.deletions import pending_for
 from vast_engine.state.resources import recorded
 from vast_engine.state.schema import StateError
 from vast_engine.state.volume_risk import require_reusable
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_instance_before_fresh_volume_with_independent_budgets(tmp_path: Path) -> None:
