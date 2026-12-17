@@ -36,7 +36,8 @@ def _where(error: ValidationError) -> str:
     return "; ".join(shown)
 
 
-def _validated(document: object) -> BackupManifest:
+def validate_manifest(document: object) -> BackupManifest:
+    """Validate a parsed document, raising ``StateError`` on any field defect."""
     try:
         return BackupManifest.model_validate(document)
     except ValidationError as error:
@@ -44,13 +45,13 @@ def _validated(document: object) -> BackupManifest:
         raise StateError(message) from None
 
 
-def decode_manifest(data: bytes) -> BackupManifest:
-    """Parse and validate manifest bytes, raising ``StateError`` on any defect."""
+def parse_document(data: bytes) -> object:
+    """Parse manifest bytes as strict JSON, raising ``StateError`` on any defect."""
     if len(data) > MAX_BYTES:
         message = "Backup manifest is too large"
         raise StateError(message)
     try:
-        document = json.loads(
+        return json.loads(
             data.decode("utf-8"),
             object_pairs_hook=_unique,
             parse_constant=_no_constant,
@@ -58,12 +59,16 @@ def decode_manifest(data: bytes) -> BackupManifest:
     except ValueError, RecursionError:
         message = "Backup manifest is not strict JSON without duplicate keys"
         raise StateError(message) from None
-    return _validated(document)
+
+
+def decode_manifest(data: bytes) -> BackupManifest:
+    """Parse and validate manifest bytes, raising ``StateError`` on any defect."""
+    return validate_manifest(parse_document(data))
 
 
 def encode_manifest(manifest: BackupManifest) -> bytes:
     """Return canonical bytes, revalidating so an unchecked copy is refused."""
-    document = _validated(manifest.model_dump(mode="json"))
+    document = validate_manifest(manifest.model_dump(mode="json"))
     text = json.dumps(document.model_dump(mode="json"), separators=(",", ":"))
     data = f"{text}\n".encode("ascii")
     if len(data) > MAX_BYTES:
