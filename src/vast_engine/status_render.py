@@ -6,12 +6,16 @@ identifier. Rendering here keeps structured output exactly as it was.
 Running work is listed beneath the resources and is never an issue.
 """
 
-from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
 
 from vast_engine.cost_report import money
 from vast_engine.markdown_table import markdown_table
 from vast_engine.reconcile_tables import work_table
-from vast_engine.reconcile_types import ResourceView
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from vast_engine.reconcile_types import ResourceView
 
 HEADERS = ("kind", "vast id", "machine", "price", "cost so far", "label")
 ACTIVE_HEADING = "active — running now, not an issue"

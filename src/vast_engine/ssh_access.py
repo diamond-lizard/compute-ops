@@ -10,10 +10,14 @@ instance comes up. The private key never leaves the operator's own machine; only
 the public half is ever sent.
 """
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.ssh_key_registration import ensure_ssh_key
-from vast_engine.vast_client import VastClient
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.vast_client import VastClient
 
 PUBLIC_KEY_SUFFIX = ".pub"
 

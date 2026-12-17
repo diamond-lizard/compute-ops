@@ -1,11 +1,13 @@
 """SSH operations for probing an instance, running commands and copying files."""
 
 from enum import StrEnum
-from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
-from vast_engine.command_runner import CommandResult
-from vast_engine.ssh_target import SshTarget
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.command_runner import CommandResult
+    from vast_engine.ssh_target import SshTarget
 
 
 class Reachability(StrEnum):

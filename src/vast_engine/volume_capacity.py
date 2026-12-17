@@ -9,9 +9,12 @@ the rental is confirmed. Capacity that publishes no storage rate is never
 guessed at: there is nothing to state or to order by.
 """
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from vast_engine.vast_payloads import Record
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from vast_engine.vast_payloads import Record
 
 
 class NoVolumeCapacityError(Exception):

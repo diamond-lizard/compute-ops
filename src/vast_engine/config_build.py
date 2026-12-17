@@ -6,12 +6,15 @@ the wrong type, unusable, or left at the example's placeholder stops the run
 with a message naming that setting.
 """
 
-from collections.abc import Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.config_errors import InvalidSettingError
 from vast_engine.config_schema import GenericConfig, RetryConfig
 from vast_engine.config_values import text, whole_number
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 GENERIC_SECTION = "generic"
 

@@ -8,10 +8,13 @@ Whatever is quoted back has been redacted first.
 
 import json
 from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
-from vast_engine.http_types import HttpResponse
 from vast_engine.redaction import summarise
 from vast_engine.vast_errors import ApiStatusError, MalformedResponseError
+
+if TYPE_CHECKING:
+    from vast_engine.http_types import HttpResponse
 
 FIRST_ERROR_STATUS = 400
 MESSAGE_FIELDS = ("msg", "message", "detail")

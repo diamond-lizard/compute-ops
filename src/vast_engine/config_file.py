@@ -12,8 +12,11 @@ contents is a separate concern.
 """
 
 import os
-from collections.abc import Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 CONFIG_DIR_NAME = "speakjump-ops"
 CONFIG_FILE_NAME = "config.yml"

@@ -5,19 +5,20 @@ endpoint; otherwise every command is None. Rendering never creates, reads
 into or changes any file.
 """
 
-from pathlib import Path
 from typing import TYPE_CHECKING
 
-from vast_engine.config_schema import GenericConfig
 from vast_engine.instance_target import target_for_instance, target_for_record
 from vast_engine.reach_commands import fetch_command, reach_command
-from vast_engine.ssh_target import SshTarget
 from vast_engine.usable_known_hosts import PinLookup, usable_known_hosts
-from vast_engine.vast_client import VastClient
-from vast_engine.vast_payloads import Record
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.config_schema import GenericConfig
     from vast_engine.identity import ResourceId
+    from vast_engine.ssh_target import SshTarget
+    from vast_engine.vast_client import VastClient
+    from vast_engine.vast_payloads import Record
 
 
 def instance_commands(

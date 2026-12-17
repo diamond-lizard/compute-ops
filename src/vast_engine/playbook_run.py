@@ -8,8 +8,11 @@ number is nonzero, and nothing downstream reinterprets it.
 
 import json
 import subprocess
-from collections.abc import Mapping
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
 
 
 def run_playbook(

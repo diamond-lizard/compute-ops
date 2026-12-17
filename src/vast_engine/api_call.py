@@ -7,10 +7,13 @@ notice or an error can say what was being attempted in words an operator
 recognises, without ever quoting a credential.
 """
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
-from vast_engine.call_kinds import CallKind
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from vast_engine.call_kinds import CallKind
 
 
 @dataclass(frozen=True)

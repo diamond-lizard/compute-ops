@@ -6,8 +6,11 @@ means, only how to carry one call to it and one answer back, so that a test can
 construct either by hand without a network.
 """
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 DEFAULT_TIMEOUT_SECONDS = 30.0
 

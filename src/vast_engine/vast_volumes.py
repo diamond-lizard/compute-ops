@@ -8,10 +8,14 @@ finding a freshly created volume means listing what exists and looking for it.
 That is no loss: the account's own state is what this project trusts anyway.
 """
 
+from typing import TYPE_CHECKING
+
 from vast_engine.api_call import ApiCall
 from vast_engine.call_kinds import CallKind
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_payloads import Record, records_under, text_under
+
+if TYPE_CHECKING:
+    from vast_engine.vast_client import VastClient
 
 VOLUMES_PATH = "/api/v0/volumes/"
 

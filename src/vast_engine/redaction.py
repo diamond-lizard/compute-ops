@@ -7,7 +7,10 @@ Redaction therefore happens here, at that one point of conversion, rather than
 being remembered at each place text is produced.
 """
 
-from collections.abc import Mapping
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 REDACTED = "[redacted]"
 SENSITIVE_HEADERS = frozenset({"authorization", "cookie", "set-cookie", "x-api-key"})

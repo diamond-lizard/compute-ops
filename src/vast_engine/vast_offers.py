@@ -6,12 +6,16 @@ vast.ai reports them, in full, for something further up to present and for the
 operator to choose from.
 """
 
-from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
 from vast_engine.api_call import ApiCall
 from vast_engine.call_kinds import CallKind
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_payloads import Record, records_under
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from vast_engine.vast_client import VastClient
 
 OFFER_SEARCH_PATH = "/api/v0/bundles/"
 VOLUME_OFFER_SEARCH_PATH = "/api/v0/volumes/search/"

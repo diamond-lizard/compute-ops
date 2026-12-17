@@ -14,15 +14,16 @@ The concrete half of the transport lives here alone, so that everything built on
 it can be exercised without a machine to connect to.
 """
 
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from vast_engine.command_runner import CommandResult, CommandRunner, run_command
 from vast_engine.openssh_options import HostKeyTrust, scp_command, ssh_command
 from vast_engine.ssh_diagnosis import diagnose
-from vast_engine.ssh_target import SshTarget
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.ssh_target import SshTarget
     from vast_engine.ssh_transport import Probe
 
 PROBE_COMMAND = "true"

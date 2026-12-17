@@ -5,7 +5,10 @@ A missing value becomes a dash rather than Python's "None", and any pipe
 inside a cell is escaped so it cannot break the table's own framing.
 """
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 def markdown_table(headers: Sequence[str], rows: Sequence[Sequence[object]]) -> str:

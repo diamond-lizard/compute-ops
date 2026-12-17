@@ -7,9 +7,12 @@ outright when someone outbid it, and an undersized one cannot run the work at
 all, so either would waste the rental it was about to pay for.
 """
 
-from vast_engine.offer_query import Requirement
-from vast_engine.offers import Offer
-from vast_engine.vast_errors import ApiStatusError
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from vast_engine.offer_query import Requirement
+    from vast_engine.offers import Offer
+    from vast_engine.vast_errors import ApiStatusError
 
 # vast.ai answers an accepted offer that has just been taken with one of these,
 # and names the offer in its own error code.

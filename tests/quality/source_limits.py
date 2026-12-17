@@ -18,13 +18,7 @@ MAX_OTHER_LINES = 100
 MAX_DEPTH = 3
 
 # Remove each entry when its file changes. Never refresh a digest to hide a change.
-INHERITED: Mapping[str, str] = MappingProxyType(
-    {
-        "src/vast_engine/vast_charges.py": (
-            "66f3146360ad0d4586c70278927bbcb3f2cad85ed15926c56681497211337a80"
-        ),
-    },
-)
+INHERITED: Mapping[str, str] = MappingProxyType({})
 
 
 def excessive_depth(source: bytes) -> int | None:

@@ -5,8 +5,9 @@ tested, as the small decision it is: may this kind of call be repeated at all,
 is there an attempt left to make, and how long should the wait be.
 """
 
+from typing import TYPE_CHECKING
+
 from vast_engine.call_kinds import CallKind
-from vast_engine.config_schema import RetryConfig
 from vast_engine.retry_errors import (
     CREATE_ADVICE,
     DESTROY_ADVICE,
@@ -14,6 +15,9 @@ from vast_engine.retry_errors import (
     TransientFailurePersistedError,
 )
 from vast_engine.transient import TransientFailure, is_retryable
+
+if TYPE_CHECKING:
+    from vast_engine.config_schema import RetryConfig
 
 BACKOFF_GROWTH = 2
 

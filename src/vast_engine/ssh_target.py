@@ -11,10 +11,11 @@ only key ever offered. Nothing here discovers or guesses a key.
 """
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from vast_engine.identity import ResourceId
 
 DEFAULT_USER = "root"

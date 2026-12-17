@@ -9,10 +9,14 @@ key twice is harmless --- so, unlike creating an instance or a volume, this is
 simply tried again after any transient failure.
 """
 
+from typing import TYPE_CHECKING
+
 from vast_engine.api_call import ApiCall
 from vast_engine.call_kinds import CallKind
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_payloads import Record, record_under
+
+if TYPE_CHECKING:
+    from vast_engine.vast_client import VastClient
 
 SSH_KEYS_PATH = "/api/v0/ssh/"
 

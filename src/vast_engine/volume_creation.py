@@ -14,13 +14,13 @@ from typing import TYPE_CHECKING
 
 from vast_engine.adoption import adopted_volume_id
 from vast_engine.creation_recheck import recheck
-from vast_engine.vast_client import VastClient
 from vast_engine.vast_errors import VastApiError
 from vast_engine.vast_volumes import create_volume
 
 if TYPE_CHECKING:
     from vast_engine.rental_run import RentalRun
     from vast_engine.state.resources import Resource
+    from vast_engine.vast_client import VastClient
 
 
 class UnidentifiedVolumeError(Exception):

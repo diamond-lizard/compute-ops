@@ -10,11 +10,14 @@ cannot be read, or whose output is not made of fingerprints, is a refusal, and
 how many keys are acceptable is for the caller that receives them to decide.
 """
 
-from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from vast_engine.command_runner import CommandRunner
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+
+    from vast_engine.command_runner import CommandRunner
 
 KEYGEN_COMMAND = "ssh-keygen"
 FINGERPRINT_MARKER = "SHA256:"

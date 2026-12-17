@@ -6,7 +6,7 @@ path that a caller could mistake for a recorded key.
 """
 
 import shlex
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from vast_engine.openssh_options import (
     SCP_COMMAND,
@@ -14,7 +14,11 @@ from vast_engine.openssh_options import (
     HostKeyTrust,
     connection_options,
 )
-from vast_engine.ssh_target import SshTarget
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.ssh_target import SshTarget
 
 
 def reach_command(target: SshTarget, known_hosts: Path | None) -> str | None:

@@ -12,7 +12,10 @@ kind is forgotten at a time, so a volume sharing a number with an instance is
 never swept away with it.
 """
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class NothingRecordedError(Exception):

@@ -8,10 +8,9 @@ the kind is an argument: the same lost connection is worth trying again on a
 read, and is a genuinely unclear outcome on a creation.
 """
 
-from vast_engine.call_kinds import CallKind
-from vast_engine.http_transport import HttpTransport
+from typing import TYPE_CHECKING
+
 from vast_engine.http_types import HttpRequest, HttpResponse, NetworkFailureError
-from vast_engine.recovery import Recovery
 from vast_engine.retry_reporting import RetryNotice
 from vast_engine.retry_rules import (
     backoff_seconds,
@@ -19,6 +18,11 @@ from vast_engine.retry_rules import (
     ensure_retryable,
 )
 from vast_engine.transient import TransientFailure, TransientReason, failure_in
+
+if TYPE_CHECKING:
+    from vast_engine.call_kinds import CallKind
+    from vast_engine.http_transport import HttpTransport
+    from vast_engine.recovery import Recovery
 
 
 def send_with_retries(
