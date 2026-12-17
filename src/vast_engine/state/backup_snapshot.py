@@ -8,22 +8,24 @@ from typing import TYPE_CHECKING
 
 from vast_engine.state import backup_snapshot_files as files
 from vast_engine.state.backup_snapshot_evidence import (
+    Admission,
+    SchemaEvidence,
     SnapshotEvidence,
     capture,
     require_same,
 )
-from vast_engine.state.backup_snapshot_writer import SnapshotWriter
-from vast_engine.state.connections import connection
+from vast_engine.state.backup_snapshot_writer import (
+    Copier,
+    SnapshotWriter,
+    read_copy,
+    write_copy,
+)
 from vast_engine.state.schema import StateError
-from vast_engine.state.transactions import atomic
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
     from vast_engine.state.locks import WriterLock
-
-type Copier = Callable[[sqlite3.Connection, sqlite3.Connection], None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,36 +38,27 @@ class BackupSnapshot:
     digest: str
 
 
-def _write(
-    source: sqlite3.Connection, writer: SnapshotWriter, path: Path, copy: Copier
-) -> None:
-    """Create the file exclusively, copy, then checkpoint fully before close."""
-    with connection(path, writer, create=True) as db:
-        copy(source, db)
-        if db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone() != (0, 0, 0):
-            message = "Backup snapshot checkpoint incomplete; file kept unverified"
-            raise StateError(message)
-
-
-def _reopen(writer: SnapshotWriter, path: Path) -> SnapshotEvidence:
-    """Read the copy through a new connection; SQLite removes its companions."""
-    with connection(path, writer) as db, atomic(db, write=False):
-        return capture(db)
+@dataclass(frozen=True, slots=True)
+class _Plan:
+    copy: Copier
+    read: SchemaEvidence
+    admission: Admission | None
 
 
 def _verified(
     source: sqlite3.Connection,
     writer: SnapshotWriter,
     path: Path,
-    copy: Copier,
+    plan: _Plan,
     parent: int,
 ) -> BackupSnapshot:
-    expected = capture(source)
+    admitted = plan.admission
+    expected = plan.read(source) if admitted is None else admitted.observed
     files.require_fresh(parent)
-    _write(source, writer, path, copy)
+    write_copy(source, writer, path, plan.copy)
     files.require_closed(parent)
     inode = files.identity(parent)
-    actual = _reopen(writer, path)
+    actual = read_copy(writer, path, plan.read)
     files.require_closed(parent)
     require_same(expected, actual)
     size, digest = files.digest(parent, inode)
@@ -77,21 +70,25 @@ def copy_snapshot(
     owner: WriterLock,
     path: Path,
     copy: Copier = sqlite3.Connection.backup,
+    admission: Admission | None = None,
 ) -> BackupSnapshot:
     """Copy to ``path`` (snapshot.sqlite3) in a private stage directory.
 
     ``source`` is a borrowed open snapshot; ``owner`` the caller's live writer
     lock. The copy keeps WAL commits, is checkpointed, closed, reopened and
     compared with evidence from ``source``. On failure the file stays, unverified,
-    for the caller to discard with its stage; never publish it.
+    for the caller to discard with its stage; never publish it. Without
+    ``admission`` only the current schema is accepted; migration code passes the
+    evidence reader of one admitted schema plus its source evidence instead.
     """
     if not source.in_transaction:
         message = "Expected an open source snapshot for the backup copy"
         raise StateError(message)
     writer = SnapshotWriter(owner, path)
+    plan = _Plan(copy, capture if admission is None else admission.read, admission)
     try:
         with files.pinned_parent(path) as parent:
-            return _verified(source, writer, path, copy, parent)
+            return _verified(source, writer, path, plan, parent)
     except sqlite3.Error as error:
         message = "Cannot copy or verify the backup snapshot; check space and locks"
         raise StateError(message) from error

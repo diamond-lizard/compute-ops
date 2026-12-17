@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from installation_support import install
 
-from vast_engine.state.backup_snapshot import Copier, copy_snapshot
+from vast_engine.state.backup_snapshot import copy_snapshot
 from vast_engine.state.backup_snapshot_files import NAME
 from vast_engine.state.database import snapshot
 from vast_engine.state.installation import installation
@@ -17,6 +17,8 @@ from vast_engine.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from vast_engine.state.backup_snapshot_writer import Copier
 
 
 def stage(tmp_path: Path) -> Path:

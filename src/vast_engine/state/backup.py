@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
     from vast_engine.state.backup_manifest import BackupManifest
     from vast_engine.state.locks import WriterLock
+    from vast_engine.state.migration_source_types import MigrationRequest
     from vast_engine.state.pin_files import Reader
 
 
@@ -33,9 +34,15 @@ class BackupResult:
 
 
 def backup_locked(
-    owner: WriterLock, reader: Reader, media: BackupMedia, to: Path | None = None
+    owner: WriterLock,
+    reader: Reader,
+    media: BackupMedia,
+    to: Path | MigrationRequest | None = None,
 ) -> BackupResult:
-    """Borrow an idle writer; fingerprint copies outside the live SQL and guard."""
+    """Borrow an idle writer; fingerprint copies outside the live SQL and guard.
+
+    A ``MigrationRequest`` instead of ``to`` backs up an admitted older schema.
+    """
     owner.activity.require_idle()
     owner.write_slot.require_idle()
     stages: list[Path] = []

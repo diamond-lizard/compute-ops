@@ -5,13 +5,23 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from vast_engine.state.connections import connection
 from vast_engine.state.schema import StateError
+from vast_engine.state.transactions import atomic
 
 if TYPE_CHECKING:
+    import sqlite3
+    from collections.abc import Callable
     from pathlib import Path
 
+    from vast_engine.state.backup_snapshot_evidence import (
+        SchemaEvidence,
+        SnapshotEvidence,
+    )
     from vast_engine.state.locks import WriterLock
     from vast_engine.state.write_slot import WriteSlot
+
+type Copier = Callable[[sqlite3.Connection, sqlite3.Connection], None]
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -28,3 +38,22 @@ class SnapshotWriter:
             raise StateError(message)
         self.lock.require_root(self.lock.root)
         return self.lock.write_slot
+
+
+def write_copy(
+    source: sqlite3.Connection, writer: SnapshotWriter, path: Path, copy: Copier
+) -> None:
+    """Create the file exclusively, copy, then checkpoint fully before close."""
+    with connection(path, writer, create=True) as db:
+        copy(source, db)
+        if db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone() != (0, 0, 0):
+            message = "Backup snapshot checkpoint incomplete; file kept unverified"
+            raise StateError(message)
+
+
+def read_copy(
+    writer: SnapshotWriter, path: Path, read: SchemaEvidence
+) -> SnapshotEvidence:
+    """Read the copy through a new connection; SQLite removes its companions."""
+    with connection(path, writer) as db, atomic(db, write=False):
+        return read(db)

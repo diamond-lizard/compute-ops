@@ -48,15 +48,25 @@ def backup_destination(  # noqa: PLR0913
     filesystem: Filesystem,
     to: Path | None = None,
     *,
+    name: str | None = None,
     clock: Callable[[], datetime] = _now,
     token: Callable[[], str] = _token,
 ) -> Iterator[Destination]:
-    """Pin `to`'s parent, or the private default, and close it on exit."""
+    """Pin `to`'s parent, or the private default, and close it on exit.
+
+    `name` picks the final component, only under the default parent; it is
+    validated before that parent can be created.
+    """
+    if name is not None and to is not None:
+        message = "A chosen backup name applies only to the default destination"
+        raise StateError(message)
     live = observe_live(owner, tree)
     with ExitStack() as stack:
         if to is None:
+            stamp = f"backup-{clock():%Y%m%dT%H%M%SZ}-{token()}"
+            final = stamp if name is None else name
+            require_component(final)
             parent = default_parent(stack, owner, filesystem)
-            final = f"backup-{clock():%Y%m%dT%H%M%SZ}-{token()}"
         else:
             parent, final = parent_route(stack, to)
             require_outside(parent.fd, live)

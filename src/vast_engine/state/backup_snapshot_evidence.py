@@ -13,11 +13,13 @@ from vast_engine.state.schema import APPLICATION_ID, SCHEMA_VERSION, StateError
 
 if TYPE_CHECKING:
     import sqlite3
+    from collections.abc import Callable
 
     from vast_engine.state.report_evidence import Bindings
     from vast_engine.state.transactions import Stamp
 
 type Tables = tuple[tuple[str, bytes], ...]
+type SchemaEvidence = Callable[[sqlite3.Connection], SnapshotEvidence]
 
 
 class SnapshotMismatchError(StateError):
@@ -43,6 +45,18 @@ class SnapshotEvidence:
     def table_digests(self) -> tuple[tuple[str, str], ...]:
         """Table names in schema order with hex digests of their row inventories."""
         return tuple((name, digest.hex()) for name, digest in self.tables)
+
+
+@dataclass(frozen=True, slots=True)
+class Admission:
+    """A caller-admitted schema: its evidence reader and the source evidence.
+
+    ``read`` runs on the source and on the reopened copy; ``observed`` is what it
+    returned for the source snapshot being copied.
+    """
+
+    read: SchemaEvidence
+    observed: SnapshotEvidence
 
 
 def capture(db: sqlite3.Connection) -> SnapshotEvidence:
