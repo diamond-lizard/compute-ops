@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 from installation_support import install
-from restore_stage_fixtures import active_state, consistent, outgoing
-from restore_stage_support import destination, stage, stage_dir
+from restore_stage_fixtures import active_state, consistent
+from restore_stage_site import destination, installed
+from restore_stage_support import stage, stage_dir
 from state_support import SECOND
 
 from vast_engine.state.schema import StateError
@@ -21,8 +22,8 @@ def test_replacement_staging_leaves_active_contents_unchanged(tmp_path: Path) ->
     root = tmp_path / "dest"
     first = install(root)
     before = active_state(root, tmp_path / "before")
-    with destination(tmp_path) as job:
-        staged = stage(job, fx, outgoing(job, first))
+    with destination(tmp_path) as site:
+        staged = stage(site, fx, installed(site, first))
     assert active_state(root, tmp_path / "after") == before
     new = staged.evidence.stamp.installation_id
     assert new not in (first.installation_id, fx.manifest.installation_id)
@@ -36,8 +37,8 @@ def test_failed_replacement_staging_removes_its_stage_and_spares_active(
     root = tmp_path / "dest"
     first = install(root)
     before = active_state(root, tmp_path / "before")
-    with destination(tmp_path) as job, pytest.raises(StateError, match="Vast"):
-        stage(job, fx, outgoing(job, first), SECOND)
+    with destination(tmp_path) as site, pytest.raises(StateError, match="Vast"):
+        stage(site, fx, installed(site, first), SECOND)
     assert active_state(root, tmp_path / "after") == before
     assert stage_dir(root) == []
 
@@ -49,8 +50,8 @@ def test_replacement_staging_carries_the_eligible_pin_and_spares_active(
     root = tmp_path / "dest"
     first = install(root)
     before = active_state(root, tmp_path / "before")
-    with destination(tmp_path) as job:
-        staged = stage(job, fx, outgoing(job, first))
+    with destination(tmp_path) as site:
+        staged = stage(site, fx, installed(site, first))
     assert active_state(root, tmp_path / "after") == before
     folder = root / staged.stage.name / "known-hosts"
     assert [p.name for p in folder.iterdir()] == [fx.slot]
