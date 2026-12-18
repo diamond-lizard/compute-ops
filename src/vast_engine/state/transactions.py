@@ -37,8 +37,8 @@ def stamp(db: sqlite3.Connection) -> Stamp:
     return Stamp(row[0], row[1])
 
 
-def _advance(db: sqlite3.Connection, expected: Stamp) -> None:
-    """Advance exactly the installation and revision used by this writer."""
+def advance_revision(db: sqlite3.Connection, expected: Stamp) -> None:
+    """Advance exactly the stamped revision once; internal to the state package."""
     if expected.revision == MAX_INTEGER:
         message = "Installation revision exhausted; a new installation is required"
         raise StateError(message)
@@ -84,4 +84,4 @@ def transaction(db: sqlite3.Connection, expected: Stamp) -> Iterator[None]:
         before = db.total_changes
         yield
         if db.total_changes != before:
-            _advance(db, expected)
+            advance_revision(db, expected)

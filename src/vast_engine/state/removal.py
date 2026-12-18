@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.state.attempts import authorize
+from vast_engine.state.pin_replace_sibling import sibling_name
 from vast_engine.state.pin_slots import PinInventory, slot_name
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
@@ -77,7 +78,8 @@ def retire_slot(
     if row != ("removing",) or disposal.observed != stamp(db):
         message = "Stale or invalid pin disposal; recheck the installation"
         raise StateError(message)
-    if slot_name(disposal.slot) in files.names:
+    leftover = {slot_name(disposal.slot), sibling_name(disposal.slot)}
+    if leftover & files.names:
         message = "Pin file still exists; finish local disposal first"
         raise StateError(message)
     db.execute("UPDATE pin_slot SET state = 'retired' WHERE slot = ?", (disposal.slot,))

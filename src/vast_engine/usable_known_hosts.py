@@ -11,7 +11,7 @@ from vast_engine.state.installation import installation
 from vast_engine.state.pin_evidence import PinTarget
 from vast_engine.state.pin_reads import read_pin_in, slot_location
 from vast_engine.state.pin_slots import PinSlotError
-from vast_engine.state.pins import usable_pin
+from vast_engine.state.pin_standing import PinUse, pin_standing
 from vast_engine.state.resources import recorded
 
 if TYPE_CHECKING:
@@ -33,25 +33,29 @@ class PinLookup:
     reader: Reader
 
 
-def _slot(tree: Installation, instance: ResourceId) -> int | None:
+def slot_of(tree: Installation, instance: ResourceId) -> int | None:
     """Return the recorded instance's pin slot, if it has one."""
     with snapshot(tree) as db:
         found = recorded(db, instance, ResourceKind.INSTANCE)
     return None if found is None else found.slot
 
 
-def _current(lookup: PinLookup, want: PinTarget) -> bool:
+def _current(lookup: PinLookup, want: PinTarget) -> Path | None:
     """Read the file with no grant and no SQL open, then judge it against state.
 
     Any refusal to read the file --- a link, a file others can read, several
-    keys, an unreadable fingerprint --- means the pin is not usable.
+    keys, an unreadable fingerprint --- means the pin is not usable. The
+    ordinary verdict and the slot path come from one grant and one snapshot, so
+    a path is never named on the strength of another installation's verdict.
     """
     try:
         seen = read_pin_in(lookup.root, want, lookup.reader)
     except PinSlotError:
-        return False
+        return None
     with installation(lookup.root) as tree, snapshot(tree) as db:
-        return usable_pin(db, lookup.proof, want, seen)
+        if pin_standing(db, lookup.proof, want, seen).use is not PinUse.ORDINARY:
+            return None
+        return slot_location(tree, want.slot)
 
 
 def usable_known_hosts(lookup: PinLookup, target: SshTarget) -> Path | None:
@@ -62,16 +66,14 @@ def usable_known_hosts(lookup: PinLookup, target: SshTarget) -> Path | None:
     while the fingerprint reader runs. The pin must belong to this instance at
     this endpoint, be settled rather than pending, and match what the file
     really holds. An unreadable file, one with several keys, a missing record
-    or a pin for an old endpoint all give None. The path is a display value
-    proven current only at the moment of reading; it is opaque and is never to
-    be modified by the caller.
+    or a pin for an old endpoint all give None, and so does a pin carried
+    forward from another installation, as a restore leaves them: it is never
+    shown as a reusable path, only checked at the moment of use. The path is a
+    display value proven current only at the moment of reading; it is opaque
+    and is never to be modified by the caller.
     """
     with installation(lookup.root) as tree:
-        slot = _slot(tree, target.instance)
+        slot = slot_of(tree, target.instance)
     if slot is None:
         return None
-    want = PinTarget(target.instance, slot, target.endpoint)
-    if not _current(lookup, want):
-        return None
-    with installation(lookup.root) as tree:
-        return slot_location(tree, slot)
+    return _current(lookup, PinTarget(target.instance, slot, target.endpoint))

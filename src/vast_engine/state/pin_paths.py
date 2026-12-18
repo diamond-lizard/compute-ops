@@ -61,9 +61,11 @@ def pinned_hosts(tree: Installation) -> Iterator[Hosts]:
 
 
 @contextmanager
-def writer_tree(owner: WriterLock) -> Iterator[Installation]:
-    """Grant the active tree only to the live writer, never to a copy of it."""
-    with installation(owner.root, owner) as tree:
+def writer_tree(
+    owner: WriterLock, *, exclusive: bool = False
+) -> Iterator[Installation]:
+    """Grant the tree to the live writer; ``exclusive`` holds the guard alone."""
+    with installation(owner.root, owner, exclusive=exclusive) as tree:
         tree.require_writer(tree.path)
         yield tree
 

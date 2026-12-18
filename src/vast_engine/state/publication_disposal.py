@@ -23,7 +23,8 @@ def _unlink(tree: Tree, name: str, expected: os.stat_result) -> None:
     os.unlink(name, dir_fd=tree.fd)
 
 
-def _remove(parent: int, tree: Tree) -> None:
+def remove_tree(parent: int, tree: Tree) -> None:
+    """Remove an emptied directory that is still the one pinned."""
     name = tree.path.name
     verify_directory(tree.path, tree.fd)
     if not os.path.samestat(entry(parent, name), os.fstat(tree.fd)):
@@ -33,15 +34,17 @@ def _remove(parent: int, tree: Tree) -> None:
     tree.job.fs.sync_directory(parent)
 
 
-def _empty(child: Tree, contents: dict[str, os.stat_result]) -> None:
+def empty_tree(child: Tree, contents: dict[str, os.stat_result]) -> None:
+    """Unlink the inventoried entries, then sync the directory."""
     for name, info in contents.items():
         _unlink(child, name, info)
     child.job.fs.sync_directory(child.fd)
 
 
-def _children(
+def child_trees(
     stack: ExitStack, tree: Tree
 ) -> list[tuple[Tree, dict[str, os.stat_result]]]:
+    """Pin each managed child directory and inventory its entries."""
     found = []
     with os.scandir(tree.fd) as entries:
         names = {item.name for item in entries}
@@ -56,7 +59,7 @@ def check_disposal(tree: Tree) -> None:
     """Refuse unknown contents before switching a populated destination."""
     with ExitStack() as stack:
         tree.files()
-        _children(stack, tree)
+        child_trees(stack, tree)
 
 
 def discard(job: Publication, receipt: Switch, expected: str) -> None:
@@ -66,14 +69,14 @@ def discard(job: Publication, receipt: Switch, expected: str) -> None:
         tree = pin(stack, job, STAGE + receipt.token)
         tree.require_marker(expected)
         contents = tree.files()
-        children = _children(stack, tree)
+        children = child_trees(stack, tree)
         marker = contents.pop(MARKER)
         for child, files in children:
-            _empty(child, files)
-            _remove(tree.fd, child)
-        _empty(tree, contents)
+            empty_tree(child, files)
+            remove_tree(tree.fd, child)
+        empty_tree(tree, contents)
         tree.require_marker(expected)
         job.require_receipt(receipt)
         _unlink(tree, MARKER, marker)
         job.fs.sync_directory(tree.fd)
-        _remove(job.root, tree)
+        remove_tree(job.root, tree)
