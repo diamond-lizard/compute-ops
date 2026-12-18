@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from rental_fixtures import Execution
 
     from vast_engine.identity import ResourceId
+    from vast_engine.state.bindings import VerifyOwner
     from vast_engine.state.resources import Resource
 
 INSTANCE_ANSWER = '{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100}}'
@@ -53,9 +54,11 @@ def config() -> GenericConfig:
     )
 
 
-def pinned(parent: Path, stage: str = "usable") -> Pinned:
+def pinned(
+    parent: Path, stage: str = "usable", verify: VerifyOwner | None = None
+) -> Pinned:
     """Confirm instance 9, then pin it as far as ``stage`` says."""
-    bound = bind(parent)
+    bound = bind(parent, verify)
     with running(bound) as run:
         instance = run.confirm("9")
         advance(run, instance, stage)

@@ -1,19 +1,29 @@
 """Build status reach commands and optional library copy-back instructions.
 
-Commands come only from a pin that proves current for the instance and its
-endpoint; otherwise every command is None. Rendering never creates, reads
-into or changes any file.
+A pin recorded by this installation that proves current for the instance and
+its endpoint gives its commands; otherwise every command is None. A pin carried
+forward by a restore is judged locally by ``restored_pin`` and shown with its
+saved address and key whatever the provider reports; the endpoint check says
+how the provider's answer compared at that moment. Rendering never creates,
+reads into or changes any file.
 """
 
 from typing import TYPE_CHECKING
 
-from vast_engine.instance_target import target_for_instance, target_for_record
+from vast_engine.endpoint_check import judge_endpoint
+from vast_engine.fresh_account import AccountCheck
+from vast_engine.instance_states import InstanceAbsentError
+from vast_engine.instance_target import target_for_record
+from vast_engine.native_ids import native_number
 from vast_engine.reach_commands import fetch_command, reach_command
+from vast_engine.restored_pin import restored_pin
+from vast_engine.restored_status import read_instance, restored_fields
 from vast_engine.usable_known_hosts import PinLookup, usable_known_hosts
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from vast_engine.checked_connection import AccountVerifier
     from vast_engine.config_schema import GenericConfig
     from vast_engine.identity import ResourceId
     from vast_engine.ssh_target import SshTarget
@@ -27,20 +37,44 @@ def instance_commands(
     instance: ResourceId,
     record: Record,
 ) -> dict[str, str | None]:
-    """Return how to reach one instance whose vast.ai record is already read."""
+    """Return how to reach one instance whose vast.ai record is already read.
+
+    A restored pin gives no command here; status and ``commands_for`` handle it.
+    """
     target = target_for_record(full.ssh_private_key_path, instance, record)
     return commands_for_target(target, usable_known_hosts(pins, target))
 
 
-def commands_for(
+def commands_for(  # noqa: PLR0913
     client: VastClient,
     full: GenericConfig,
     pins: PinLookup,
     instance: ResourceId,
     remote_path: str | None = None,
+    *,
+    verify: AccountVerifier | None = None,
 ) -> dict[str, str | None]:
-    """Look up an instance and build its commands from the selected root's pin."""
-    target = target_for_instance(client, full.ssh_private_key_path, instance)
+    """Look up an instance and build its commands from the selected root's pin.
+
+    ``verify`` is the checked connection's account verifier, called once with
+    ``client`` and only for a restored pin, whose saved commands are shown with
+    an endpoint check that is never ``confirmed`` without it.
+    """
+    restored = restored_pin(pins, instance, full.ssh_private_key_path)
+    vast_id = native_number(instance.native_id)
+    record, failed = read_instance(client, vast_id, tolerate=restored is not None)
+    if restored is not None:
+        verdict = judge_endpoint(
+            restored,
+            record,
+            lookup_failed=failed,
+            local=pins.proof,
+            account=AccountCheck(client, verify),
+        )
+        return restored_fields(restored, verdict, remote_path)
+    if record is None:
+        raise InstanceAbsentError(vast_id)
+    target = target_for_record(full.ssh_private_key_path, instance, record)
     return commands_for_target(target, usable_known_hosts(pins, target), remote_path)
 
 

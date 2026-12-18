@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+# Check status_rows reports a restored pin's endpoint check beside saved commands.
+"""Confirmed, changed and unverified all keep the saved address, key and strictness."""
+
+from typing import TYPE_CHECKING
+
+import pytest
+from checked_provider import instance_at
+from fake_transport import ok
+from restored_support import (
+    ABSENT,
+    CASES,
+    FAILED,
+    VIEW,
+    assert_strict,
+    provider,
+    restored,
+    state_of,
+)
+from retrieval_support import config
+
+from vast_engine.reconcile_types import Reconciliation
+from vast_engine.status_render import status_markdown
+from vast_engine.status_view import status_rows
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.http_types import HttpResponse
+    from vast_engine.state.bindings import VerifiedAccount
+
+LIVE = Reconciliation(live=(VIEW,))
+
+
+@pytest.mark.parametrize(("expected", "answer", "proof", "supplied"), CASES)
+def test_status_shows_saved_commands_and_the_endpoint_check(
+    tmp_path: Path,
+    expected: str,
+    answer: HttpResponse,
+    proof: VerifiedAccount | None,
+    *,
+    supplied: bool,
+) -> None:
+    held = restored(tmp_path)
+    before = state_of(held)
+    client, transport, verify = provider(answer, proof=proof, supplied=supplied)
+    row = status_rows(client, config(), LIVE, held.lookup, 0, verify=verify)[0]
+    assert row["endpoint_check"] == expected
+    assert_strict(row["reach"], held, "ssh", "-p")
+    note = str(row["endpoint_note"])
+    assert "not a live SSH check" in note
+    assert ("WARNING" in note) is (expected != "confirmed")
+    assert [r.url.rpartition("/api/")[2] for r in transport.requests] == [
+        "v0/instances/9/"
+    ]
+    assert state_of(held) == before
+
+
+def test_a_changed_endpoint_never_replaces_the_saved_address(tmp_path: Path) -> None:
+    held = restored(tmp_path)
+    client, _, verify = provider(ok(instance_at("elsewhere", 200)))
+    row = status_rows(client, config(), LIVE, held.lookup, 0, verify=verify)[0]
+    assert "elsewhere" not in str(row["reach"])
+    assert "elsewhere:200" in str(row["endpoint_note"])
+    assert "proxy:100" in str(row["endpoint_note"])
+
+
+def test_a_missing_or_failed_lookup_keeps_the_saved_commands(tmp_path: Path) -> None:
+    held = restored(tmp_path)
+    gone, _, verify = provider(ABSENT)
+    row = status_rows(gone, config(), LIVE, held.lookup, 0, verify=verify)[0]
+    assert row["note"] == "vast.ai no longer lists this instance"
+    assert_strict(row["reach"], held, "ssh", "-p")
+    down, _, verify = provider(FAILED)
+    row = status_rows(down, config(), LIVE, held.lookup, 0, verify=verify)[0]
+    assert row["note"] == "vast.ai could not be asked about this instance"
+    assert "price_per_hour" not in row
+    assert_strict(row["reach"], held, "ssh", "-p")
+
+
+def test_the_rendered_listing_puts_the_warning_before_the_command(
+    tmp_path: Path,
+) -> None:
+    held = restored(tmp_path)
+    client, _, verify = provider(ok(instance_at("elsewhere", 200)))
+    rows = status_rows(client, config(), LIVE, held.lookup, 0, verify=verify)
+    text = status_markdown(LIVE.live, rows)
+    assert text.index("WARNING endpoint changed") < text.index("ssh -F /dev/null")

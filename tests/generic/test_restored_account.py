@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+# Check the account verifier runs once per status run, on the run's own client.
+"""The verifier is the checked path's callable; its answer is reused, even a refusal."""
+
+from typing import TYPE_CHECKING
+
+import pytest
+from restored_support import GOOD, VIEW, assert_strict, provider, restored
+from retrieval_support import config
+
+from vast_engine.reconcile_types import Reconciliation, ResourceView
+from vast_engine.status_view import status_rows
+from vast_engine.vast_errors import VastApiError
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from vast_engine.state.bindings import VerifiedAccount
+    from vast_engine.vast_client import VastClient
+
+VOLUME = ResourceView("volume", "volume-1", vast_id=55, machine_id=1)
+TWICE = Reconciliation(live=(VIEW, VOLUME, VIEW))
+
+
+class RaisingVerifier:
+    """A verifier whose provider call fails, counting how often it is asked."""
+
+    def __init__(self) -> None:
+        """Start with no calls."""
+        self.calls = 0
+
+    def __call__(self, client: VastClient) -> VerifiedAccount:
+        """Fail as a refused provider call does."""
+        self.calls += 1
+        raise VastApiError(str(client))
+
+
+def test_the_account_is_proven_once_through_the_runs_own_client(
+    tmp_path: Path,
+) -> None:
+    held = restored(tmp_path)
+    client, transport, verify = provider(GOOD, GOOD)
+    rows = status_rows(client, config(), TWICE, held.lookup, 0, verify=verify)
+    assert [row.get("endpoint_check") for row in rows] == [
+        "confirmed",
+        None,
+        "confirmed",
+    ]
+    assert verify is not None
+    assert verify.clients == [client]
+    assert len(transport.requests) == len(rows) - 1
+
+
+def test_a_refused_proof_is_remembered_and_keeps_the_saved_commands(
+    tmp_path: Path,
+) -> None:
+    held = restored(tmp_path)
+    client, _, verify = provider(GOOD, GOOD, proof=None)
+    rows = status_rows(client, config(), TWICE, held.lookup, 0, verify=verify)
+    assert verify is not None
+    assert len(verify.clients) == 1
+    for row in (rows[0], rows[2]):
+        assert row["endpoint_check"] == "unverified"
+        assert_strict(row["reach"], held, "ssh", "-p")
+
+
+@pytest.mark.parametrize("rows", [1, 2])
+def test_a_verifier_that_fails_gives_unverified_once(tmp_path: Path, rows: int) -> None:
+    held = restored(tmp_path)
+    client, _, _ = provider(*([GOOD] * rows))
+    failing = RaisingVerifier()
+    report = Reconciliation(live=(VIEW,) * rows)
+    found = status_rows(client, config(), report, held.lookup, 0, verify=failing)
+    assert failing.calls == 1
+    assert {row["endpoint_check"] for row in found} == {"unverified"}
+    assert "not proven" in str(found[0]["endpoint_note"])
