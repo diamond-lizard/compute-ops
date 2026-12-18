@@ -14,17 +14,21 @@ from fake_transport import ScriptedTransport, lost_connection
 
 from vast_engine.vast_errors import ApiStatusError
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from destroy_support import Site
 
 
 PATH = "/api/v0/instances/9/"
 
 
 def test_a_target_that_vanished_while_unclear_is_left_gone_not_forgotten(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     instance(place)
     transport = ScriptedTransport([LIVE, lost_connection(), GONE])
     destroy_instance(place, transport)

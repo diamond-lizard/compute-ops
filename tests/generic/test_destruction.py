@@ -8,7 +8,6 @@ import pytest
 from destroy_answers import DELETED, LIVE, deletes
 from destroy_ledger import recorded
 from destroy_records import instance
-from destroy_support import site
 from fake_client import scripted_client
 from fake_terminal import FakeTerminal
 from fake_transport import ScriptedTransport
@@ -18,9 +17,9 @@ from vast_engine.confirmation import Confirmation
 from vast_engine.destroy_flow import Plan, destroy_instance_deliberately
 from vast_engine.destruction import DestructionDeclinedError
 
-if TYPE_CHECKING:
-    from pathlib import Path
+pytest_plugins = ("installed_fixtures",)
 
+if TYPE_CHECKING:
     from destroy_support import Site
 
 
@@ -29,8 +28,8 @@ def planned(place: Site, confirmation: Confirmation) -> Plan:
     return replace(place.plan(), confirmation=confirmation)
 
 
-def test_advance_consent_still_shows_work_at_risk(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_advance_consent_still_shows_work_at_risk(installed_site: Site) -> None:
+    place = installed_site
     instance(place)
     output = io.StringIO()
     preview = shown(place, work=("batch-7",))
@@ -47,9 +46,9 @@ def test_advance_consent_still_shows_work_at_risk(tmp_path: Path) -> None:
 
 
 def test_a_declined_destruction_sends_nothing_and_changes_nothing(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     instance(place)
     transport = ScriptedTransport([])
     with pytest.raises(DestructionDeclinedError):

@@ -4,7 +4,6 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from attempt_support import POLICY
-from destroy_support import site
 from rental_fixtures import running
 from report_support import OURS, client_for, listed
 from resource_fixtures import adopted
@@ -13,14 +12,18 @@ from vast_engine.identity import ResourceKind
 from vast_engine.reconcile import reconcile
 from vast_engine.reconcile_types import describe, exit_status, is_settled
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from destroy_support import Site
 
 OWN = replace(POLICY, prefix="speakjump_ops")
 
 
-def test_an_attempt_this_tool_cannot_vouch_for_is_reported(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_an_attempt_this_tool_cannot_vouch_for_is_reported(
+    installed_site: Site,
+) -> None:
+    place = installed_site
     with running(place.bound, OWN) as run:
         run.unclear()
         run.finish()
@@ -31,8 +34,8 @@ def test_an_attempt_this_tool_cannot_vouch_for_is_reported(tmp_path: Path) -> No
     assert exit_status(result) == 4
 
 
-def test_work_running_now_is_shown_and_is_not_an_issue(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_work_running_now_is_shown_and_is_not_an_issue(installed_site: Site) -> None:
+    place = installed_site
     with running(place.bound, OWN) as run:
         mine = listed(9, run.attempt.label)
         result = reconcile(client_for([mine]), place.access)
@@ -44,8 +47,10 @@ def test_work_running_now_is_shown_and_is_not_an_issue(tmp_path: Path) -> None:
     assert exit_status(result) == 0
 
 
-def test_running_work_excuses_only_the_resource_it_is_creating(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_running_work_excuses_only_the_resource_it_is_creating(
+    installed_site: Site,
+) -> None:
+    place = installed_site
     with running(place.bound, OWN) as run:
         rows = [listed(9, run.attempt.label), listed(10)]
         result = reconcile(client_for(rows), place.access)
@@ -53,8 +58,10 @@ def test_running_work_excuses_only_the_resource_it_is_creating(tmp_path: Path) -
     assert exit_status(result) == 4
 
 
-def test_work_that_stopped_unfinished_is_an_issue_of_its_own(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_work_that_stopped_unfinished_is_an_issue_of_its_own(
+    installed_site: Site,
+) -> None:
+    place = installed_site
     with running(place.bound, OWN) as run:
         run.confirm("9")
         run.finish()
@@ -69,9 +76,9 @@ def test_work_that_stopped_unfinished_is_an_issue_of_its_own(tmp_path: Path) -> 
 
 
 def test_a_volume_is_reported_with_the_machine_the_account_names(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     disk = adopted(place.bound, "9", ResourceKind.VOLUME)
     gone = reconcile(client_for([]), place.access)
     assert describe(gone.vanished[0]) == (

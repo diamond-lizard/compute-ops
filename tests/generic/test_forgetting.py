@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 from destroy_answers import EMPTY, UNLISTED
 from destroy_ledger import recorded
 from destroy_records import instance, pinned_instance
-from destroy_support import site
 from forget_support import forget
 from pin_support import slot_file
 from resource_fixtures import adopted
@@ -16,14 +15,16 @@ from vast_engine.state.local_inventory import SlotState
 from vast_engine.state.resource_inventory import recorded_all
 from vast_engine.state.snapshots import observe
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from destroy_support import Site
 
 
 def test_one_vanished_kind_goes_and_the_same_number_of_another_stays(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     adopted(place.bound, "7", ResourceKind.INSTANCE)
     volume = adopted(place.bound, "7", ResourceKind.VOLUME)
     forgotten = forget(place, ResourceKind.VOLUME, 7, UNLISTED, UNLISTED)
@@ -32,9 +33,9 @@ def test_one_vanished_kind_goes_and_the_same_number_of_another_stays(
 
 
 def test_an_instance_and_its_host_key_go_together_and_the_file_with_them(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     found = pinned_instance(place)
     forgotten = forget(place, ResourceKind.INSTANCE, 9, EMPTY, EMPTY)
     assert forgotten == [f"instance record '{found.target.label}'", "host-key record"]
@@ -44,8 +45,8 @@ def test_an_instance_and_its_host_key_go_together_and_the_file_with_them(
     assert slot.state is SlotState.RETIRED
 
 
-def test_the_forgotten_state_is_what_a_fresh_reader_finds(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_the_forgotten_state_is_what_a_fresh_reader_finds(installed_site: Site) -> None:
+    place = installed_site
     instance(place)
     forget(place, ResourceKind.INSTANCE, 9, EMPTY, EMPTY)
     with viewed(place.bound.root) as db:

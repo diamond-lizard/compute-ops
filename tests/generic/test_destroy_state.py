@@ -19,8 +19,12 @@ from vast_engine.state.operation_probe import Liveness
 from vast_engine.state.resource_inventory import recorded_all
 from vast_engine.state.snapshots import local_evidence, observe
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from destroy_support import Site
 
 LEGACY = {"instances.json", "volumes.json", "attempts.json", "host-keys.json"}
 
@@ -42,8 +46,8 @@ def test_a_fresh_writer_sees_the_settled_state_and_no_held_lock(tmp_path: Path) 
         assert not busy(root, item.work.outcome.op_id)
 
 
-def test_only_the_exact_kind_and_number_is_settled(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_only_the_exact_kind_and_number_is_settled(installed_site: Site) -> None:
+    place = installed_site
     adopted(place.bound, "9", ResourceKind.VOLUME)
     instance(place)
     destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
@@ -51,9 +55,9 @@ def test_only_the_exact_kind_and_number_is_settled(tmp_path: Path) -> None:
 
 
 def test_deleting_a_volume_leaves_an_instance_with_the_same_number(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     adopted(place.bound, "11", ResourceKind.INSTANCE)
     adopted(place.bound, "11", ResourceKind.VOLUME)
     destroy_volume(place, ScriptedTransport([LISTED, DELETED]))

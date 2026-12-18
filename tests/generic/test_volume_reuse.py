@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH
-from fake_access import access_in
+from fake_access import access_in, reopened
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, lost_connection, ok
 from rental_fixtures import running
@@ -15,8 +15,12 @@ from vast_engine.identity import ResourceId, ResourceKind
 from vast_engine.volume_reuse import ReuseUndeterminedError, existing_volumes
 from vast_engine.volume_view import ExistingVolume
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from state_fixtures import Bound
 
     from vast_engine.vast_client import VastClient
 
@@ -32,20 +36,24 @@ def volume(native_id: str, machine: int = 20) -> ExistingVolume:
     return ExistingVolume(ResourceId("vast", native_id), machine)
 
 
-def test_a_volume_the_account_still_has_is_usable(tmp_path: Path) -> None:
-    access, bound, _ = access_in(tmp_path)
+def test_a_volume_the_account_still_has_is_usable(installed_bound: Bound) -> None:
+    access, bound = reopened(installed_bound), installed_bound
     adopted(bound, "9", ResourceKind.VOLUME)
     assert existing_volumes(account_with(9), access) == [volume("9")]
 
 
-def test_where_a_volume_sits_is_what_the_account_says_now(tmp_path: Path) -> None:
-    access, bound, _ = access_in(tmp_path)
+def test_where_a_volume_sits_is_what_the_account_says_now(
+    installed_bound: Bound,
+) -> None:
+    access, bound = reopened(installed_bound), installed_bound
     adopted(bound, "9", ResourceKind.VOLUME)
     assert existing_volumes(account_with(9, machine=33), access) == [volume("9", 33)]
 
 
-def test_a_volume_the_account_no_longer_has_is_not_reused(tmp_path: Path) -> None:
-    access, bound, _ = access_in(tmp_path)
+def test_a_volume_the_account_no_longer_has_is_not_reused(
+    installed_bound: Bound,
+) -> None:
+    access, bound = reopened(installed_bound), installed_bound
     adopted(bound, "9", ResourceKind.VOLUME)
     assert existing_volumes(account_with(1234), access) == []
 
@@ -60,18 +68,18 @@ def test_a_root_never_sees_the_other_root_s_volume(tmp_path: Path) -> None:
 
 
 def test_a_volume_reserved_by_a_rental_is_not_offered_for_reuse(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
-    access, bound, _ = access_in(tmp_path)
+    access, bound = reopened(installed_bound), installed_bound
     with running(bound, FRESH) as run:
         run.confirm("9")
     assert existing_volumes(account_with(9), access) == []
 
 
 def test_an_account_that_cannot_be_reached_is_undetermined_not_a_guess(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
-    access, bound, _ = access_in(tmp_path)
+    access, bound = reopened(installed_bound), installed_bound
     adopted(bound, "9", ResourceKind.VOLUME)
     answers = [lost_connection() for _ in range(6)]
     client = scripted_client(ScriptedTransport(answers))
@@ -79,8 +87,10 @@ def test_an_account_that_cannot_be_reached_is_undetermined_not_a_guess(
         existing_volumes(client, access)
 
 
-def test_a_root_with_no_records_asks_the_account_nothing(tmp_path: Path) -> None:
-    access, _, _ = access_in(tmp_path)
+def test_a_root_with_no_records_asks_the_account_nothing(
+    installed_bound: Bound,
+) -> None:
+    access = reopened(installed_bound)
     transport = ScriptedTransport([])
     assert existing_volumes(scripted_client(transport), access) == []
     assert transport.requests == []

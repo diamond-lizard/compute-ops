@@ -17,6 +17,8 @@ from vast_engine.retry_errors import AmbiguousOutcomeError
 from vast_engine.state.local_inventory import SlotState
 from vast_engine.state.snapshots import observe
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -30,9 +32,9 @@ def slot_state(place: Site) -> SlotState:
 
 
 def test_the_pin_file_is_gone_and_its_slot_retired_after_a_destruction(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     pinned_instance(place)
     assert slot_file(place.bound.root).exists()
     transport = ScriptedTransport([LIVE, DELETED])
@@ -57,8 +59,10 @@ def test_an_earlier_interrupted_disposal_is_finished_before_anything_else(
     assert slot_state(place) is SlotState.RETIRED
 
 
-def test_an_unproven_destruction_keeps_the_pin_with_its_record(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_an_unproven_destruction_keeps_the_pin_with_its_record(
+    installed_site: Site,
+) -> None:
+    place = installed_site
     pinned_instance(place)
     transport = ScriptedTransport([LIVE, lost_connection()])
     with pytest.raises(AmbiguousOutcomeError, match="cannot tell"):
@@ -67,8 +71,8 @@ def test_an_unproven_destruction_keeps_the_pin_with_its_record(tmp_path: Path) -
     assert slot_state(place) is SlotState.ACTIVE
 
 
-def test_an_instance_without_a_pin_destroys_without_one(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_an_instance_without_a_pin_destroys_without_one(installed_site: Site) -> None:
+    place = installed_site
     instance(place)
     destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
     assert not slot_file(place.bound.root).exists()

@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 import pytest
 from destroy_answers import UNLISTED
 from destroy_ledger import recorded
-from destroy_support import site
 from forget_support import forget, silent
 from resource_fixtures import adopted
 
@@ -16,8 +15,10 @@ from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
 from vast_engine.forgetting import ForgetDeclinedError
 from vast_engine.identity import ResourceKind
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from destroy_support import Site
 
 
 class FakeTty(io.StringIO):
@@ -28,8 +29,8 @@ class FakeTty(io.StringIO):
         return True
 
 
-def test_saying_no_leaves_every_record_in_place(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_saying_no_leaves_every_record_in_place(installed_site: Site) -> None:
+    place = installed_site
     adopted(place.bound, "7", ResourceKind.VOLUME)
     ask = Confirmation(
         input_stream=FakeTty(""), ask=lambda _: "no", output=io.StringIO()
@@ -39,8 +40,8 @@ def test_saying_no_leaves_every_record_in_place(tmp_path: Path) -> None:
     assert recorded(place) == (("volume", "7"),)
 
 
-def test_without_anybody_to_ask_nothing_happens(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_without_anybody_to_ask_nothing_happens(installed_site: Site) -> None:
+    place = installed_site
     adopted(place.bound, "7", ResourceKind.VOLUME)
     with pytest.raises(ConfirmationRequiredError):
         forget(place, ResourceKind.VOLUME, 7, UNLISTED, confirmation=silent())

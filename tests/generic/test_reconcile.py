@@ -4,7 +4,6 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from attempt_support import COMPUTE
-from destroy_support import site
 from report_support import OURS, THEIRS, client_for, completed, listed
 from resource_fixtures import adopted
 from state_fixtures import committed, viewed
@@ -17,12 +16,14 @@ from vast_engine.state import bindings
 from vast_engine.state.locks import writer
 from vast_engine.state.resource_inventory import recorded_all
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from destroy_support import Site
 
 
-def test_a_recorded_instance_that_still_exists_is_settled(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_a_recorded_instance_that_still_exists_is_settled(installed_site: Site) -> None:
+    place = installed_site
     completed(place, "4242")
     result = reconcile(client_for([listed(4242)]), place.access)
     assert is_settled(result)
@@ -30,16 +31,20 @@ def test_a_recorded_instance_that_still_exists_is_settled(tmp_path: Path) -> Non
     assert result.live[0].rate == COMPUTE.hourly_rate
 
 
-def test_a_labelled_resource_nothing_records_is_unattributable(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_a_labelled_resource_nothing_records_is_unattributable(
+    installed_site: Site,
+) -> None:
+    place = installed_site
     result = reconcile(client_for([listed(4242)]), place.access)
     assert [view.label for view in result.unattributable] == [OURS]
     assert result.vanished == ()
     assert result.live[0].rate is None
 
 
-def test_the_same_number_of_another_kind_accounts_for_nothing(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_the_same_number_of_another_kind_accounts_for_nothing(
+    installed_site: Site,
+) -> None:
+    place = installed_site
     adopted(place.bound, "4242", ResourceKind.VOLUME)
     result = reconcile(client_for([listed(4242)]), place.access)
     assert [view.kind for view in result.unattributable] == ["instance"]
@@ -47,9 +52,9 @@ def test_the_same_number_of_another_kind_accounts_for_nothing(tmp_path: Path) ->
 
 
 def test_the_same_number_at_another_provider_accounts_for_nothing(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     root = place.bound.root
     with writer(root) as owner, committed(owner, place.bound.account) as db:
         bindings.bind(db, SECOND)
@@ -62,9 +67,9 @@ def test_the_same_number_at_another_provider_accounts_for_nothing(
 
 
 def test_a_record_for_something_the_account_no_longer_has_is_vanished(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     kept = completed(place, "4242")
     result = reconcile(client_for([]), place.access)
     assert [view.label for view in result.vanished] == [kept.target.label]
@@ -72,8 +77,10 @@ def test_a_record_for_something_the_account_no_longer_has_is_vanished(
         assert recorded_all(db) == (kept,)
 
 
-def test_somebody_else_s_resources_are_left_entirely_alone(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_somebody_else_s_resources_are_left_entirely_alone(
+    installed_site: Site,
+) -> None:
+    place = installed_site
     result = reconcile(client_for([listed(1, THEIRS, 3)]), place.access)
     assert is_settled(result)
     assert result.live == ()

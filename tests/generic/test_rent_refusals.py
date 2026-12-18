@@ -4,7 +4,7 @@ import io
 from typing import TYPE_CHECKING
 
 import pytest
-from fake_access import access_in
+from fake_access import reopened
 from fake_client import scripted_client
 from fake_rental import needing, offer_answer, request
 from fake_terminal import FakeTerminal, unexpected_prompt
@@ -14,14 +14,16 @@ from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
 from vast_engine.offer_validation import OfferUnsuitableError
 from vast_engine.rent import RentalDeclinedError, rent_named_offer
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from state_fixtures import Bound
 
 
 def test_an_interruptible_offer_is_refused_before_anything_is_rented(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
-    access, _, _ = access_in(tmp_path)
+    access = reopened(installed_bound)
     transport = ScriptedTransport([ok(offer_answer(is_bid=True))])
     with pytest.raises(OfferUnsuitableError) as raised:
         rent_named_offer(
@@ -34,8 +36,8 @@ def test_an_interruptible_offer_is_refused_before_anything_is_rented(
     assert len(transport.requests) == 1
 
 
-def test_an_offer_with_too_few_gpus_is_refused(tmp_path: Path) -> None:
-    access, _, _ = access_in(tmp_path)
+def test_an_offer_with_too_few_gpus_is_refused(installed_bound: Bound) -> None:
+    access = reopened(installed_bound)
     transport = ScriptedTransport([ok(offer_answer())])
     with pytest.raises(OfferUnsuitableError, match="2 are needed"):
         rent_named_offer(
@@ -46,8 +48,10 @@ def test_an_offer_with_too_few_gpus_is_refused(tmp_path: Path) -> None:
         )
 
 
-def test_an_offer_with_too_little_memory_per_gpu_is_refused(tmp_path: Path) -> None:
-    access, _, _ = access_in(tmp_path)
+def test_an_offer_with_too_little_memory_per_gpu_is_refused(
+    installed_bound: Bound,
+) -> None:
+    access = reopened(installed_bound)
     transport = ScriptedTransport([ok(offer_answer())])
     with pytest.raises(OfferUnsuitableError, match="per GPU are needed"):
         rent_named_offer(
@@ -58,8 +62,8 @@ def test_an_offer_with_too_little_memory_per_gpu_is_refused(tmp_path: Path) -> N
         )
 
 
-def test_a_declined_confirmation_rents_nothing(tmp_path: Path) -> None:
-    access, _, _ = access_in(tmp_path)
+def test_a_declined_confirmation_rents_nothing(installed_bound: Bound) -> None:
+    access = reopened(installed_bound)
     transport = ScriptedTransport([ok(offer_answer())])
     with pytest.raises(RentalDeclinedError):
         rent_named_offer(
@@ -72,9 +76,9 @@ def test_a_declined_confirmation_rents_nothing(tmp_path: Path) -> None:
 
 
 def test_a_non_interactive_caller_is_refused_rather_than_prompted(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
-    access, _, _ = access_in(tmp_path)
+    access = reopened(installed_bound)
     transport = ScriptedTransport([ok(offer_answer())])
     with pytest.raises(ConfirmationRequiredError, match="in advance"):
         rent_named_offer(

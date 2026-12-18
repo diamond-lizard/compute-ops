@@ -11,12 +11,8 @@ from fake_client import scripted_client
 from shown_support import shown
 from state_fixtures import ScriptedOwner, bind
 
+from vast_engine import destroy_flow
 from vast_engine.confirmation import Confirmation
-from vast_engine.destroy_flow import (
-    Plan,
-    destroy_instance_deliberately,
-    destroy_volume_deliberately,
-)
 from vast_engine.identity import ResourceKind
 from vast_engine.state.deletion_types import DeleteBudget
 from vast_engine.state_access import StateAccess
@@ -49,16 +45,20 @@ class Site:
     bound: Bound
     naps: Naps
 
-    def plan(self, tries: int = 2, wait: int = 5) -> Plan:
+    def plan(self, tries: int = 2, wait: int = 5) -> destroy_flow.Plan:
         """Return the plan agreed in advance, with a budget of the given size."""
         agreed = Confirmation(given_in_advance=True, output=io.StringIO())
-        return Plan(agreed, DeleteBudget(tries, wait), self.naps)
+        return destroy_flow.Plan(agreed, DeleteBudget(tries, wait), self.naps)
 
 
 def site(parent: Path) -> Site:
     """Publish a root below a parent with a proof that always verifies."""
     parent.mkdir(parents=True, exist_ok=True)
-    bound = bind(parent)
+    return site_from_bound(bind(parent))
+
+
+def site_from_bound(bound: Bound) -> Site:
+    """Give an installed root a fresh caller proof, clock and wait recorder."""
     clock = count(1000).__next__
     access = StateAccess(bound.root, ScriptedOwner((bound.account,)), clock)
     return Site(access, bound, Naps())
@@ -67,12 +67,12 @@ def site(parent: Path) -> Site:
 def destroy_instance(
     place: Site,
     transport: ScriptedTransport,
-    plan: Plan | None = None,
+    plan: destroy_flow.Plan | None = None,
     vast_id: int = 9,
     preview: DestructionPreview | None = None,
 ) -> None:
     """Destroy one instance with confirmation given in advance."""
-    destroy_instance_deliberately(
+    destroy_flow.destroy_instance_deliberately(
         scripted_client(transport),
         place.access,
         vast_id,
@@ -85,11 +85,11 @@ def destroy_volume(
     place: Site,
     transport: ScriptedTransport,
     vast_id: int = 11,
-    plan: Plan | None = None,
+    plan: destroy_flow.Plan | None = None,
     preview: DestructionPreview | None = None,
 ) -> None:
     """Delete one volume with confirmation given in advance."""
-    destroy_volume_deliberately(
+    destroy_flow.destroy_volume_deliberately(
         scripted_client(transport),
         place.access,
         vast_id,

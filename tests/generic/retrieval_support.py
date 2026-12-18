@@ -58,7 +58,11 @@ def pinned(
     parent: Path, stage: str = "usable", verify: VerifyOwner | None = None
 ) -> Pinned:
     """Confirm instance 9, then pin it as far as ``stage`` says."""
-    bound = bind(parent, verify)
+    return pinned_in(bind(parent, verify), stage)
+
+
+def pinned_in(bound: Bound, stage: str = "usable") -> Pinned:
+    """Confirm and pin an instance on an independently supplied installation."""
     with running(bound) as run:
         instance = run.confirm("9")
         advance(run, instance, stage)

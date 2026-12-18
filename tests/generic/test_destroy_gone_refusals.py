@@ -24,8 +24,12 @@ from vast_engine.state.schema import StateError
 from vast_engine.vast_errors import ApiStatusError
 from vast_engine.volume_preview import volume_preview_for
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from destroy_support import Site
 
 
 def test_a_gone_volume_with_a_pending_deletion_is_closed_without_a_send(
@@ -64,9 +68,9 @@ def test_a_refused_try_under_recovery_is_closed_when_the_target_vanishes(
 
 
 def test_a_gone_instance_with_nothing_pending_is_refused_and_names_forget(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     instance(place)
     with pytest.raises(InstanceAbsentError, match="nothing to destroy") as raised:
         vanished_preview(place, [GONE])

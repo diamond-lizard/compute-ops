@@ -9,7 +9,7 @@ from pin_fixtures import bootstrap_pending, usable
 from pin_support import fingerprints, slot_file
 from rental_fixtures import running
 from resource_fixtures import destroyed, live
-from state_fixtures import bind, viewed
+from state_fixtures import viewed
 
 from vast_engine.state.local_inventory import SlotState
 from vast_engine.state.locks import writer
@@ -21,12 +21,16 @@ from vast_engine.state.removal import pending_disposal
 from vast_engine.state.resource_inventory import recorded_all
 from vast_engine.state.snapshots import observe
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from state_fixtures import Bound
 
 
-def test_bootstrap_pending_has_an_intent_and_no_slot_file(tmp_path: Path) -> None:
-    bound = bind(tmp_path)
+def test_bootstrap_pending_has_an_intent_and_no_slot_file(
+    installed_bound: Bound,
+) -> None:
+    bound = installed_bound
     with running(bound) as run:
         instance = run.confirm("0009")
         pending = bootstrap_pending(run, instance)
@@ -40,9 +44,9 @@ def test_bootstrap_pending_has_an_intent_and_no_slot_file(tmp_path: Path) -> Non
 
 
 def test_usable_pin_has_a_private_file_and_matching_key_evidence(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
-    bound = bind(tmp_path)
+    bound = installed_bound
     with running(bound) as run:
         pending = bootstrap_pending(run, run.confirm("0009"))
         target = pending.request.target
@@ -57,8 +61,10 @@ def test_usable_pin_has_a_private_file_and_matching_key_evidence(
         assert pending_pin(db, target.slot) is None
 
 
-def test_destroyed_instance_leaves_a_pin_pending_disposal(tmp_path: Path) -> None:
-    bound = bind(tmp_path)
+def test_destroyed_instance_leaves_a_pin_pending_disposal(
+    installed_bound: Bound,
+) -> None:
+    bound = installed_bound
     with running(bound, POLICY) as run:
         instance = run.confirm("0009")
         usable(run, bootstrap_pending(run, instance), "SHA256:first")
