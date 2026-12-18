@@ -29,15 +29,20 @@ if TYPE_CHECKING:
     from vast_engine.state.transactions import Stamp
 
 
-def consistent(tmp_path: Path) -> Fixture:
+def consistent(
+    tmp_path: Path, *, additional: tuple[str, bytes] | None = None
+) -> Fixture:
     """Back up a settled rental whose recorded key matches its pin file exactly."""
     root = tmp_path / "source"
     settled(root)
     put(root, ONE, GOOD)
+    if additional is not None:
+        put(root, *additional)
     result = backup_state(root, fingerprints)
     scratch = tmp_path / "scratch"
     scratch.mkdir(mode=0o700)
-    assert result.manifest.discrepancies == []
+    if additional is None:
+        assert result.manifest.discrepancies == []
     return Fixture(result.path, scratch, result.manifest, ONE)
 
 

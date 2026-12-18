@@ -42,7 +42,8 @@ def select_pins(
     ``discrepant`` when the manifest names it or when the database's own
     evidence, compared without any file reader, contradicts the file: a pending
     write, an unrecorded or empty file, or a bootstrap record that disagrees. A
-    discrepancy always wins, even when the bytes match the manifest. A pin
+    manifest warning or database discrepancy vetoes only its own slot. A
+    clean manifest cannot make an otherwise ineligible key eligible. A pin
     that is neither flawed nor backed by a recorded key with content is
     ``unproven``. Nothing here consults a provider or an endpoint.
     """
