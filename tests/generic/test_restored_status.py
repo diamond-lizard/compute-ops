@@ -14,7 +14,6 @@ from restored_support import (
     VIEW,
     assert_strict,
     provider,
-    restored,
     state_of,
 )
 from retrieval_support import config
@@ -23,8 +22,10 @@ from vast_engine.reconcile_types import Reconciliation
 from vast_engine.status_render import status_markdown
 from vast_engine.status_view import status_rows
 
+pytest_plugins = ("carried_pin_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from retrieval_support import Pinned
 
     from vast_engine.http_types import HttpResponse
     from vast_engine.state.bindings import VerifiedAccount
@@ -34,14 +35,14 @@ LIVE = Reconciliation(live=(VIEW,))
 
 @pytest.mark.parametrize(("expected", "answer", "proof", "supplied"), CASES)
 def test_status_shows_saved_commands_and_the_endpoint_check(
-    tmp_path: Path,
+    cloned_pin: Pinned,
     expected: str,
     answer: HttpResponse,
     proof: VerifiedAccount | None,
     *,
     supplied: bool,
 ) -> None:
-    held = restored(tmp_path)
+    held = cloned_pin
     before = state_of(held)
     client, transport, verify = provider(answer, proof=proof, supplied=supplied)
     row = status_rows(client, config(), LIVE, held.lookup, 0, verify=verify)[0]
@@ -56,8 +57,10 @@ def test_status_shows_saved_commands_and_the_endpoint_check(
     assert state_of(held) == before
 
 
-def test_a_changed_endpoint_never_replaces_the_saved_address(tmp_path: Path) -> None:
-    held = restored(tmp_path)
+def test_a_changed_endpoint_never_replaces_the_saved_address(
+    cloned_pin: Pinned,
+) -> None:
+    held = cloned_pin
     client, _, verify = provider(ok(instance_at("elsewhere", 200)))
     row = status_rows(client, config(), LIVE, held.lookup, 0, verify=verify)[0]
     assert "elsewhere" not in str(row["reach"])
@@ -65,8 +68,10 @@ def test_a_changed_endpoint_never_replaces_the_saved_address(tmp_path: Path) -> 
     assert "proxy:100" in str(row["endpoint_note"])
 
 
-def test_a_missing_or_failed_lookup_keeps_the_saved_commands(tmp_path: Path) -> None:
-    held = restored(tmp_path)
+def test_a_missing_or_failed_lookup_keeps_the_saved_commands(
+    cloned_pin: Pinned,
+) -> None:
+    held = cloned_pin
     gone, _, verify = provider(ABSENT)
     row = status_rows(gone, config(), LIVE, held.lookup, 0, verify=verify)[0]
     assert row["note"] == "vast.ai no longer lists this instance"
@@ -79,9 +84,9 @@ def test_a_missing_or_failed_lookup_keeps_the_saved_commands(tmp_path: Path) -> 
 
 
 def test_the_rendered_listing_puts_the_warning_before_the_command(
-    tmp_path: Path,
+    cloned_pin: Pinned,
 ) -> None:
-    held = restored(tmp_path)
+    held = cloned_pin
     client, _, verify = provider(ok(instance_at("elsewhere", 200)))
     rows = status_rows(client, config(), LIVE, held.lookup, 0, verify=verify)
     text = status_markdown(LIVE.live, rows)

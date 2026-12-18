@@ -15,6 +15,8 @@ from vast_engine.instance_states import InstanceAbsentError
 from vast_engine.state.pins import host_key
 from vast_engine.unverified_pin import UnverifiedPinError
 
+pytest_plugins = ("carried_pin_fixtures",)
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -70,9 +72,9 @@ def test_an_exact_match_runs_once_against_a_private_record(
     ],
 )
 def test_a_provider_answer_that_is_not_the_pinned_endpoint_runs_nothing(
-    tmp_path: Path, instance: str, error: type[Exception]
+    cloned_pin: Pinned, instance: str, error: type[Exception]
 ) -> None:
-    held = kept_pin(tmp_path, carried=True)
+    held = cloned_pin
     before = saved_row(held)
     access, _ = provider(held, instance=instance)
     runner = RecordingRunner()

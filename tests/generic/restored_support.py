@@ -6,7 +6,7 @@ import shlex
 from typing import TYPE_CHECKING
 
 from checked_provider import ScriptedVerifier, instance_at
-from checked_support import ACCOUNT, kept_pin
+from checked_support import ACCOUNT
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok, refused
 from pin_support import slot_file
@@ -21,8 +21,6 @@ from vast_engine.state.snapshots import observe
 from vast_engine.state.transactions import stamp
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from retrieval_support import Pinned
 
     from vast_engine.http_types import HttpResponse
@@ -69,11 +67,6 @@ def state_of(held: Pinned) -> object:
     with viewed(root) as db:
         recorded = (host_key(db, 1), stamp(db))
     return recorded, slot_file(root).read_text(), observe(root).inventory.names
-
-
-def restored(parent: Path) -> Pinned:
-    """Return a pin carried through a restore, with its file in place."""
-    return kept_pin(parent, carried=True)
 
 
 def assert_strict(
