@@ -5,7 +5,6 @@
 from typing import TYPE_CHECKING
 
 from destroy_records import pinned_instance
-from destroy_support import site
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport
 from pin_support import write_key
@@ -19,14 +18,18 @@ from vast_engine.reconcile_types import exit_status
 from vast_engine.reconcile_view import reconcile_payload
 from vast_engine.reconcile_work_types import OrphanedKey, describe_key
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from destroy_support import Site
 
 SLOT = "0000000000000001"
 
 
-def test_a_pin_file_whose_instance_is_gone_is_named_by_its_slot(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_a_pin_file_whose_instance_is_gone_is_named_by_its_slot(
+    installed_site: Site,
+) -> None:
+    place = installed_site
     destroyed(place.bound, live(pinned_instance(place, "9")))
     result = reconcile(client_for([]), place.access)
     kept = OrphanedKey(SLOT, ResourceId("vast", "9"))
@@ -36,9 +39,9 @@ def test_a_pin_file_whose_instance_is_gone_is_named_by_its_slot(tmp_path: Path) 
 
 
 def test_a_pin_file_nothing_reserved_is_reported_without_an_instance(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     completed(place, "9")
     stray = place.bound.root / "active" / "known-hosts" / "00000000000000ff"
     write_key(stray, "SHA256:stray")
@@ -46,8 +49,8 @@ def test_a_pin_file_nothing_reserved_is_reported_without_an_instance(
     assert result.orphaned_host_keys == (OrphanedKey(stray.name, None),)
 
 
-def test_a_removal_under_running_work_is_not_a_leftover(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_a_removal_under_running_work_is_not_a_leftover(installed_site: Site) -> None:
+    place = installed_site
     destroyed(place.bound, live(pinned_instance(place, "9")))
     with running(place.bound) as run:
         result = reconcile(client_for([]), place.access)
@@ -55,8 +58,10 @@ def test_a_removal_under_running_work_is_not_a_leftover(tmp_path: Path) -> None:
     assert result.orphaned_host_keys == ()
 
 
-def test_the_payload_names_a_leftover_key_by_instance_and_slot(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_the_payload_names_a_leftover_key_by_instance_and_slot(
+    installed_site: Site,
+) -> None:
+    place = installed_site
     destroyed(place.bound, live(pinned_instance(place, "9")))
     report = reconcile(client_for([]), place.access)
     payload = reconcile_payload(scripted_client(ScriptedTransport([])), report, NOW)

@@ -6,7 +6,6 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_support import site
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 from report_support import OURS, client_for
@@ -18,9 +17,12 @@ from vast_engine.native_ids import NativeIdError
 from vast_engine.reconcile import reconcile
 from vast_engine.state.schema import StateError
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
+
+    from destroy_support import Site
 
     from vast_engine.http_types import HttpRequest, HttpResponse
 
@@ -43,9 +45,9 @@ class Meddling(ScriptedTransport):
 
 
 def test_a_proof_for_another_account_refuses_before_any_request(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     stranger = replace(place.bound.account, account_id="somebody-else")
     transport = ScriptedTransport([])
     access = replace(place.access, verify=ScriptedOwner((stranger,)))
@@ -54,8 +56,8 @@ def test_a_proof_for_another_account_refuses_before_any_request(
     assert transport.requests == []
 
 
-def test_an_unverified_owner_refuses_before_any_request(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_an_unverified_owner_refuses_before_any_request(installed_site: Site) -> None:
+    place = installed_site
     transport = ScriptedTransport([])
     access = replace(place.access, verify=ScriptedOwner((None,)))
     with pytest.raises(StateError, match="Verify the provider account"):
@@ -64,26 +66,26 @@ def test_an_unverified_owner_refuses_before_any_request(tmp_path: Path) -> None:
 
 
 def test_a_labelled_row_without_an_identifier_is_not_guessed_at(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     with pytest.raises(StateError, match="without an identifier"):
         reconcile(client_for([{"label": OURS}]), place.access)
 
 
 def test_a_recorded_id_that_is_not_whole_is_refused_not_dropped(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     adopted(place.bound, "07", ResourceKind.VOLUME)
     with pytest.raises(NativeIdError, match="07"):
         reconcile(scripted_client(ScriptedTransport(ANSWERS)), place.access)
 
 
 def test_local_state_that_changes_while_listing_discards_the_report(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     meddling = Meddling(lambda: adopted(place.bound, "77", ResourceKind.VOLUME))
     with pytest.raises(StateError, match="refresh"):
         reconcile(scripted_client(meddling), place.access)

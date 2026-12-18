@@ -8,14 +8,15 @@ from typing import TYPE_CHECKING
 
 from destroy_answers import UNLISTED
 from destroy_ledger import recorded
-from destroy_support import site
 from forget_support import forget
 from resource_fixtures import adopted
 
 from vast_engine.identity import ResourceKind
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from destroy_support import Site
 
     from vast_engine.state.bindings import VerifiedAccount
 
@@ -33,8 +34,10 @@ class Clocked:
         return replace(self.account, verified_at=later)
 
 
-def test_a_later_verification_time_is_still_the_same_account(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_a_later_verification_time_is_still_the_same_account(
+    installed_site: Site,
+) -> None:
+    place = installed_site
     adopted(place.bound, "7", ResourceKind.VOLUME)
     verify = Clocked(place.bound.account, count(1))
     access = replace(place.access, verify=verify)

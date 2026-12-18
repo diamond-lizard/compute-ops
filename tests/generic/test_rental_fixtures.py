@@ -20,8 +20,12 @@ from vast_engine.state.resources import Provenance
 from vast_engine.state.snapshots import observe
 from vast_engine.state.term_reads import accepted_terms, attached_volume
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from state_fixtures import Bound
 
 
 def test_running_holds_the_writer_and_the_operation(tmp_path: Path) -> None:
@@ -38,8 +42,10 @@ def test_running_holds_the_writer_and_the_operation(tmp_path: Path) -> None:
     assert not busy(bound.root, op_id)
 
 
-def test_fresh_volume_then_instance_keep_their_accepted_terms(tmp_path: Path) -> None:
-    bound = bind(tmp_path)
+def test_fresh_volume_then_instance_keep_their_accepted_terms(
+    installed_bound: Bound,
+) -> None:
+    bound = installed_bound
     with running(bound, FRESH) as run:
         assert run.attempt.quote == VOLUME
         disk = run.confirm("0011")

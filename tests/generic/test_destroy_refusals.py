@@ -10,7 +10,7 @@ import pytest
 from destroy_answers import GONE, deletes
 from destroy_ledger import recorded
 from destroy_records import instance
-from destroy_support import destroy_instance, site
+from destroy_support import destroy_instance
 from fake_client import scripted_client
 from fake_terminal import unexpected_prompt
 from fake_transport import ScriptedTransport
@@ -22,9 +22,9 @@ from vast_engine.destroy_flow import Plan, destroy_instance_deliberately
 from vast_engine.instance_states import InstanceAbsentError
 from vast_engine.state.schema import StateError
 
-if TYPE_CHECKING:
-    from pathlib import Path
+pytest_plugins = ("installed_fixtures",)
 
+if TYPE_CHECKING:
     from destroy_support import Site
 
 
@@ -34,9 +34,9 @@ def planned(place: Site, confirmation: Confirmation) -> Plan:
 
 
 def test_a_non_interactive_caller_is_refused_rather_than_prompted(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     transport = ScriptedTransport([])
     with pytest.raises(ConfirmationRequiredError, match="in advance"):
         destroy_instance_deliberately(
@@ -52,8 +52,8 @@ def test_a_non_interactive_caller_is_refused_rather_than_prompted(
     assert transport.requests == []
 
 
-def test_an_unverifiable_owner_refuses_before_any_send(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_an_unverifiable_owner_refuses_before_any_send(installed_site: Site) -> None:
+    place = installed_site
     instance(place)
     unproven = replace(place.access, verify=ScriptedOwner((None,)))
     transport = ScriptedTransport([])
@@ -70,9 +70,9 @@ def test_an_unverifiable_owner_refuses_before_any_send(tmp_path: Path) -> None:
 
 
 def test_an_instance_the_account_no_longer_lists_is_never_sent_a_delete(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     instance(place)
     transport = ScriptedTransport([GONE])
     with pytest.raises(

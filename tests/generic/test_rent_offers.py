@@ -5,7 +5,7 @@
 import json
 from typing import TYPE_CHECKING
 
-from fake_access import EchoTransport, access_in
+from fake_access import EchoTransport, reopened
 from fake_client import scripted_client
 from fake_rental import (
     CAPACITY,
@@ -27,14 +27,17 @@ from vast_engine.rent import rent_named_offer
 from vast_engine.state.term_reads import accepted_terms
 from vast_engine.volume_plan import VolumeIntent, VolumePlan
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from state_fixtures import Bound
 
 NONE_LISTED = '{"instances": [], "next_token": null}'
 
 
-def test_the_offer_named_is_the_offer_accepted(tmp_path: Path) -> None:
-    access, bound, _ = access_in(tmp_path)
+def test_the_offer_named_is_the_offer_accepted(installed_bound: Bound) -> None:
+    bound = installed_bound
+    access = reopened(bound)
     transport = ScriptedTransport([ok(offer_answer()), ok(offer_answer()), ok(CREATED)])
     rented = rent_named_offer(
         scripted_client(transport),
@@ -48,8 +51,10 @@ def test_the_offer_named_is_the_offer_accepted(tmp_path: Path) -> None:
         assert accepted_terms(db, rented) == INSTANCE
 
 
-def test_the_volume_a_rental_attaches_is_named_in_the_request(tmp_path: Path) -> None:
-    access, _, _ = access_in(tmp_path)
+def test_the_volume_a_rental_attaches_is_named_in_the_request(
+    installed_bound: Bound,
+) -> None:
+    access = reopened(installed_bound)
     transport = EchoTransport(
         [
             ok(offer_answer()),

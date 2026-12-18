@@ -5,15 +5,19 @@ from typing import TYPE_CHECKING
 
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport
-from retrieval_support import INSTANCE_ANSWER, config, pinned
+from retrieval_support import INSTANCE_ANSWER, config, pinned_in
 
 from vast_engine.http_types import HttpResponse
 from vast_engine.identity import ResourceId
 from vast_engine.retrieval import commands_for, commands_for_target
 from vast_engine.ssh_target import SshTarget
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from state_fixtures import Bound
 
 
 def target() -> SshTarget:
@@ -40,8 +44,8 @@ def test_a_target_without_a_proven_pin_has_no_commands_at_all(
     assert list(tmp_path.iterdir()) == []
 
 
-def test_commands_for_looks_up_the_target_for_copying(tmp_path: Path) -> None:
-    held = pinned(tmp_path)
+def test_commands_for_looks_up_the_target_for_copying(installed_bound: Bound) -> None:
+    held = pinned_in(installed_bound)
     client = scripted_client(ScriptedTransport([HttpResponse(200, INSTANCE_ANSWER)]))
     commands = commands_for(
         client, config(), held.lookup, held.identity, remote_path="/data/summary"

@@ -8,17 +8,19 @@ import pytest
 from destroy_answers import DELETED, LISTED, LIVE, deletes
 from destroy_ledger import deletions, recorded
 from destroy_records import fresh_rental, reused_rental
-from destroy_support import destroy_instance, destroy_volume, site
+from destroy_support import destroy_instance, destroy_volume
 from fake_transport import ScriptedTransport
 
 from vast_engine.state.schema import StateError
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from destroy_support import Site
 
 
-def test_a_fresh_volume_waits_for_its_instance(tmp_path: Path) -> None:
-    place = site(tmp_path)
+def test_a_fresh_volume_waits_for_its_instance(installed_site: Site) -> None:
+    place = installed_site
     fresh_rental(place)
     early = ScriptedTransport([LISTED, DELETED])
     with pytest.raises(StateError, match="before its volume"):
@@ -33,9 +35,9 @@ def test_a_fresh_volume_waits_for_its_instance(tmp_path: Path) -> None:
 
 
 def test_destroying_an_instance_never_touches_the_volume_it_reused(
-    tmp_path: Path,
+    installed_site: Site,
 ) -> None:
-    place = site(tmp_path)
+    place = installed_site
     reused_rental(place)
     transport = ScriptedTransport([LIVE, DELETED])
     destroy_instance(place, transport)

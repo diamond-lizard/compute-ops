@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from fake_access import access_in
+from fake_access import reopened
 from fake_client import scripted_client
 from fake_rental import offer_answer, request
 from fake_transport import ScriptedTransport, ok, refused
@@ -16,16 +16,18 @@ from vast_engine.offer_validation import OfferGoneError
 from vast_engine.rent import rent_named_offer
 from vast_engine.state.attempts import AttemptStatus, read_attempt
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from state_fixtures import Bound
 
 NONE_LISTED = '{"instances": [], "next_token": null}'
 
 
 def test_an_offer_that_has_gone_fails_clearly_and_is_never_substituted(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
-    access, _, _ = access_in(tmp_path)
+    access = reopened(installed_bound)
     transport = ScriptedTransport([ok('{"offers": []}')])
     with pytest.raises(OfferGoneError, match="name another offer"):
         rent_named_offer(
@@ -38,9 +40,10 @@ def test_an_offer_that_has_gone_fails_clearly_and_is_never_substituted(
 
 
 def test_an_offer_taken_between_naming_and_accepting_fails_clearly(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
-    access, bound, _ = access_in(tmp_path)
+    bound = installed_bound
+    access = reopened(bound)
     gone = refused(410, "no_such_ask", "no longer available")
     answers = [ok(offer_answer()), ok(offer_answer()), gone, ok(NONE_LISTED)]
     transport = ScriptedTransport(answers)

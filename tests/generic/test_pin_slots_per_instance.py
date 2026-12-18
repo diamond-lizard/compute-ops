@@ -11,19 +11,21 @@ from fake_waiting import FakeClock
 from pin_support import slot_file
 from readiness_support import account
 from rental_fixtures import running
-from state_fixtures import bind, viewed
+from state_fixtures import viewed
 
 from vast_engine.readiness_bootstrap import bootstrap_ready
 from vast_engine.state.pins import host_key
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from state_fixtures import Bound
 
 
 def test_a_different_instance_at_the_same_address_gets_its_own_slot(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
-    bound = bind(tmp_path)
+    bound = installed_bound
     slots = []
     for native_id, key in (("4242", "SHA256:first"), ("4343", "SHA256:second")):
         with running(bound) as run:
