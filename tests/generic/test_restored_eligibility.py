@@ -8,12 +8,14 @@ from typing import TYPE_CHECKING
 import pytest
 from checked_support import PIN_LINE, record_fingerprints
 from pin_support import slot_file
-from restored_support import FAILED, GOOD, VIEW, provider, restored
+from restored_support import FAILED, GOOD, VIEW, provider
 from retrieval_support import config
 
 from vast_engine.reconcile_types import Reconciliation
 from vast_engine.status_view import status_rows
 from vast_engine.vast_errors import VastApiError
+
+pytest_plugins = ("carried_pin_fixtures",)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -65,16 +67,16 @@ def assert_not_restored(held: Pinned) -> None:
     ],
 )
 def test_a_file_that_is_not_the_one_saved_key_gives_no_restored_commands(
-    tmp_path: Path, text: str
+    cloned_pin: Pinned, text: str
 ) -> None:
-    held = restored(tmp_path)
+    held = cloned_pin
     slot_file(held.bound.root).write_text(text)
     assert_not_restored(held)
 
 
 def test_a_file_swapped_while_the_fingerprint_is_read_gives_no_commands(
-    tmp_path: Path,
+    cloned_pin: Pinned,
 ) -> None:
-    held = restored(tmp_path)
+    held = cloned_pin
     swap = SwapAfterRead(slot_file(held.bound.root))
     assert_not_restored(replace(held, lookup=replace(held.lookup, reader=swap)))

@@ -5,15 +5,17 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from restored_support import GOOD, VIEW, assert_strict, provider, restored
+from restored_support import GOOD, VIEW, assert_strict, provider
 from retrieval_support import config
 
 from vast_engine.reconcile_types import Reconciliation, ResourceView
 from vast_engine.status_view import status_rows
 from vast_engine.vast_errors import VastApiError
 
+pytest_plugins = ("carried_pin_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from retrieval_support import Pinned
 
     from vast_engine.state.bindings import VerifiedAccount
     from vast_engine.vast_client import VastClient
@@ -36,9 +38,9 @@ class RaisingVerifier:
 
 
 def test_the_account_is_proven_once_through_the_runs_own_client(
-    tmp_path: Path,
+    cloned_pin: Pinned,
 ) -> None:
-    held = restored(tmp_path)
+    held = cloned_pin
     client, transport, verify = provider(GOOD, GOOD)
     rows = status_rows(client, config(), TWICE, held.lookup, 0, verify=verify)
     assert [row.get("endpoint_check") for row in rows] == [
@@ -52,9 +54,9 @@ def test_the_account_is_proven_once_through_the_runs_own_client(
 
 
 def test_a_refused_proof_is_remembered_and_keeps_the_saved_commands(
-    tmp_path: Path,
+    cloned_pin: Pinned,
 ) -> None:
-    held = restored(tmp_path)
+    held = cloned_pin
     client, _, verify = provider(GOOD, GOOD, proof=None)
     rows = status_rows(client, config(), TWICE, held.lookup, 0, verify=verify)
     assert verify is not None
@@ -65,8 +67,10 @@ def test_a_refused_proof_is_remembered_and_keeps_the_saved_commands(
 
 
 @pytest.mark.parametrize("rows", [1, 2])
-def test_a_verifier_that_fails_gives_unverified_once(tmp_path: Path, rows: int) -> None:
-    held = restored(tmp_path)
+def test_a_verifier_that_fails_gives_unverified_once(
+    cloned_pin: Pinned, rows: int
+) -> None:
+    held = cloned_pin
     client, _, _ = provider(*([GOOD] * rows))
     failing = RaisingVerifier()
     report = Reconciliation(live=(VIEW,) * rows)

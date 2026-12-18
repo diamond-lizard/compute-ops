@@ -6,21 +6,23 @@ from typing import TYPE_CHECKING
 
 import pytest
 from checked_provider import STALE, ScriptedVerifier, provider
-from checked_support import ACCOUNT, RecordingRunner, kept_pin
+from checked_support import ACCOUNT, RecordingRunner
 
 from vast_engine.checked_connection import run_checked
 from vast_engine.state.bindings import VerifiedAccount
 from vast_engine.state.schema import StateError
 from vast_engine.unverified_pin import UnverifiedPinError
 
+pytest_plugins = ("carried_pin_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from retrieval_support import Pinned
 
 
 def test_the_stored_proof_is_ignored_in_favour_of_the_verifier(
-    tmp_path: Path,
+    cloned_pin: Pinned,
 ) -> None:
-    held = kept_pin(tmp_path, carried=True)
+    held = cloned_pin
     access, _ = provider(held)
     runner = RecordingRunner()
     run_checked(access, held.identity, "uptime", runner)
@@ -28,8 +30,8 @@ def test_the_stored_proof_is_ignored_in_favour_of_the_verifier(
     assert len(runner.commands) == 1
 
 
-def test_another_account_is_refused_and_nothing_runs(tmp_path: Path) -> None:
-    held = kept_pin(tmp_path, carried=True)
+def test_another_account_is_refused_and_nothing_runs(cloned_pin: Pinned) -> None:
+    held = cloned_pin
     other = ScriptedVerifier(VerifiedAccount("vast", "8", 1))
     access, _ = provider(held, verifier=other)
     runner = RecordingRunner()
@@ -39,9 +41,9 @@ def test_another_account_is_refused_and_nothing_runs(tmp_path: Path) -> None:
 
 
 def test_an_unverifiable_account_stops_before_the_provider_is_read(
-    tmp_path: Path,
+    cloned_pin: Pinned,
 ) -> None:
-    held = kept_pin(tmp_path, carried=True)
+    held = cloned_pin
     access, transport = provider(held, verifier=ScriptedVerifier(None))
     runner = RecordingRunner()
     with pytest.raises(UnverifiedPinError, match="could not be verified"):
@@ -50,8 +52,8 @@ def test_an_unverifiable_account_stops_before_the_provider_is_read(
     assert transport.requests == []
 
 
-def test_a_proof_for_another_provider_is_refused(tmp_path: Path) -> None:
-    held = kept_pin(tmp_path, carried=True)
+def test_a_proof_for_another_provider_is_refused(cloned_pin: Pinned) -> None:
+    held = cloned_pin
     foreign = ScriptedVerifier(VerifiedAccount("another", "7", 1))
     access, _ = provider(held, verifier=foreign)
     runner = RecordingRunner()

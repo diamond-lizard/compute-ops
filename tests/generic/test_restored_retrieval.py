@@ -16,7 +16,6 @@ from restored_support import (
     VIEW,
     assert_strict,
     provider,
-    restored,
     state_of,
 )
 from retrieval_support import config
@@ -27,8 +26,12 @@ from vast_engine.retrieval import commands_for
 from vast_engine.status_view import status_rows
 from vast_engine.vast_errors import VastApiError
 
+pytest_plugins = ("carried_pin_fixtures",)
+
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from retrieval_support import Pinned
 
     from vast_engine.http_types import HttpResponse
     from vast_engine.state.bindings import VerifiedAccount
@@ -38,14 +41,14 @@ LIVE = Reconciliation(live=(VIEW,))
 
 @pytest.mark.parametrize(("expected", "answer", "proof", "supplied"), CASES)
 def test_copy_back_is_shown_with_the_same_check(
-    tmp_path: Path,
+    cloned_pin: Pinned,
     expected: str,
     answer: HttpResponse,
     proof: VerifiedAccount | None,
     *,
     supplied: bool,
 ) -> None:
-    held = restored(tmp_path)
+    held = cloned_pin
     before = state_of(held)
     client, transport, verify = provider(answer, proof=proof, supplied=supplied)
     found = commands_for(

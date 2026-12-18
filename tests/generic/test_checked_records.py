@@ -6,14 +6,16 @@ from typing import TYPE_CHECKING
 
 import pytest
 from checked_provider import provider
-from checked_support import PIN_LINE, RecordingRunner, kept_pin
+from checked_support import PIN_LINE, RecordingRunner
 from pin_support import slot_file
 
 from vast_engine.checked_connection import run_checked
 from vast_engine.unverified_pin import UnverifiedPinError
 
+pytest_plugins = ("carried_pin_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from retrieval_support import Pinned
 
 PIN_RECORDS = [
     "[proxy]:100 ssh-ed25519 second\n",
@@ -29,9 +31,9 @@ PIN_RECORDS = [
 
 @pytest.mark.parametrize("content", PIN_RECORDS)
 def test_a_pin_file_that_is_not_the_exact_saved_record_runs_nothing(
-    tmp_path: Path, content: str
+    cloned_pin: Pinned, content: str
 ) -> None:
-    held = kept_pin(tmp_path, carried=True)
+    held = cloned_pin
     slot_file(held.bound.root).write_text(content)
     access, _ = provider(held)
     runner = RecordingRunner()
