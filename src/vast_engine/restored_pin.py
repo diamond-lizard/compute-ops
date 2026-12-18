@@ -4,11 +4,10 @@
 
 Eligibility fails closed: the saved endpoint must be one literal host and port,
 the file must hold exactly one key line naming exactly that endpoint, and the
-file must match the recorded fingerprint. The fingerprint reader runs with no
-grant held, so the file's bytes are read before and again inside the final
-grant, and must be identical; the path is named in that same grant. Nothing
-writes and the provider is never contacted. Limits of a command that is later
-pasted are stated in ``restored_commands``.
+fingerprint reader must report the recorded fingerprint. The file's bytes
+must match before and after the reader runs; this comparison does not freeze
+the file or detect a temporary change between reads. The final grant checks
+the file and names its path. No state is written or provider contacted.
 """
 
 from typing import TYPE_CHECKING
@@ -72,8 +71,8 @@ def restored_pin(
     """Return the restored pin for ``instance`` if it is eligible, else None.
 
     Ordinary pins, absent or pending ones, an unreadable or several-key file,
-    bytes that changed around the fingerprint read, a key that no longer
-    matches its record and any ambiguous saved endpoint all give None.
+    unequal bytes before and after the fingerprint read, a mismatched
+    fingerprint and any ambiguous saved endpoint all give None.
     """
     want = _carried_target(lookup, instance)
     if want is None or want.instance != instance:

@@ -3,12 +3,11 @@
 """The saved address and managed key file of a restored pin, as pasteable commands.
 
 Every option that could let a configuration file reinterpret the endpoint or
-widen trust is pinned off, so a restored command accepts only the exact saved
-key from the managed slot file and connects only to the saved address.
+widen trust is pinned off. The command connects to the saved address and uses
+only the managed slot file for host-key trust.
 
-Limit: an already emitted command names the managed slot file. It holds no lock
-and does not freeze the bytes that were judged, so a later key rotation or an
-installation replacement changes what that command trusts.
+A copied command does not freeze the key. It reads the slot file when run, so
+it may use a replacement key after rotation or installation replacement.
 """
 
 import shlex

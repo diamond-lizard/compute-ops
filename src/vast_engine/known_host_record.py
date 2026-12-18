@@ -22,6 +22,8 @@ HASH_PARTS = 4
 _KEY_TYPE = re.compile(r"[a-z0-9][a-z0-9@.-]*")
 _KEY_BLOB = re.compile(r"[A-Za-z0-9+/]+={0,2}")
 _HASH_PREFIX = "|1|"
+_RECORD_TEXT = re.compile(rb"[\x20-\x7e\t\n]*")
+_FIELD_SEPARATOR = re.compile(r"[ \t]+")
 
 
 def host_token(host: str, port: int) -> str:
@@ -46,12 +48,13 @@ def _hashed_for(field: str, token: str) -> bool:
 
 def _fields(payload: bytes) -> list[str]:
     """Return the fields of the file's single non-comment line, or refuse."""
-    try:
-        lines = payload.decode("ascii").splitlines()
-    except UnicodeDecodeError as error:
+    if not _RECORD_TEXT.fullmatch(payload):
         message = "The saved pin file is not plain text"
-        raise UnverifiedPinError(message) from error
-    keys = [line.split() for line in lines if line.strip()]
+        raise UnverifiedPinError(message)
+    lines = payload.decode("ascii").strip(" \t\n").split("\n")
+    keys = [
+        _FIELD_SEPARATOR.split(line.strip(" \t")) for line in lines if line.strip(" \t")
+    ]
     if len(keys) != 1 or len(keys[0]) < MIN_FIELDS:
         message = "The saved pin file must hold exactly one key line"
         raise UnverifiedPinError(message)

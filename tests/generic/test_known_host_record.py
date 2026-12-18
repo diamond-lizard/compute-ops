@@ -20,7 +20,7 @@ def hashed(token: str) -> str:
 
 
 def test_an_exact_name_is_rebuilt_without_the_comment() -> None:
-    saved = b"[proxy]:100 ssh-ed25519 AAAAC3+/== operator comment\n"
+    saved = b"\t[proxy]:100\tssh-ed25519 \tAAAAC3+/== operator comment\n"
     assert exact_record(saved, "proxy", 100) == "[proxy]:100 ssh-ed25519 AAAAC3+/==\n"
 
 
@@ -55,6 +55,13 @@ def test_a_salted_hash_of_exactly_this_endpoint_is_accepted() -> None:
 )
 def test_anything_but_one_exact_record_is_refused(saved: bytes) -> None:
     with pytest.raises(UnverifiedPinError):
+        exact_record(saved, "proxy", 100)
+
+
+@pytest.mark.parametrize("control", [b"\0", b"\x0b", b"\x1f", b"\x7f"])
+def test_nonprinting_record_bytes_are_refused(control: bytes) -> None:
+    saved = b"[proxy]:100 ssh-ed25519 AAAA comment" + control + b"\n"
+    with pytest.raises(UnverifiedPinError, match="not plain text"):
         exact_record(saved, "proxy", 100)
 
 
