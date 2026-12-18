@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # Replace one instance's recorded host key, once shown and explicitly approved.
-"""Provider and observer are read before and after the answer, never under the writer.
+"""Provider and observer are read before the answer and again under the writer.
 
-The caller names the old and the new fingerprint. The writer is taken only
-after the account, the endpoint and the observed key were proven again; the
-state layer then compares the exact local record and file before changing
-anything. Advance consent is refused: the approval is given now, for these
-two fingerprints.
+The caller names the old and the new fingerprint. Before the answer nothing is
+held. After it the writer is taken first, then the account, the endpoint and
+the observed key are proven again with no installation guard and no SQL open;
+the state layer then compares the exact local record, file and recovery mode
+before changing anything. Advance consent is refused: the approval is given
+now, for these two fingerprints.
 """
 
 from typing import TYPE_CHECKING
@@ -25,14 +26,22 @@ if TYPE_CHECKING:
     from vast_engine.host_key_types import HostKeyAccess, HostKeyRequest
 
 
-def _summary(request: HostKeyRequest, label: str, *, restored: bool) -> str:
+def _summary(
+    request: HostKeyRequest, label: str, *, restored: bool, recovering: bool
+) -> str:
     origin = "a restored installation" if restored else "this installation"
-    return (
+    text = (
         f"Replace the host key of instance {request.instance.native_id} at {label}.\n"
         f"  old key: {request.old} (recorded by {origin})\n"
         f"  new key: {request.new} (supplied independently, observed at the endpoint)\n"
         "Afterwards only the new key is trusted for this instance."
     )
+    if recovering:
+        text += (
+            "\nA restoration recovery is active: this replacement is recorded in"
+            " its audit as a pin repair and does not complete the recovery."
+        )
+    return text
 
 
 def replace_host_key(
@@ -64,11 +73,12 @@ def replace_host_key(
     )
     restored = preview.saved.issued.installation_id != preview.seen.installation_id
     action = f"replace the recorded host key of {label}"
-    if not confirmed(action, _summary(request, label, restored=restored), confirmation):
+    summary = _summary(request, label, restored=restored, recovering=preview.recovering)
+    if not confirmed(action, summary, confirmation):
         message = "Host key replacement declined; nothing was replaced"
         raise StateError(message)
-    proof = recheck(access, request, proof, endpoint, record)
     with writer(access.root) as owner:
+        proof = recheck(access, request, proof, endpoint, record)
         plan = Replacement(preview, request.new, record)
         replace_key(owner, proof, plan, access.reader, access.clock)
     return HostKeyOutcome(label, request.old, request.new, restored)

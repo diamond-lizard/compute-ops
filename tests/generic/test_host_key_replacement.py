@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from checked_support import ACCOUNT
 from host_key_approval import Approval
+from host_key_fakes import FREE, OWNED
 from host_key_scene import NEW, OLD, Pin, line, scene
 from host_key_state import recovering, trusts
 from pin_support import slot_file
@@ -43,9 +44,13 @@ def test_an_ordinary_pin_is_replaced_by_exactly_the_approved_key(
     for part in (OLD, NEW, "proxy:100", "instance 9", "this installation"):
         assert part in shown
     assert len(approval.prompts) == 1
+    assert "recovery" not in shown
     assert this.observer.calls == [("proxy", 100)] * 2
     assert this.verifier.clients == [this.access.client] * 2
     assert len(this.transport.requests) == 2
+    # Free before the answer; only the writer, never the guard, after it.
+    for probes in (this.transport.probes, this.verifier.probes, this.observer.probes):
+        assert probes == [FREE, OWNED]
 
 
 def test_the_replacement_is_recorded_as_independent_by_this_installation(
@@ -79,7 +84,11 @@ def test_during_a_recovery_the_replacement_is_audited_and_the_gate_stays(
 ) -> None:
     this = scene(tmp_path, Pin(account=OWNER))
     recovering(this.root)
-    replace_host_key(this.access, this.request(), Approval().confirmation())
+    approval = Approval()
+    replace_host_key(this.access, this.request(), approval.confirmation())
+    shown = approval.shown.getvalue()
+    assert "restoration recovery is active" in shown
+    assert "does not complete the recovery" in shown
     assert trusts(this, NEW)
     assert not trusts(this, OLD)
     with installation(this.root) as tree, snapshot(tree) as db:

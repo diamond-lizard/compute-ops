@@ -56,8 +56,9 @@ def stage_replacement(
     The old file must still hold exactly the recorded key. ``content`` goes to
     a new private sibling, is synced, judged by ``reader`` as exactly the
     intended key, and only then renamed over the slot file, which is the
-    atomic step. The directory is synced last. A failed pre-swap step leaves
-    the old file; a failed post-swap sync leaves a pending replacement.
+    atomic step, taken with the guard held exclusively for that short final
+    section only. A failed pre-swap step leaves the old file; a failed
+    post-swap sync leaves a pending replacement.
     """
     target = pending.request.target
     name, temp = slot_name(target.slot), sibling_name(target.slot)
@@ -83,7 +84,7 @@ def stage_replacement(
         message = "The replacement file does not hold the intended key; discard it"
         raise PinSlotError(message)
     new_id = identity(last)
-    with writer_tree(owner) as tree, pinned_hosts(tree) as hosts:
+    with writer_tree(owner, exclusive=True) as tree, pinned_hosts(tree) as hosts:
         current, sibling = hosts.lookup(name), hosts.lookup(temp)
         if (
             current is None

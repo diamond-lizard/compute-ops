@@ -5,11 +5,11 @@
 from typing import TYPE_CHECKING
 
 import pytest
+from host_sync_support import HostSync
 from operation_support import update
 from pin_replace_support import (
     NEW,
     NEW_BYTES,
-    HostSync,
     begin,
     recorded,
     settled_pin,

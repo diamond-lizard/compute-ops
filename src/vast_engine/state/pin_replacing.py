@@ -14,6 +14,7 @@ from vast_engine.state.pin_replace_files import stage_replacement
 from vast_engine.state.pin_replace_gate import Clock, committing, settle_new
 from vast_engine.state.pin_replace_sibling import LeftoverError, sibling_name
 from vast_engine.state.pins import host_key
+from vast_engine.state.recovery import pending_recovery
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import stamp
 
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
 
 
 def _unchanged(owner: WriterLock, preview: Preview) -> None:
-    """Refuse unless stamp, recorded row and file bytes are exactly as previewed."""
+    """Refuse unless stamp, key row, file bytes and recovery mode are as previewed."""
     slot = preview.target.slot
     with writer_tree(owner) as tree, snapshot(tree) as db:
         same = (
@@ -34,8 +35,12 @@ def _unchanged(owner: WriterLock, preview: Preview) -> None:
             and host_key(db, slot) == preview.saved
             and payload_in(tree, slot) == preview.before
         )
+        recovering = pending_recovery(db) is not None
     if not same:
         message = "The recorded key changed since it was shown; nothing was replaced"
+        raise StateError(message)
+    if recovering != preview.recovering:
+        message = "The recovery state changed since it was shown; nothing was replaced"
         raise StateError(message)
 
 

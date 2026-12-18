@@ -10,6 +10,7 @@ from vast_engine.state.bindings import verify_account
 from vast_engine.state.database import snapshot
 from vast_engine.state.operation_write import Decision, write
 from vast_engine.state.pin_paths import pinned_hosts, sync_hosts, writer_tree
+from vast_engine.state.pin_replace_sibling import sibling_name
 from vast_engine.state.pin_slots import inspect_pins, slot_name
 from vast_engine.state.recovery import pending_recovery
 from vast_engine.state.recovery_progress import Action, Resolution
@@ -34,9 +35,11 @@ def dispose(
 ) -> None:
     """Finish local pin disposal for an instance whose slot is removing.
 
-    Under one writer tenure: read the disposal, unlink the entry through the
-    pinned directory (refusing links, special files and non-private files),
-    sync the directory, take a fresh inventory and retire the slot in a single
+    Under one writer tenure: read the disposal, unlink the slot's own entry and
+    any replacement sibling an interrupted key replacement left, through the
+    pinned directory (refusing links, special files and non-private files, and
+    touching no other entry), sync the directory, take a fresh inventory and
+    retire the slot in a single
     write transaction that fails if anything committed since the read. While a
     restoration recovery is pending, that write is audited as a disposal made
     at the given time, so recovery can settle. An absent file is not an error,
@@ -54,6 +57,7 @@ def dispose(
         if disposal is None:
             return
         with pinned_hosts(tree) as hosts:
+            _unlink(hosts, sibling_name(disposal.slot))
             _unlink(hosts, slot_name(disposal.slot))
             sync_hosts(owner, hosts)
         files = inspect_pins(tree.path.parent)

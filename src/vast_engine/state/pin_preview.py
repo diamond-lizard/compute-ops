@@ -12,6 +12,7 @@ from vast_engine.state.pin_evidence import PinTarget
 from vast_engine.state.pin_payload import payload_in
 from vast_engine.state.pin_reads import read_pin_in
 from vast_engine.state.pins import HostKey, host_key, usable_pin
+from vast_engine.state.recovery import pending_recovery
 from vast_engine.state.resources import recorded
 from vast_engine.state.schema import StateError
 from vast_engine.state.transactions import Stamp, stamp
@@ -26,12 +27,17 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class Preview:
-    """The exact local facts a consent is given against."""
+    """The exact local facts a consent is given against.
+
+    ``recovering`` says whether a restoration recovery was active when the
+    facts were read; the consent text must disclose it and a change refuses.
+    """
 
     target: PinTarget
     saved: HostKey
     before: bytes
     seen: Stamp
+    recovering: bool
 
 
 def preview_replacement(
@@ -57,7 +63,8 @@ def preview_replacement(
         if saved is None or not current or payload_in(tree, target.slot) != before:
             message = "The recorded key is not current for this instance and endpoint"
             raise StateError(message)
-        return Preview(target, saved, before, stamp(db))
+        recovering = pending_recovery(db) is not None
+        return Preview(target, saved, before, stamp(db), recovering=recovering)
 
 
 @dataclass(frozen=True, slots=True)

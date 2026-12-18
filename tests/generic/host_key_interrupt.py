@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from host_key_scene import NEW, line
-from pin_replace_support import HostSync
+from host_sync_support import HostSync
 from pin_support import slot_file
 
 from vast_engine.state.locks import writer
