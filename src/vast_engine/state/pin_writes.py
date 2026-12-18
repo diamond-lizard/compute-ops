@@ -50,6 +50,28 @@ def _check_previous(
         raise StateError(message)
 
 
+def insert_pending(db: sqlite3.Connection, request: PinRequest, at: int) -> PendingPin:
+    """Commit the exact intent row under the current installation stamp."""
+    target = request.target
+    issued = stamp(db)
+    db.execute(
+        "INSERT INTO pin_write (slot, source, endpoint, expected_fingerprint, "
+        "attempt_id, started_at, installation_id, started_revision) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            target.slot,
+            request.source.value,
+            target.endpoint,
+            request.expected_fingerprint,
+            request.attempt_id,
+            at,
+            issued.installation_id,
+            issued.revision,
+        ),
+    )
+    return PendingPin(request, at, issued)
+
+
 def begin_pin(
     db: sqlite3.Connection,
     proof: VerifiedAccount,
@@ -68,20 +90,4 @@ def begin_pin(
             message = "Bootstrap must match the original instance attempt"
             raise StateError(message)
         reserve_bootstrap(db, request.attempt_id, target, at)
-    issued = stamp(db)
-    db.execute(
-        "INSERT INTO pin_write (slot, source, endpoint, expected_fingerprint, "
-        "attempt_id, started_at, installation_id, started_revision) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            target.slot,
-            request.source.value,
-            target.endpoint,
-            request.expected_fingerprint,
-            request.attempt_id,
-            at,
-            issued.installation_id,
-            issued.revision,
-        ),
-    )
-    return PendingPin(request, at, issued)
+    return insert_pending(db, request, at)

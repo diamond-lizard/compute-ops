@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from vast_engine.state.attempts import authorize
 from vast_engine.state.pin_instances import require_instance
 from vast_engine.state.pin_record import save_pin
+from vast_engine.state.pin_replace_pending import replacing
 from vast_engine.state.pins import host_key, still_pending
 from vast_engine.state.schema import StateError
 from vast_engine.state.values import checked_integer
@@ -42,6 +43,11 @@ def settle_pin(
         ):
             return
         message = "No matching pending pin write"
+        raise StateError(message)
+    if replacing(db, pending) is not None and (
+        observed.fingerprint != pending.request.expected_fingerprint
+    ):
+        message = "A pending key replacement settles only on its verified new key"
         raise StateError(message)
     if observed.fingerprint is not None:
         save_pin(db, pending, observed.fingerprint, checked_integer(at))

@@ -14,6 +14,7 @@ from vast_engine.instance_names import qualified
 from vast_engine.instance_states import InstanceAbsentError
 from vast_engine.instance_target import target_for_record
 from vast_engine.native_ids import native_number
+from vast_engine.provider_endpoint import reported_endpoint
 from vast_engine.unverified_pin import UnverifiedPinError
 from vast_engine.vast_instances import get_instance
 from vast_engine.vast_payloads import whole_number_under
@@ -54,3 +55,25 @@ def fresh_target(
     checked_host(target.host)
     checked_port(target.port)
     return target
+
+
+def fresh_endpoint(
+    client: VastClient, instance: ResourceId, proof: VerifiedAccount
+) -> tuple[str, int]:
+    """Return the host and port the provider reports for the instance now.
+
+    The same refusals as ``fresh_target``, with the record judged by
+    ``reported_endpoint``; no private key is involved.
+    """
+    if instance.provider != proof.provider:
+        message = "The instance belongs to another provider than the account"
+        raise UnverifiedPinError(message)
+    vast_id = native_number(instance.native_id)
+    record = get_instance(client, vast_id)
+    if record is None:
+        raise InstanceAbsentError(vast_id)
+    endpoint = reported_endpoint(record, vast_id)
+    if endpoint is None:
+        message = "The provider record is not an exact one for this instance"
+        raise UnverifiedPinError(message)
+    return endpoint

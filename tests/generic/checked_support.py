@@ -30,12 +30,14 @@ def record_fingerprints(path: Path) -> tuple[str, ...]:
     return tuple(f"SHA256:{line.split()[2]}" for line in lines if line.strip())
 
 
-def kept_pin(parent: Path, *, carried: bool) -> Pinned:
-    """Pin instance 9 for account 7 in the real file format, maybe as restored."""
-    held = pinned(parent, verify=ScriptedOwner((ACCOUNT,)))
+def kept_pin(
+    parent: Path, *, carried: bool, account: VerifiedAccount = ACCOUNT
+) -> Pinned:
+    """Pin instance 9 for an account (7 unless given) in the real file format."""
+    held = pinned(parent, verify=ScriptedOwner((account,)))
     slot_file(held.bound.root).write_text(PIN_LINE)
     if carried:
-        with writer(held.bound.root) as owner, committed(owner, ACCOUNT) as db:
+        with writer(held.bound.root) as owner, committed(owner, account) as db:
             db.execute(
                 "UPDATE host_key SET recorded_installation = ?", (OTHER_INSTALLATION,)
             )
