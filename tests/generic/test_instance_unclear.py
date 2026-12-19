@@ -18,8 +18,10 @@ from vast_engine.state.attempts import AttemptStatus
 from vast_engine.state.resource_inventory import recorded_all
 from vast_engine.state.schema import StateError
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from state_fixtures import Bound
 
 
 @pytest.mark.parametrize(
@@ -27,10 +29,11 @@ if TYPE_CHECKING:
     [lost_connection(), server_error(), rate_limited()],
 )
 def test_no_failure_is_ever_resent_and_none_found_stays_unclear(
-    tmp_path: Path, failure: Answer
+    installed_bound: Bound, failure: Answer
 ) -> None:
+    bound = installed_bound
     transport = EchoTransport([failure, EMPTY])
-    with started(tmp_path) as (run, bound), pytest.raises(AmbiguousOutcomeError):
+    with started(bound) as run, pytest.raises(AmbiguousOutcomeError):
         create_labelled_instance(scripted_client(transport), run, 77, SHAPE)
     assert [item.method for item in transport.requests] == ["PUT", "GET"]
     assert status_of(bound, run.attempt.attempt_id) is AttemptStatus.UNCLEAR
@@ -50,10 +53,11 @@ def test_no_failure_is_ever_resent_and_none_found_stays_unclear(
     ],
 )
 def test_several_partly_named_or_other_matches_are_never_adopted(
-    tmp_path: Path, found: Answer
+    installed_bound: Bound, found: Answer
 ) -> None:
+    bound = installed_bound
     transport = EchoTransport([lost_connection(), found])
-    with started(tmp_path) as (run, bound), pytest.raises(AmbiguousOutcomeError):
+    with started(bound) as run, pytest.raises(AmbiguousOutcomeError):
         create_labelled_instance(scripted_client(transport), run, 77, SHAPE)
     assert status_of(bound, run.attempt.attempt_id) is AttemptStatus.UNCLEAR
     with viewed(bound.root) as db:

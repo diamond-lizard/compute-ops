@@ -8,7 +8,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME
-from fake_access import LABEL, EchoTransport, access_in, reopened
+from fake_access import LABEL, EchoTransport, reopened
 from fake_transport import ok
 from state_fixtures import viewed
 
@@ -18,7 +18,6 @@ from vast_engine.state.attempts import read_attempt
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
-    from pathlib import Path
 
     from fake_transport import Answer
     from state_fixtures import Bound
@@ -37,12 +36,12 @@ FRESH_OURS = replace(FRESH, prefix=TOOL_IDENTIFIER)
 
 
 @contextmanager
-def started(parent: Path, policy: Rental = OURS) -> Iterator[tuple[RentalRun, Bound]]:
+def started(bound: Bound, policy: Rental = OURS) -> Iterator[RentalRun]:
     """Begin a rental whose first dispatch is its volume only when fresh."""
-    access, bound, _ = access_in(parent)
+    access = reopened(bound)
     first = first_for(policy)
     with begin_rental(access, bound.account, policy, first, lambda: None) as (run, _):
-        yield run, bound
+        yield run
 
 
 def listing(*entries: dict[str, object]) -> Answer:

@@ -15,9 +15,10 @@ from vast_engine.instance_creation import create_labelled_instance
 from vast_engine.labels import is_ours, parse_label
 from vast_engine.state.attempts import AttemptStatus, read_attempt
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
     from state_fixtures import Bound
 
@@ -35,9 +36,11 @@ def sent_label(transport: ScriptedTransport, index: int) -> str:
     return label
 
 
-def test_an_instance_carries_this_tool_s_label_and_its_attempt(tmp_path: Path) -> None:
+def test_an_instance_carries_this_tool_s_label_and_its_attempt(
+    installed_bound: Bound,
+) -> None:
     transport = ScriptedTransport([ok(CREATED)])
-    with started(tmp_path) as (run, _):
+    with started(installed_bound) as run:
         made = create_labelled_instance(scripted_client(transport), run, 77, SHAPE)
         attempt = run.attempt
     assert is_ours(attempt.label)
@@ -45,9 +48,10 @@ def test_an_instance_carries_this_tool_s_label_and_its_attempt(tmp_path: Path) -
     assert sent_label(transport, 0) == attempt.label == made.target.label
 
 
-def test_a_plain_success_leaves_the_attempt_confirmed(tmp_path: Path) -> None:
+def test_a_plain_success_leaves_the_attempt_confirmed(installed_bound: Bound) -> None:
+    bound = installed_bound
     transport = ScriptedTransport([ok(CREATED)])
-    with started(tmp_path) as (run, bound):
+    with started(bound) as run:
         made = create_labelled_instance(scripted_client(transport), run, 77, SHAPE)
     assert made.target.identity.native_id == "4242"
     assert made.attempt_id == run.attempt.attempt_id
@@ -67,9 +71,12 @@ def watch(
     return check
 
 
-def test_the_attempt_is_written_down_before_the_call_is_made(tmp_path: Path) -> None:
+def test_the_attempt_is_written_down_before_the_call_is_made(
+    installed_bound: Bound,
+) -> None:
+    bound = installed_bound
     seen: list[tuple[AttemptStatus, Quote]] = []
-    with started(tmp_path) as (run, bound):
+    with started(bound) as run:
         check = watch(bound, run.attempt.attempt_id, seen)
         transport = Probed([ok(CREATED)], check)
         create_labelled_instance(scripted_client(transport), run, 77, SHAPE)
