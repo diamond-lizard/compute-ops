@@ -18,15 +18,18 @@ from vast_engine.state.resource_inventory import recorded_all
 from vast_engine.state.resources import Provenance
 from vast_engine.vast_errors import ApiStatusError
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from state_fixtures import Bound
 
 
 def test_an_unclear_outcome_adopts_what_the_attempt_actually_created(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
+    bound = installed_bound
     transport = EchoTransport([lost_connection(), listing(MINE)])
-    with started(tmp_path) as (run, bound):
+    with started(bound) as run:
         made = create_labelled_instance(scripted_client(transport), run, 77, SHAPE)
     assert made.target.identity.native_id == "4242"
     assert made.provenance is Provenance.RENTAL
@@ -34,32 +37,35 @@ def test_an_unclear_outcome_adopts_what_the_attempt_actually_created(
 
 
 def test_a_refused_create_is_rechecked_and_never_marked_rejected(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
+    bound = installed_bound
     refusal = refused(400, "invalid_args", "bad shape")
     transport = EchoTransport([refusal, EMPTY])
-    with started(tmp_path) as (run, bound), pytest.raises(ApiStatusError):
+    with started(bound) as run, pytest.raises(ApiStatusError):
         create_labelled_instance(scripted_client(transport), run, 77, SHAPE)
     assert [item.method for item in transport.requests] == ["PUT", "GET"]
     assert status_of(bound, run.attempt.attempt_id) is AttemptStatus.UNCLEAR
 
 
 def test_a_refused_create_that_made_one_exact_instance_is_adopted(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
+    bound = installed_bound
     refusal = refused(500, "internal", "retry later")
     transport = EchoTransport([refusal, listing(MINE)])
-    with started(tmp_path) as (run, bound):
+    with started(bound) as run:
         made = create_labelled_instance(scripted_client(transport), run, 77, SHAPE)
     with viewed(bound.root) as db:
         assert recorded_all(db) == (made,)
 
 
 def test_a_recheck_that_itself_fails_leaves_the_attempt_unclear(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
+    bound = installed_bound
     transport = EchoTransport([lost_connection() for _ in range(4)])
-    with started(tmp_path) as (run, bound), pytest.raises(AmbiguousOutcomeError):
+    with started(bound) as run, pytest.raises(AmbiguousOutcomeError):
         create_labelled_instance(scripted_client(transport), run, 77, SHAPE)
     assert len(transport.requests) == 4
     assert status_of(bound, run.attempt.attempt_id) is AttemptStatus.UNCLEAR

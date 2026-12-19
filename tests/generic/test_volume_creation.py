@@ -16,8 +16,10 @@ from vast_engine.state.resources import Provenance
 from vast_engine.vast_errors import VastApiError
 from vast_engine.volume_creation import UnidentifiedVolumeError, create_labelled_volume
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from state_fixtures import Bound
 
 MADE = ok('{"success": true, "volume_name": "V.1"}')
 NAMED = {"id": 7, "machine_id": 20, "name": LABEL}
@@ -29,10 +31,11 @@ def listed(*volumes: dict[str, object]) -> Answer:
 
 
 def test_a_volume_is_created_under_its_attempt_label_and_confirmed(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
+    bound = installed_bound
     transport = EchoTransport([MADE, listed(NAMED)])
-    with started(tmp_path, FRESH_OURS) as (run, bound):
+    with started(bound, FRESH_OURS) as run:
         made = create_labelled_volume(scripted_client(transport), run, 333, 128)
         label = run.attempt.label
     sent = json.loads(transport.requests[0].body or b"{}")
@@ -43,11 +46,12 @@ def test_a_volume_is_created_under_its_attempt_label_and_confirmed(
 
 
 def test_a_volume_whose_identifier_cannot_be_told_is_left_unclear(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
+    bound = installed_bound
     transport = EchoTransport([MADE, listed()])
     with (
-        started(tmp_path, FRESH_OURS) as (run, bound),
+        started(bound, FRESH_OURS) as run,
         pytest.raises(UnidentifiedVolumeError, match="cannot tell which"),
     ):
         create_labelled_volume(scripted_client(transport), run, 333, 128)
@@ -57,9 +61,11 @@ def test_a_volume_whose_identifier_cannot_be_told_is_left_unclear(
         assert recorded_all(db) == ()
 
 
-def test_a_lost_create_is_adopted_only_by_one_exact_label(tmp_path: Path) -> None:
+def test_a_lost_create_is_adopted_only_by_one_exact_label(
+    installed_bound: Bound,
+) -> None:
     transport = EchoTransport([lost_connection(), listed(NAMED)])
-    with started(tmp_path, FRESH_OURS) as (run, _):
+    with started(installed_bound, FRESH_OURS) as run:
         made = create_labelled_volume(scripted_client(transport), run, 333, 128)
     assert made.target.identity.native_id == "7"
 
@@ -72,11 +78,12 @@ def test_a_lost_create_is_adopted_only_by_one_exact_label(tmp_path: Path) -> Non
     ],
 )
 def test_a_lost_create_with_an_unreliable_listing_stays_unclear(
-    tmp_path: Path, found: Answer
+    installed_bound: Bound, found: Answer
 ) -> None:
+    bound = installed_bound
     transport = EchoTransport([lost_connection(), found])
     with (
-        started(tmp_path, FRESH_OURS) as (run, bound),
+        started(bound, FRESH_OURS) as run,
         pytest.raises(VastApiError),
     ):
         create_labelled_volume(scripted_client(transport), run, 333, 128)

@@ -17,8 +17,10 @@ from vast_engine.volume_creation import create_labelled_volume
 from vast_engine.volume_provisioning import CapacityChangedError, capacity_offer
 from vast_engine.volume_rates import VolumeRateChangedError
 
+pytest_plugins = ("installed_fixtures",)
+
 if TYPE_CHECKING:
-    from pathlib import Path
+    from state_fixtures import Bound
 
 PRICELESS = '{"offers": [{"id": 333, "machine_id": 20, "disk_space": 4096.0}]}'
 
@@ -71,11 +73,11 @@ def test_capacity_publishing_no_storage_rate_is_refused_not_priced_at_zero() -> 
 
 
 def test_a_volume_is_created_in_its_own_right_so_it_can_carry_a_label(
-    tmp_path: Path,
+    installed_bound: Bound,
 ) -> None:
     transport = EchoTransport([ok(CAPACITY), ok(MADE), ok(LISTED)])
     client = scripted_client(transport)
-    with started(tmp_path, FRESH_OURS) as (run, _):
+    with started(installed_bound, FRESH_OURS) as run:
         offer = capacity_offer(client, 20, VOLUME)
         create_labelled_volume(client, run, offer, 128)
     made = json.loads(transport.requests[1].body or b"{}")
