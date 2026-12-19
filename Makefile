@@ -6,7 +6,7 @@
 
 .PHONY: help format-check format ruff ruff-fix mypy pytest ansible-lint yamllint
 .PHONY: structure imports lint test check
-.PHONY: check-persistent test-persistent pytest-persistent pytest-xfs-contracts
+.PHONY: check-persistent test-persistent pytest-persistent pytest-xfs-contracts pytest-xfs-parallel
 
 help:
 	@echo 'compute-ops --- available targets:'
@@ -26,6 +26,7 @@ help:
 	@echo '  pytest            Run only the offline test suite'
 	@echo '  pytest-persistent Run only the offline suite on local disk'
 	@echo '  pytest-xfs-contracts  Run the focused XFS diagnostic (not acceptance)'
+	@echo '  pytest-xfs-parallel   Run all offline tests on XFS (diagnostic only)'
 	@echo '  ansible-lint      Lint Ansible content in generic/ansible/'
 	@echo '  yamllint          Lint the generic Ansible YAML files'
 	@echo 'Optional absolute temporary parents (never cleared):'
@@ -55,6 +56,9 @@ pytest-persistent:
 
 pytest-xfs-contracts:
 	uv run python tests/quality/run_xfs_contracts.py
+
+pytest-xfs-parallel:
+	uv run python tests/quality/run_xfs_parallel.py
 
 ansible-lint:
 	uv run ansible-lint generic/ansible
