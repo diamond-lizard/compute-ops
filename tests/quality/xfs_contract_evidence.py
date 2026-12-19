@@ -16,6 +16,7 @@ class ContractEvidence:
     """Verify the reviewed module inventory and all case outcomes."""
 
     modules: frozenset[str]
+    exact_cases: frozenset[str] = frozenset()
     expected: frozenset[str] = field(init=False, default_factory=frozenset)
     reports: dict[str, dict[str, str]] = field(init=False, default_factory=dict)
     repeated: set[str] = field(init=False, default_factory=set)
@@ -42,9 +43,17 @@ class ContractEvidence:
                 "Contract selection differs from the offline inventory", returncode=2
             )
         modules = {node.partition("::")[0] for node in self.expected}
-        if modules != self.modules:
-            detail = ", ".join(sorted(modules ^ self.modules))
+        if missing := self.modules - modules:
+            detail = ", ".join(sorted(missing))
             pytest.exit(f"Contract module coverage mismatch: {detail}", returncode=2)
+        additions = {
+            node
+            for node in self.expected
+            if node.partition("::")[0] not in self.modules
+        }
+        if additions != self.exact_cases:
+            detail = ", ".join(sorted(additions ^ self.exact_cases))
+            pytest.exit(f"Exact XFS contract coverage mismatch: {detail}", returncode=2)
 
     def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
         """Record actual phase results rather than pytest's exit code alone."""
