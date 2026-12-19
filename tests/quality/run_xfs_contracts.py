@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 import pytest
 from temp_storage import choices, workspace
 from xfs_contract_evidence import ContractEvidence
-from xfs_contract_manifest import MODULES
+from xfs_contract_manifest import EXACT_CASES, MODULES
+from xfs_contract_selection import contract_selectors
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -28,22 +29,25 @@ def run() -> int:
     if os.environ.get("PYTEST_ADDOPTS"):
         message = "Unset PYTEST_ADDOPTS; the XFS contract check uses a fixed selection"
         raise ValueError(message)
+    selectors = contract_selectors(MODULES, EXACT_CASES)
     candidates = choices(os.environ, persistent=True)
     with workspace(candidates, persistent=True) as (base, storage, reason):
         sys.stderr.write(f"XFS contract storage: {storage.kind} ({reason})\n")
         if not storage.persistent or storage.kind != "xfs":
             message = "XFS contracts require a verified XFS temporary parent"
             raise ValueError(message)
-        evidence = ContractEvidence(frozenset(MODULES))
-        args = [*MODULES, "-o", "addopts=", "-m", "not live", "--basetemp", str(base)]
+        evidence = ContractEvidence(frozenset(MODULES), frozenset(EXACT_CASES))
+        args = [*selectors, "-o", "addopts=", "-m", "not live", "--basetemp", str(base)]
         status = pytest.main(args, plugins=[evidence])
     gaps = evidence.gaps()
     for node, reason in sorted(gaps.items()):
         sys.stderr.write(f"XFS contract not satisfied: {node}: {reason}\n")
     if status != pytest.ExitCode.OK or gaps:
         return 1
-    count = len(evidence.expected)
-    sys.stderr.write(f"XFS contracts: {count} passed (diagnostic only)\n")
+    added = len(EXACT_CASES)
+    base_count = len(evidence.expected) - added
+    sys.stderr.write(f"XFS contracts: {base_count} base + {added} exact passed\n")
+    sys.stderr.write("XFS contract check is diagnostic only\n")
     return 0
 
 

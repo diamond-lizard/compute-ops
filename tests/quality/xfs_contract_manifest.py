@@ -46,3 +46,50 @@ MODULES = (
     "tests/generic/test_writer_lock.py",
     "tests/generic/test_checked_installation.py",
 )
+
+_ADDITIONS = (
+    # Receipt replacement and abandonment interrupted mid-flight.
+    (
+        "tests/generic/test_publication_holds.py",
+        (
+            "test_killed_receipt_replacement_is_held[replacing-switched-prepared-False]",
+            "test_killed_receipt_replacement_is_held[replacing-switched-prepared-True]",
+            "test_killed_receipt_replacement_is_held[replacing-stable-switched-False]",
+            "test_killed_receipt_replacement_is_held[replacing-stable-switched-True]",
+            "test_interrupted_abandonment_is_held[never]",
+            "test_interrupted_abandonment_is_held[lost]",
+        ),
+    ),
+    # Pin read under another writer or across a real exchange.
+    (
+        "tests/generic/test_pin_reads.py",
+        (
+            "test_a_pin_is_read_while_another_process_holds_the_writer",
+            "test_a_tree_switched_between_the_inspections_reads_as_changed",
+        ),
+    ),
+    # Busy secondary rejects settlement without releasing current operation.
+    (
+        "tests/generic/test_operation_handoff.py",
+        ("test_busy_secondary_prevents_publication",),
+    ),
+    # Execution release clears committed consent under the same writer.
+    (
+        "tests/generic/test_recovery_renewal.py",
+        (
+            "test_release_revokes_even_a_committed_renewal_under_the_same_writer[target0]",
+            "test_release_revokes_even_a_committed_renewal_under_the_same_writer[target1]",
+        ),
+    ),
+    # Pre-swap recovery preserves trusted old key or refuses a third key.
+    (
+        "tests/generic/test_host_key_resolution.py",
+        (
+            "test_the_old_key_in_place_cancels_and_removes_only_the_sibling",
+            "test_any_other_key_is_refused_and_everything_is_kept",
+        ),
+    ),
+)
+EXACT_CASES = tuple(
+    f"{module}::{case}" for module, cases in _ADDITIONS for case in cases
+)
