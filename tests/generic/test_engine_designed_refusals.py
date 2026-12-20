@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from compute_ops.core.config_errors import MissingSettingError
+from compute_ops.config.effective_values import EffectiveSettingError
 from compute_ops.core.confirmation import ConfirmationRequiredError
 from compute_ops.core.credential_errors import EntryUnreadableError
 from compute_ops.core.destruction import DestructionDeclinedError, VolumeAbsentError
@@ -34,8 +34,8 @@ INSTANCE = ResourceId("vast", "9")
             "nobody to ask",
         ),
         (
-            MissingSettingError("generic.readiness_timeout_seconds"),
-            "required setting is missing",
+            EffectiveSettingError("readiness_timeout_seconds", "is required"),
+            "readiness_timeout_seconds: is required",
         ),
         (
             MissingCredentialError(),

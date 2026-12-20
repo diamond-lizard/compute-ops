@@ -8,7 +8,7 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 from report_support import INSTANCE_ANSWER, NOW, access_of, client_for, listed, pins_of
 from resource_fixtures import adopted
-from retrieval_support import config, pinned_in
+from retrieval_support import KEY_PATH, pinned_in
 
 from compute_ops.core.reconcile_types import Reconciliation, ResourceView
 from compute_ops.providers.base.identity import ResourceKind
@@ -33,7 +33,7 @@ def rows_for(
 ) -> list[dict[str, object]]:
     """Return the status rows for a report, the provider answering once."""
     client = scripted_client(ScriptedTransport([ok(answer)]))
-    return status_rows(client, config(), report, pins, NOW)
+    return status_rows(client, KEY_PATH, report, pins, NOW)
 
 
 def test_a_recorded_instance_shows_its_accepted_price_and_a_strict_command(

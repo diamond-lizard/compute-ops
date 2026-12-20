@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from checked_support import ACCOUNT
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
-from retrieval_support import INSTANCE_ANSWER, Pinned, config
+from retrieval_support import INSTANCE_ANSWER, KEY_PATH, Pinned
 
 from compute_ops.providers.base.verified_account import VerifiedAccount
 from compute_ops.providers.vast.checked_connection import CheckedAccess
@@ -42,9 +42,10 @@ def provider(
     pins = replace(held.lookup, proof=STALE)
     workspace = held.bound.root.parent / "work"
     workspace.mkdir(mode=0o700, exist_ok=True)
-    key = config().ssh_private_key_path
     verify = ScriptedVerifier() if verifier is None else verifier
-    access = CheckedAccess(scripted_client(transport), verify, pins, workspace, key)
+    access = CheckedAccess(
+        scripted_client(transport), verify, pins, workspace, KEY_PATH
+    )
     return access, transport
 
 

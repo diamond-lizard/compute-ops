@@ -11,7 +11,6 @@ from pin_support import fingerprints
 from rental_fixtures import running
 from state_fixtures import Bound, bind
 
-from compute_ops.core.config_schema import GenericConfig, RetryConfig
 from compute_ops.core.usable_known_hosts import PinLookup
 
 if TYPE_CHECKING:
@@ -24,6 +23,7 @@ if TYPE_CHECKING:
 INSTANCE_ANSWER = '{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100}}'
 RECORD = {"ssh_host": "proxy", "ssh_port": 100}
 ENDPOINT = "proxy:100"
+KEY_PATH = Path("/keys/to the machine")
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,20 +38,6 @@ class Pinned:
     def identity(self) -> ResourceId:
         """Return the instance's qualified identity."""
         return self.instance.target.identity
-
-
-def config() -> GenericConfig:
-    """Return the operator's settings, pointing at a key that need not exist."""
-    return GenericConfig(
-        vast_api_key_pass_entry="vast/api-key",
-        ssh_private_key_path=Path("/keys/to the machine"),
-        instance_disk_gb=64,
-        volume_size_gb=128,
-        volume_mount_path="/volume",
-        readiness_timeout_seconds=300,
-        status_check_interval_seconds=10,
-        retry=RetryConfig(1, 4, 3),
-    )
 
 
 def pinned(

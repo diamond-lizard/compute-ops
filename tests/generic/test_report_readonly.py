@@ -20,7 +20,7 @@ from report_support import (
     listed,
     tree_state,
 )
-from retrieval_support import Pinned, config
+from retrieval_support import KEY_PATH, Pinned
 from state_fixtures import ScriptedOwner
 from state_support import ACCOUNT
 from wal_pending import pinned_with_log
@@ -42,7 +42,7 @@ def status_of(held: Pinned) -> dict[str, object]:
     """Report on the pinned root and return the status row of its instance."""
     report = reconcile(client_for([listed(9, machine=6)]), access_of(held.bound))
     client = scripted_client(ScriptedTransport([ok(INSTANCE_ANSWER)]))
-    return status_rows(client, config(), report, held.lookup, NOW)[0]
+    return status_rows(client, KEY_PATH, report, held.lookup, NOW)[0]
 
 
 def test_status_renders_while_another_process_holds_the_writer(tmp_path: Path) -> None:
