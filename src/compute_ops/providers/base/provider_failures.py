@@ -16,6 +16,7 @@ class FailureCause(StrEnum):
     AUTH = "auth"
     INSUFFICIENT_FUNDS = "insufficient_funds"
     ACCESS_DENIED = "access_denied"
+    OTHER = "other"
 
 
 class RejectionCertainty(StrEnum):

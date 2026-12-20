@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from compute_ops.core.state.delete_evidence import Reply
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
+from compute_ops.providers.base.provider_outcomes import DestroyResult
 from compute_ops.providers.vast.retry_errors import AmbiguousOutcomeError
 from compute_ops.providers.vast.vast_errors import (
     ApiStatusError,
@@ -19,8 +20,6 @@ from compute_ops.providers.vast.vast_volumes import destroy_volume, find_volume
 if TYPE_CHECKING:
     from compute_ops.providers.vast.vast_client import VastClient
     from compute_ops.providers.vast.vast_errors import VastApiError
-
-NOT_FOUND_STATUS = 404
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,12 +60,13 @@ def send(client: VastClient, subject: Subject) -> Sent:
     """Send one destruction exactly once, never resending after any answer."""
     try:
         if subject.kind is ResourceKind.INSTANCE:
-            destroy_instance(client, subject.vast_id)
+            response = destroy_instance(client, subject.vast_id)
         else:
-            destroy_volume(client, subject.vast_id)
+            response = destroy_volume(client, subject.vast_id)
     except ApiStatusError as error:
-        gone = error.status == NOT_FOUND_STATUS
-        return Sent(Reply.NOT_FOUND if gone else Reply.REFUSED, error)
+        return Sent(Reply.REFUSED, error)
     except (AmbiguousOutcomeError, MalformedResponseError) as error:
         return Sent(Reply.UNKNOWN, error)
+    if response.result is DestroyResult.NOT_FOUND:
+        return Sent(Reply.NOT_FOUND, response.not_found)
     return Sent(Reply.DELETED)

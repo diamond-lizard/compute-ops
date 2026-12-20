@@ -13,15 +13,19 @@ from typing import TYPE_CHECKING
 
 from compute_ops.providers.base.call_kinds import CallKind
 from compute_ops.providers.vast.api_call import ApiCall
+from compute_ops.providers.vast.mutation_responses import (
+    delete_once,
+    instance_create_id,
+)
 from compute_ops.providers.vast.vast_payloads import (
     Record,
     optional_record_under,
-    whole_number_under,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from compute_ops.providers.vast.mutation_responses import DeleteResponse
     from compute_ops.providers.vast.vast_client import VastClient
 
 INSTANCES_PATH = "/api/v0/instances/"
@@ -47,7 +51,7 @@ def create_instance(
         description,
         payload=dict(shape),
     )
-    return whole_number_under(client.perform(call), "new_contract", description)
+    return instance_create_id(client, call)
 
 
 def get_instance(client: VastClient, instance_id: int) -> Record | None:
@@ -70,7 +74,7 @@ def get_instance(client: VastClient, instance_id: int) -> Record | None:
     return optional_record_under(client.perform(call), "instances", description)
 
 
-def destroy_instance(client: VastClient, instance_id: int) -> None:
+def destroy_instance(client: VastClient, instance_id: int) -> DeleteResponse:
     """Destroy one instance, deliberately and irreversibly."""
     description = f"destroy instance {instance_id}"
     call = ApiCall(
@@ -79,4 +83,4 @@ def destroy_instance(client: VastClient, instance_id: int) -> None:
         f"{INSTANCES_PATH}{instance_id}/",
         description,
     )
-    client.perform(call)
+    return delete_once(client, call)

@@ -12,9 +12,12 @@ from typing import TYPE_CHECKING
 
 from compute_ops.providers.base.call_kinds import CallKind
 from compute_ops.providers.vast.api_call import ApiCall
+from compute_ops.providers.vast.mutation_responses import delete_once, require_success
+from compute_ops.providers.vast.vast_errors import MalformedResponseError
 from compute_ops.providers.vast.vast_payloads import Record, records_under, text_under
 
 if TYPE_CHECKING:
+    from compute_ops.providers.vast.mutation_responses import DeleteResponse
     from compute_ops.providers.vast.vast_client import VastClient
 
 VOLUMES_PATH = "/api/v0/volumes/"
@@ -36,7 +39,12 @@ def create_volume(
     if name is not None:
         payload["name"] = name
     call = ApiCall(CallKind.CREATE, "PUT", VOLUMES_PATH, description, payload=payload)
-    return text_under(client.perform(call), "volume_name", description)
+    answer = client.perform(call)
+    require_success(answer, description)
+    reported_name = text_under(answer, "volume_name", description)
+    if not reported_name.strip():
+        raise MalformedResponseError(description, "empty volume name")
+    return reported_name
 
 
 def list_volumes(client: VastClient) -> list[Record]:
@@ -59,7 +67,7 @@ def find_volume(client: VastClient, volume_id: int) -> Record | None:
     )
 
 
-def destroy_volume(client: VastClient, volume_id: int) -> None:
+def destroy_volume(client: VastClient, volume_id: int) -> DeleteResponse:
     """Delete one volume, deliberately and irreversibly.
 
     vast.ai refuses while any instance is still using it, which is reported as
@@ -73,4 +81,4 @@ def destroy_volume(client: VastClient, volume_id: int) -> None:
         description,
         payload={"id": volume_id},
     )
-    client.perform(call)
+    return delete_once(client, call)

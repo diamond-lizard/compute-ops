@@ -28,6 +28,7 @@ class TransientFailurePersistedError(VastApiError):
         self.description = description
         self.attempts = attempts
         self.failure = failure
+        self.provider_failure = failure.provider_failure
         message = (
             f"gave up trying to {description} after {attempts} attempts; "
             f"the last failure was a {failure.reason}: {failure.detail}"
@@ -63,6 +64,7 @@ class AmbiguousOutcomeError(VastApiError):
         """Record what was attempted and why its outcome is unknown."""
         self.description = description
         self.failure = failure
+        self.provider_failure = failure.provider_failure
         message = (
             f"cannot tell whether this succeeded: {description}; "
             f"a {failure.reason} interrupted it: {failure.detail}. {advice}"

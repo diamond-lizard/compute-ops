@@ -5,9 +5,28 @@ has been through redaction first, and the key itself is never an argument to any
 of them.
 """
 
+from http import HTTPStatus
+
+from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
+
+_STATUS_CAUSES: dict[int, FailureCause] = {
+    HTTPStatus.UNAUTHORIZED: FailureCause.AUTH,
+    HTTPStatus.PAYMENT_REQUIRED: FailureCause.INSUFFICIENT_FUNDS,
+    HTTPStatus.FORBIDDEN: FailureCause.ACCESS_DENIED,
+    HTTPStatus.TOO_MANY_REQUESTS: FailureCause.RATE_LIMIT,
+}
+
+
+def _status_cause(status: int) -> FailureCause:
+    if status >= HTTPStatus.INTERNAL_SERVER_ERROR:
+        return FailureCause.SERVER
+    return _STATUS_CAUSES.get(status, FailureCause.OTHER)
+
 
 class VastApiError(Exception):
     """Base class for every failure of a vast.ai call."""
+
+    provider_failure = ProviderFailure(FailureCause.OTHER)
 
 
 class MissingCredentialError(VastApiError):
@@ -17,6 +36,8 @@ class MissingCredentialError(VastApiError):
     names the missing credential instead of arriving later as a confusing
     authentication error.
     """
+
+    provider_failure = ProviderFailure(FailureCause.AUTH)
 
     def __init__(self) -> None:
         """Explain that a key is required and where it is meant to come from."""
@@ -49,6 +70,7 @@ class ApiStatusError(VastApiError):
         self.status = status
         self.error_code = error_code
         self.detail = detail
+        self.provider_failure = ProviderFailure(_status_cause(status))
         message = f"could not {description}: vast.ai answered {status}"
         super().__init__(f"{message}: {detail}" if detail else message)
 
@@ -59,6 +81,8 @@ class MalformedResponseError(VastApiError):
     Kept distinct from a refusal, because it means the two sides disagree about
     the shape of the API rather than about whether a call was allowed.
     """
+
+    provider_failure = ProviderFailure(FailureCause.UNREADABLE_RESPONSE)
 
     def __init__(self, description: str, reason: str) -> None:
         """Record what was attempted and what was wrong with the answer."""
