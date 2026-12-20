@@ -75,4 +75,4 @@ def test_malformed_nested_settings_stop_setup_before_any_access(tmp_path: Path) 
     assert report.status is CheckStatus.FAILED
     assert "line 1" in report.detail
     assert "private-marker" not in report.detail
-    assert [item.status for item in withheld] == [CheckStatus.NOT_ATTEMPTED] * 4
+    assert [item.status for item in withheld] == [CheckStatus.NOT_ATTEMPTED] * 5
