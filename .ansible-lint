@@ -1,6 +1,5 @@
 ---
-# Central ansible-lint configuration, applying uniformly to both generic/ and
-# speakjump4/ rather than being duplicated inside each.
+# Lint policy for the generic Ansible content.
 #
 # This lives in its own file, rather than in pyproject.toml alongside the ruff and
 # mypy configuration, because ansible-lint cannot read TOML configuration at all.

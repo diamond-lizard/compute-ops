@@ -14,6 +14,6 @@ def test_the_new_refusals_are_registered_for_callers() -> None:
         RentalTermsError("no accepted terms were supplied"),
         CapacityChangedError("333", "334"),
         StorageRateMissingError(333),
-        UnidentifiedVolumeError("speakjump_ops_x"),
+        UnidentifiedVolumeError("compute_ops_x"),
     )
     assert all(isinstance(error, register_refusals()) for error in errors)

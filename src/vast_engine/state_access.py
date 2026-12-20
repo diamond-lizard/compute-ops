@@ -6,18 +6,22 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from vast_engine.tool_identity import DEFAULT_TOOL_IDENTITY
+
 if TYPE_CHECKING:
     from pathlib import Path
 
     from vast_engine.state.bindings import VerifyOwner
+    from vast_engine.tool_identity import ToolIdentity
 
 type Clock = Callable[[], int]
 
 
 @dataclass(frozen=True, slots=True)
 class StateAccess:
-    """One explicitly selected root, with the owner proof and clock supplied."""
+    """A selected root with proof, clock and tool identity for its operations."""
 
     root: Path
     verify: VerifyOwner
     clock: Clock
+    tool: ToolIdentity = DEFAULT_TOOL_IDENTITY

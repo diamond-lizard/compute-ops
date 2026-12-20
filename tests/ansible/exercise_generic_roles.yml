@@ -13,10 +13,14 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  check_mode: true
   roles:
     - role: system_packages
       vars:
         system_packages_list: []
-        system_packages_pip_packages: []
+        system_packages_python_packages: []
+        system_packages_shell_path: >-
+          {{ playbook_dir }}/../../scratch/compute-ops-role-exercise.bashrc
+        system_packages_shell_marker: "# {mark} compute-ops role exercise"
         system_packages_shell_block_lines:
-          - 'export PATH="/tmp/speakjump-ops-role-exercise/bin:$PATH"'
+          - 'export COMPUTE_OPS_ROLE_EXERCISE=1'

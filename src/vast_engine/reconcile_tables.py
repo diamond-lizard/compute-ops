@@ -15,9 +15,7 @@ LIVE_HEADERS = ("kind", "vast id", "machine", "price", "cost so far", "label")
 WORK_HEADERS = ("operation", "stage", "provider", "attempts", "targets")
 WORK_KEYS = ("operation", "stage", "provider", "attempts", "targets")
 VANISHED_HEADING = "vanished — recorded here, absent from vast.ai's account"
-UNATTRIBUTABLE_HEADING = (
-    "unattributable — labelled speakjump-ops's, recorded in no state here"
-)
+UNATTRIBUTABLE_HEADING = "unattributable — tool-labelled, not recorded here"
 
 
 def category(

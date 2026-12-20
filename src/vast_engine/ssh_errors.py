@@ -27,7 +27,7 @@ class SshAuthenticationError(SshError):
     is still coming up, its gateway rejects keys that have not been put in
     place yet, and that ordinary condition is waited out instead. Once up, a
     refusal cannot be waited out, and nothing else is tried --- the configured
-    key is the only key speakjump-ops ever offers.
+    key is the only one offered.
     """
 
     def __init__(self, destination: str, key_path: Path, detail: str) -> None:

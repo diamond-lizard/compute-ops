@@ -24,7 +24,7 @@ def sent_body(transport: ScriptedTransport, index: int = 0) -> dict[str, object]
 
 def test_creating_an_instance_accepts_exactly_the_offer_it_was_given() -> None:
     transport = ScriptedTransport([ok('{"success": true, "new_contract": 4242}')])
-    shape = {"image": "pytorch/pytorch:2.4.1", "disk": 64, "label": "speakjump-ops/a"}
+    shape = {"image": "pytorch/pytorch:2.4.1", "disk": 64, "label": "example-tool/a"}
     assert create_instance(scripted_client(transport), 12345678, shape) == 4242
     assert transport.requests[0].url.endswith("/api/v0/asks/12345678/")
     assert sent_body(transport) == shape
@@ -59,7 +59,7 @@ def test_listing_instances_follows_every_page_to_the_end() -> None:
     first = '{"instances": [{"id": 1}], "next_token": "more"}'
     second = '{"instances": [{"id": 2}], "next_token": null}'
     transport = ScriptedTransport([ok(first), ok(second)])
-    label = {"label": {"eq": "speakjump-ops/abc"}}
+    label = {"label": {"eq": "example-tool/abc"}}
     found = list_instances(scripted_client(transport), label)
     assert [instance["id"] for instance in found] == [1, 2]
     assert "select_filters" in transport.requests[0].url

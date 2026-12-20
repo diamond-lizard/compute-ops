@@ -1,4 +1,4 @@
-"""Tests for what renting a given offer means for a workflow's cache."""
+"""Tests for selecting the volume attachment for a named instance offer."""
 
 from fake_rental import terms
 from test_rent_summary import OFFER

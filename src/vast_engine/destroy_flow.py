@@ -63,7 +63,7 @@ def destroy(
         require_bound(access.root, proof, (kind, vast_id), preview)
         dispose_pin(owner, proof, identity, kind, access.clock())
         check = observed(client, subject)
-        gone = is_gone((kind, vast_id), preview, check)
+        gone = is_gone((kind, vast_id), preview, check, access.tool.command_name)
         tries = Tries(client, access, owner, proof, subject, plan.budget, plan.sleep)
         intent, check = start(tries, check, preview.recovery, plan.confirmation)
         try:
@@ -72,7 +72,7 @@ def destroy(
             tries.release(intent.op_id)
         dispose_pin(owner, proof, identity, kind, access.clock())
         if gone:
-            raise absent(kind, vast_id, closed=True)
+            raise absent(kind, vast_id, access.tool.command_name, closed=True)
 
 
 def destroy_instance_deliberately(

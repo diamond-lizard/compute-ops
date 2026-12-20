@@ -1,6 +1,5 @@
 """Tests for what reconciliation says about this tool's own bookkeeping."""
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from attempt_support import POLICY
@@ -17,14 +16,12 @@ pytest_plugins = ("installed_fixtures",)
 if TYPE_CHECKING:
     from destroy_support import Site
 
-OWN = replace(POLICY, prefix="speakjump_ops")
-
 
 def test_an_attempt_this_tool_cannot_vouch_for_is_reported(
     installed_site: Site,
 ) -> None:
     place = installed_site
-    with running(place.bound, OWN) as run:
+    with running(place.bound, POLICY) as run:
         run.unclear()
         run.finish()
         sent = run.attempt.attempt_id
@@ -36,7 +33,7 @@ def test_an_attempt_this_tool_cannot_vouch_for_is_reported(
 
 def test_work_running_now_is_shown_and_is_not_an_issue(installed_site: Site) -> None:
     place = installed_site
-    with running(place.bound, OWN) as run:
+    with running(place.bound, POLICY) as run:
         mine = listed(9, run.attempt.label)
         result = reconcile(client_for([mine]), place.access)
         sent = run.attempt.attempt_id
@@ -51,7 +48,7 @@ def test_running_work_excuses_only_the_resource_it_is_creating(
     installed_site: Site,
 ) -> None:
     place = installed_site
-    with running(place.bound, OWN) as run:
+    with running(place.bound, POLICY) as run:
         rows = [listed(9, run.attempt.label), listed(10)]
         result = reconcile(client_for(rows), place.access)
     assert [view.vast_id for view in result.unattributable] == [10]
@@ -62,7 +59,7 @@ def test_work_that_stopped_unfinished_is_an_issue_of_its_own(
     installed_site: Site,
 ) -> None:
     place = installed_site
-    with running(place.bound, OWN) as run:
+    with running(place.bound, POLICY) as run:
         run.confirm("9")
         run.finish()
         sent = run.attempt.attempt_id

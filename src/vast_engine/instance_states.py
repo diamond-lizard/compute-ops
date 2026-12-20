@@ -34,7 +34,7 @@ class InstanceAbsentError(Exception):
 
 
 def absent_for_destroy(
-    instance_vast_id: int, *, closed: bool = False
+    instance_vast_id: int, command_name: str, *, closed: bool = False
 ) -> InstanceAbsentError:
     """Refuse to destroy an instance the account does not list, and say what next.
 
@@ -49,7 +49,7 @@ def absent_for_destroy(
     return InstanceAbsentError(
         instance_vast_id,
         f"; {outcome}. If reconciliation reports a stale record for it, "
-        f"'speakjump-ops forget instance {instance_vast_id}' discards it",
+        f"discard it with '{command_name} forget --instance vast:{instance_vast_id}'",
     )
 
 

@@ -2,7 +2,7 @@
 
 Everything that will be committed to appears here: the machine, what it costs by
 the hour, how dearly its host sells moving data on and off the machine, and
-what renting it means for the workflow's cache. Shown even when
+the planned volume attachment. Shown even when
 confirmation was given in advance, so an unattended run still leaves a record of
 exactly what was agreed to.
 """

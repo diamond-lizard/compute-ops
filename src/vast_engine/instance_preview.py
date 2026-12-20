@@ -44,7 +44,7 @@ def instance_preview_for(
     record = get_instance(client, instance_vast_id)
     if record is None:
         if not seen.pending_deletion:
-            raise absent_for_destroy(instance_vast_id)
+            raise absent_for_destroy(instance_vast_id, access.tool.command_name)
         require_unchanged(access, seen)
         return DestructionPreview(
             what=f"instance {instance_vast_id}",

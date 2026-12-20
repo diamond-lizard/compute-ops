@@ -1,24 +1,16 @@
-"""Locating and creating the operator's own speakjump-ops configuration file.
-
-Every speakjump-ops setting lives in a single file belonging to the operator,
-kept outside this repository so that it can never be committed by accident and
-so that a future copy of this project adapted to another program gets its own
-configuration directory for free.
-
-This module knows only where that file belongs, and how to create it from an
-example without ever destroying one that already exists. Nothing here
-understands what any individual setting means; reading and validating the file's
-contents is a separate concern.
-"""
+"""Find the tool's configuration and seed it without overwriting."""
 
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from vast_engine.tool_identity import DEFAULT_TOOL_IDENTITY
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-CONFIG_DIR_NAME = "speakjump-ops"
+    from vast_engine.tool_identity import ToolIdentity
+
 CONFIG_FILE_NAME = "config.yml"
 
 
@@ -50,9 +42,11 @@ def config_home(env: Mapping[str, str]) -> Path:
     return Path.home() / ".config"
 
 
-def config_path(env: Mapping[str, str]) -> Path:
+def config_path(
+    env: Mapping[str, str], *, tool: ToolIdentity = DEFAULT_TOOL_IDENTITY
+) -> Path:
     """Return the full path of the operator's own configuration file."""
-    return config_home(env) / CONFIG_DIR_NAME / CONFIG_FILE_NAME
+    return config_home(env) / tool.config_dir_name / CONFIG_FILE_NAME
 
 
 def seed_config(example: str, destination: Path) -> None:

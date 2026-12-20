@@ -1,18 +1,22 @@
 """Tests for reading the operator's configuration file and overriding it."""
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from vast_engine.check_results import CheckStatus
 from vast_engine.config_errors import ConfigFileMissingError, ConfigMalformedError
+from vast_engine.config_file import config_path
 from vast_engine.config_reader import (
-    CREATE_COMMAND,
     apply_overrides,
     parse_config_text,
     program_section,
     read_config_file,
 )
+from vast_engine.setup_check import run_checks
+from vast_engine.tool_identity import DEFAULT_TOOL_IDENTITY
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -29,7 +33,7 @@ def test_missing_file_names_the_command_that_creates_one(tmp_path: Path) -> None
     with pytest.raises(ConfigFileMissingError) as caught:
         read_config_file(path)
     assert str(path) in str(caught.value)
-    assert CREATE_COMMAND in str(caught.value)
+    assert "compute-ops init-config" in str(caught.value)
 
 
 def test_malformed_yaml_is_reported_as_such(tmp_path: Path) -> None:
@@ -63,5 +67,20 @@ def test_an_override_can_create_a_setting_the_file_omits(
 
 
 def test_a_program_section_is_returned_uninterpreted() -> None:
-    data = {"speakjump4": {"anything": "at all"}}
-    assert program_section(data, "speakjump4") == {"anything": "at all"}
+    data = {"example_app": {"anything": "at all"}}
+    assert program_section(data, "example_app") == {"anything": "at all"}
+
+
+def test_setup_uses_the_selected_config_directory_and_command(tmp_path: Path) -> None:
+    env = {"XDG_CONFIG_HOME": str(tmp_path)}
+    assert config_path(env) == tmp_path / "compute-ops" / "config.yml"
+    tool = replace(
+        DEFAULT_TOOL_IDENTITY,
+        config_dir_name="example-config",
+        command_name="example-admin",
+    )
+    config, *held_back = run_checks(env, tool=tool)
+    assert config.status is CheckStatus.FAILED
+    assert str(tmp_path / "example-config" / "config.yml") in config.detail
+    assert "'example-admin init-config'" in config.detail
+    assert [probe.status for probe in held_back] == [CheckStatus.NOT_ATTEMPTED] * 3

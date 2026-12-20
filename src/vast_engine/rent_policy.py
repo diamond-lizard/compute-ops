@@ -5,7 +5,6 @@
 from typing import TYPE_CHECKING
 
 from vast_engine.identity import ResourceId
-from vast_engine.labels import TOOL_IDENTIFIER
 from vast_engine.native_ids import native_text
 from vast_engine.state.rental import Attachment, Rental
 from vast_engine.volume_action import VolumeMeansError
@@ -20,6 +19,7 @@ def policy_for(
     mount_path: str | None,
     settings: RentalSettings,
     provider: str,
+    prefix: str,
 ) -> Rental:
     """Return the durable policy: fresh, existing or no attachment at all."""
     attachment = None
@@ -31,7 +31,7 @@ def policy_for(
             mount_path, settings.mount_level, settings.mount_timeout_s, existing
         )
     return Rental(
-        prefix=TOOL_IDENTIFIER,
+        prefix=prefix,
         create_limit=settings.create_limit,
         cleanup_limit=settings.cleanup_limit,
         cleanup_wait_s=settings.cleanup_wait_s,

@@ -1,7 +1,6 @@
 # Generic Ansible content
 
-The Ansible building blocks shared by every workflow, none of which hold any
-knowledge of the specific program they are used to run.
+Provider-neutral connection and package setup for rented instances.
 
 ## Connection plumbing
 
@@ -28,21 +27,21 @@ current for its present endpoint. The bridge refuses to add an instance whose
 file is missing or empty, so host key checking is never weakened to reach an
 instance. Later plays target the added host by name, or the `rented` group.
 
-## Roles
+## System packages role
 
-- `system_packages` — installs a caller-supplied list of system packages
-  (`system_packages_list`). Which packages a program needs is that program's own
-  knowledge; this role only knows how to install a list.
-- `python_environment` — validates a persistent Python environment at
-  `python_environment_path` against a caller-supplied package list
-  (`python_environment_packages`) and smoke-check command
-  (`python_environment_smoke_command`), rebuilding it from the
-  same specification when validation fails. A recorded creation path that no
-  longer matches the environment's current path counts as a failure, since
-  such an environment is not relocatable.
+`system_packages` expects a root connection and installs the packages in
+`system_packages_list` with the target's system package manager. Optionally,
+`system_packages_python_packages` installs Python packages system-wide with
+`uv`. The target image must already provide `uv`; there is no fallback
+installer. The Python package task does not run in check mode.
 
-## Preconditions
+Set `system_packages_shell_block_lines` to manage a shell configuration block.
+The default path is `/root/.bashrc`; override it with
+`system_packages_shell_path`. Set `system_packages_shell_marker` to identify
+this caller's block. The marker must contain `{mark}` and defaults to
+`# {mark} managed shell setup`. Keep the marker stable across runs to update
+the same block.
 
-Both roles, and the bridge, run only after the readiness waiting and the
-mounted-volume confirmation have already succeeded. They take every connection
-detail as explicit input and discover none independently.
+Use the bridge and role only after SSH readiness and, if applicable, mount
+verification succeed. The optional `tests/ansible/exercise_generic_roles.yml`
+playbook uses localhost in check mode and is not part of the default suite.

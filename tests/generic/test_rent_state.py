@@ -10,7 +10,7 @@ from rent_support import fresh, rent
 from state_fixtures import viewed
 
 from vast_engine.identity import ResourceId, ResourceKind
-from vast_engine.labels import is_ours
+from vast_engine.labels import parse_label
 from vast_engine.state.locks import writer
 from vast_engine.state.readiness import readiness
 from vast_engine.state.resource_inventory import recorded_all
@@ -39,9 +39,11 @@ def test_one_operation_records_the_charged_quotes_and_linked_ids(
         assert link == (volume.attempt_id,)
         ready = readiness(db, machine.attempt_id or "")
         assert (ready.volume, ready.mount_path) == (mine, "/volume")
-        label = machine.target.label
-        assert is_ours(label)
-        assert label.endswith(machine.attempt_id or "?")
+        for resource in (machine, volume):
+            assert resource.attempt_id is not None
+            assert (
+                parse_label("compute_ops", resource.target.label) == resource.attempt_id
+            )
 
 
 def test_a_rental_without_a_volume_links_and_mounts_nothing(tmp_path: Path) -> None:

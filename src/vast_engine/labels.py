@@ -1,42 +1,20 @@
-"""The label every vast.ai resource speakjump-ops creates carries.
+#!/usr/bin/env python3
+# Validate tool prefixes and recognise complete attempt labels.
+"""Only full tool-and-attempt labels identify resources for reporting."""
 
-The label combines a fixed identifier for speakjump-ops itself --- so that its
-resources are never confused with those of some other, similarly derived tool
-sharing the same vast.ai account --- with the identifier of the specific attempt
-that created it.
-
-Because the attempt identifier lives in the label, and not only in local
-bookkeeping, it can be searched for directly on vast.ai. That is what makes it
-possible to find out what an interrupted creation attempt actually did.
-
-Only letters, digits and underscores appear in it. One label has to serve an
-instance and a volume alike, and vast.ai accepts almost anything as an instance
-label but restricts a volume's name to those characters, so the narrower rule
-governs both.
-"""
-
-TOOL_IDENTIFIER = "speakjump_ops"
-SEPARATOR = "_"
-LABEL_PREFIX = f"{TOOL_IDENTIFIER}{SEPARATOR}"
-MAX_LABEL_LENGTH = 64
+import re
 
 
-def build_label(attempt_id: str) -> str:
-    """Return the label carried by a resource created by one attempt."""
-    return f"{LABEL_PREFIX}{attempt_id}"
+def validate_label_prefix(prefix: str) -> None:
+    """Reject prefixes too long for the complete label or with invalid characters."""
+    if re.fullmatch(r"[A-Za-z0-9_]{1,31}", prefix) is None:
+        message = "Invalid attempt label prefix"
+        raise ValueError(message)
 
 
-def parse_label(label: str) -> str | None:
-    """Return the attempt identifier within a label, or None if it is not ours.
-
-    Used during reconciliation, where most labels encountered on an account may
-    belong to something else entirely.
-    """
-    if not label.startswith(LABEL_PREFIX):
+def parse_label(prefix: str, label: str) -> str | None:
+    """Return the exact attempt ID when the whole label belongs to the tool."""
+    owner, separator, attempt_id = label.rpartition("_")
+    if not separator or owner != prefix:
         return None
-    return label.removeprefix(LABEL_PREFIX) or None
-
-
-def is_ours(label: str) -> bool:
-    """Return whether a label is one speakjump-ops itself created."""
-    return parse_label(label) is not None
+    return attempt_id if re.fullmatch(r"[0-9a-fA-F]{32}", attempt_id) else None

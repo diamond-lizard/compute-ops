@@ -16,15 +16,20 @@ if TYPE_CHECKING:
     from vast_engine.state.deletion_types import TargetCheck
 
 
-def absent(kind: ResourceKind, vast_id: int, *, closed: bool = False) -> Exception:
+def absent(
+    kind: ResourceKind, vast_id: int, command_name: str, *, closed: bool = False
+) -> Exception:
     """Name what is missing, in the words the preview used for it."""
     if kind is ResourceKind.VOLUME:
-        return VolumeAbsentError(vast_id, closed=closed)
-    return absent_for_destroy(vast_id, closed=closed)
+        return VolumeAbsentError(vast_id, command_name, closed=closed)
+    return absent_for_destroy(vast_id, command_name, closed=closed)
 
 
 def is_gone(
-    target: tuple[ResourceKind, int], preview: DestructionPreview, check: TargetCheck
+    target: tuple[ResourceKind, int],
+    preview: DestructionPreview,
+    check: TargetCheck,
+    command_name: str,
 ) -> bool:
     """Return whether the target is gone, as the preview said it was.
 
@@ -34,5 +39,5 @@ def is_gone(
     """
     gone = check.presence is not Presence.LIVE
     if gone != preview.absent:
-        raise absent(*target) if gone else StateError(CHANGED)
+        raise absent(*target, command_name) if gone else StateError(CHANGED)
     return gone

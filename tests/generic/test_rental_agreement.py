@@ -43,7 +43,7 @@ def test_saying_a_first_volume_is_created_means_one_is_made_and_attached(
     tmp_path: Path,
 ) -> None:
     rental = carry_out(FIRST, tmp_path, mount_path="/volume", can_make=True)
-    assert "a new volume will be created for this workflow" in rental.shown
+    assert "a new volume will be created and attached" in rental.shown
     assert rental.made == [MADE_VOLUME_ID]
     assert rental.attached == MADE_VOLUME_ID
 
@@ -71,8 +71,8 @@ def test_saying_there_is_no_cache_means_nothing_is_made_or_attached(
     tmp_path: Path,
 ) -> None:
     rental = carry_out(VolumePlan(VolumeIntent.DO_NOT_CREATE_VOLUME), tmp_path)
-    assert "Cache: none" in rental.shown
-    assert "nothing survives this instance" in rental.shown
+    assert "Volume: none" in rental.shown
+    assert "No persistent volume will be attached" in rental.shown
     assert rental.made == []
     assert rental.attached is None
     assert "volume_info" not in rental.sent
