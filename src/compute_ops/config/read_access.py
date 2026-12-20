@@ -14,9 +14,9 @@ if TYPE_CHECKING:
 
 
 _EXPECTED = "expected a positive integer"
-_INITIAL = Setting("retry.initial_backoff_seconds", positive_integer, _EXPECTED)
-_MAXIMUM = Setting("retry.max_backoff_seconds", positive_integer, _EXPECTED)
-_ATTEMPTS = Setting("retry.max_attempts", positive_integer, _EXPECTED)
+RETRY_INITIAL = Setting("retry.initial_backoff_seconds", positive_integer, _EXPECTED)
+RETRY_MAXIMUM = Setting("retry.max_backoff_seconds", positive_integer, _EXPECTED)
+RETRY_ATTEMPTS = Setting("retry.max_attempts", positive_integer, _EXPECTED)
 _VAST_ENTRY = Setting(
     "providers.vast.api_key_pass_entry", nonblank_text, "expected a pass entry"
 )
@@ -37,14 +37,25 @@ def require_read_provider(provider: str) -> None:
         raise EffectiveSettingError(key, "expected a supported provider", "--provider")
 
 
-def read_access(inputs: Inputs, provider: str) -> ReadAccess:
-    """Validate only the explicitly selected provider's section."""
-    require_read_provider(provider)
-    initial = inputs.require(_INITIAL)
-    maximum = inputs.require(_MAXIMUM)
+def validated_maximum(initial: int, maximum: int) -> int:
+    """Check the relationship between already validated retry limits."""
     if maximum < initial:
         raise EffectiveSettingError(
-            _MAXIMUM.path, "must not be below retry.initial_backoff_seconds"
+            RETRY_MAXIMUM.path, "must not be below retry.initial_backoff_seconds"
         )
-    retry = RetryConfig(initial, maximum, inputs.require(_ATTEMPTS))
-    return ReadAccess(retry, inputs.require(_VAST_ENTRY))
+    return maximum
+
+
+def credential_entry(inputs: Inputs, provider: str) -> str:
+    """Resolve only the configured reference for the named provider."""
+    require_read_provider(provider)
+    return inputs.require(_VAST_ENTRY)
+
+
+def read_access(inputs: Inputs, provider: str) -> ReadAccess:
+    """Validate only the explicitly selected provider's section."""
+    entry = credential_entry(inputs, provider)
+    initial = inputs.require(RETRY_INITIAL)
+    maximum = validated_maximum(initial, inputs.require(RETRY_MAXIMUM))
+    retry = RetryConfig(initial, maximum, inputs.require(RETRY_ATTEMPTS))
+    return ReadAccess(retry, entry)

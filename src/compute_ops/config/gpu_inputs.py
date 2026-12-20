@@ -28,7 +28,8 @@ _DISK = Setting("disk_gb", positive_integer, "expected a positive integer", "--d
 _MODEL = Setting(
     "gpu_model", nonblank_text, "expected a nonblank GPU model", "--gpu-model"
 )
-_INSTANCE_OPTIONS = (_COUNT.path, _RAM.path, _DISK.path, _MODEL.path)
+GPU_FIELDS = (_COUNT, _RAM, _DISK)
+_INSTANCE_OPTIONS = tuple(setting.path for setting in (*GPU_FIELDS, _MODEL))
 
 
 def instance_options_supplied(inputs: Inputs) -> bool:

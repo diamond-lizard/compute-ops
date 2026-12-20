@@ -5,18 +5,18 @@
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from compute_ops.config.effective_values import EffectiveSettingError, Setting
+from compute_ops.config.effective_values import EffectiveSettingError
 from compute_ops.config.gpu_inputs import (
     gpu_model,
     gpu_requirement,
     instance_options_supplied,
 )
+from compute_ops.config.operation_fields import NEW_VOLUME_GB
 from compute_ops.config.read_access import (
     ReadAccess,
     read_access,
     require_read_provider,
 )
-from compute_ops.config.scalar_types import positive_integer
 from compute_ops.providers.vast.search_filters import parse_search_filters
 
 if TYPE_CHECKING:
@@ -26,11 +26,6 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_filters import Requirement
     from compute_ops.providers.vast.offer_query import OfferFilters
-
-
-_CAPACITY = Setting(
-    "new_volume_gb", positive_integer, "expected a positive integer", "--new-volume-gb"
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,9 +62,9 @@ def resolve_search(
         raise EffectiveSettingError(
             key, "instance options are not valid for capacity", "--volume-offers"
         )
-    if not capacity and _CAPACITY.path in inputs.overrides:
+    if not capacity and NEW_VOLUME_GB.path in inputs.overrides:
         raise EffectiveSettingError(
-            _CAPACITY.path, "requires capacity search", _CAPACITY.option
+            NEW_VOLUME_GB.path, "requires capacity search", NEW_VOLUME_GB.option
         )
     if volume is not None and volume.provider != provider:
         key = "volume"
@@ -79,7 +74,9 @@ def resolve_search(
     narrowing = parse_search_filters(filters, capacity=capacity)
     access = read_access(inputs, provider)
     if capacity:
-        return CapacitySearch(access, inputs.require(_CAPACITY), narrowing.machine_id)
+        return CapacitySearch(
+            access, inputs.require(NEW_VOLUME_GB), narrowing.machine_id
+        )
     return InstanceSearch(
         access,
         gpu_requirement(inputs),
