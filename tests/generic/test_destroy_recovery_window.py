@@ -14,28 +14,30 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport
 from recovery_execution_support import actions
 
+from compute_ops.core.deletion_port import Target
+from compute_ops.core.destroy_gone import known
+from compute_ops.core.destroy_recovery import start
+from compute_ops.core.destroy_tries import Tries
 from compute_ops.core.preview_local import read_recorded
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
-from compute_ops.providers.vast.destroy_recovery import start
-from compute_ops.providers.vast.destroy_send import Subject, observed
-from compute_ops.providers.vast.destroy_tries import Tries
+from compute_ops.providers.vast.destroy_send import VastDeletionPort
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from destroy_support import Site
 
+    from compute_ops.core.destroy_run import Plan
     from compute_ops.core.state.deletions import Deletion
     from compute_ops.core.state.transactions import Stamp
-    from compute_ops.providers.vast.destroy_flow import Plan
 
 
 def previewed(place: Site) -> Stamp | None:
     """Read the recovery a preview of instance 9 would be bound to."""
-    return read_recorded(place.access, ResourceKind.INSTANCE, 9).recovery
+    return read_recorded(place.access, ResourceKind.INSTANCE, "9").recovery
 
 
 def opened(
@@ -43,13 +45,11 @@ def opened(
 ) -> Deletion:
     """Take the writer and open the deletion as the destroy flow would."""
     proof = require_proof(place.access.verify())
-    subject = Subject(ResourceId(proof.provider, "9"), ResourceKind.INSTANCE, 9)
-    client = scripted_client(transport)
+    target = Target(ResourceId(proof.provider, "9"), ResourceKind.INSTANCE)
+    port = VastDeletionPort(scripted_client(transport))
     with writer(place.bound.root) as owner:
-        check = observed(client, subject)
-        tries = Tries(
-            client, place.access, owner, proof, subject, plan.budget, plan.sleep
-        )
+        check = known(target, port.observe(target))
+        tries = Tries(port, place.access, owner, proof, target, plan.budget, plan.sleep)
         intent, _ = start(tries, check, seen, plan.confirmation)
         tries.release(intent.op_id)
         return intent

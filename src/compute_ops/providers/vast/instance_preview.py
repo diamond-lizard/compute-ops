@@ -13,6 +13,7 @@ from compute_ops.core.destroy_preview import (
     DestructionPreview,
     RunningWork,
 )
+from compute_ops.core.native_ids import native_text
 from compute_ops.core.preview_local import read_recorded, require_unchanged
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.vast.instance_preview_costs import detail
@@ -40,7 +41,7 @@ def instance_preview_for(
     anything is shown or asked, unless a deletion is still pending for it: the
     preview then offers to close that deletion, which sends nothing.
     """
-    seen = read_recorded(access, ResourceKind.INSTANCE, instance_vast_id)
+    seen = read_recorded(access, ResourceKind.INSTANCE, native_text(instance_vast_id))
     record = get_instance(client, instance_vast_id)
     if record is None:
         if not seen.pending_deletion:

@@ -19,13 +19,15 @@ from state_fixtures import ScriptedOwner
 
 from compute_ops.core.confirmation import Confirmation, ConfirmationRequiredError
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.vast.destroy_flow import Plan, destroy_instance_deliberately
+from compute_ops.providers.vast.destroy_flow import destroy_instance_deliberately
 from compute_ops.providers.vast.instance_states import InstanceAbsentError
 
 pytest_plugins = ("installed_fixtures",)
 
 if TYPE_CHECKING:
     from destroy_support import Site
+
+    from compute_ops.core.destroy_run import Plan
 
 
 def planned(place: Site, confirmation: Confirmation) -> Plan:

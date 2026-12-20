@@ -6,9 +6,9 @@ import io
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_answers import UNLISTED
 from destroy_ledger import recorded
-from forget_support import forget, silent
+from forget_support import silent
+from port_support import forget_absent
 from resource_fixtures import adopted
 
 from compute_ops.core.confirmation import Confirmation, ConfirmationRequiredError
@@ -36,7 +36,7 @@ def test_saying_no_leaves_every_record_in_place(installed_site: Site) -> None:
         input_stream=FakeTty(""), ask=lambda _: "no", output=io.StringIO()
     )
     with pytest.raises(ForgetDeclinedError):
-        forget(place, ResourceKind.VOLUME, 7, UNLISTED, confirmation=ask)
+        forget_absent(place, ResourceKind.VOLUME, "7", confirmation=ask)
     assert recorded(place) == (("volume", "7"),)
 
 
@@ -44,5 +44,5 @@ def test_without_anybody_to_ask_nothing_happens(installed_site: Site) -> None:
     place = installed_site
     adopted(place.bound, "7", ResourceKind.VOLUME)
     with pytest.raises(ConfirmationRequiredError):
-        forget(place, ResourceKind.VOLUME, 7, UNLISTED, confirmation=silent())
+        forget_absent(place, ResourceKind.VOLUME, "7", confirmation=silent())
     assert recorded(place) == (("volume", "7"),)

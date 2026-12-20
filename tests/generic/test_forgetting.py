@@ -2,11 +2,12 @@
 
 from typing import TYPE_CHECKING
 
-from destroy_answers import EMPTY, UNLISTED
+from destroy_answers import EMPTY
 from destroy_ledger import recorded
 from destroy_records import instance, pinned_instance
 from forget_support import forget
 from pin_support import slot_file
+from port_support import forget_absent
 from resource_fixtures import adopted
 from state_fixtures import viewed
 
@@ -27,7 +28,7 @@ def test_one_vanished_kind_goes_and_the_same_number_of_another_stays(
     place = installed_site
     adopted(place.bound, "7", ResourceKind.INSTANCE)
     volume = adopted(place.bound, "7", ResourceKind.VOLUME)
-    forgotten = forget(place, ResourceKind.VOLUME, 7, UNLISTED, UNLISTED)
+    forgotten = forget_absent(place, ResourceKind.VOLUME, "7")
     assert forgotten == [f"volume record '{volume.target.label}'"]
     assert recorded(place) == (("instance", "7"),)
 

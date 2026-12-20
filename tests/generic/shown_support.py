@@ -24,11 +24,11 @@ class Placed(Protocol):
 def shown(
     place: Placed,
     kind: ResourceKind = ResourceKind.INSTANCE,
-    vast_id: int = 9,
+    vast_id: int | str = 9,
     work: tuple[str, ...] = (),
 ) -> DestructionPreview:
     """Describe a target as a preview does: from a real read of the site's state."""
-    seen = read_recorded(place.access, kind, vast_id)
+    seen = read_recorded(place.access, kind, str(vast_id))
     return DestructionPreview(
         what=f"{kind.value} {vast_id}",
         label=UNCLAIMED if seen.label is None else seen.label,

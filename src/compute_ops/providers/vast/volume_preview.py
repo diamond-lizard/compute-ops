@@ -7,6 +7,7 @@ from compute_ops.core.destroy_preview import (
     UNCLAIMED,
     DestructionPreview,
 )
+from compute_ops.core.native_ids import native_text
 from compute_ops.core.preview_local import read_recorded, require_unchanged
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.vast.vast_volumes import find_volume
@@ -29,7 +30,7 @@ def volume_preview_for(
     for it, as one whose agreement only closes that deletion. A volume with no
     record is reported as unclaimed.
     """
-    seen = read_recorded(access, ResourceKind.VOLUME, volume_vast_id)
+    seen = read_recorded(access, ResourceKind.VOLUME, native_text(volume_vast_id))
     listed = find_volume(client, volume_vast_id)
     machine = None if listed is None else whole(listed.get("machine_id"))
     require_unchanged(access, seen)

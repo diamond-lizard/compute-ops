@@ -14,8 +14,10 @@ LIVE = ok('{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100}}')
 GONE = ok('{"instances": null}')
 LISTED = ok('{"volumes": [{"id": 11, "machine_id": 20}]}')
 UNLISTED = ok('{"volumes": []}')
-LISTING = ok('{"instances": [{"id": 9, "label": "x"}], "next_token": null}')
-EMPTY = ok('{"instances": [], "next_token": null}')
+LISTING = ok(
+    '{"instances": [{"id": 9, "label": "x"}], "total_instances": 1, "next_token": null}'
+)
+EMPTY = ok('{"instances": [], "total_instances": 0, "next_token": null}')
 DELETED = ok()
 MISSING = refused(404, "not_found", "no such resource")
 BUSY = refused(400, "in_use", "the volume is attached to an instance")

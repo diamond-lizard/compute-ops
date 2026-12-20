@@ -15,12 +15,14 @@ from shown_support import shown
 
 from compute_ops.core.confirmation import Confirmation
 from compute_ops.core.destruction import DestructionDeclinedError
-from compute_ops.providers.vast.destroy_flow import Plan, destroy_instance_deliberately
+from compute_ops.providers.vast.destroy_flow import destroy_instance_deliberately
 
 pytest_plugins = ("installed_fixtures",)
 
 if TYPE_CHECKING:
     from destroy_support import Site
+
+    from compute_ops.core.destroy_run import Plan
 
 
 def planned(place: Site, confirmation: Confirmation) -> Plan:
