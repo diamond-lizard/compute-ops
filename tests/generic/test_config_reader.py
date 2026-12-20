@@ -53,4 +53,4 @@ def test_setup_uses_the_selected_config_directory_and_command(tmp_path: Path) ->
     assert config.status is CheckStatus.FAILED
     assert str(tmp_path / "example-config" / "config.yml") in config.detail
     assert "'example-admin init-config'" in config.detail
-    assert [probe.status for probe in held_back] == [CheckStatus.NOT_ATTEMPTED] * 4
+    assert [probe.status for probe in held_back] == [CheckStatus.NOT_ATTEMPTED] * 5

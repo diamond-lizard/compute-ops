@@ -13,8 +13,6 @@ from compute_ops.config.generation import generate_config
 from compute_ops.config.yaml_input import read_config_file
 from compute_ops.core.check_results import (
     CONFIGURATION,
-    KEY_REGISTRATION,
-    VAST_AI,
     CheckStatus,
 )
 from compute_ops.providers.vast.setup_check import run_checks
@@ -81,13 +79,15 @@ def test_setup_keeps_viable_provider_checks(
     report = {result.name: result for result in reply}
     assert report[CONFIGURATION].status is CheckStatus.FAILED
     assert "gpu_count" in report[CONFIGURATION].detail
-    assert report[VAST_AI].status is (
+    assert report["vast account owner"].status is CheckStatus.FAILED
+    assert "not supported yet" in report["vast account owner"].detail
+    assert report["vast instance search"].status is (
         CheckStatus.OK if search_ok else CheckStatus.FAILED
     )
-    assert report[KEY_REGISTRATION].status is (
+    assert report["vast SSH key registration"].status is (
         CheckStatus.OK if registration == "present" else CheckStatus.FAILED
     )
-    assert detail in report[KEY_REGISTRATION].detail
+    assert detail in report["vast SSH key registration"].detail
     assert _ENTRY not in repr(reply)
     assert [
         (request.method, request.url.rsplit("/api/", 1)[1])

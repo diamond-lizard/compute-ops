@@ -48,6 +48,7 @@ _REQUIRED = (
 class SetupInputs:
     """Independent settings problems plus the values needed for external checks."""
 
+    providers: tuple[str, ...]
     key_path: Path | None
     accesses: Mapping[str, ReadAccess]
     errors: tuple[EffectiveSettingError, ...]
@@ -91,4 +92,4 @@ def resolve_setup(inputs: Inputs, *, home: Path | None = None) -> SetupInputs:
         entry = _collect(errors, partial(credential_entry, inputs, provider))
         if retry is not None and entry is not None:
             accesses[provider] = ReadAccess(retry, entry)
-    return SetupInputs(key, accesses, tuple(errors))
+    return SetupInputs(providers or (), key, accesses, tuple(errors))
