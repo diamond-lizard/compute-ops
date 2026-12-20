@@ -15,10 +15,12 @@ from bootstrap_watch import facts_of, watching
 from fake_openssh import FakeOpenSsh
 from fake_waiting import FakeClock
 from pin_support import slot_file
+from readiness_fakes import World, ports_for
 from readiness_support import account
 from rental_fixtures import running
 from state_fixtures import bind, viewed
 
+from compute_ops.core.rental_readiness import ready_rental
 from compute_ops.core.state.pins import host_key, pending_pin
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.vast.readiness_bootstrap import bootstrap_ready
@@ -65,3 +67,24 @@ def test_a_settled_instance_is_never_bootstrapped_again(tmp_path: Path) -> None:
         saved = host_key(db, 1)
     assert saved is not None
     assert saved.file.fingerprint == "SHA256:first"
+
+
+def test_an_interrupted_bootstrap_intent_is_left_to_recovery(tmp_path: Path) -> None:
+    world = World()
+
+    def stop() -> None:
+        raise KeyboardInterrupt
+
+    world.fake.during = stop
+    with running(bind(tmp_path)) as run:
+        instance = run.confirm("4242")
+        rental, target = run_of(run), target_of(instance)
+        ports = ports_for(world, lambda: target)
+        with pytest.raises(KeyboardInterrupt):
+            ready_rental(rental, instance, target, ports)
+        sent = len(world.fake.commands)
+        with pytest.raises(StateError, match="recover_rental"):
+            ready_rental(rental, instance, target, ports)
+        facts = facts_of(tmp_path / "state", instance)
+    assert len(world.fake.commands) == sent
+    assert (facts.endpoint, facts.ssh_at) == (ENDPOINT, None)

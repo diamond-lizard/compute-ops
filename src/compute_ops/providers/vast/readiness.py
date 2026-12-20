@@ -6,13 +6,14 @@ The wait is bounded and read-only. Host-key recording happens separately.
 from typing import TYPE_CHECKING
 
 from compute_ops.core.native_ids import native_number
-from compute_ops.core.pacing import Pacer
+from compute_ops.core.pacing import remaining_delay
 from compute_ops.core.progress_preference import (
     ProgressPreference,
     destination,
     is_enabled,
 )
 from compute_ops.core.readiness_checks import check_once
+from compute_ops.core.readiness_deadlines import Deadline
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.providers.vast.instance_states import (
     RUNNING,
@@ -41,22 +42,28 @@ def wait_until_ready(client: VastClient, access: Access, waiting: Waiting) -> No
 def poll_until_ready(client: VastClient, access: Access, waiting: Waiting) -> None:
     """Look, wait, and look again until the instance answers or time runs out.
 
-    The pacing comes before each look rather than after it, so that the very
-    first look happens at once and every one after it is genuinely spaced out
-    from the last.
+    Pacing comes before each look, so the first look is immediate and no look
+    starts, or is acted on, once the deadline has passed.
     """
     vast_id = native_number(access.instance.native_id)
-    pacer = Pacer(waiting.interval_seconds, waiting.sleep, waiting.clock)
-    started = waiting.clock()
+    deadline = Deadline(waiting.timeout_seconds, waiting.clock)
+    started = deadline.started
+    last: float | None = None
     detail = "nothing was seen at all"
     has_been_running = False
     seen: tuple[str, str] | None = None
     narrated_at = started - HEARTBEAT_SECONDS
     while True:
-        pacer.wait()
-        if waiting.clock() - started >= waiting.timeout_seconds:
+        pause = remaining_delay(last, waiting.clock(), waiting.interval_seconds)
+        pause = min(pause, deadline.remaining())
+        if pause > 0:
+            waiting.sleep(pause)
+        if deadline.expired():
             break
+        last = waiting.clock()
         report = observed(client, vast_id)
+        if deadline.expired():
+            break
         if report is None:
             raise InstanceAbsentError(vast_id)
         state, message = report
@@ -70,9 +77,12 @@ def poll_until_ready(client: VastClient, access: Access, waiting: Waiting) -> No
             narrate(waiting.progress, f"{frame} no change")
             narrated_at = waiting.clock()
         has_been_running = has_been_running or state.lower() == RUNNING
+        if deadline.expired():
+            break
         answered, detail = check_once(access, has_been_running=has_been_running)
-        if answered:
+        if answered and not deadline.expired():
             return
+        detail = "it answered only after the deadline" if answered else detail
     raise InstanceNeverReadyError(access.instance, waiting.timeout_seconds, detail)
 
 
