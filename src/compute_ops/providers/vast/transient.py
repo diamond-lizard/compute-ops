@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from compute_ops.providers.base.call_kinds import CallKind
+from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.http_types import HttpResponse
@@ -35,6 +35,18 @@ class TransientFailure:
     reason: TransientReason
     detail: str
 
+    @property
+    def provider_failure(self) -> ProviderFailure:
+        """Classify the cause without claiming the endpoint rejected a dispatch."""
+        return ProviderFailure(_CAUSES[self.reason])
+
+
+_CAUSES = {
+    TransientReason.RATE_LIMIT: FailureCause.RATE_LIMIT,
+    TransientReason.SERVER_ERROR: FailureCause.SERVER,
+    TransientReason.NETWORK: FailureCause.NETWORK,
+}
+
 
 def failure_in(response: HttpResponse) -> TransientFailure | None:
     """Return the transient failure a response represents, if it is one."""
@@ -49,16 +61,3 @@ def failure_in(response: HttpResponse) -> TransientFailure | None:
             f"vast.ai answered {response.status}",
         )
     return None
-
-
-def is_retryable(kind: CallKind) -> bool:
-    """Return whether a call of this kind may be repeated after a transient failure.
-
-    Only a read is repeated. A creation call is never repeated, whatever the
-    failure: a status code alone does not prove nothing was created, and a
-    resent create would bypass the recorded dispatch and its limit. A
-    destruction is not repeated here either, because every send of one must
-    first be charged against its recorded budget; its caller decides, after
-    looking the target up, whether another charged try is warranted.
-    """
-    return kind is CallKind.READ

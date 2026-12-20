@@ -52,7 +52,7 @@ class OfferGoneError(Exception):
 
 def is_offer_gone(error: ApiStatusError) -> bool:
     """Return whether a refusal means the offer itself is no longer available."""
-    return error.status in OFFER_GONE_STATUSES or error.error_code == OFFER_GONE_CODE
+    return error.status in OFFER_GONE_STATUSES and error.error_code == OFFER_GONE_CODE
 
 
 def check_offer(offer: Offer, requirement: Requirement) -> None:

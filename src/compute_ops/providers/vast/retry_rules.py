@@ -8,16 +8,17 @@ is there an attempt left to make, and how long should the wait be.
 from typing import TYPE_CHECKING
 
 from compute_ops.providers.base.call_kinds import CallKind
+from compute_ops.providers.base.provider_failures import is_retryable
 from compute_ops.providers.vast.retry_errors import (
     CREATE_ADVICE,
     DESTROY_ADVICE,
     AmbiguousOutcomeError,
     TransientFailurePersistedError,
 )
-from compute_ops.providers.vast.transient import TransientFailure, is_retryable
 
 if TYPE_CHECKING:
     from compute_ops.core.config_schema import RetryConfig
+    from compute_ops.providers.vast.transient import TransientFailure
 
 BACKOFF_GROWTH = 2
 
@@ -28,7 +29,7 @@ def ensure_retryable(
     description: str,
 ) -> None:
     """Stop with an unclear outcome where this kind of call must not repeat."""
-    if not is_retryable(kind):
+    if not is_retryable(kind, failure.provider_failure):
         advice = DESTROY_ADVICE if kind is CallKind.DESTROY else CREATE_ADVICE
         raise AmbiguousOutcomeError(description, failure, advice)
 
