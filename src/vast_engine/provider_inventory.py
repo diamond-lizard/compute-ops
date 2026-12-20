@@ -1,0 +1,90 @@
+"""Current provider observations; none of these values imply local ownership."""
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING
+
+from vast_engine.ssh_target import SshTarget
+
+if TYPE_CHECKING:
+    from datetime import datetime
+    from pathlib import Path, PurePosixPath
+
+    from vast_engine.identity import ResourceId
+    from vast_engine.provider_quotes import ProviderDetails
+    from vast_engine.provider_rates import BandwidthRates
+
+
+class InstanceState(StrEnum):
+    """Portable lifecycle states for instances."""
+
+    PROVISIONING = "provisioning"
+    STARTING = "starting"
+    RUNNING = "running"
+    STOPPED = "stopped"
+    FAILED = "failed"
+    GONE = "gone"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SshEndpoint:
+    """Provider-reported connection coordinates, without operator credentials."""
+
+    host: str
+    port: int
+    user: str
+
+    def with_key(self, instance: ResourceId, key: Path) -> SshTarget:
+        """Use the reported user and the operator's explicit key together."""
+        return SshTarget(instance, self.host, self.port, key, user=self.user)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class InstanceInfo:
+    """Live instance facts, not a quote or a record of terms accepted by core."""
+
+    ref: ResourceId
+    label: str | None
+    state: InstanceState
+    raw_state: str | None
+    message: str | None
+    started_at: datetime | None
+    endpoint: SshEndpoint | None
+    bandwidth: BandwidthRates
+    extras: ProviderDetails
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VolumeInfo:
+    """Live volume: unavailable attachments differ from an observed empty set."""
+
+    ref: ResourceId
+    label: str | None
+    state: str | None
+    size_gb: int | None
+    attached_instances: tuple[ResourceId, ...] | None
+    extras: ProviderDetails
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GuestMount:
+    """Decoded guest path and source, without provider-specific translation."""
+
+    path: PurePosixPath
+    source: str
+
+
+class VerificationLevel(StrEnum):
+    """Strongest attachment evidence the provider can reliably support."""
+
+    UNSUPPORTED = "unsupported"
+    ATTACHMENT_AND_MOUNT = "attachment_and_mount"
+    EXACT_IDENTITY = "exact_identity"
+
+
+class IdentityResult(StrEnum):
+    """Distinguish proven mismatch from incomplete evidence at a guest mount."""
+
+    MATCH = "match"
+    MISMATCH = "mismatch"
+    INCONCLUSIVE = "inconclusive"
