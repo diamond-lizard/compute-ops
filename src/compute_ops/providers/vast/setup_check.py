@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+from compute_ops.config.location import config_path
 from compute_ops.config.yaml_input import read_config_file
 from compute_ops.core.check_results import (
     API_KEY,
@@ -15,7 +16,6 @@ from compute_ops.core.check_results import (
 )
 from compute_ops.core.config_build import build_generic_config
 from compute_ops.core.config_errors import ConfigError
-from compute_ops.core.config_file import config_path
 from compute_ops.core.credential_errors import CredentialError
 from compute_ops.core.recovery import Recovery
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY

@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from compute_ops.config.location import config_path
 from compute_ops.config.yaml_input import parse_config_text, read_config_file
 from compute_ops.core.check_results import CheckStatus
 from compute_ops.core.config_errors import ConfigFileMissingError, ConfigMalformedError
-from compute_ops.core.config_file import config_path
 from compute_ops.core.config_reader import (
     apply_overrides,
     program_section,
