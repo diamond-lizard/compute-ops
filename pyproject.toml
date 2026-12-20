@@ -1,6 +1,7 @@
 [project]
 name = "compute-ops"
 version = "0.1.0"
+description = "Provision, track, and tear down rented GPU instances."
 requires-python = ">=3.14.10"
 dependencies = [
     "click>=8.4.2",
