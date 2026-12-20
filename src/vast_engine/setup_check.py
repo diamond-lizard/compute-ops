@@ -1,11 +1,4 @@
-"""Checking a whole setup without renting anything.
-
-Four probes, each reported separately: the configuration file exists and
-holds every setting; the vast.ai API key can be read from `pass`; the
-configured SSH private key can be read; and vast.ai accepts that key and
-answers a free offer search. Every call here is free and read-only, so a
-first test of a new setup never has to spend money.
-"""
+"""Check config, credentials, SSH key readability and a read-only offer search."""
 
 from typing import TYPE_CHECKING
 
@@ -29,6 +22,7 @@ from vast_engine.offer_query import Requirement
 from vast_engine.offer_search import find_offers
 from vast_engine.recovery import Recovery
 from vast_engine.ssh_access import SshKeyUnusableError, check_private_key
+from vast_engine.tool_identity import DEFAULT_TOOL_IDENTITY
 from vast_engine.urllib_transport import UrllibTransport
 from vast_engine.vast_client import VastClient
 from vast_engine.vast_errors import VastApiError
@@ -37,16 +31,20 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from vast_engine.config_schema import GenericConfig
+    from vast_engine.tool_identity import ToolIdentity
 
 PROBE_REQUIREMENT = Requirement(gpu_count=1, gpu_ram_gb=0.1, disk_gb=10)
 _NO_CONFIGURATION = "held back: there is no usable configuration"
 _NO_KEY = "held back: no API key was obtained"
 
 
-def run_checks(env: Mapping[str, str]) -> list[CheckResult]:
+def run_checks(
+    env: Mapping[str, str], *, tool: ToolIdentity = DEFAULT_TOOL_IDENTITY
+) -> list[CheckResult]:
     """Run all four checks in order, holding back whatever lacks its input."""
     try:
-        config = build_generic_config(read_config_file(config_path(env)))
+        path = config_path(env, tool=tool)
+        config = build_generic_config(read_config_file(path, tool=tool))
     except ConfigError as error:
         return [
             failed(CONFIGURATION, str(error)),

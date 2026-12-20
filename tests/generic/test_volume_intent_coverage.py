@@ -55,7 +55,7 @@ def test_the_table_here_covers_every_intent_there_is() -> None:
 def test_every_intent_is_described_to_the_operator_in_its_own_words() -> None:
     described = {describe_plan(plan_under(intent)) for intent in VolumeIntent}
     assert len(described) == len(VolumeIntent)
-    assert all(sentence.startswith("Cache:") for sentence in described)
+    assert all(sentence.startswith("Volume:") for sentence in described)
     assert all("None" not in sentence for sentence in described)
 
 
@@ -64,5 +64,5 @@ def test_every_intent_can_be_rented_under_and_does_what_the_table_says(
 ) -> None:
     for intent, attaches in ATTACHES.items():
         rental = carry_out(plan_under(intent), tmp_path, **means_for(intent))
-        assert "Cache:" in rental.shown
+        assert "Volume:" in rental.shown
         assert (rental.attached is not None) is attaches

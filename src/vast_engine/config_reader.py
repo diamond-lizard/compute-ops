@@ -14,19 +14,24 @@ import yaml
 
 from vast_engine.config_errors import ConfigFileMissingError, ConfigMalformedError
 from vast_engine.config_values import section
+from vast_engine.tool_identity import DEFAULT_TOOL_IDENTITY
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CREATE_COMMAND = "speakjump-ops init-config"
+    from vast_engine.tool_identity import ToolIdentity
 
 
-def read_config_file(path: Path) -> Mapping[str, object]:
+def read_config_file(
+    path: Path, *, tool: ToolIdentity = DEFAULT_TOOL_IDENTITY
+) -> Mapping[str, object]:
     """Read and parse the operator's configuration file at a given path."""
     try:
         source = path.read_text(encoding="utf-8")
     except FileNotFoundError as error:
-        raise ConfigFileMissingError(path, CREATE_COMMAND) from error
+        raise ConfigFileMissingError(
+            path, f"{tool.command_name} init-config"
+        ) from error
     return parse_config_text(source, path)
 
 

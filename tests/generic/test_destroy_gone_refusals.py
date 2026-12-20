@@ -2,6 +2,7 @@
 # Check destroying a target that vanished never sends, and says why it stopped.
 """A volume is closed out like an instance; a vanished-then-back target is refused."""
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -21,6 +22,7 @@ from vast_engine.destruction import VolumeAbsentError
 from vast_engine.identity import ResourceKind
 from vast_engine.instance_states import InstanceAbsentError
 from vast_engine.state.schema import StateError
+from vast_engine.tool_identity import DEFAULT_TOOL_IDENTITY
 from vast_engine.vast_errors import ApiStatusError
 from vast_engine.volume_preview import volume_preview_for
 
@@ -36,6 +38,8 @@ def test_a_gone_volume_with_a_pending_deletion_is_closed_without_a_send(
     tmp_path: Path,
 ) -> None:
     place = site(tmp_path)
+    tool = replace(DEFAULT_TOOL_IDENTITY, command_name="example-admin")
+    place = replace(place, access=replace(place.access, tool=tool))
     adopted(place.bound, "11", ResourceKind.VOLUME)
     with pytest.raises(RuntimeError, match="killed"):
         destroy_volume(place, Crashing([LISTED]))
@@ -43,8 +47,11 @@ def test_a_gone_volume_with_a_pending_deletion_is_closed_without_a_send(
     preview = volume_preview_for(client, place.access, 11)
     assert preview.absent
     transport = ScriptedTransport([UNLISTED])
-    with pytest.raises(VolumeAbsentError, match="pending deletion is now closed"):
+    with pytest.raises(
+        VolumeAbsentError, match="pending deletion is now closed"
+    ) as gone:
         destroy_volume(place, transport, preview=preview)
+    assert "example-admin forget --volume vast:11" in str(gone.value)
     assert deletes(transport.requests) == []
     assert deletions(place) == (("volume", "11", "gone"),)
 
@@ -74,7 +81,7 @@ def test_a_gone_instance_with_nothing_pending_is_refused_and_names_forget(
     instance(place)
     with pytest.raises(InstanceAbsentError, match="nothing to destroy") as raised:
         vanished_preview(place, [GONE])
-    assert "forget instance 9" in str(raised.value)
+    assert "compute-ops forget --instance vast:9" in str(raised.value)
     assert deletions(place) == ()
 
 

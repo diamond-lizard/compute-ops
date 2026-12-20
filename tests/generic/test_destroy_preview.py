@@ -39,9 +39,9 @@ def test_an_unclaimed_heading_does_not_nest_parentheses() -> None:
 def test_a_known_label_is_shown_exactly_once() -> None:
     preview = DestructionPreview(
         what="volume 5",
-        label="speakjump_ops_v5",
+        label="compute_ops_v5",
         detail="d",
     )
     shown = describe_preview(preview)
-    assert "(label speakjump_ops_v5)" in shown
+    assert "(label compute_ops_v5)" in shown
     assert shown.count("label") == 1

@@ -2,13 +2,12 @@
 
 There is no default offer and no fallback. The offer named is looked up, checked
 for the two things that would waste the rental outright, shown with its price
-and what it means for the workflow's cache, and then accepted exactly as named.
+and the planned volume attachment, then accepted exactly as named.
 It is never re-searched, and never quietly swapped for a cheaper or a larger
 one, so which machine and which price were agreed to is never in doubt.
 
-What is said about the cache is what is done about it: the same volume plan
-drives the sentence shown and the volume attached, so a confirmation cannot
-promise one thing while the rental does another. Nothing is recorded, verified
+The same volume plan drives the preview and the attachment, so confirmation
+cannot promise one thing while the rental does another. Nothing is recorded, verified
 or sent until the operator has agreed.
 """
 

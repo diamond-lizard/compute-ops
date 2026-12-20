@@ -69,7 +69,7 @@ INSTANCE = ResourceId("vast", "9")
             VolumeNotMountedError(INSTANCE, "/volume", 30.0),
             "nothing is mounted at",
         ),
-        (VolumeAbsentError(9), "nothing to delete"),
+        (VolumeAbsentError(9, "compute-ops"), "nothing to delete"),
         (StateError("Confirm removal of the instance"), "Confirm removal"),
         (WriterBusyError("State directory is busy"), "is busy"),
         (PinSlotError("Cannot pin the known-hosts directory"), "known-hosts"),

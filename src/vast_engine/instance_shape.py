@@ -5,10 +5,7 @@ operator's own configuration: the image, the disk, which volume to attach and
 where to mount it. Nothing is looked up from a saved configuration held on
 vast.ai's side, so an instance's shape is defined in one place only.
 
-The mount path is the same absolute path on every instance, in both workflows,
-because the Python environment a volume holds is not relocatable: the paths
-recorded in its console scripts and activation files would break if the same
-volume appeared somewhere else.
+The caller supplies the guest mount path for an attached volume.
 """
 
 from dataclasses import dataclass

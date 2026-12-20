@@ -1,4 +1,4 @@
-"""Finding where this workflow's volume will be made on the machine to rent on.
+"""Find eligible volume capacity on the selected rental machine.
 
 A volume is created in its own right, with its own label and its own attempt,
 and only then attached to the instance being rented. vast.ai will also create

@@ -59,7 +59,7 @@ def test_saying_there_is_no_cache_means_no_volume_is_attached(
         request(volume_plan=NO_CACHE),
         Confirmation(given_in_advance=True, output=shown),
     )
-    assert "Cache: none" in shown.getvalue()
+    assert "Volume: none" in shown.getvalue()
     assert "volume_info" not in json.loads(transport.requests[2].body or b"{}")
 
 

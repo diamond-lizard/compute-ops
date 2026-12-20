@@ -5,7 +5,7 @@ from payload_support import WORK
 from vast_engine.reconcile_types import ResourceView
 from vast_engine.status_render import status_markdown
 
-LONG_LABEL = "speakjump_ops_" + "ab12cd34" * 5
+LONG_LABEL = "compute_ops_" + "ab12cd34" * 5
 INSTANCE = ResourceView("instance", LONG_LABEL, vast_id=9, machine_id=6)
 ROW = {
     "label": LONG_LABEL,
@@ -36,8 +36,8 @@ def test_labels_are_never_truncated() -> None:
 
 
 def test_a_volume_row_shows_neither_price_nor_commands() -> None:
-    view = ResourceView("volume", "speakjump_ops_v1", vast_id=55, machine_id=1)
-    row = {"label": "speakjump_ops_v1", "machine_id": 1}
+    view = ResourceView("volume", "compute_ops_v1", vast_id=55, machine_id=1)
+    row = {"label": "compute_ops_v1", "machine_id": 1}
     text = status_markdown([view], [row])
     assert "| volume" in text
     assert "- |" in text

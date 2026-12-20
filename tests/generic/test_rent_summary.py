@@ -93,5 +93,5 @@ def test_a_fresh_volume_by_request_says_why_and_keeps_the_old_one() -> None:
 
 def test_a_rental_with_no_cache_says_nothing_will_survive_the_instance() -> None:
     summary = shown(VolumePlan(VolumeIntent.DO_NOT_CREATE_VOLUME))
-    assert "Cache: none" in summary
-    assert "nothing survives this instance" in summary
+    assert "Volume: none" in summary
+    assert "No persistent volume will be attached" in summary

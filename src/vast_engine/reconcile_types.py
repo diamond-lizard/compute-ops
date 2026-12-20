@@ -3,8 +3,8 @@
 The categories are deliberately distinct, because each calls for something
 different from the operator, and none of them may be resolved automatically.
 
-A labelled resource no record accounts for is speakjump-ops's own --- its
-label says so --- but unattributable: it may not be adopted or destroyed here.
+A tool-labelled resource with no local record is unattributable. Its label
+classifies the resource; it does not grant authority to adopt or destroy it.
 A vanished record is the opposite: bookkeeping still describing something the
 account no longer has. An unclear attempt is this project saying plainly that
 it does not know what one of its own attempts did. Interrupted work stopped

@@ -1,4 +1,4 @@
-"""What renting a named offer will do to the workflow's persistent volume.
+"""Describe the planned volume attachment for a named offer.
 
 Whichever of these is about to happen is stated before the rental is confirmed,
 along with the fact that an existing volume is kept rather than removed --- so a
@@ -7,7 +7,7 @@ operator agreed to rather than something they discover later.
 
 The intent is also what decides the matter, not merely how it is described. The
 sentence shown to the operator and the volume the instance actually comes up
-with are derived from this one value, so a confirmation promising a cache that
+with are derived from this one value, so a confirmation promising a volume that
 is never attached, or quietly creating a second volume beside the one it named,
 is not something that can be expressed.
 """
@@ -17,19 +17,10 @@ from enum import StrEnum
 
 
 class VolumeIntent(StrEnum):
-    """What will become of the workflow's cache when this offer is rented.
+    """Whether to attach an existing volume, create a new one or attach none.
 
-    Three of these create a volume, and they are kept apart because the reason
-    differs and the operator is told which one applies: a workflow's first cache
-    is not the same event as one made because the offer is on another machine
-    and a volume cannot follow, nor as one asked for outright to start clean.
-    ``CREATE_VOLUME`` is therefore read as "this workflow's first one" rather
-    than as the only case that creates anything.
-
-    ``DO_NOT_CREATE_VOLUME`` is the one intent under which no volume is attached
-    at all. It is not "none yet": it is a rental deliberately without a cache,
-    for an instance too short-lived for one to earn its cost, and it is never
-    what a workflow keeping a cache asks for.
+    The creation intents distinguish an initial volume from a replacement
+    requested by the caller or required by placement. None deletes storage.
     """
 
     REUSE = "reuse"
@@ -63,20 +54,17 @@ def creates_volume(intent: VolumeIntent) -> bool:
 
 
 def describe_plan(plan: VolumePlan) -> str:
-    """Return the sentence about the cache shown before a rental is confirmed."""
+    """Return the sentence about the volume shown before a rental is confirmed."""
     if plan.intent is VolumeIntent.REUSE:
         return (
-            f"Cache: your existing volume {plan.existing_volume_id} is on this "
+            f"Volume: your existing volume {plan.existing_volume_id} is on this "
             f"machine and will be attached and reused."
         )
     if plan.intent is VolumeIntent.CREATE_VOLUME:
-        return "Cache: a new volume will be created for this workflow."
+        return "Volume: a new volume will be created and attached."
     if plan.intent is VolumeIntent.DO_NOT_CREATE_VOLUME:
-        return (
-            "Cache: none. No volume will be attached, so nothing survives this "
-            "instance and a later run installs and downloads everything again."
-        )
-    return f"Cache: {kept_note(plan)}"
+        return "Volume: none. No persistent volume will be attached."
+    return f"Volume: {kept_note(plan)}"
 
 
 def kept_note(plan: VolumePlan) -> str:

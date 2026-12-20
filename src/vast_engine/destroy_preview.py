@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 RunningWork = Callable[[int], tuple[str, ...]]
 
-UNCLAIMED = "(no workflow claims this identifier)"
+UNCLAIMED = "(not recorded in this state area)"
 
 CLOSES_PENDING = (
     "vast.ai no longer lists it; agreeing closes the deletion left pending "

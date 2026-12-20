@@ -76,7 +76,7 @@ def test_an_instance_the_account_no_longer_lists_is_never_sent_a_delete(
     instance(place)
     transport = ScriptedTransport([GONE])
     with pytest.raises(
-        InstanceAbsentError, match=r"nothing to destroy.*forget instance"
+        InstanceAbsentError, match=r"nothing to destroy.*forget --instance vast:9"
     ):
         destroy_instance(place, transport)
     assert deletes(transport.requests) == []

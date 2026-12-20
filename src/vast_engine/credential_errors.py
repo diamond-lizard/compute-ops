@@ -18,8 +18,8 @@ class PassUnavailableError(CredentialError):
         """Record the program that could not be run."""
         self.command = command
         message = (
-            f"'{command}' is not installed, or not on your path; speakjump-ops "
-            f"reads your vast.ai API key from it"
+            f"'{command}' is not installed or not on your path; "
+            "it is needed to read your vast.ai API key"
         )
         super().__init__(message)
 

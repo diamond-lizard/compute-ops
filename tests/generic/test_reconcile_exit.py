@@ -13,7 +13,7 @@ from vast_engine.reconcile_types import (
 from vast_engine.reconcile_work_types import OperationView, OrphanedKey
 
 WORK = OperationView("op-7", "instance_create", "vast", ("a-1",), ("vast:9",))
-VIEW = ResourceView("instance", "speakjump_ops_x", 9, 6)
+VIEW = ResourceView("instance", "compute_ops_x", 9, 6)
 RUNNING = (WORK,)
 
 
