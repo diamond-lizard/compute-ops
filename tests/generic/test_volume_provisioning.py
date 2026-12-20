@@ -1,10 +1,11 @@
-"""Tests for making a workflow a volume, and attaching it to what is rented."""
+"""Tests for creating a volume and attaching it to the rented instance."""
 
 import json
 from typing import TYPE_CHECKING
 
 import pytest
-from creation_support import FRESH_OURS, started
+from attempt_support import FRESH
+from creation_support import started
 from fake_access import EchoTransport
 from fake_client import scripted_client
 from fake_rental import CAPACITY, LISTED, MADE, ROOM, VOLUME, room_answer
@@ -27,8 +28,7 @@ PRICELESS = '{"offers": [{"id": 333, "machine_id": 20, "disk_space": 4096.0}]}'
 
 def test_capacity_is_looked_for_on_the_machine_about_to_be_rented_on() -> None:
     transport = EchoTransport([ok(CAPACITY)])
-    chosen = capacity_offer(scripted_client(transport), 20, VOLUME)
-    assert chosen == 333
+    assert capacity_offer(scripted_client(transport), 20, VOLUME) == 333
     asked = json.loads(transport.requests[0].body or b"{}")
     assert asked == {"machine_id": {"eq": 20}, "allocated_storage": 128}
 
@@ -77,7 +77,7 @@ def test_a_volume_is_created_in_its_own_right_so_it_can_carry_a_label(
 ) -> None:
     transport = EchoTransport([ok(CAPACITY), ok(MADE), ok(LISTED)])
     client = scripted_client(transport)
-    with started(installed_bound, FRESH_OURS) as run:
+    with started(installed_bound, FRESH) as run:
         offer = capacity_offer(client, 20, VOLUME)
         create_labelled_volume(client, run, offer, 128)
     made = json.loads(transport.requests[1].body or b"{}")
@@ -86,7 +86,7 @@ def test_a_volume_is_created_in_its_own_right_so_it_can_carry_a_label(
 
 def test_an_instance_comes_up_with_a_volume_that_already_exists() -> None:
     attachment = VolumeAttachment(mount_path="/volume", volume_id=99)
-    shape = build_instance_shape("ubuntu:22.04", 64, "speakjump_ops_a", attachment)
+    shape = build_instance_shape("ubuntu:22.04", 64, "test_label", attachment)
     assert shape["volume_info"] == {
         "create_new": False,
         "volume_id": 99,
@@ -95,5 +95,5 @@ def test_an_instance_comes_up_with_a_volume_that_already_exists() -> None:
 
 
 def test_an_instance_disables_the_auto_tmux_wrapper_at_first_boot() -> None:
-    shape = build_instance_shape("python:3.13.7-slim-bookworm", 64, "speakjump_ops_a")
+    shape = build_instance_shape("python:3.13.7-slim-bookworm", 64, "test_label")
     assert shape["onstart"] == "touch /root/.no_auto_tmux"

@@ -47,7 +47,9 @@ def carry_out(
     """
     proof = require_proof(access.verify())
     plan, path = request.volume_plan, request.mount_path
-    policy = policy_for(plan, path, terms.settings, proof.provider)
+    policy = policy_for(
+        plan, path, terms.settings, proof.provider, access.tool.label_prefix
+    )
     require_reusable_here(client, access, plan, offer.machine_id)
     creates = creates_volume(plan.intent)
 

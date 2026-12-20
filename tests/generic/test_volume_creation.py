@@ -4,7 +4,8 @@ import json
 from typing import TYPE_CHECKING
 
 import pytest
-from creation_support import FRESH_OURS, started, status_of
+from attempt_support import FRESH
+from creation_support import started, status_of
 from fake_access import LABEL, EchoTransport
 from fake_client import scripted_client
 from fake_transport import Answer, lost_connection, ok
@@ -35,7 +36,7 @@ def test_a_volume_is_created_under_its_attempt_label_and_confirmed(
 ) -> None:
     bound = installed_bound
     transport = EchoTransport([MADE, listed(NAMED)])
-    with started(bound, FRESH_OURS) as run:
+    with started(bound, FRESH) as run:
         made = create_labelled_volume(scripted_client(transport), run, 333, 128)
         label = run.attempt.label
     sent = json.loads(transport.requests[0].body or b"{}")
@@ -51,7 +52,7 @@ def test_a_volume_whose_identifier_cannot_be_told_is_left_unclear(
     bound = installed_bound
     transport = EchoTransport([MADE, listed()])
     with (
-        started(bound, FRESH_OURS) as run,
+        started(bound, FRESH) as run,
         pytest.raises(UnidentifiedVolumeError, match="cannot tell which"),
     ):
         create_labelled_volume(scripted_client(transport), run, 333, 128)
@@ -65,7 +66,7 @@ def test_a_lost_create_is_adopted_only_by_one_exact_label(
     installed_bound: Bound,
 ) -> None:
     transport = EchoTransport([lost_connection(), listed(NAMED)])
-    with started(installed_bound, FRESH_OURS) as run:
+    with started(installed_bound, FRESH) as run:
         made = create_labelled_volume(scripted_client(transport), run, 333, 128)
     assert made.target.identity.native_id == "7"
 
@@ -83,7 +84,7 @@ def test_a_lost_create_with_an_unreliable_listing_stays_unclear(
     bound = installed_bound
     transport = EchoTransport([lost_connection(), found])
     with (
-        started(bound, FRESH_OURS) as run,
+        started(bound, FRESH) as run,
         pytest.raises(VastApiError),
     ):
         create_labelled_volume(scripted_client(transport), run, 333, 128)

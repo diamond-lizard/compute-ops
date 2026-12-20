@@ -12,7 +12,7 @@ from fake_transport import ScriptedTransport, ok
 from state_fixtures import viewed
 
 from vast_engine.instance_creation import create_labelled_instance
-from vast_engine.labels import is_ours, parse_label
+from vast_engine.labels import parse_label
 from vast_engine.state.attempts import AttemptStatus, read_attempt
 
 pytest_plugins = ("installed_fixtures",)
@@ -43,8 +43,7 @@ def test_an_instance_carries_this_tool_s_label_and_its_attempt(
     with started(installed_bound) as run:
         made = create_labelled_instance(scripted_client(transport), run, 77, SHAPE)
         attempt = run.attempt
-    assert is_ours(attempt.label)
-    assert parse_label(attempt.label) == attempt.attempt_id
+    assert parse_label("compute_ops", attempt.label) == attempt.attempt_id
     assert sent_label(transport, 0) == attempt.label == made.target.label
 
 

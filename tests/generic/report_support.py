@@ -15,7 +15,6 @@ from pin_support import fingerprints
 from rental_fixtures import running
 from state_fixtures import ScriptedOwner
 
-from vast_engine.labels import build_label
 from vast_engine.state.completion import complete_rental
 from vast_engine.state_access import StateAccess
 from vast_engine.usable_known_hosts import PinLookup
@@ -35,7 +34,7 @@ INSTANCE_ANSWER = (
     '"start_date": 1787000000.0}}'
 )
 Records = list[dict[str, object]]
-OURS = build_label("abc123")
+OURS = "compute_ops_0123456789abcdef0123456789abcdef"
 THEIRS = "someone_elses_tool_zzz"
 
 

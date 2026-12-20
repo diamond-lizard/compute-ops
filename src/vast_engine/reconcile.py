@@ -41,7 +41,8 @@ def reconcile(client: VastClient, access: StateAccess) -> Reconciliation:
         """Compare inside the bracket, with the provider listed in between."""
         require_bound(seen, proof)
         recorded = recorded_views(access.root, seen, proof.provider)
-        return compare(proof.provider, seen, live_resources(client), recorded)
+        live = live_resources(client, access.tool.label_prefix)
+        return compare(proof.provider, seen, live, recorded)
 
     return bracket(access.root, inventory)[1]
 

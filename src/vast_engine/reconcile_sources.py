@@ -1,14 +1,13 @@
 """Reading the provider's side of the comparison: what the account holds.
 
-Only resources carrying speakjump-ops's own label are read from the account, so
-nothing else the operator runs there is ever reported on, let alone acted upon.
+Only resources carrying the selected tool's complete label are included.
 The local side comes from the guarded state, never from here.
 """
 
 from typing import TYPE_CHECKING
 
 from vast_engine.adoption import volume_name
-from vast_engine.labels import is_ours
+from vast_engine.labels import parse_label
 from vast_engine.reconcile_types import ResourceView
 from vast_engine.state.schema import StateError
 from vast_engine.vast_instance_listing import list_instances
@@ -22,7 +21,7 @@ INSTANCE = "instance"
 VOLUME = "volume"
 
 
-def live_resources(client: VastClient) -> list[ResourceView]:
+def live_resources(client: VastClient, prefix: str) -> list[ResourceView]:
     """Return everything on the account that carries this tool's own label.
 
     A labelled row without a whole-number identifier cannot be told apart from
@@ -31,12 +30,12 @@ def live_resources(client: VastClient) -> list[ResourceView]:
     instances = [
         as_view(INSTANCE, str(record.get("label", "")), record)
         for record in list_instances(client)
-        if is_ours(str(record.get("label", "")))
+        if parse_label(prefix, str(record.get("label", ""))) is not None
     ]
     volumes = [
         as_view(VOLUME, volume_name(record) or "", record)
         for record in list_volumes(client)
-        if is_ours(volume_name(record) or "")
+        if parse_label(prefix, volume_name(record) or "") is not None
     ]
     found = instances + volumes
     if any(view.vast_id is None for view in found):

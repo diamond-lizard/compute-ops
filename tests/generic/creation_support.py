@@ -4,7 +4,6 @@
 
 import json
 from contextlib import contextmanager
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME
@@ -12,7 +11,6 @@ from fake_access import LABEL, EchoTransport, reopened
 from fake_transport import ok
 from state_fixtures import viewed
 
-from vast_engine.labels import TOOL_IDENTIFIER
 from vast_engine.rental_start import begin_rental
 from vast_engine.state.attempts import read_attempt
 
@@ -31,12 +29,10 @@ if TYPE_CHECKING:
 SHAPE = {"image": "pytorch/pytorch:2.4.1", "disk": 64}
 EMPTY = ok('{"instances": [], "next_token": null}')
 MINE = {"id": 4242, "label": LABEL}
-OURS = replace(POLICY, prefix=TOOL_IDENTIFIER)
-FRESH_OURS = replace(FRESH, prefix=TOOL_IDENTIFIER)
 
 
 @contextmanager
-def started(bound: Bound, policy: Rental = OURS) -> Iterator[RentalRun]:
+def started(bound: Bound, policy: Rental = POLICY) -> Iterator[RentalRun]:
     """Begin a rental whose first dispatch is its volume only when fresh."""
     access = reopened(bound)
     first = first_for(policy)
@@ -51,14 +47,14 @@ def listing(*entries: dict[str, object]) -> Answer:
 
 def first_for(policy: Rental) -> Quote:
     """Return the quote a rental under this policy begins with."""
-    return VOLUME if policy is FRESH_OURS else INSTANCE
+    return VOLUME if policy is FRESH else INSTANCE
 
 
 @contextmanager
 def again(bound: Bound) -> Iterator[RentalRun]:
     """Try to begin another instance rental on an already used root."""
     root = reopened(bound)
-    with begin_rental(root, bound.account, OURS, INSTANCE, lambda: None) as (run, _):
+    with begin_rental(root, bound.account, POLICY, INSTANCE, lambda: None) as (run, _):
         yield run
 
 
