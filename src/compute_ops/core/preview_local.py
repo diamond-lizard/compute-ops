@@ -5,7 +5,6 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.native_ids import native_text
 from compute_ops.core.state.bindings import require_proof, verify_account
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
@@ -35,15 +34,18 @@ if TYPE_CHECKING:
 class Recorded:
     """The label, accepted quote, pending deletion and recovery on record.
 
+    ``identity``, ``kind`` and ``account_id`` name the exact target and verified
+    account the read was made for, so an answer to it authorises nothing else.
     The recovery is the pending restoration recovery's current stamp, read in
-    the same guarded snapshot as ``observed``, or None when none is pending.
-    ``pending_deletion`` says whether an unsettled deletion is recorded for
-    the target.
+    the same snapshot as ``observed``, or None when none is pending.
     """
 
     observed: Stamp
     label: str | None
     quote: Quote | None
+    identity: ResourceId
+    kind: ResourceKind
+    account_id: str
     recovery: Stamp | None = None
     pending_deletion: bool = False
 
@@ -59,17 +61,19 @@ class Recorded:
         return self.quote.terms.hourly_rate
 
 
-def read_recorded(access: StateAccess, kind: ResourceKind, vast_id: int) -> Recorded:
-    """Read one exact qualified resource under the proven account."""
+def read_recorded(access: StateAccess, kind: ResourceKind, native_id: str) -> Recorded:
+    """Read one exact opaque ID of one kind under the proven account."""
     proof = require_proof(access.verify())
-    return read_under(access.root, proof, kind, vast_id)
+    return read_under(access.root, proof, ResourceId(proof.provider, native_id), kind)
 
 
 def read_under(
-    root: Path, proof: VerifiedAccount, kind: ResourceKind, vast_id: int
+    root: Path, proof: VerifiedAccount, identity: ResourceId, kind: ResourceKind
 ) -> Recorded:
-    """Read one exact qualified resource in one guarded snapshot of a root."""
-    identity = ResourceId(proof.provider, native_text(vast_id))
+    """Read one exact qualified resource of the proven account's provider."""
+    if identity.provider != proof.provider:
+        message = "That resource belongs to a different provider than the account"
+        raise StateError(message)
     with installation(root) as tree, snapshot(tree) as db:
         verify_account(db, proof)
         item = recorded(db, identity, kind)
@@ -79,7 +83,8 @@ def read_under(
         current = None if recovery is None else recovery.current
         probe = TargetCheck(identity, kind, Presence.UNKNOWN)
         pending = pending_for(db, probe) is not None
-        return Recorded(stamp(db), label, quote, current, pending)
+        where = (identity, kind, proof.account_id)
+        return Recorded(stamp(db), label, quote, *where, current, pending)
 
 
 def require_unchanged(access: StateAccess, seen: Recorded) -> None:

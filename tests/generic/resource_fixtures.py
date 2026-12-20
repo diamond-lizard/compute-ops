@@ -4,6 +4,7 @@
 
 from dataclasses import replace
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 from attempt_support import POLICY
 from state_fixtures import committed, decided
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
 def adopted(bound: Bound, native_id: str, kind: ResourceKind, at: int = 5) -> Resource:
     """Adopt a live resource manually; it carries no accepted terms."""
     identity = ResourceId(bound.account.provider, native_id)
-    label = f"{POLICY.prefix}_{native_id.rjust(32, '0')}"
+    label = f"{POLICY.prefix}_{uuid4().hex}"
     with writer(bound.root) as owner:
         pins = inspect_pins(bound.root / "active")
         seen = Observation(Target(identity, kind, label), at, pins)

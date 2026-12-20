@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_answers import BUSY, DELETED, GONE, LIVE, MISSING, deletes
+from destroy_answers import BUSY, DELETED, EMPTY, GONE, LISTING, LIVE, MISSING, deletes
 from destroy_ledger import deletions, recorded, try_outcomes
 from destroy_records import instance
 from destroy_support import destroy_instance, site
@@ -30,7 +30,7 @@ def test_a_target_that_vanished_while_unclear_is_left_gone_not_forgotten(
 ) -> None:
     place = installed_site
     instance(place)
-    transport = ScriptedTransport([LIVE, lost_connection(), GONE])
+    transport = ScriptedTransport([LIVE, lost_connection(), GONE, EMPTY])
     destroy_instance(place, transport)
     assert deletes(transport.requests) == [PATH]
     assert deletions(place) == (("instance", "9", "gone"),)
@@ -56,12 +56,12 @@ def test_not_found_counts_only_with_a_listing_that_shows_absence(
 ) -> None:
     place = site(tmp_path)
     instance(place)
-    destroy_instance(place, ScriptedTransport([LIVE, MISSING, GONE]))
+    destroy_instance(place, ScriptedTransport([LIVE, MISSING, EMPTY]))
     assert deletions(place) == (("instance", "9", "deleted"),)
     assert recorded(place) == ()
     other = site(tmp_path / "other")
     instance(other)
-    transport = ScriptedTransport([LIVE, MISSING, LIVE])
+    transport = ScriptedTransport([LIVE, MISSING, LISTING])
     with pytest.raises(ApiStatusError, match="404"):
         destroy_instance(other, transport, other.plan(tries=1))
     assert try_outcomes(other) == ("uncertain",)
@@ -82,3 +82,16 @@ def test_an_interrupted_send_is_never_replayed_only_rechecked_and_recharged(
     assert deletes(again.requests) == [PATH]
     assert try_outcomes(place) == ("uncertain", "confirmed")
     assert deletions(place) == (("instance", "9", "deleted"),)
+
+
+def test_a_single_null_after_a_not_found_is_not_a_listing_of_absence(
+    tmp_path: Path,
+) -> None:
+    place = site(tmp_path)
+    instance(place)
+    transport = ScriptedTransport([LIVE, MISSING, GONE])
+    with pytest.raises(ApiStatusError, match="404"):
+        destroy_instance(place, transport, place.plan(tries=1))
+    assert try_outcomes(place) == ("uncertain",)
+    assert deletions(place) == (("instance", "9", "exhausted"),)
+    assert recorded(place) == (("instance", "9"),)

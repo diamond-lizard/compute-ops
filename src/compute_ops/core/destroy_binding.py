@@ -10,13 +10,17 @@ from compute_ops.core.state.schema import StateError
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from compute_ops.core.deletion_port import Target
     from compute_ops.core.destroy_preview import DestructionPreview
     from compute_ops.core.preview_local import Recorded
-    from compute_ops.providers.base.identity import ResourceKind
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 CHANGED = (
     "Local state changed since you answered; run the command again to be asked afresh"
+)
+CROSSED = (
+    "This answer was given for a different resource or account than the one "
+    "being destroyed; run the command again"
 )
 
 
@@ -38,18 +42,23 @@ def require_read(preview: DestructionPreview) -> Recorded:
 def require_bound(
     root: Path,
     proof: VerifiedAccount,
-    target: tuple[ResourceKind, int],
+    target: Target,
     preview: DestructionPreview,
 ) -> None:
     """Refuse unless the answer still stands for the installation and facts shown.
 
-    Call under the writer, before anything is recorded or sent. A different
-    installation voids the answer even at an equal revision. At another
-    revision of the same installation the label, accepted terms and pending
-    deletion the preview showed are read afresh and must be unchanged.
+    Call under the writer, before anything is recorded or sent. The preview must
+    have been read for this exact qualified target, kind and verified account:
+    an answer to one resource never authorises another. A different installation
+    voids the answer even at an equal revision. At another revision of the same
+    installation the label, accepted terms and pending deletion the preview
+    showed are read afresh and must be unchanged.
     """
     seen = require_read(preview)
-    now = read_under(root, proof, *target)
+    shown = (seen.identity, seen.kind, seen.account_id)
+    if shown != (target.identity, target.kind, proof.account_id):
+        raise StateError(CROSSED)
+    now = read_under(root, proof, target.identity, target.kind)
     if now.observed.installation_id != seen.observed.installation_id:
         raise StateError(CHANGED)
     if now.observed != seen.observed and now.facts() != seen.facts():

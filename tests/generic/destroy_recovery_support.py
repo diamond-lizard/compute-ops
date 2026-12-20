@@ -22,8 +22,8 @@ if TYPE_CHECKING:
     from destroy_support import Site
     from fake_transport import ScriptedTransport
 
+    from compute_ops.core.destroy_run import Plan
     from compute_ops.core.state.resources import Resource
-    from compute_ops.providers.vast.destroy_flow import Plan
 
 
 def restore(place: Site) -> None:

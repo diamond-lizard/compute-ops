@@ -3,18 +3,18 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_answers import EMPTY, LISTING, UNLISTED
+from destroy_answers import EMPTY, LISTING
 from destroy_ledger import recorded
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 from resource_fixtures import adopted
 
 from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.deletion_port import PresenceUnknownError
 from compute_ops.core.forgetting import NothingRecordedError, StillOnAccountError
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.vast.forget_flow import forget_record
 from compute_ops.providers.vast.http_types import NetworkFailureError
-from compute_ops.providers.vast.retry_errors import TransientFailurePersistedError
 
 pytest_plugins = ("installed_fixtures",)
 
@@ -76,7 +76,7 @@ def test_an_unreachable_account_is_a_question_not_an_answer(
     place = installed_site
     adopted(place.bound, "7", ResourceKind.VOLUME)
     failed = NetworkFailureError("GET", "/api/v0/volumes/", "timed out")
-    with pytest.raises(TransientFailurePersistedError, match="list your volumes"):
+    with pytest.raises(PresenceUnknownError, match="volume vast:7"):
         attempt(place, ResourceKind.VOLUME, 7, failed, failed, failed)
     assert recorded(place) == (("volume", "7"),)
 
@@ -84,7 +84,7 @@ def test_an_unreachable_account_is_a_question_not_an_answer(
 def test_an_identifier_nobody_recorded_says_so(installed_site: Site) -> None:
     place = installed_site
     with pytest.raises(NothingRecordedError, match="42"):
-        attempt(place, ResourceKind.VOLUME, 42, UNLISTED)
+        attempt(place, ResourceKind.INSTANCE, 42, EMPTY)
 
 
 def test_a_resource_that_reappears_during_the_prompt_is_not_forgotten(

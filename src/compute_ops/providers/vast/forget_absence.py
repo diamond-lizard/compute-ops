@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
-# Prove from a complete provider listing that one kind of resource is not there.
-"""An unreachable account is a question, never an answer."""
+# Read from a complete provider listing whether one instance is on the account.
+"""An unreadable or inconsistent listing is a question, never an answer."""
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.forgetting import StillOnAccountError
-from compute_ops.providers.base.identity import ResourceKind
-from compute_ops.providers.vast.vast_instance_listing import list_instances
-from compute_ops.providers.vast.vast_volumes import list_volumes
+from compute_ops.core.state.deletion_types import Presence
+from compute_ops.providers.vast.vast_errors import VastApiError
+from compute_ops.providers.vast.verified_inventory import complete_instance_records
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.vast_client import VastClient
 
 
-def require_absent(client: VastClient, kind: ResourceKind, vast_id: int) -> None:
-    """Refuse while the account still lists this kind under this identifier.
+def instance_inventory(client: VastClient, vast_id: int) -> Presence:
+    """Return LIVE, ABSENT or UNKNOWN from every page of the instance listing.
 
-    Only the named kind is listed and compared, so a different kind that
-    happens to share the number can neither block nor be hidden by this.
+    ABSENT only follows a traversal that passed every consistency check: a
+    failed read, a missing count or cursor, or any malformed row is UNKNOWN.
     """
-    if kind is ResourceKind.INSTANCE:
-        listed = list_instances(client)
-    else:
-        listed = list_volumes(client)
-    if any(record.get("id") == vast_id for record in listed):
-        raise StillOnAccountError(kind.value, vast_id)
+    try:
+        records = complete_instance_records(client)
+    except VastApiError:
+        return Presence.UNKNOWN
+    listed = any(record.get("id") == vast_id for record in records)
+    return Presence.LIVE if listed else Presence.ABSENT

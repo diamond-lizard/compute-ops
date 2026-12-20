@@ -21,13 +21,13 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.confirmation import Confirmation
+    from compute_ops.core.deletion_port import Target
+    from compute_ops.core.destroy_tries import Tries
     from compute_ops.core.state.transactions import Stamp
-    from compute_ops.providers.vast.destroy_send import Subject
-    from compute_ops.providers.vast.destroy_tries import Tries
 
 
 def require_interactive_answer(
-    root: Path, subject: Subject, confirmation: Confirmation
+    root: Path, target: Target, confirmation: Confirmation
 ) -> None:
     """Refuse consent given in advance when a restoration recovery is pending.
 
@@ -36,7 +36,7 @@ def require_interactive_answer(
     """
     if not confirmation.given_in_advance:
         return
-    probe = TargetCheck(subject.identity, subject.kind, Presence.UNKNOWN)
+    probe = TargetCheck(target.identity, target.kind, Presence.UNKNOWN)
     with installation(root) as tree, snapshot(tree) as db:
         require_interactive(db, probe)
 

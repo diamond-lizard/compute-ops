@@ -12,6 +12,7 @@ from shown_support import shown
 from state_fixtures import ScriptedOwner, bind
 
 from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.destroy_run import Plan
 from compute_ops.core.state.deletion_types import DeleteBudget
 from compute_ops.core.state_access import StateAccess
 from compute_ops.providers.base.identity import ResourceKind
@@ -45,10 +46,10 @@ class Site:
     bound: Bound
     naps: Naps
 
-    def plan(self, tries: int = 2, wait: int = 5) -> destroy_flow.Plan:
+    def plan(self, tries: int = 2, wait: int = 5) -> Plan:
         """Return the plan agreed in advance, with a budget of the given size."""
         agreed = Confirmation(given_in_advance=True, output=io.StringIO())
-        return destroy_flow.Plan(agreed, DeleteBudget(tries, wait), self.naps)
+        return Plan(agreed, DeleteBudget(tries, wait), self.naps)
 
 
 def site(parent: Path) -> Site:
@@ -67,7 +68,7 @@ def site_from_bound(bound: Bound) -> Site:
 def destroy_instance(
     place: Site,
     transport: ScriptedTransport,
-    plan: destroy_flow.Plan | None = None,
+    plan: Plan | None = None,
     vast_id: int = 9,
     preview: DestructionPreview | None = None,
 ) -> None:
@@ -85,7 +86,7 @@ def destroy_volume(
     place: Site,
     transport: ScriptedTransport,
     vast_id: int = 11,
-    plan: destroy_flow.Plan | None = None,
+    plan: Plan | None = None,
     preview: DestructionPreview | None = None,
 ) -> None:
     """Delete one volume with confirmation given in advance."""

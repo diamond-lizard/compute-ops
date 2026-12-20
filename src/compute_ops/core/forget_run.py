@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+# Forget the local record of one vanished resource, once shown and agreed.
+"""Verify complete absence, ask, then verify again under the writer before settling."""
+
+from typing import TYPE_CHECKING
+
+from compute_ops.core.confirmation import confirmed
+from compute_ops.core.deletion_port import PresenceUnknownError
+from compute_ops.core.destroy_disposal import dispose_pin
+from compute_ops.core.destroy_recovery import require_interactive_answer
+from compute_ops.core.forget_recorded import has_record, recorded_lines, require_shown
+from compute_ops.core.forgetting import (
+    ForgetDeclinedError,
+    StillOnAccountError,
+    describe,
+)
+from compute_ops.core.state.bindings import require_proof
+from compute_ops.core.state.deletion_types import Presence, TargetCheck
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_effects import Absence
+from compute_ops.core.state.operation_handoff import settle
+from compute_ops.core.state.operation_write import Decision
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
+
+if TYPE_CHECKING:
+    from compute_ops.core.confirmation import Confirmation
+    from compute_ops.core.deletion_port import Observer, Target
+    from compute_ops.core.state_access import StateAccess
+
+
+def require_absent(observer: Observer, target: Target) -> None:
+    """Refuse unless a complete listing of this kind shows the target absent."""
+    presence = observer.observe(target, inventory=True)
+    if presence is Presence.LIVE:
+        raise StillOnAccountError(target.kind.value, target.identity.native_id)
+    if presence is Presence.UNKNOWN:
+        raise PresenceUnknownError(target)
+
+
+def forget(
+    observer: Observer,
+    access: StateAccess,
+    target: Target,
+    confirmation: Confirmation,
+) -> list[str]:
+    """Discard the local record of one exact kind and ID, and return what went.
+
+    The account must be shown not to list it, by a complete listing before the
+    prompt and again after it, since the writer is not held while somebody
+    decides. Unknown evidence refuses. Under the writer the answer must still
+    stand: the same installation, the same record lines and the same verified
+    account, or it is refused. Advance consent is refused while a restoration
+    recovery is pending. Nothing at the provider is ever changed.
+    """
+    proof = require_proof(access.verify())
+    identity, kind = target.identity, target.kind
+    if identity.provider != proof.provider:
+        message = "That resource belongs to a different provider than the account"
+        raise StateError(message)
+    require_interactive_answer(access.root, target, confirmation)
+    require_absent(observer, target)
+    shown = recorded_lines(access.root, proof, identity, kind)
+    lines = shown.lines
+    action = f"forget what is recorded about {kind.value} {target.qualified}"
+    if not confirmed(action, describe(target.qualified, lines), confirmation):
+        raise ForgetDeclinedError
+    with writer(access.root) as owner:
+        require_interactive_answer(access.root, target, confirmation)
+        fresh = require_proof(access.verify())
+        if (fresh.provider, fresh.account_id) != (proof.provider, proof.account_id):
+            message = "The provider account changed since you answered; run it again"
+            raise StateError(message)
+        proof = fresh
+        require_shown(owner.root, proof, (identity, kind), shown)
+        require_absent(observer, target)
+        dispose_pin(owner, proof, identity, kind, access.clock())
+        if has_record(owner.root, identity, kind):
+            stamp = local_evidence(owner.root).observed
+            decision = Decision(stamp, proof, access.clock())
+            gone = TargetCheck(identity, kind, Presence.ABSENT)
+            settle(owner, decision, Absence(gone, forget_confirmed=True))
+            dispose_pin(owner, proof, identity, kind, access.clock())
+    return lines

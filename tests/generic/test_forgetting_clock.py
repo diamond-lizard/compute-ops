@@ -6,9 +6,8 @@ from dataclasses import dataclass, replace
 from itertools import count
 from typing import TYPE_CHECKING
 
-from destroy_answers import UNLISTED
 from destroy_ledger import recorded
-from forget_support import forget
+from port_support import forget_absent
 from resource_fixtures import adopted
 
 from compute_ops.providers.base.identity import ResourceKind
@@ -41,5 +40,5 @@ def test_a_later_verification_time_is_still_the_same_account(
     adopted(place.bound, "7", ResourceKind.VOLUME)
     verify = Clocked(place.bound.account, count(1))
     access = replace(place.access, verify=verify)
-    forget(replace(place, access=access), ResourceKind.VOLUME, 7, UNLISTED, UNLISTED)
+    forget_absent(replace(place, access=access), ResourceKind.VOLUME, "7")
     assert recorded(place) == ()

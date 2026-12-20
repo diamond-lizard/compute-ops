@@ -21,16 +21,22 @@ CLOSES_PENDING = (
     "for it, and nothing is sent"
 )
 
+RESUMES_LATER = (
+    "A later rental resumes this deletion automatically, without asking again, "
+    "if this run is cut short before it finishes."
+)
+
 
 @dataclass(frozen=True)
 class DestructionPreview:
     """One resource, described as it stands at the moment of asking.
 
     ``read`` is the recorded state the preview was built from: its stamp, the
-    label and accepted terms shown, and any pending deletion. A preview built
-    without one cannot authorise a destruction. ``absent`` says the account
-    did not list the target when it was shown, so that agreeing only closes
-    the pending deletion recorded for it and sends nothing.
+    qualified target and account it was read for, the label and accepted terms
+    shown, and any pending deletion. A preview built without one cannot
+    authorise a destruction. ``absent`` says the account did not list the
+    target when it was shown, so that agreeing only closes the pending
+    deletion recorded for it and sends nothing.
     """
 
     what: str
@@ -56,7 +62,12 @@ def describe_preview(preview: DestructionPreview) -> str:
         f"  {preview.detail}",
         "  This cannot be undone, and nothing on it can be recovered afterwards.",
     ]
+    if preview.read is not None:
+        seen = preview.read
+        qualified = f"{seen.identity.provider}:{seen.identity.native_id}"
+        lines.append(f"  Target: {seen.kind.value} {qualified}")
     lines.extend(
         f"  Work that may be interrupted: {item}" for item in preview.work_in_progress
     )
+    lines.append(f"  {RESUMES_LATER}")
     return "\n".join(lines)

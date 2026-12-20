@@ -3,6 +3,7 @@
 from compute_ops.core.config_errors import ConfigError
 from compute_ops.core.confirmation import ConfirmationRequiredError
 from compute_ops.core.credential_errors import CredentialError
+from compute_ops.core.deletion_port import PresenceUnknownError, RefusedError
 from compute_ops.core.destruction import DestructionDeclinedError, VolumeAbsentError
 from compute_ops.core.forgetting import (
     ForgetDeclinedError,
@@ -77,6 +78,8 @@ _GENERIC_REFUSALS: tuple[type[Exception], ...] = (
     NothingRecordedError,
     StillOnAccountError,
     TransientFailurePersistedError,
+    PresenceUnknownError,
+    RefusedError,
     StateError,
     WriterBusyError,
     PinSlotError,

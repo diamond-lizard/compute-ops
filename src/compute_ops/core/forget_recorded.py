@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 # Read what the local state records about one resource, for a forget prompt.
-"""A guarded snapshot of one exact provider, kind and number; nothing is written."""
+"""A guarded snapshot of one exact provider, kind and ID; nothing is written."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.destroy_binding import CHANGED
 from compute_ops.core.forgetting import NothingRecordedError
-from compute_ops.core.native_ids import native_number
 from compute_ops.core.state.bindings import verify_account
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
@@ -51,7 +50,7 @@ def recorded_lines(
 
     An instance whose record is gone but whose pin slot is still being removed,
     after an interruption, leaves just that slot. Raises when nothing at all is
-    recorded under this exact kind and number.
+    recorded under this exact kind and ID.
     """
     with installation(root) as tree, snapshot(tree) as db:
         verify_account(db, proof)
@@ -63,7 +62,7 @@ def recorded_lines(
     if item is None:
         if stranded:
             return Shown(observed, [STRANDED])
-        raise NothingRecordedError(native_number(identity.native_id))
+        raise NothingRecordedError(identity.native_id)
     lines = [f"{kind.value} record '{item.target.label}'"]
     if kind is ResourceKind.INSTANCE and item.slot is not None:
         lines.append("host-key record")
