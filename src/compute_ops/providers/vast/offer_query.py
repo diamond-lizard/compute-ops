@@ -30,7 +30,7 @@ class OfferFilters:
     gpu_name: str | None = None
     gpu_count: int | None = None
     min_gpu_ram_gb: float | None = None
-    verified_only: bool = False
+    verified: bool | None = None
     min_reliability: float | None = None
     region: str | None = None
     machine_id: int | None = None
@@ -73,8 +73,8 @@ def narrowing(filters: OfferFilters) -> dict[str, object]:
     asked: dict[str, object] = {}
     if filters.gpu_name is not None:
         asked["gpu_name"] = {"eq": filters.gpu_name}
-    if filters.verified_only:
-        asked["verified"] = {"eq": True}
+    if filters.verified is not None:
+        asked["verified"] = {"eq": filters.verified}
     if filters.min_reliability is not None:
         asked["reliability"] = {"gte": filters.min_reliability}
     if filters.region is not None:
