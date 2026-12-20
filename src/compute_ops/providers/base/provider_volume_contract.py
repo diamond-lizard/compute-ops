@@ -2,13 +2,13 @@
 
 from typing import TYPE_CHECKING, Protocol
 
+from compute_ops.providers.base.marketplace import VolumeMarketplace
 from compute_ops.providers.base.provider_contract import Provider
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from compute_ops.providers.base.identity import ResourceId
-    from compute_ops.providers.base.provider_filters import Filters
     from compute_ops.providers.base.provider_inventory import (
         GuestMount,
         IdentityResult,
@@ -20,14 +20,8 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.provider_quotes import Quote, VolumeQuote
 
 
-class VolumeProvider(Provider, Protocol):
+class VolumeProvider(Provider, VolumeMarketplace, Protocol):
     """Optional volume operations; support and verification must precede spending."""
-
-    def search_volume_offers(
-        self, filters: Filters, size_gb: int, *, limit: int
-    ) -> Sequence[VolumeQuote]:
-        """List capacity quotes for the requested allocation."""
-        ...
 
     def quote_volume(
         self, quote: Quote, size_gb: int, offer: str | None = None
@@ -51,10 +45,6 @@ class VolumeProvider(Provider, Protocol):
 
     def create_volume(self, quote: VolumeQuote, label: str) -> ResourceId:
         """Dispatch creation from the accepted volume quote."""
-        ...
-
-    def get_volume(self, ref: ResourceId) -> LookupResult[VolumeInfo]:
-        """Observe the exact provider-qualified volume."""
         ...
 
     def find_volume_by_label(self, label: str) -> LookupResult[VolumeInfo]:

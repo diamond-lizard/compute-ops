@@ -3,14 +3,16 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from compute_ops.providers.base.marketplace import Marketplace
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
     from compute_ops.providers.base.identity import ResourceId, ResourceKind
     from compute_ops.providers.base.provider_failures import ProviderFailure
-    from compute_ops.providers.base.provider_filters import Filters, Requirement
-    from compute_ops.providers.base.provider_inventory import InstanceInfo, VolumeInfo
+    from compute_ops.providers.base.provider_filters import Requirement
+    from compute_ops.providers.base.provider_inventory import InstanceInfo
     from compute_ops.providers.base.provider_ledger import ChargeLedger
     from compute_ops.providers.base.provider_observation import LookupResult
     from compute_ops.providers.base.provider_outcomes import DestroyResult
@@ -26,13 +28,8 @@ class Capabilities:
     supports_charge_ledger: bool
 
 
-class Provider(Protocol):
+class Provider(Marketplace, Protocol):
     """Expose unfiltered inventory; failed calls raise ProviderCallError."""
-
-    @property
-    def name(self) -> str:
-        """Return the stable provider key used in qualified IDs."""
-        ...
 
     @property
     def display_name(self) -> str:
@@ -46,21 +43,6 @@ class Provider(Protocol):
 
     def check_access(self) -> VerifiedAccount | ProviderFailure:
         """Return fresh account evidence or a classified failure without mutation."""
-        ...
-
-    def validate_filters(self, raw: Sequence[str], *, volume_offers: bool) -> Filters:
-        """Validate filters for the selected search mode without a provider call."""
-        ...
-
-    def search(
-        self,
-        need: Requirement,
-        filters: Filters,
-        *,
-        limit: int,
-        volume: VolumeInfo | None = None,
-    ) -> Sequence[Quote]:
-        """Apply volume compatibility before truncating the result."""
         ...
 
     def get_quote(self, handle: str, need: Requirement) -> Quote:
