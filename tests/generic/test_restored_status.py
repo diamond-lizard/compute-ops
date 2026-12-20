@@ -16,7 +16,7 @@ from restored_support import (
     provider,
     state_of,
 )
-from retrieval_support import config
+from retrieval_support import KEY_PATH
 
 from compute_ops.core.reconcile_types import Reconciliation
 from compute_ops.providers.vast.status_render import status_markdown
@@ -45,7 +45,7 @@ def test_status_shows_saved_commands_and_the_endpoint_check(
     held = cloned_pin
     before = state_of(held)
     client, transport, verify = provider(answer, proof=proof, supplied=supplied)
-    row = status_rows(client, config(), LIVE, held.lookup, 0, verify=verify)[0]
+    row = status_rows(client, KEY_PATH, LIVE, held.lookup, 0, verify=verify)[0]
     assert row["endpoint_check"] == expected
     assert_strict(row["reach"], held, "ssh", "-p")
     note = str(row["endpoint_note"])
@@ -62,7 +62,7 @@ def test_a_changed_endpoint_never_replaces_the_saved_address(
 ) -> None:
     held = cloned_pin
     client, _, verify = provider(ok(instance_at("elsewhere", 200)))
-    row = status_rows(client, config(), LIVE, held.lookup, 0, verify=verify)[0]
+    row = status_rows(client, KEY_PATH, LIVE, held.lookup, 0, verify=verify)[0]
     assert "elsewhere" not in str(row["reach"])
     assert "elsewhere:200" in str(row["endpoint_note"])
     assert "proxy:100" in str(row["endpoint_note"])
@@ -73,11 +73,11 @@ def test_a_missing_or_failed_lookup_keeps_the_saved_commands(
 ) -> None:
     held = cloned_pin
     gone, _, verify = provider(ABSENT)
-    row = status_rows(gone, config(), LIVE, held.lookup, 0, verify=verify)[0]
+    row = status_rows(gone, KEY_PATH, LIVE, held.lookup, 0, verify=verify)[0]
     assert row["note"] == "vast.ai no longer lists this instance"
     assert_strict(row["reach"], held, "ssh", "-p")
     down, _, verify = provider(FAILED)
-    row = status_rows(down, config(), LIVE, held.lookup, 0, verify=verify)[0]
+    row = status_rows(down, KEY_PATH, LIVE, held.lookup, 0, verify=verify)[0]
     assert row["note"] == "vast.ai could not be asked about this instance"
     assert "price_per_hour" not in row
     assert_strict(row["reach"], held, "ssh", "-p")
@@ -88,6 +88,6 @@ def test_the_rendered_listing_puts_the_warning_before_the_command(
 ) -> None:
     held = cloned_pin
     client, _, verify = provider(ok(instance_at("elsewhere", 200)))
-    rows = status_rows(client, config(), LIVE, held.lookup, 0, verify=verify)
+    rows = status_rows(client, KEY_PATH, LIVE, held.lookup, 0, verify=verify)
     text = status_markdown(LIVE.live, rows)
     assert text.index("WARNING endpoint changed") < text.index("ssh -F /dev/null")

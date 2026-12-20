@@ -13,7 +13,8 @@ from compute_ops.providers.vast.restored_status import read_instance, restored_f
 from compute_ops.providers.vast.retrieval import instance_commands
 
 if TYPE_CHECKING:
-    from compute_ops.core.config_schema import GenericConfig
+    from pathlib import Path
+
     from compute_ops.core.reconcile_types import Reconciliation, ResourceView
     from compute_ops.core.usable_known_hosts import PinLookup
     from compute_ops.providers.vast.checked_connection import AccountVerifier
@@ -25,7 +26,7 @@ UNASKED = "vast.ai could not be asked about this instance"
 
 def status_rows(  # noqa: PLR0913
     client: VastClient,
-    full: GenericConfig,
+    key_path: Path,
     report: Reconciliation,
     pins: PinLookup,
     now: float,
@@ -50,14 +51,16 @@ def status_rows(  # noqa: PLR0913
     for view in report.live:
         row: dict[str, object] = {"label": view.label, "machine_id": view.machine_id}
         if view.kind == INSTANCE and view.vast_id is not None:
-            row.update(instance_status(client, full, pins, view, now, account=account))
+            row.update(
+                instance_status(client, key_path, pins, view, now, account=account)
+            )
         rows.append(row)
     return rows
 
 
 def instance_status(  # noqa: PLR0913
     client: VastClient,
-    full: GenericConfig,
+    key_path: Path,
     pins: PinLookup,
     view: ResourceView,
     now: float,
@@ -76,7 +79,7 @@ def instance_status(  # noqa: PLR0913
     if view.vast_id is None:
         return {}
     identity = ResourceId(pins.proof.provider, native_text(view.vast_id))
-    restored = restored_pin(pins, identity, full.ssh_private_key_path)
+    restored = restored_pin(pins, identity, key_path)
     record, failed = read_instance(client, view.vast_id, tolerate=restored is not None)
     row: dict[str, object] = {}
     if record is not None:
@@ -91,5 +94,5 @@ def instance_status(  # noqa: PLR0913
         )
         row.update(restored_fields(restored, verdict))
     elif record is not None:
-        row.update(instance_commands(full, pins, identity, record))
+        row.update(instance_commands(key_path, pins, identity, record))
     return row

@@ -64,7 +64,7 @@ def test_setup_retains_other_valid_access_despite_unrelated_problems() -> None:
     result = resolve_command(Inputs(raw, {}), "setup-check")
     assert isinstance(result, SetupInputs)
     assert set(result.accesses) == {"vast"}
-    assert "provider" in {problem.path for problem in result.errors}
+    assert "providers.unknown" in {problem.path for problem in result.errors}
     assert "SECRET_REFERENCE" not in repr(result)
 
 

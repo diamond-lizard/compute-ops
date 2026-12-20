@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from bootstrap_watch import no_grant_held
 from pin_support import fingerprints, slot_file, write_key
-from retrieval_support import RECORD, Pinned, config, pinned
+from retrieval_support import KEY_PATH, RECORD, Pinned, pinned
 
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.snapshots import observe
@@ -24,7 +24,7 @@ NO_COMMANDS = {"reach": None}
 def commands_of(held: Pinned, record: dict[str, object] | None = None) -> object:
     """Ask for the instance's commands as status would."""
     seen = RECORD if record is None else record
-    return instance_commands(config(), held.lookup, held.identity, seen)
+    return instance_commands(KEY_PATH, held.lookup, held.identity, seen)
 
 
 def test_a_usable_pin_gives_a_strict_command_on_its_own_slot_file(
@@ -32,7 +32,7 @@ def test_a_usable_pin_gives_a_strict_command_on_its_own_slot_file(
 ) -> None:
     held = pinned(tmp_path)
     before = observe(held.bound.root).inventory.names
-    commands = instance_commands(config(), held.lookup, held.identity, RECORD)
+    commands = instance_commands(KEY_PATH, held.lookup, held.identity, RECORD)
     reach = commands["reach"]
     assert reach is not None
     parts = shlex.split(reach)
@@ -46,7 +46,7 @@ def test_a_usable_pin_gives_a_strict_command_on_its_own_slot_file(
 def test_an_instance_nothing_records_gives_no_command(tmp_path: Path) -> None:
     held = pinned(tmp_path)
     other = ResourceId(held.identity.provider, "10")
-    assert instance_commands(config(), held.lookup, other, RECORD) == NO_COMMANDS
+    assert instance_commands(KEY_PATH, held.lookup, other, RECORD) == NO_COMMANDS
 
 
 def test_an_unpinned_instance_gives_no_command(tmp_path: Path) -> None:
@@ -91,5 +91,5 @@ def test_no_grant_is_held_while_the_fingerprint_is_read(tmp_path: Path) -> None:
         return fingerprints(path)
 
     lookup = replace(held.lookup, reader=exclusive)
-    commands = instance_commands(config(), lookup, held.identity, RECORD)
+    commands = instance_commands(KEY_PATH, lookup, held.identity, RECORD)
     assert commands["reach"] is not None

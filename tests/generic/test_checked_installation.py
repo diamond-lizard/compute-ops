@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from checked_support import kept_pin
-from retrieval_support import config
+from retrieval_support import KEY_PATH
 
 from compute_ops.core.checked_evidence import current_installation
 from compute_ops.core.checked_pin import confirm_unchanged, verified_pin
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from retrieval_support import Pinned
 
-TARGET = SshTarget(ResourceId("vast", "9"), "proxy", 100, config().ssh_private_key_path)
+TARGET = SshTarget(ResourceId("vast", "9"), "proxy", 100, KEY_PATH)
 
 
 def installed(parent: Path, name: str) -> Pinned:

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport
-from retrieval_support import INSTANCE_ANSWER, config, pinned_in
+from retrieval_support import INSTANCE_ANSWER, KEY_PATH, pinned_in
 
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.ssh_target import SshTarget
@@ -22,9 +22,7 @@ if TYPE_CHECKING:
 
 def target() -> SshTarget:
     """Return the instance the commands in these tests are for."""
-    return SshTarget(
-        ResourceId("vast", "9"), "proxy", 100, config().ssh_private_key_path
-    )
+    return SshTarget(ResourceId("vast", "9"), "proxy", 100, KEY_PATH)
 
 
 def test_target_copy_uses_the_explicit_remote_path(tmp_path: Path) -> None:
@@ -50,7 +48,7 @@ def test_commands_for_looks_up_the_target_for_copying(installed_bound: Bound) ->
         ScriptedTransport([HttpResponse(200, INSTANCE_ANSWER.encode())])
     )
     commands = commands_for(
-        client, config(), held.lookup, held.identity, remote_path="/data/summary"
+        client, KEY_PATH, held.lookup, held.identity, remote_path="/data/summary"
     )
     reach = commands["reach"]
     fetch = commands["fetch"]

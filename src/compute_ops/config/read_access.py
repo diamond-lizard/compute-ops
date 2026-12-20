@@ -48,7 +48,9 @@ def validated_maximum(initial: int, maximum: int) -> int:
 
 def credential_entry(inputs: Inputs, provider: str) -> str:
     """Resolve only the configured reference for the named provider."""
-    require_read_provider(provider)
+    if provider != "vast":
+        path = f"providers.{provider}"
+        raise EffectiveSettingError(path, "unsupported provider")
     return inputs.require(_VAST_ENTRY)
 
 

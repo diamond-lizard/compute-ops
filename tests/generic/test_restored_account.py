@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from restored_support import GOOD, VIEW, assert_strict, provider
-from retrieval_support import config
+from retrieval_support import KEY_PATH
 
 from compute_ops.core.reconcile_types import Reconciliation, ResourceView
 from compute_ops.providers.vast.status_view import status_rows
@@ -42,7 +42,7 @@ def test_the_account_is_proven_once_through_the_runs_own_client(
 ) -> None:
     held = cloned_pin
     client, transport, verify = provider(GOOD, GOOD)
-    rows = status_rows(client, config(), TWICE, held.lookup, 0, verify=verify)
+    rows = status_rows(client, KEY_PATH, TWICE, held.lookup, 0, verify=verify)
     assert [row.get("endpoint_check") for row in rows] == [
         "confirmed",
         None,
@@ -58,7 +58,7 @@ def test_a_refused_proof_is_remembered_and_keeps_the_saved_commands(
 ) -> None:
     held = cloned_pin
     client, _, verify = provider(GOOD, GOOD, proof=None)
-    rows = status_rows(client, config(), TWICE, held.lookup, 0, verify=verify)
+    rows = status_rows(client, KEY_PATH, TWICE, held.lookup, 0, verify=verify)
     assert verify is not None
     assert len(verify.clients) == 1
     for row in (rows[0], rows[2]):
@@ -74,7 +74,7 @@ def test_a_verifier_that_fails_gives_unverified_once(
     client, _, _ = provider(*([GOOD] * rows))
     failing = RaisingVerifier()
     report = Reconciliation(live=(VIEW,) * rows)
-    found = status_rows(client, config(), report, held.lookup, 0, verify=failing)
+    found = status_rows(client, KEY_PATH, report, held.lookup, 0, verify=failing)
     assert failing.calls == 1
     assert {row["endpoint_check"] for row in found} == {"unverified"}
     assert "not proven" in str(found[0]["endpoint_note"])

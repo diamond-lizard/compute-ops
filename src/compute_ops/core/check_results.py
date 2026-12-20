@@ -13,6 +13,7 @@ CONFIGURATION = "configuration"
 API_KEY = "vast.ai API key"
 SSH_KEY = "SSH private key"
 VAST_AI = "vast.ai"
+KEY_REGISTRATION = "vast.ai user SSH key registration"
 
 
 class CheckStatus(Enum):
@@ -45,3 +46,10 @@ def failed(name: str, detail: str) -> CheckResult:
 def not_attempted(name: str, reason: str) -> CheckResult:
     """Return a report for a check whose inputs were never available."""
     return CheckResult(name, CheckStatus.NOT_ATTEMPTED, reason)
+
+
+def held_provider_checks(reason: str) -> list[CheckResult]:
+    """Report all provider checks as held back when access is not available."""
+    return [
+        not_attempted(check, reason) for check in (API_KEY, VAST_AI, KEY_REGISTRATION)
+    ]

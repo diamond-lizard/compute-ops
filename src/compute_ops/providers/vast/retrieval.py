@@ -23,7 +23,6 @@ from compute_ops.providers.vast.restored_status import read_instance, restored_f
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from compute_ops.core.config_schema import GenericConfig
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.ssh_target import SshTarget
     from compute_ops.providers.vast.checked_connection import AccountVerifier
@@ -32,7 +31,7 @@ if TYPE_CHECKING:
 
 
 def instance_commands(
-    full: GenericConfig,
+    key_path: Path,
     pins: PinLookup,
     instance: ResourceId,
     record: Record,
@@ -41,13 +40,13 @@ def instance_commands(
 
     A restored pin gives no command here; status and ``commands_for`` handle it.
     """
-    target = target_for_record(full.ssh_private_key_path, instance, record)
+    target = target_for_record(key_path, instance, record)
     return commands_for_target(target, usable_known_hosts(pins, target))
 
 
 def commands_for(  # noqa: PLR0913
     client: VastClient,
-    full: GenericConfig,
+    key_path: Path,
     pins: PinLookup,
     instance: ResourceId,
     remote_path: str | None = None,
@@ -60,7 +59,7 @@ def commands_for(  # noqa: PLR0913
     ``client`` and only for a restored pin, whose saved commands are shown with
     an endpoint check that is never ``confirmed`` without it.
     """
-    restored = restored_pin(pins, instance, full.ssh_private_key_path)
+    restored = restored_pin(pins, instance, key_path)
     vast_id = native_number(instance.native_id)
     record, failed = read_instance(client, vast_id, tolerate=restored is not None)
     if restored is not None:
@@ -74,7 +73,7 @@ def commands_for(  # noqa: PLR0913
         return restored_fields(restored, verdict, remote_path)
     if record is None:
         raise InstanceAbsentError(vast_id)
-    target = target_for_record(full.ssh_private_key_path, instance, record)
+    target = target_for_record(key_path, instance, record)
     return commands_for_target(target, usable_known_hosts(pins, target), remote_path)
 
 
