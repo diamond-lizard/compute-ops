@@ -63,7 +63,7 @@ def test_a_refused_proof_is_remembered_and_keeps_the_saved_commands(
     assert len(verify.clients) == 1
     for row in (rows[0], rows[2]):
         assert row["endpoint_check"] == "unverified"
-        assert_strict(row["reach"], held, "ssh", "-p")
+        assert_strict(row["reach"], held, "ssh")
 
 
 @pytest.mark.parametrize("rows", [1, 2])

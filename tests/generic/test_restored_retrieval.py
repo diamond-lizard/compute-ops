@@ -55,9 +55,9 @@ def test_copy_back_is_shown_with_the_same_check(
         client, KEY_PATH, held.lookup, held.identity, "/data/a b", verify=verify
     )
     assert found["endpoint_check"] == expected
-    assert_strict(found["reach"], held, "ssh", "-p")
-    parts = assert_strict(found["fetch"], held, "scp", "-P")
-    assert parts[-2:] == ["root@proxy:/data/a b", "."]
+    assert_strict(found["reach"], held, "ssh")
+    parts = assert_strict(found["fetch"], held, "scp")
+    assert parts[-4:] == ["-s", "--", "root@proxy:/data/a b", "."]
     assert len(transport.requests) == 1
     assert state_of(held) == before
 
@@ -67,8 +67,7 @@ def test_an_ordinary_pin_keeps_its_ordinary_behaviour(tmp_path: Path) -> None:
     client, _, verify = provider(GOOD)
     row = status_rows(client, KEY_PATH, LIVE, held.lookup, 0, verify=verify)[0]
     assert "endpoint_check" not in row
-    assert "StrictHostKeyChecking=yes" in str(row["reach"])
-    assert " -F " not in str(row["reach"])
+    assert_strict(row["reach"], held, "ssh")
     assert verify is not None
     assert verify.clients == []
     client, _, verify = provider(ok(instance_at("elsewhere", 200)))

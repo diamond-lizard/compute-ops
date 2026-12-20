@@ -44,6 +44,8 @@ def test_an_exact_match_runs_once_against_a_private_record(
     assert len(runner.commands) == 1
     assert command[:3] == ["ssh", "-F", "/dev/null"]
     assert "StrictHostKeyChecking=yes" in command
+    assert "Port=100" in command
+    assert not {"-p", "-P"} & set(command)
     assert command[-2:] == ["root@proxy", "uptime"]
     assert runner.records == [PIN_LINE]
     assert runner.modes == [0o600]
