@@ -22,28 +22,25 @@
     state: present
   when: system_packages_list | length > 0
 
-# The pip module runs on the instance under the image's own interpreter and
-# imports the packaging library there before it can do anything; the slim
-# Python image ships pip but not that library, so a plain pip call must
-# place it first.
-- name: Give the pip module the packaging library it imports
+- name: Install the requested Python packages system-wide with uv
   ansible.builtin.command:
-    cmd: python3 -m pip install packaging
-  when: system_packages_pip_packages | default([]) | length > 0
-  register: system_packages_packaging
-  changed_when: "'Successfully installed' in system_packages_packaging.stdout"
+    argv: >-
+      {{ ['uv', 'pip', 'install', '--system', '--no-progress', '--']
+         + system_packages_python_packages }}
+    expand_argument_vars: false
+  environment:
+    NO_COLOR: "1"
+  when: system_packages_python_packages | default([]) | length > 0
+  register: system_packages_uv_result
+  changed_when: >-
+    system_packages_uv_result.stderr is search('(?m)^Installed [0-9]+ packages? in ')
 
-- name: Install the requested pip packages system-wide
-  ansible.builtin.pip:
-    name: "{{ system_packages_pip_packages }}"
-    state: present
-  when: system_packages_pip_packages | default([]) | length > 0
-
-- name: Maintain a managed block in root's shell configuration
+- name: Maintain a managed shell configuration block
   when: system_packages_shell_block_lines | default([]) | length > 0
   ansible.builtin.blockinfile:
-    path: /root/.bashrc
+    path: "{{ system_packages_shell_path | default('/root/.bashrc') }}"
     create: true
     mode: "0644"
-    marker: "# {mark} speakjump-ops managed shell setup"
+    marker: >-
+      {{ system_packages_shell_marker | default('# {mark} managed shell setup') }}
     block: "{{ system_packages_shell_block_lines | join('\n') }}"

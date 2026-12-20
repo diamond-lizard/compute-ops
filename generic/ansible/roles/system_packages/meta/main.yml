@@ -1,6 +1,6 @@
 ---
 galaxy_info:
-  author: speakjump-ops
+  author: compute-ops
   description: Install a caller-supplied list of system-level packages
   license: proprietary
   min_ansible_version: "2.16"
