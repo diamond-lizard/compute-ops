@@ -8,6 +8,8 @@ Whatever is quoted back has been redacted first.
 
 import json
 from collections.abc import Mapping
+from decimal import Decimal, InvalidOperation
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 from compute_ops.core.redaction import summarise
@@ -19,13 +21,12 @@ from compute_ops.providers.vast.vast_errors import (
 if TYPE_CHECKING:
     from compute_ops.providers.vast.http_types import HttpResponse
 
-FIRST_ERROR_STATUS = 400
 MESSAGE_FIELDS = ("msg", "message", "detail")
 
 
 def decoded_payload(response: HttpResponse, description: str, api_key: str) -> object:
     """Return the data in a successful answer, raising on a refusal."""
-    if response.status >= FIRST_ERROR_STATUS:
+    if not HTTPStatus.OK <= response.status < HTTPStatus.MULTIPLE_CHOICES:
         raise refusal(response, description, api_key)
     parsed = parse_json(response.body)
     if parsed is None:
@@ -41,7 +42,7 @@ def refusal(
     """Return the error describing how vast.ai refused a call."""
     parsed = parse_json(response.body)
     code = text_field(parsed, "error")
-    detail = message_in(parsed) or response.body
+    detail = message_in(parsed) or response.body.decode("utf-8", errors="replace")
     return ApiStatusError(
         description,
         response.status,
@@ -50,11 +51,18 @@ def refusal(
     )
 
 
-def parse_json(body: str) -> object | None:
-    """Return a body parsed as JSON, or None when it is not JSON at all."""
+def _reject_constant(_value: str) -> None:
+    message = "Non-finite numbers are not JSON"
+    raise ValueError(message)
+
+
+def parse_json(body: bytes) -> object | None:
+    """Decode valid UTF-8 JSON without rounding prices through binary floats."""
     try:
-        parsed: object = json.loads(body)
-    except json.JSONDecodeError:
+        parsed: object = json.loads(
+            body.decode("utf-8"), parse_float=Decimal, parse_constant=_reject_constant
+        )
+    except InvalidOperation, ValueError, RecursionError:
         return None
     return parsed
 

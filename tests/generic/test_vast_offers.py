@@ -1,6 +1,7 @@
 """Tests for the marketplace, volume-offer and SSH-key calls."""
 
 import json
+from decimal import Decimal
 
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
@@ -26,8 +27,8 @@ def test_a_search_asks_exactly_what_it_was_given_to_ask() -> None:
     transport = ScriptedTransport([ok(OFFERS)])
     offers = search_offers(scripted_client(transport), {"num_gpus": {"gte": 2}})
     assert offers[0]["machine_id"] == 88888
-    assert offers[0]["inet_down_cost"] == 0.0025
-    assert offers[0]["inet_up_cost"] == 0.0015625
+    assert offers[0]["inet_down_cost"] == Decimal("0.0025")
+    assert offers[0]["inet_up_cost"] == Decimal("0.0015625")
 
 
 def test_an_offer_search_reports_every_offer_and_chooses_none() -> None:

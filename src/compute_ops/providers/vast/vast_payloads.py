@@ -5,19 +5,28 @@ changed is reported as a specific missing field in a specific answer rather than
 as a bare key error somewhere far from the call that caused it.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
+from typing import Final
+
+from pydantic import TypeAdapter, ValidationError
 
 from compute_ops.providers.vast.vast_errors import MalformedResponseError
+from compute_ops.providers.vast.wire_numbers import approximate
 
 Record = Mapping[str, object]
+_RECORDS: Final = TypeAdapter(list[dict[str, object]])
+_INTEGER: Final = TypeAdapter(int)
 
 
 def records_under(payload: object, key: str, description: str) -> list[Record]:
     """Return the list of records an answer holds under one key."""
     value = field_under(payload, key, description)
-    if not isinstance(value, Sequence) or isinstance(value, str | bytes):
-        raise MalformedResponseError(description, f"'{key}' is not a list")
-    return [record for record in value if isinstance(record, Mapping)]
+    try:
+        return list(_RECORDS.validate_python(value, strict=True))
+    except ValidationError:
+        raise MalformedResponseError(
+            description, f"'{key}' is not a list of records"
+        ) from None
 
 
 def record_under(payload: object, key: str, description: str) -> Record:
@@ -33,14 +42,7 @@ def optional_record_under(
     key: str,
     description: str,
 ) -> Record | None:
-    """Return the single record an answer holds under one key, or None.
-
-    Used where absence is ordinary rather than wrong: asked about an
-    identifier nothing answers for, vast.ai succeeds with that key set
-    to null rather than refusing, and an instance can vanish outside
-    this system's control at any moment. A key missing outright stays a
-    malformed answer, since nothing observed of the API omits it.
-    """
+    """Return the record, or None only for an explicit null field."""
     if isinstance(payload, Mapping) and key in payload and payload[key] is None:
         return None
     return record_under(payload, key, description)
@@ -53,9 +55,12 @@ def whole_number_under(payload: object, key: str, description: str) -> int:
     otherwise allow, since no identifier is ever really a boolean.
     """
     value = field_under(payload, key, description)
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise MalformedResponseError(description, f"'{key}' is not a whole number")
-    return value
+    try:
+        return _INTEGER.validate_python(value, strict=True)
+    except ValidationError:
+        raise MalformedResponseError(
+            description, f"'{key}' is not a whole number"
+        ) from None
 
 
 def text_under(payload: object, key: str, description: str) -> str:
@@ -80,10 +85,7 @@ def optional_text_under(payload: object, key: str) -> str | None:
 
 def optional_number(record: Record, key: str) -> float | None:
     """Return a numeric field, or None where vast.ai reported none."""
-    value = record.get(key)
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value)
+    return approximate(record.get(key))
 
 
 def field_under(payload: object, key: str, description: str) -> object:

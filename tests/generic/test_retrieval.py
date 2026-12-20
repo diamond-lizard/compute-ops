@@ -46,7 +46,9 @@ def test_a_target_without_a_proven_pin_has_no_commands_at_all(
 
 def test_commands_for_looks_up_the_target_for_copying(installed_bound: Bound) -> None:
     held = pinned_in(installed_bound)
-    client = scripted_client(ScriptedTransport([HttpResponse(200, INSTANCE_ANSWER)]))
+    client = scripted_client(
+        ScriptedTransport([HttpResponse(200, INSTANCE_ANSWER.encode())])
+    )
     commands = commands_for(
         client, config(), held.lookup, held.identity, remote_path="/data/summary"
     )

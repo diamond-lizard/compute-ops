@@ -1,7 +1,7 @@
 """What a request to vast.ai looks like, and what comes back from one.
 
 These are deliberately plain: a method, a URL, headers, an optional body, and a
-status with the text that came with it. Nothing here knows what vast.ai's API
+status with the bytes that came with it. Nothing here knows what vast.ai's API
 means, only how to carry one call to it and one answer back, so that a test can
 construct either by hand without a network.
 """
@@ -40,7 +40,7 @@ class HttpResponse:
     """
 
     status: int
-    body: str
+    body: bytes
     headers: Mapping[str, str] = field(default_factory=dict)
 
 

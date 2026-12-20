@@ -57,7 +57,9 @@ class EchoTransport(ScriptedTransport):
         body = json.loads(request.body or b"{}") if request.body else {}
         self.label = str(body.get("label") or body.get("name") or self.label)
         answer = super().send(request)
-        return HttpResponse(answer.status, answer.body.replace(LABEL, self.label))
+        return HttpResponse(
+            answer.status, answer.body.replace(LABEL.encode(), self.label.encode())
+        )
 
 
 def nothing_recorded(root: Path) -> bool:

@@ -11,8 +11,12 @@ guessed at: there is nothing to state or to order by.
 
 from typing import TYPE_CHECKING
 
+from compute_ops.providers.vast.vast_payloads import whole_number_under
+from compute_ops.providers.vast.wire_numbers import exact
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from decimal import Decimal
 
     from compute_ops.providers.vast.vast_payloads import Record
 
@@ -56,19 +60,18 @@ def choose_capacity(offers: Sequence[Record], machine_id: int, size_gb: int) -> 
 
 def offer_id(offer: Record) -> int:
     """Return a volume offer's own identifier, as vast.ai reports it."""
-    value = offer.get("id")
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+    return whole_number_under(offer, "id", "read a volume capacity offer")
 
 
 def fits(offer: Record, size_gb: int) -> bool:
     """Return whether one volume offer has room for the size configured."""
-    space = offer.get("disk_space")
-    return isinstance(space, int | float) and float(space) >= size_gb
+    space = exact(offer.get("disk_space"))
+    return space is not None and space >= size_gb
 
 
-def storage_cost(offer: Record) -> float:
+def storage_cost(offer: Record) -> Decimal:
     """Return what an offer charges for storage, for ordering by it only."""
-    cost = offer.get("storage_cost")
-    if isinstance(cost, bool) or not isinstance(cost, int | float):
+    cost = exact(offer.get("storage_cost"))
+    if cost is None or cost < 0:
         raise StorageRateMissingError(offer_id(offer))
-    return float(cost)
+    return cost

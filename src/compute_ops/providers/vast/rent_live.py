@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 # Refuse a live offer whose terms differ from the terms accepted for it.
-"""The accepted terms are exact decimals; a live float is read as its shortest text."""
+"""Compare accepted decimal terms with prices decoded without binary rounding."""
 
-from decimal import Decimal
 from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.offer_changed import OfferChangedError
@@ -16,6 +15,8 @@ from compute_ops.providers.vast.offer_validation import (
 from compute_ops.providers.vast.rent_terms import check_terms
 
 if TYPE_CHECKING:
+    from decimal import Decimal
+
     from compute_ops.core.state.terms import Bandwidth, InstanceTerms
     from compute_ops.providers.vast.offers import Offer
     from compute_ops.providers.vast.rent_request import RentalRequest
@@ -23,11 +24,6 @@ if TYPE_CHECKING:
     from compute_ops.providers.vast.vast_client import VastClient
 
 LIVE_UNIT: Final = "GB"
-
-
-def exact(value: float | None) -> Decimal | None:
-    """Return a published live number as the decimal it is written as."""
-    return None if value is None else Decimal(repr(value))
 
 
 def shown(rate: Decimal | None) -> str:
@@ -49,13 +45,13 @@ def check_live_offer(
         ("outbound", accepted.outbound, offer.inet_up_cost),
     )
     pairs: list[tuple[str, Decimal | None, Decimal | None]] = [
-        ("hourly rate", accepted.hourly_rate, exact(offer.price_per_hour))
+        ("hourly rate", accepted.hourly_rate, offer.price_per_hour)
     ]
     for name, side, live in sides:
         if side.unit not in (None, LIVE_UNIT):
             what = f"{name} bandwidth unit"
             raise OfferChangedError(offer.offer_id, what, side.unit, LIVE_UNIT, kept)
-        pairs.append((f"{name} bandwidth", accepted_rate(side), exact(live)))
+        pairs.append((f"{name} bandwidth", accepted_rate(side), live))
     for what, agreed, now in pairs:
         if agreed != now:
             raise OfferChangedError(

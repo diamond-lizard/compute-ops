@@ -20,6 +20,8 @@ from compute_ops.providers.vast.offers import Offer, as_offer
 from compute_ops.providers.vast.vast_offers import search_offers, search_volume_offers
 
 if TYPE_CHECKING:
+    from decimal import Decimal
+
     from compute_ops.providers.vast.vast_client import VastClient
     from compute_ops.providers.vast.vast_payloads import Record
 
@@ -53,6 +55,6 @@ def find_volume_offers(
     return search_volume_offers(client, query)
 
 
-def price_of(offer: Offer) -> float:
+def price_of(offer: Offer) -> Decimal:
     """Return an offer's hourly price, for ordering a listing by it."""
     return offer.price_per_hour

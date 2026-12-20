@@ -62,9 +62,9 @@ def volume_lines(quote: Quote) -> list[str]:
 
 def describe_live(offer: Offer) -> str:
     """Return the live offer fields as provider-qualified names and values."""
-    down = "n/p" if offer.inet_down_cost is None else repr(offer.inet_down_cost)
-    up = "n/p" if offer.inet_up_cost is None else repr(offer.inet_up_cost)
+    down = "n/p" if offer.inet_down_cost is None else str(offer.inet_down_cost)
+    up = "n/p" if offer.inet_up_cost is None else str(offer.inet_up_cost)
     return (
-        f"Live offer: vast.dph_total: {offer.price_per_hour!r}; "
+        f"Live offer: vast.dph_total: {offer.price_per_hour}; "
         f"vast.inet_down_cost: {down}; vast.inet_up_cost: {up}"
     )

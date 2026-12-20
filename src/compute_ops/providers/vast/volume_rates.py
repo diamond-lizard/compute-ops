@@ -5,13 +5,13 @@
 from decimal import Decimal
 from typing import TYPE_CHECKING, Final
 
-from compute_ops.providers.vast.rent_live import exact
 from compute_ops.providers.vast.rent_terms import volume_terms
 from compute_ops.providers.vast.volume_capacity import (
     StorageRateMissingError,
     offer_id,
     storage_cost,
 )
+from compute_ops.providers.vast.wire_numbers import exact
 
 if TYPE_CHECKING:
     from compute_ops.core.state.terms import Quote
@@ -60,10 +60,10 @@ def consistent(monthly: Decimal, hourly: Decimal, size_gb: int) -> bool:
 def check_rates(chosen: Record, quote: Quote) -> None:
     """Refuse capacity whose rates differ from the accepted ones or each other."""
     accepted = volume_terms(quote)
-    hourly = chosen.get("storage_total_cost")
-    if isinstance(hourly, bool) or not isinstance(hourly, int | float) or hourly < 0:
+    per_hour = exact(chosen.get("storage_total_cost"))
+    if per_hour is None or per_hour < 0:
         raise StorageRateMissingError(offer_id(chosen))
-    monthly, per_hour = exact(storage_cost(chosen)), exact(hourly)
+    monthly = storage_cost(chosen)
     pairs = (
         ("monthly unit rate", accepted.price_per_gb_month, monthly),
         ("quoted hourly equivalent", accepted.quoted_hourly, per_hour),
@@ -71,7 +71,5 @@ def check_rates(chosen: Record, quote: Quote) -> None:
     for what, agreed, live in pairs:
         if agreed != live:
             raise VolumeRateChangedError(quote.handle, what, f"{agreed:f}", f"{live}")
-    if monthly is None or per_hour is None or monthly < 0:
-        raise StorageRateMissingError(offer_id(chosen))
     if not consistent(monthly, per_hour, accepted.requested_gb):
         raise VolumeQuoteInconsistentError(quote.handle)

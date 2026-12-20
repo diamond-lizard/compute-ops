@@ -20,10 +20,10 @@ from compute_ops.core.credential_errors import CredentialError
 from compute_ops.core.recovery import Recovery
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.providers.vast.credentials import read_api_key
+from compute_ops.providers.vast.httpx_transport import open_transport
 from compute_ops.providers.vast.offer_query import Requirement
 from compute_ops.providers.vast.offer_search import find_offers
 from compute_ops.providers.vast.ssh_access import SshKeyUnusableError, check_private_key
-from compute_ops.providers.vast.urllib_transport import UrllibTransport
 from compute_ops.providers.vast.vast_client import VastClient
 from compute_ops.providers.vast.vast_errors import VastApiError
 
@@ -89,9 +89,10 @@ def _ssh_result(config: GenericConfig) -> CheckResult:
 
 def check_vast_ai(config: GenericConfig, api_key: str) -> CheckResult:
     """Ask vast.ai for a free offer search, proving the credential answers."""
-    client = VastClient(UrllibTransport(), api_key, Recovery(config.retry))
     try:
-        found = find_offers(client, PROBE_REQUIREMENT)
+        with open_transport() as transport:
+            client = VastClient(transport, api_key, Recovery(config.retry))
+            found = find_offers(client, PROBE_REQUIREMENT)
     except VastApiError as error:
         return failed(VAST_AI, f"no answer to a free offer search: {error}")
     return passed(VAST_AI, f"vast.ai answered an offer search ({len(found)} offers)")

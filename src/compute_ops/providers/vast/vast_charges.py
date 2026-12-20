@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.providers.vast.vast_charge_pages import DESCRIPTION, ledger_rows
 from compute_ops.providers.vast.vast_errors import MalformedResponseError
+from compute_ops.providers.vast.wire_numbers import approximate
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.vast_client import VastClient
@@ -34,12 +35,12 @@ def item_amounts(items: Sequence[object], kind: str) -> list[float]:
     for item in items:
         if not isinstance(item, Mapping) or item.get("type") != kind:
             continue
-        amount = item.get("amount")
-        if isinstance(amount, bool) or not isinstance(amount, int | float):
+        amount = approximate(item.get("amount"))
+        if amount is None:
             raise MalformedResponseError(
                 DESCRIPTION, f"a '{kind}' item carries no numeric amount"
             )
-        amounts.append(float(amount))
+        amounts.append(amount)
     return amounts
 
 
