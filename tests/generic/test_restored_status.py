@@ -18,17 +18,17 @@ from restored_support import (
 )
 from retrieval_support import config
 
-from vast_engine.reconcile_types import Reconciliation
-from vast_engine.status_render import status_markdown
-from vast_engine.status_view import status_rows
+from compute_ops.core.reconcile_types import Reconciliation
+from compute_ops.providers.vast.status_render import status_markdown
+from compute_ops.providers.vast.status_view import status_rows
 
 pytest_plugins = ("carried_pin_fixtures",)
 
 if TYPE_CHECKING:
     from retrieval_support import Pinned
 
-    from vast_engine.http_types import HttpResponse
-    from vast_engine.state.bindings import VerifiedAccount
+    from compute_ops.providers.base.verified_account import VerifiedAccount
+    from compute_ops.providers.vast.http_types import HttpResponse
 
 LIVE = Reconciliation(live=(VIEW,))
 

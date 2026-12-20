@@ -9,7 +9,7 @@ from pathlib import Path
 
 from pin_support import slot_file
 
-from vast_engine.state.layout_entries import GUARD
+from compute_ops.core.state.layout_entries import GUARD
 
 
 class HostSync:

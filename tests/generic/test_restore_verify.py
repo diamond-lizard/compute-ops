@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING
 
 from restore_verify_support import Fixture, make, refuse, rewrite, tree
 
-from vast_engine.state.backup_manifest_records import Discrepancy
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.restore_verify import verify_backup
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_manifest_records import Discrepancy
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.restore_verify import verify_backup
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

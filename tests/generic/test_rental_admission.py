@@ -13,15 +13,15 @@ from exposure_support import SURVIVOR, UNKNOWN, rent, review
 from startup_support import startup
 from state_support import ACCOUNT, SECOND, new_id, observed, owned
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.cleanup_state import cleanup_state
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.delete_intent import Consent, authorize_delete
-from vast_engine.state.delete_results import reconcile_delete
-from vast_engine.state.deletion_types import DeleteBudget, Presence
-from vast_engine.state.schema import StateError
-from vast_engine.state.unresolved_attempts import unresolved
-from vast_engine.state.volume_risk import require_reusable
+from compute_ops.core.state.cleanup_state import cleanup_state
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.delete_intent import Consent, authorize_delete
+from compute_ops.core.state.delete_results import reconcile_delete
+from compute_ops.core.state.deletion_types import DeleteBudget, Presence
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unresolved_attempts import unresolved
+from compute_ops.core.state.volume_risk import require_reusable
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     from pathlib import Path

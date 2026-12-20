@@ -10,11 +10,11 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 from retrieval_support import INSTANCE_ANSWER, RECORD, config
 
-from vast_engine.reconcile_types import ResourceView
-from vast_engine.retrieval import commands_for, instance_commands
-from vast_engine.ssh_target import SshTarget
-from vast_engine.status_view import instance_status
-from vast_engine.usable_known_hosts import usable_known_hosts
+from compute_ops.core.reconcile_types import ResourceView
+from compute_ops.core.usable_known_hosts import usable_known_hosts
+from compute_ops.providers.base.ssh_target import SshTarget
+from compute_ops.providers.vast.retrieval import commands_for, instance_commands
+from compute_ops.providers.vast.status_view import instance_status
 
 if TYPE_CHECKING:
     from pathlib import Path

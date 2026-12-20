@@ -12,11 +12,11 @@ from protected_support import alternate
 from publication_support import storage
 from switch_support import pause_after_switch
 
-from vast_engine.state.layout_entries import MARKER, RECEIPT
-from vast_engine.state.locks import writer
-from vast_engine.state.publication import finish_publication
-from vast_engine.state.publication_receipt import Phase, marker
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.layout_entries import MARKER, RECEIPT
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication import finish_publication
+from compute_ops.core.state.publication_receipt import Phase, marker
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

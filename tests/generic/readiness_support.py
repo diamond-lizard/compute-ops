@@ -9,15 +9,15 @@ from fake_client import scripted_client
 from fake_ssh import ScriptedSsh, target
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.instance_access import Access
-from vast_engine.progress_preference import ProgressPreference
-from vast_engine.waiting import Waiting
+from compute_ops.core.instance_access import Access
+from compute_ops.core.progress_preference import ProgressPreference
+from compute_ops.core.waiting import Waiting
 
 if TYPE_CHECKING:
     from fake_terminal import FakeTerminal
     from fake_waiting import FakeClock
 
-    from vast_engine.vast_client import VastClient
+    from compute_ops.providers.vast.vast_client import VastClient
 
 
 def account(state: str = "running", answers: int = 12) -> VastClient:

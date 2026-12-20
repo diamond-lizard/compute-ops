@@ -12,13 +12,13 @@ from observation_support import only
 from operation_support import decision, destroy, start
 from state_support import ACCOUNT
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.deletion_types import DeleteOutcome
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_handoff import debit
-from vast_engine.state.operation_probe import Liveness
-from vast_engine.state.snapshot_bracket import bracket
-from vast_engine.state.snapshots import observe
+from compute_ops.core.state.deletion_types import DeleteOutcome
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_handoff import debit
+from compute_ops.core.state.operation_probe import Liveness
+from compute_ops.core.state.snapshot_bracket import bracket
+from compute_ops.core.state.snapshots import observe
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

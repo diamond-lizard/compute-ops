@@ -4,12 +4,12 @@
 
 from typing import TYPE_CHECKING, Protocol
 
-from vast_engine.destroy_preview import UNCLAIMED, DestructionPreview
-from vast_engine.identity import ResourceKind
-from vast_engine.preview_local import read_recorded
+from compute_ops.core.destroy_preview import UNCLAIMED, DestructionPreview
+from compute_ops.core.preview_local import read_recorded
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
-    from vast_engine.state_access import StateAccess
+    from compute_ops.core.state_access import StateAccess
 
 
 class Placed(Protocol):

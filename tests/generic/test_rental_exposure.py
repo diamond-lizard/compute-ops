@@ -12,12 +12,12 @@ from deletion_support import DISK, LIVE, empty_ledger
 from exposure_support import SURVIVOR, UNKNOWN, rent, review
 from state_support import ACCOUNT, SECOND, observed, owned
 
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.delete_results import reconcile_delete
-from vast_engine.state.deletion_types import Presence
-from vast_engine.state.exposure import Rate
-from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.delete_results import reconcile_delete
+from compute_ops.core.state.deletion_types import Presence
+from compute_ops.core.state.exposure import Rate
+from compute_ops.core.state.rejections import Rejection, reject
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -20,13 +20,13 @@ from readiness_support import account
 from rental_fixtures import running
 from state_fixtures import bind, decided, viewed
 
-from vast_engine.openssh_options import HostKeyTrust
-from vast_engine.openssh_transport import OpenSshTransport
-from vast_engine.pin_bootstrap import begin_bootstrap, record_connection
-from vast_engine.readiness_bootstrap import bootstrap_ready
-from vast_engine.state.locks import writer
-from vast_engine.state.operations import resume
-from vast_engine.state.pins import host_key, pending_pin
+from compute_ops.core.openssh_options import HostKeyTrust
+from compute_ops.core.openssh_transport import OpenSshTransport
+from compute_ops.core.pin_bootstrap import begin_bootstrap, record_connection
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operations import resume
+from compute_ops.core.state.pins import host_key, pending_pin
+from compute_ops.providers.vast.readiness_bootstrap import bootstrap_ready
 
 if TYPE_CHECKING:
     from pathlib import Path

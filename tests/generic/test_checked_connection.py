@@ -10,10 +10,10 @@ from checked_support import PIN_LINE, RecordingRunner, kept_pin
 from pin_support import slot_file
 from state_fixtures import viewed
 
-from vast_engine.checked_connection import run_checked
-from vast_engine.instance_states import InstanceAbsentError
-from vast_engine.state.pins import host_key
-from vast_engine.unverified_pin import UnverifiedPinError
+from compute_ops.core.state.pins import host_key
+from compute_ops.core.unverified_pin import UnverifiedPinError
+from compute_ops.providers.vast.checked_connection import run_checked
+from compute_ops.providers.vast.instance_states import InstanceAbsentError
 
 pytest_plugins = ("carried_pin_fixtures",)
 

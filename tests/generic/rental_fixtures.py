@@ -9,26 +9,26 @@ from typing import TYPE_CHECKING
 from attempt_support import INSTANCE, POLICY, VOLUME
 from state_fixtures import Bound, decided
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.attempts import Attempt, mark_unclear
-from vast_engine.state.confirmation import confirm
-from vast_engine.state.creation_request import CreateRequest
-from vast_engine.state.creation_result import CreationResult
-from vast_engine.state.dispatch import record_dispatch
-from vast_engine.state.locks import WriterLock, writer
-from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.operation_steps import finish, step
-from vast_engine.state.operations import RentalStart, begin
-from vast_engine.state.pin_slots import inspect_pins
-from vast_engine.state.resources import Observation, Provenance, Resource, Target
+from compute_ops.core.state.attempts import Attempt, mark_unclear
+from compute_ops.core.state.confirmation import confirm
+from compute_ops.core.state.creation_request import CreateRequest
+from compute_ops.core.state.creation_result import CreationResult
+from compute_ops.core.state.dispatch import record_dispatch
+from compute_ops.core.state.locks import WriterLock, writer
+from compute_ops.core.state.operation_ids import OperationIds
+from compute_ops.core.state.operation_steps import finish, step
+from compute_ops.core.state.operations import RentalStart, begin
+from compute_ops.core.state.pin_slots import inspect_pins
+from compute_ops.core.state.resources import Observation, Provenance, Resource, Target
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     import sqlite3
     from collections.abc import Iterator
     from pathlib import Path
 
-    from vast_engine.state.rental import Rental
-    from vast_engine.state.terms import Quote
+    from compute_ops.core.state.rental import Rental
+    from compute_ops.core.state.terms import Quote
 
 
 def offer(root: Path, quote: Quote) -> CreateRequest:

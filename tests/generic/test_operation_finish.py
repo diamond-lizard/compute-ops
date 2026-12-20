@@ -9,12 +9,12 @@ from installation_support import install
 from operation_support import busy, decision, start
 from state_support import ACCOUNT
 
-from vast_engine.state.attempts import mark_unclear
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_steps import finish, step
-from vast_engine.state.operations import resume
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.attempts import mark_unclear
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_steps import finish, step
+from compute_ops.core.state.operations import resume
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path

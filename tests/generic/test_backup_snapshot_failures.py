@@ -10,17 +10,17 @@ import pytest
 from installation_support import install
 from state_support import SECOND
 
-from vast_engine.state.backup_snapshot import copy_snapshot
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.backup_snapshot_files import NAME
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
+from compute_ops.core.state.backup_snapshot import copy_snapshot
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.backup_snapshot_files import NAME
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.backup_snapshot_writer import Copier
+    from compute_ops.core.state.backup_snapshot_writer import Copier
 
 
 def stage(tmp_path: Path) -> Path:

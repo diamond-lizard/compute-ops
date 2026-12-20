@@ -12,21 +12,21 @@ from backup_pins_support import put, settled
 from pin_support import fingerprints
 from restore_verify_support import Fixture
 
-from vast_engine.state.backup import backup_state
-from vast_engine.state.installation_files import DATABASE
-from vast_engine.state.layout import inspect_layout
-from vast_engine.state.layout_entries import MARKER, RECEIPT
-from vast_engine.state.managed_paths import directory_identity
-from vast_engine.state.publication_context import Destination
-from vast_engine.state.publication_receipt import Stable
-from vast_engine.state.publication_tree import pin
-from vast_engine.state.schema import TABLES
+from compute_ops.core.state.backup import backup_state
+from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.layout import inspect_layout
+from compute_ops.core.state.layout_entries import MARKER, RECEIPT
+from compute_ops.core.state.managed_paths import directory_identity
+from compute_ops.core.state.publication_context import Destination
+from compute_ops.core.state.publication_receipt import Stable
+from compute_ops.core.state.publication_tree import pin
+from compute_ops.core.state.schema import TABLES
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.publication_io import Publication
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.publication_io import Publication
+    from compute_ops.core.state.transactions import Stamp
 
 
 def consistent(

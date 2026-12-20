@@ -10,12 +10,12 @@ import pytest
 from attempt_support import EMPTY_PINS, INSTANCE, POLICY, prepared
 from state_support import ACCOUNT, SECOND, new_id, observed, staged
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.pin_allocation import allocate_slot, next_slot
-from vast_engine.state.pin_slots import PinSlotError, check_bounds, slot_name
-from vast_engine.state.schema import MAX_INTEGER
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.pin_allocation import allocate_slot, next_slot
+from compute_ops.core.state.pin_slots import PinSlotError, check_bounds, slot_name
+from compute_ops.core.state.schema import MAX_INTEGER
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     from pathlib import Path

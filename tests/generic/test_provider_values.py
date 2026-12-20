@@ -4,16 +4,20 @@ from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
-from vast_engine.identity import ResourceId
-from vast_engine.provider_contract import Capabilities
-from vast_engine.provider_inventory import (
+from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.base.provider_contract import Capabilities
+from compute_ops.providers.base.provider_inventory import (
     InstanceInfo,
     InstanceState,
     SshEndpoint,
     VolumeInfo,
 )
-from vast_engine.provider_quotes import Quote, VolumeQuote
-from vast_engine.provider_rates import BandwidthRates, PublishedRate, RateAvailability
+from compute_ops.providers.base.provider_quotes import Quote, VolumeQuote
+from compute_ops.providers.base.provider_rates import (
+    BandwidthRates,
+    PublishedRate,
+    RateAvailability,
+)
 
 
 class RegionPlacement:

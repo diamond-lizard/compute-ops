@@ -8,9 +8,9 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport
 from report_support import NOW
 
-from vast_engine.cost_report import entry_of, live_costings
-from vast_engine.http_types import HttpResponse
-from vast_engine.reconcile_types import ResourceView
+from compute_ops.core.reconcile_types import ResourceView
+from compute_ops.providers.vast.cost_report import entry_of, live_costings
+from compute_ops.providers.vast.http_types import HttpResponse
 
 PRICE = Decimal("0.3")
 ANSWER = (
@@ -30,7 +30,7 @@ def test_an_entry_names_what_a_resource_is_and_where_it_sits() -> None:
 
 
 def test_live_instances_are_costed_while_volumes_consume_no_call() -> None:
-    transport = ScriptedTransport([HttpResponse(200, ANSWER)])
+    transport = ScriptedTransport([HttpResponse(200, ANSWER.encode())])
     entries = live_costings(
         scripted_client(transport),
         (
@@ -54,14 +54,14 @@ def test_live_instances_are_costed_while_volumes_consume_no_call() -> None:
 
 
 def test_an_instance_without_accepted_terms_is_listed_unpriced() -> None:
-    transport = ScriptedTransport([HttpResponse(200, ANSWER)])
+    transport = ScriptedTransport([HttpResponse(200, ANSWER.encode())])
     view = ResourceView("instance", "instance-9", 9, 6)
     (entry,) = live_costings(scripted_client(transport), (view,), NOW)
     assert not {"price_per_hour", "cost_estimate"} & entry.keys()
 
 
 def test_an_instance_dropped_between_listing_and_read_shows_no_cost() -> None:
-    transport = ScriptedTransport([HttpResponse(200, '{"instances": null}')])
+    transport = ScriptedTransport([HttpResponse(200, b'{"instances": null}')])
     view = ResourceView("instance", "instance-9", 9, 6, PRICE)
     entries = live_costings(scripted_client(transport), (view,), NOW)
     assert entries[0] == {

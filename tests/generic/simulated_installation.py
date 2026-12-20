@@ -7,21 +7,21 @@ from uuid import uuid4
 
 from state_support import ACCOUNT
 
-from vast_engine.state.database import initialize
-from vast_engine.state.installation import guarded_installation
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.layout_entries import MARKER, RECEIPT, STAGE
-from vast_engine.state.locks import WriterLock, writer
-from vast_engine.state.pin_slots import slot_name
-from vast_engine.state.publication_context import Destination
-from vast_engine.state.publication_receipt import Stable, marker
-from vast_engine.state.publication_stage import Stage
+from compute_ops.core.state.database import initialize
+from compute_ops.core.state.installation import guarded_installation
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.layout_entries import MARKER, RECEIPT, STAGE
+from compute_ops.core.state.locks import WriterLock, writer
+from compute_ops.core.state.pin_slots import slot_name
+from compute_ops.core.state.publication_context import Destination
+from compute_ops.core.state.publication_receipt import Stable, marker
+from compute_ops.core.state.publication_stage import Stage
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.bindings import VerifiedAccount
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.transactions import Stamp
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
 def _stage(root: Path, pin: bytes) -> Path:

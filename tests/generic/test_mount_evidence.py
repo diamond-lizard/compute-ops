@@ -9,11 +9,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from vast_engine.state import darwin_filesystem as darwin
-from vast_engine.state import linux_filesystem as linux
-from vast_engine.state.managed_paths import pin_directory
-from vast_engine.state.mount_evidence import require_mount
-from vast_engine.state.schema import StateError
+from compute_ops.core.state import darwin_filesystem as darwin
+from compute_ops.core.state import linux_filesystem as linux
+from compute_ops.core.state.managed_paths import pin_directory
+from compute_ops.core.state.mount_evidence import require_mount
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

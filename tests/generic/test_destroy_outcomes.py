@@ -12,7 +12,7 @@ from destroy_support import destroy_instance, site
 from destroy_transports import Crashing
 from fake_transport import ScriptedTransport, lost_connection
 
-from vast_engine.vast_errors import ApiStatusError
+from compute_ops.providers.vast.vast_errors import ApiStatusError
 
 pytest_plugins = ("installed_fixtures",)
 

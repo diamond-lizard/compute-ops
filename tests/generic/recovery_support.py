@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING
 
 from state_support import ACCOUNT, observed
 
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot
-from vast_engine.state.recovery import Recovery, RestoreReceipt, require_recovery
-from vast_engine.state.recovery_assessment import Assessment
-from vast_engine.state.recovery_progress import Action, Resolution, repair
-from vast_engine.state.restoration import stage_recovery
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.recovery import Recovery, RestoreReceipt, require_recovery
+from compute_ops.core.state.recovery_assessment import Assessment
+from compute_ops.core.state.recovery_progress import Action, Resolution, repair
+from compute_ops.core.state.restoration import stage_recovery
 
 if TYPE_CHECKING:
     import sqlite3
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
     from deletion_support import Ledger
 
-    from vast_engine.state.deletion_types import TargetCheck
+    from compute_ops.core.state.deletion_types import TargetCheck
 
 
 def install(ledger: Ledger) -> Recovery:

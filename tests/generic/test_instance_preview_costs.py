@@ -9,7 +9,7 @@ from destroy_records import instance
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.instance_preview import instance_preview_for
+from compute_ops.providers.vast.instance_preview import instance_preview_for
 
 pytest_plugins = ("installed_fixtures",)
 

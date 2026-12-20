@@ -9,16 +9,16 @@ from typing import TYPE_CHECKING
 
 from publication_support import storage
 
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.layout_entries import RECEIPT
-from vast_engine.state.publication_receipt import Switch, parse_receipt
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.layout_entries import RECEIPT
+from compute_ops.core.state.publication_receipt import Switch, parse_receipt
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.filesystem import Filesystem
-    from vast_engine.state.native_rename import Move
-    from vast_engine.state.publication_context import Storage
+    from compute_ops.core.state.filesystem import Filesystem
+    from compute_ops.core.state.native_rename import Move
+    from compute_ops.core.state.publication_context import Storage
 
 
 def receipt_phase(root: Path, fd: int) -> str | None:

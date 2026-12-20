@@ -10,13 +10,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from vast_engine.state.filesystem import Filesystem, native_filesystem
-from vast_engine.state.filesystem_probe import qualify
-from vast_engine.state.filesystem_sync import Anchor, sync_chain
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.locks import writer
-from vast_engine.state.managed_paths import directory_identity, pin_directory
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.filesystem import Filesystem, native_filesystem
+from compute_ops.core.state.filesystem_probe import qualify
+from compute_ops.core.state.filesystem_sync import Anchor, sync_chain
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.managed_paths import directory_identity, pin_directory
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

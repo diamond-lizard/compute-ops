@@ -16,17 +16,17 @@ from recovery_execution_support import actions
 from recovery_site_checks import complete
 from resource_fixtures import adopted
 
-from vast_engine.identity import ResourceKind
-from vast_engine.instance_preview import instance_preview_for
-from vast_engine.state.schema import StateError
-from vast_engine.volume_preview import volume_preview_for
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.instance_preview import instance_preview_for
+from compute_ops.providers.vast.volume_preview import volume_preview_for
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from destroy_support import Site
 
-    from vast_engine.destroy_preview import DestructionPreview
+    from compute_ops.core.destroy_preview import DestructionPreview
 
 
 def shown_instance(place: Site) -> DestructionPreview:

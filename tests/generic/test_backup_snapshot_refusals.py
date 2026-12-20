@@ -8,17 +8,17 @@ from typing import TYPE_CHECKING
 import pytest
 from installation_support import install
 
-from vast_engine.state.backup_snapshot import copy_snapshot
-from vast_engine.state.backup_snapshot_files import NAME
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_snapshot import copy_snapshot
+from compute_ops.core.state.backup_snapshot_files import NAME
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.backup_snapshot_writer import Copier
+    from compute_ops.core.state.backup_snapshot_writer import Copier
 
 
 def stage(tmp_path: Path) -> Path:

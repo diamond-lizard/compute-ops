@@ -18,13 +18,13 @@ from fake_transport import ScriptedTransport
 from recovery_site_checks import require_settled_site
 from resource_fixtures import adopted
 
-from vast_engine.destruction import VolumeAbsentError
-from vast_engine.identity import ResourceKind
-from vast_engine.instance_states import InstanceAbsentError
-from vast_engine.state.schema import StateError
-from vast_engine.tool_identity import DEFAULT_TOOL_IDENTITY
-from vast_engine.vast_errors import ApiStatusError
-from vast_engine.volume_preview import volume_preview_for
+from compute_ops.core.destruction import VolumeAbsentError
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.instance_states import InstanceAbsentError
+from compute_ops.providers.vast.vast_errors import ApiStatusError
+from compute_ops.providers.vast.volume_preview import volume_preview_for
 
 pytest_plugins = ("installed_fixtures",)
 

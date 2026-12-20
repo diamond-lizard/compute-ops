@@ -12,17 +12,21 @@ from deletion_support import DISK, LIVE
 from startup_support import startup
 from state_support import ACCOUNT, owned
 
-from vast_engine.state.cleanup import recover_rental
-from vast_engine.state.cleanup_state import cleanup_state
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.delete_results import reconcile_delete
-from vast_engine.state.deletion_types import Presence
-from vast_engine.state.release_evidence import ReleaseReason, Settlement, released_label
-from vast_engine.state.schema import StateError
-from vast_engine.state.settlement import release_attempt
-from vast_engine.state.unresolved_attempts import unresolved
-from vast_engine.state.volume_risk import require_reusable
+from compute_ops.core.state.cleanup import recover_rental
+from compute_ops.core.state.cleanup_state import cleanup_state
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.delete_results import reconcile_delete
+from compute_ops.core.state.deletion_types import Presence
+from compute_ops.core.state.release_evidence import (
+    ReleaseReason,
+    Settlement,
+    released_label,
+)
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.settlement import release_attempt
+from compute_ops.core.state.unresolved_attempts import unresolved
+from compute_ops.core.state.volume_risk import require_reusable
 
 if TYPE_CHECKING:
     from pathlib import Path

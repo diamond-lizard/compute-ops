@@ -6,7 +6,7 @@ import io
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from vast_engine.confirmation import Confirmation
+from compute_ops.core.confirmation import Confirmation
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -11,9 +11,9 @@ from pin_support import slot_file
 from restored_support import FAILED, GOOD, VIEW, provider
 from retrieval_support import config
 
-from vast_engine.reconcile_types import Reconciliation
-from vast_engine.status_view import status_rows
-from vast_engine.vast_errors import VastApiError
+from compute_ops.core.reconcile_types import Reconciliation
+from compute_ops.providers.vast.status_view import status_rows
+from compute_ops.providers.vast.vast_errors import VastApiError
 
 pytest_plugins = ("carried_pin_fixtures",)
 

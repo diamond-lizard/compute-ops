@@ -25,10 +25,10 @@ from fake_rental import (
 from fake_transport import ok
 from resource_fixtures import adopted
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.identity import ResourceKind
-from vast_engine.rent import rent_named_offer
-from vast_engine.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.rent import rent_named_offer
 
 if TYPE_CHECKING:
     from pathlib import Path

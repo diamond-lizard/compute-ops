@@ -13,9 +13,9 @@ from fake_terminal import FakeTerminal
 from fake_transport import ScriptedTransport
 from shown_support import shown
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.destroy_flow import Plan, destroy_instance_deliberately
-from vast_engine.destruction import DestructionDeclinedError
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.destruction import DestructionDeclinedError
+from compute_ops.providers.vast.destroy_flow import Plan, destroy_instance_deliberately
 
 pytest_plugins = ("installed_fixtures",)
 

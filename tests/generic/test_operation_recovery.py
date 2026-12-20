@@ -12,23 +12,23 @@ from installation_support import install, restore_copy
 from operation_support import busy, decision, destroy, start, update
 from state_support import ACCOUNT
 
-from vast_engine.state.attempts import mark_unclear
-from vast_engine.state.cleanup import recover_rental
-from vast_engine.state.cleanup_intent import authorize_cleanup
-from vast_engine.state.confirmation import confirm
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import DeleteReport, Reply
-from vast_engine.state.delete_intent import Consent
-from vast_engine.state.deletions import Deletion
-from vast_engine.state.dispatch import record_dispatch
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_effects import Receipt
-from vast_engine.state.operation_handoff import debit, settle
-from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.operations import begin, resume
-from vast_engine.state.resources import Provenance
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.attempts import mark_unclear
+from compute_ops.core.state.cleanup import recover_rental
+from compute_ops.core.state.cleanup_intent import authorize_cleanup
+from compute_ops.core.state.confirmation import confirm
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import DeleteReport, Reply
+from compute_ops.core.state.delete_intent import Consent
+from compute_ops.core.state.deletions import Deletion
+from compute_ops.core.state.dispatch import record_dispatch
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_effects import Receipt
+from compute_ops.core.state.operation_handoff import debit, settle
+from compute_ops.core.state.operation_ids import OperationIds
+from compute_ops.core.state.operations import begin, resume
+from compute_ops.core.state.resources import Provenance
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -26,15 +26,15 @@ from rental_fixtures import running
 from retrieval_support import pinned
 from state_fixtures import bind, decided
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.pin_bootstrap import begin_bootstrap
-from vast_engine.readiness_bootstrap import bootstrap_ready
-from vast_engine.rent import rent_named_offer
-from vast_engine.ssh_target import SshTarget
-from vast_engine.state.locks import writer
-from vast_engine.state.operations import resume
-from vast_engine.state.pin_slots import PinSlotError, inspect_pins
-from vast_engine.usable_known_hosts import usable_known_hosts
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.pin_bootstrap import begin_bootstrap
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operations import resume
+from compute_ops.core.state.pin_slots import PinSlotError, inspect_pins
+from compute_ops.core.usable_known_hosts import usable_known_hosts
+from compute_ops.providers.base.ssh_target import SshTarget
+from compute_ops.providers.vast.readiness_bootstrap import bootstrap_ready
+from compute_ops.providers.vast.rent import rent_named_offer
 
 
 @pytest.mark.parametrize("name", ["my state", "100%"])

@@ -1,6 +1,6 @@
 """Tests for what an operator is shown before something is destroyed."""
 
-from vast_engine.destroy_preview import (
+from compute_ops.core.destroy_preview import (
     UNCLAIMED,
     DestructionPreview,
     describe_preview,

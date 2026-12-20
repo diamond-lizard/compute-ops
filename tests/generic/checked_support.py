@@ -11,9 +11,9 @@ from pin_support import slot_file
 from retrieval_support import Pinned, pinned
 from state_fixtures import ScriptedOwner, committed
 
-from vast_engine.command_runner import CommandResult
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.locks import writer
+from compute_ops.core.command_runner import CommandResult
+from compute_ops.core.state.locks import writer
+from compute_ops.providers.base.verified_account import VerifiedAccount
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

@@ -9,9 +9,9 @@ from fake_access import EchoTransport, access_in, nothing_recorded
 from fake_client import scripted_client
 from fake_rental import FIRST, request, terms
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.refusals import register_refusals
-from vast_engine.rent import rent_named_offer
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.providers.vast.refusals import register_refusals
+from compute_ops.providers.vast.rent import rent_named_offer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

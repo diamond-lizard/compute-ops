@@ -5,7 +5,7 @@
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from vast_engine.command_runner import CommandResult
+from compute_ops.core.command_runner import CommandResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

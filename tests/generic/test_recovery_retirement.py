@@ -11,19 +11,19 @@ from deletion_support import DISK, LIVE, empty_ledger
 from recovery_support import assessment, install
 from state_support import ACCOUNT, observed
 
-from vast_engine.state.cleanup_state import cleanup_state
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.deletions import deletion, pending_for
-from vast_engine.state.recovery import pending_recovery
-from vast_engine.state.recovery_assessment import complete_recovery
-from vast_engine.state.recovery_progress import Action, Resolution, repair
-from vast_engine.state.release_evidence import ReleaseReason, Settlement
-from vast_engine.state.schema import StateError
-from vast_engine.state.settlement import release_attempt
-from vast_engine.state.unresolved_attempts import unresolved
-from vast_engine.state.volume_risk import require_reusable
+from compute_ops.core.state.cleanup_state import cleanup_state
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.deletions import deletion, pending_for
+from compute_ops.core.state.recovery import pending_recovery
+from compute_ops.core.state.recovery_assessment import complete_recovery
+from compute_ops.core.state.recovery_progress import Action, Resolution, repair
+from compute_ops.core.state.release_evidence import ReleaseReason, Settlement
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.settlement import release_attempt
+from compute_ops.core.state.unresolved_attempts import unresolved
+from compute_ops.core.state.volume_risk import require_reusable
 
 if TYPE_CHECKING:
     from pathlib import Path

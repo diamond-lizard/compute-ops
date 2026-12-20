@@ -11,9 +11,9 @@ from destroy_ledger import recorded
 from forget_support import forget, silent
 from resource_fixtures import adopted
 
-from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
-from vast_engine.forgetting import ForgetDeclinedError
-from vast_engine.identity import ResourceKind
+from compute_ops.core.confirmation import Confirmation, ConfirmationRequiredError
+from compute_ops.core.forgetting import ForgetDeclinedError
+from compute_ops.providers.base.identity import ResourceKind
 
 pytest_plugins = ("installed_fixtures",)
 

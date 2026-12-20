@@ -25,10 +25,10 @@ _OPTIONS = ("-o", "addopts=", "-m", "not live", "-p", "no:cacheprovider")
 def _source() -> None:
     """Put this checkout's package first and require its concrete origin."""
     sys.path.insert(0, str(ROOT / "src"))
-    spec = importlib.util.find_spec("vast_engine")
-    wanted = (ROOT / "src" / "vast_engine" / "__init__.py").resolve()
+    spec = importlib.util.find_spec("compute_ops")
+    wanted = (ROOT / "src" / "compute_ops" / "__init__.py").resolve()
     if spec is None or spec.origin is None or Path(spec.origin).resolve() != wanted:
-        message = f"vast_engine does not come from {wanted}"
+        message = f"compute_ops does not come from {wanted}"
         raise ValueError(message)
 
 

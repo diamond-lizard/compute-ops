@@ -8,20 +8,20 @@ from typing import TYPE_CHECKING
 from installation_support import install, restore_copy
 from operation_support import decision
 
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import DeleteReport, Reply
-from vast_engine.state.delete_intent import Consent
-from vast_engine.state.deletion_types import DeleteBudget, TargetCheck
-from vast_engine.state.deletions import Deletion, deletion
-from vast_engine.state.installation import installation
-from vast_engine.state.operation_effects import Receipt
-from vast_engine.state.operation_handoff import debit, settle
-from vast_engine.state.operations import begin
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import DeleteReport, Reply
+from compute_ops.core.state.delete_intent import Consent
+from compute_ops.core.state.deletion_types import DeleteBudget, TargetCheck
+from compute_ops.core.state.deletions import Deletion, deletion
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.operation_effects import Receipt
+from compute_ops.core.state.operation_handoff import debit, settle
+from compute_ops.core.state.operations import begin
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.locks import WriterLock
+    from compute_ops.core.state.locks import WriterLock
 
 
 def restored(root: Path) -> None:

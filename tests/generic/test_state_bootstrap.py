@@ -10,16 +10,16 @@ import pytest
 from startup_support import startup
 from state_support import ACCOUNT, observed
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.bootstrap import record_ssh
-from vast_engine.state.completion import complete_rental
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot
-from vast_engine.state.pin_evidence import PinFile, PinSource
-from vast_engine.state.pin_settlement import settle_pin
-from vast_engine.state.pins import host_key, pending_pin, usable_pin
-from vast_engine.state.readiness import readiness
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.bootstrap import record_ssh
+from compute_ops.core.state.completion import complete_rental
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.pin_evidence import PinFile, PinSource
+from compute_ops.core.state.pin_settlement import settle_pin
+from compute_ops.core.state.pins import host_key, pending_pin, usable_pin
+from compute_ops.core.state.readiness import readiness
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     from pathlib import Path

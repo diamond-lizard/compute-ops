@@ -2,9 +2,9 @@
 # Check connection failures are told apart by what ssh said.
 """Tests for telling apart the reasons a connection to an instance failed."""
 
-from vast_engine.command_runner import CommandResult
-from vast_engine.ssh_diagnosis import diagnose
-from vast_engine.ssh_transport import Reachability
+from compute_ops.core.command_runner import CommandResult
+from compute_ops.core.ssh_diagnosis import diagnose
+from compute_ops.core.ssh_transport import Reachability
 
 
 def test_a_refused_key_is_told_apart_from_an_instance_still_booting() -> None:

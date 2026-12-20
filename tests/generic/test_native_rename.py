@@ -10,12 +10,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from vast_engine.state.darwin_filesystem import darwin_rename
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.linux_filesystem import linux_rename
-from vast_engine.state.lock_descriptors import descriptor
-from vast_engine.state.native_rename import Move, Rename, RenameCall, system_rename
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.darwin_filesystem import darwin_rename
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.linux_filesystem import linux_rename
+from compute_ops.core.state.lock_descriptors import descriptor
+from compute_ops.core.state.native_rename import Move, Rename, RenameCall, system_rename
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -1,16 +1,15 @@
-"""Tests for what the operator is shown before a rental happens."""
-
 from dataclasses import replace
+from decimal import Decimal
 
 from fake_rental import terms
 
-from vast_engine.offers import Offer
-from vast_engine.rent_summary import summarise_rental
-from vast_engine.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.core.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.providers.vast.offers import Offer
+from compute_ops.providers.vast.rent_summary import summarise_rental
 
 OFFER = Offer(
     offer_id=77,
-    price_per_hour=0.4,
+    price_per_hour=Decimal("0.4"),
     gpu_name="RTX 4090",
     gpu_count=2,
     gpu_ram_gb=24.0,
@@ -51,7 +50,9 @@ def test_a_fresh_volume_rental_shows_the_accepted_instance_and_volume_terms() ->
 
 
 def test_live_provider_fields_are_shown_apart_from_the_accepted_terms() -> None:
-    priced = replace(OFFER, inet_down_cost=0.0025, inet_up_cost=0.0015625)
+    priced = replace(
+        OFFER, inet_down_cost=Decimal("0.0025"), inet_up_cost=Decimal("0.0015625")
+    )
     (live,) = [x for x in shown(FRESH, priced).splitlines() if "Live offer" in x]
     assert "vast.dph_total: 0.4;" in live
     assert "vast.inet_down_cost: 0.0025; vast.inet_up_cost: 0.0015625" in live

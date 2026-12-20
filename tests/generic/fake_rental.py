@@ -5,18 +5,18 @@ from decimal import Decimal
 
 from fake_access import LABEL
 
-from vast_engine.offer_query import Requirement
-from vast_engine.rent_request import RentalRequest
-from vast_engine.rent_terms import RentalSettings, RentalTerms
-from vast_engine.state.rental import MountLevel
-from vast_engine.state.terms import (
+from compute_ops.core.state.rental import MountLevel
+from compute_ops.core.state.terms import (
     Applicability,
     Bandwidth,
     InstanceTerms,
     Quote,
     VolumeTerms,
 )
-from vast_engine.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.core.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.providers.vast.offer_query import Requirement
+from compute_ops.providers.vast.rent_request import RentalRequest
+from compute_ops.providers.vast.rent_terms import RentalSettings, RentalTerms
 
 SUITABLE = {
     "id": 77,

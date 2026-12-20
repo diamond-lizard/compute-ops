@@ -1,12 +1,11 @@
-"""Tests for reporting offers, and for never choosing one."""
-
 import json
+from decimal import Decimal
 
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.offer_query import OfferFilters, Requirement
-from vast_engine.offer_search import find_offers, find_volume_offers
+from compute_ops.providers.vast.offer_query import OfferFilters, Requirement
+from compute_ops.providers.vast.offer_search import find_offers, find_volume_offers
 
 CHEAP: dict[str, object] = {
     "id": 2,
@@ -48,14 +47,14 @@ def test_every_qualifying_offer_is_reported_with_its_price() -> None:
     transport = ScriptedTransport([ok(answer(DEAR, CHEAP))])
     offers = find_offers(scripted_client(transport), needing())
     priced = [(offer.offer_id, offer.price_per_hour) for offer in offers]
-    assert priced == [(2, 0.2), (1, 0.9)]
+    assert priced == [(2, Decimal("0.2")), (1, Decimal("0.9"))]
 
 
 def test_ordering_is_information_and_nothing_is_selected() -> None:
     transport = ScriptedTransport([ok(answer(DEAR, CHEAP))])
     offers = find_offers(scripted_client(transport), needing())
-    assert len(offers) == 2
     assert offers[0].machine_id == 20
+    assert len(offers) == 2
 
 
 def test_the_size_the_work_needs_always_applies() -> None:
@@ -93,7 +92,7 @@ def test_published_rates_travel_and_absent_ones_stay_none() -> None:
     transport = ScriptedTransport([ok(answer(DEAR, CHEAP))])
     found = find_offers(scripted_client(transport), needing())
     parsed = {offer.offer_id: offer for offer in found}
-    assert parsed[2].inet_down_cost == 0.0025
-    assert parsed[2].inet_up_cost == 0.0015625
+    assert parsed[2].inet_down_cost == Decimal("0.0025")
+    assert parsed[2].inet_up_cost == Decimal("0.0015625")
     assert parsed[1].inet_down_cost is None
     assert parsed[1].inet_up_cost is None

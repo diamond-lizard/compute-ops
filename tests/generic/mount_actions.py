@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING
 from mount_prepare import OPERATION
 from publication_support import storage
 
-from vast_engine.state.installation import installation
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_locks import remove_idle
-from vast_engine.state.operation_probe import probe
-from vast_engine.state.publication import finish_publication
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_locks import remove_idle
+from compute_ops.core.state.operation_probe import probe
+from compute_ops.core.state.publication import finish_publication
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -6,15 +6,15 @@ import os
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from vast_engine.state.backup_directory import staged_directory
-from vast_engine.state.backup_parent import Parent
-from vast_engine.state.filesystem import Filesystem, native_filesystem
+from compute_ops.core.state.backup_directory import staged_directory
+from compute_ops.core.state.backup_parent import Parent
+from compute_ops.core.state.filesystem import Filesystem, native_filesystem
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from vast_engine.state.native_rename import Move
+    from compute_ops.core.state.native_rename import Move
 
 
 def pinned_parent(tmp_path: Path) -> Iterator[Parent]:

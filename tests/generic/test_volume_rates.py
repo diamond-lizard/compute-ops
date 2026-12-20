@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from vast_engine.volume_rates import consistent
+from compute_ops.providers.vast.volume_rates import consistent
 
 # 720 x 1000.01 differs from 720 x 1000 by exactly 0.001% of 720000.
 MONTHLY = Decimal(720)

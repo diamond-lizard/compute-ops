@@ -10,20 +10,20 @@ from installation_support import install
 from publication_barrier_support import ReceiptBarrier
 from publication_sql_support import Denial, publish
 
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout_entries import MARKER, RECEIPT
-from vast_engine.state.locks import writer
-from vast_engine.state.native_rename import Move
-from vast_engine.state.publication import finish_publication
-from vast_engine.state.publication_receipt import Phase, Stable, Switch, marker
-from vast_engine.state.publication_switch import UncertainPublicationError
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout_entries import MARKER, RECEIPT
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.native_rename import Move
+from compute_ops.core.state.publication import finish_publication
+from compute_ops.core.state.publication_receipt import Phase, Stable, Switch, marker
+from compute_ops.core.state.publication_switch import UncertainPublicationError
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
     from pathlib import Path
 
-    from vast_engine.state.installation import Installation
+    from compute_ops.core.state.installation import Installation
 
 
 @pytest.mark.parametrize(

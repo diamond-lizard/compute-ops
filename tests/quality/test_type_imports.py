@@ -39,10 +39,10 @@ def test_guarded_test_dependency_is_rejected(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("indirect", [False, True])
 def test_guarded_credentials_are_rejected(tmp_path: Path, *, indirect: bool) -> None:
-    client = "src/vast_engine/vast_client.py"
-    helper = "src/vast_engine/helper.py"
+    client = "src/compute_ops/providers/vast/vast_client.py"
+    helper = "src/compute_ops/providers/vast/helper.py"
     files = {
-        "src/vast_engine/credentials.py": "",
+        "src/compute_ops/providers/vast/credentials.py": "",
         client: "from . import helper",
     }
     files[helper if indirect else client] = (
@@ -50,9 +50,9 @@ def test_guarded_credentials_are_rejected(tmp_path: Path, *, indirect: bool) -> 
         "    from .credentials import read_api_key as key"
     )
     (issue,) = check_tree(tmp_path, files)
-    assert "vast_engine.vast_client" in issue
-    assert "vast_engine.credentials" in issue
-    assert ("vast_engine.helper" in issue) is indirect
+    assert "compute_ops.providers.vast.vast_client" in issue
+    assert "compute_ops.providers.vast.credentials" in issue
+    assert ("compute_ops.providers.vast.helper" in issue) is indirect
 
 
 def test_independent_interface_and_runtime_imports_are_allowed(tmp_path: Path) -> None:

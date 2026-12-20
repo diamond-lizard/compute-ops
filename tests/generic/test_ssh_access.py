@@ -7,7 +7,7 @@ import pytest
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.ssh_access import (
+from compute_ops.providers.vast.ssh_access import (
     SshKeyUnusableError,
     check_private_key,
     prepare_ssh_access,

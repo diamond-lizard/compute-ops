@@ -9,29 +9,29 @@ import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, prepared
 from state_support import ACCOUNT, SECOND, new_id, observed, staged
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.attempts import (
+from compute_ops.core.state.attempts import (
     AttemptStatus,
     mark_unclear,
     read_attempt,
 )
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.release_evidence import (
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.release_evidence import (
     Release,
     ReleaseReason,
     Settlement,
     released_label,
 )
-from vast_engine.state.schema import StateError
-from vast_engine.state.settlement import release_attempt
-from vast_engine.state.unresolved_attempts import unresolved
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.settlement import release_attempt
+from compute_ops.core.state.unresolved_attempts import unresolved
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.rental import Rental
-    from vast_engine.state.terms import Quote
+    from compute_ops.core.state.rental import Rental
+    from compute_ops.core.state.terms import Quote
 
 
 @pytest.mark.parametrize(

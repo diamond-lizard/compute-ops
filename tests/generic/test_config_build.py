@@ -5,8 +5,8 @@ from typing import Any
 
 import pytest
 
-from vast_engine.config_build import build_generic_config
-from vast_engine.config_errors import (
+from compute_ops.core.config_build import build_generic_config
+from compute_ops.core.config_errors import (
     InvalidSettingError,
     MissingSettingError,
     PlaceholderSettingError,

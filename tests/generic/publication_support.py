@@ -8,30 +8,30 @@ from typing import TYPE_CHECKING
 
 from state_support import ACCOUNT
 
-from vast_engine.state.database import snapshot
-from vast_engine.state.filesystem import Filesystem, native_filesystem
-from vast_engine.state.filesystem_sync import Anchor
-from vast_engine.state.installation import guarded_installation
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.layout import inspect_layout
-from vast_engine.state.lock_descriptors import descriptor
-from vast_engine.state.locks import writer
-from vast_engine.state.managed_paths import directory_identity
-from vast_engine.state.publication_context import Destination, Storage
-from vast_engine.state.publication_copy import CopyInput, prepare_copy
-from vast_engine.state.publication_files import pin_inventory
-from vast_engine.state.publication_receipt import Stable
-from vast_engine.state.publication_stage import Stage, reserve
-from vast_engine.state.publication_switch import commit_stage
-from vast_engine.state.publication_tree import pin
-from vast_engine.state.recovery import RestoreReceipt
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.filesystem import Filesystem, native_filesystem
+from compute_ops.core.state.filesystem_sync import Anchor
+from compute_ops.core.state.installation import guarded_installation
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.layout import inspect_layout
+from compute_ops.core.state.lock_descriptors import descriptor
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.managed_paths import directory_identity
+from compute_ops.core.state.publication_context import Destination, Storage
+from compute_ops.core.state.publication_copy import CopyInput, prepare_copy
+from compute_ops.core.state.publication_files import pin_inventory
+from compute_ops.core.state.publication_receipt import Stable
+from compute_ops.core.state.publication_stage import Stage, reserve
+from compute_ops.core.state.publication_switch import commit_stage
+from compute_ops.core.state.publication_tree import pin
+from compute_ops.core.state.recovery import RestoreReceipt
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.publication_io import Publication
-    from vast_engine.state.publication_seal import Evidence
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.publication_io import Publication
+    from compute_ops.core.state.publication_seal import Evidence
+    from compute_ops.core.state.transactions import Stamp
 
 
 def storage(anchor: Path, fs: Filesystem | None = None) -> Storage:

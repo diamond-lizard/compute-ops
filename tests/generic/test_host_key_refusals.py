@@ -12,9 +12,9 @@ from host_key_scene import OLD, line, scene
 from host_key_state import refused, trusts
 from state_fixtures import committed
 
-from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.locks import writer
+from compute_ops.core.confirmation import Confirmation, ConfirmationRequiredError
+from compute_ops.core.state.locks import writer
+from compute_ops.providers.base.verified_account import VerifiedAccount
 
 if TYPE_CHECKING:
     from pathlib import Path

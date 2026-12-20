@@ -8,16 +8,16 @@ from typing import TYPE_CHECKING
 import pytest
 from installation_support import install
 
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.filesystem_probe import probe_filesystem
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.locks import writer
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.filesystem_probe import probe_filesystem
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.native_rename import Move
+    from compute_ops.core.state.native_rename import Move
 
 
 def test_probe_cleanup_cannot_delete_an_unrelated_replacement(tmp_path: Path) -> None:

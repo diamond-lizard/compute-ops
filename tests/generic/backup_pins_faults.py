@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from vast_engine.state.filesystem import Filesystem
+    from compute_ops.core.state.filesystem import Filesystem
 
 type Calls = list[tuple[str, str]]
 

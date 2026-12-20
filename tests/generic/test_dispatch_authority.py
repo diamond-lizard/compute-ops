@@ -11,15 +11,15 @@ from cleanup_support import fresh_disk
 from deletion_support import DISK
 from state_support import ACCOUNT, SECOND, observed
 
-from vast_engine.state.attempts import read_attempt
-from vast_engine.state.bindings import bind
-from vast_engine.state.cleanup_state import cleanup_state
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.dispatch import record_dispatch
-from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.resources import recorded
-from vast_engine.state.schema import StateError
-from vast_engine.state.unresolved_attempts import unresolved
+from compute_ops.core.state.attempts import read_attempt
+from compute_ops.core.state.bindings import bind
+from compute_ops.core.state.cleanup_state import cleanup_state
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.dispatch import record_dispatch
+from compute_ops.core.state.operation_ids import OperationIds
+from compute_ops.core.state.resources import recorded
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unresolved_attempts import unresolved
 
 if TYPE_CHECKING:
     from pathlib import Path

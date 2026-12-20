@@ -9,12 +9,12 @@ from resource_fixtures import adopted
 from state_fixtures import committed, viewed
 from state_support import SECOND
 
-from vast_engine.identity import ResourceKind
-from vast_engine.reconcile import reconcile
-from vast_engine.reconcile_types import is_settled
-from vast_engine.state import bindings
-from vast_engine.state.locks import writer
-from vast_engine.state.resource_inventory import recorded_all
+from compute_ops.core.reconcile_types import is_settled
+from compute_ops.core.state import bindings
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.reconcile import reconcile
 
 pytest_plugins = ("installed_fixtures",)
 

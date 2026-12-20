@@ -17,9 +17,9 @@ from fake_transport import ScriptedTransport
 from resource_fixtures import absent, adopted, live
 from shown_support import shown
 
-from vast_engine.destroy_preview import UNCLAIMED, DestructionPreview
-from vast_engine.identity import ResourceKind
-from vast_engine.state.terms import InstanceTerms, Quote
+from compute_ops.core.destroy_preview import UNCLAIMED, DestructionPreview
+from compute_ops.core.state.terms import InstanceTerms, Quote
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

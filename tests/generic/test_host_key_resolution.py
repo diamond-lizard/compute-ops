@@ -12,13 +12,13 @@ from host_key_state import frozen, refused, trusts
 from pin_support import slot_file
 from retrieval_support import INSTANCE_ANSWER
 
-from vast_engine.host_key_replacement import replace_host_key
-from vast_engine.host_key_resolution import resolve_host_key_replacement
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation import installation
-from vast_engine.state.pin_evidence import PinFile
-from vast_engine.state.pins import pending_pin
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.pin_evidence import PinFile
+from compute_ops.core.state.pins import pending_pin
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.vast.host_key_replacement import replace_host_key
+from compute_ops.providers.vast.host_key_resolution import resolve_host_key_replacement
 
 if TYPE_CHECKING:
     from pathlib import Path

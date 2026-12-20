@@ -19,9 +19,9 @@ from fake_rental import (
 )
 from fake_transport import Answer, ok
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.rent import rent_named_offer
-from vast_engine.state.locks import WriterBusyError, writer
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.state.locks import WriterBusyError, writer
+from compute_ops.providers.vast.rent import rent_named_offer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -29,9 +29,9 @@ if TYPE_CHECKING:
 
     from state_fixtures import ScriptedOwner
 
-    from vast_engine.http_types import HttpRequest, HttpResponse
-    from vast_engine.state.resources import Resource
-    from vast_engine.state_access import StateAccess
+    from compute_ops.core.state.resources import Resource
+    from compute_ops.core.state_access import StateAccess
+    from compute_ops.providers.vast.http_types import HttpRequest, HttpResponse
 
 FRESH_ANSWERS = [ok(CAPACITY), ok(offer_answer()), ok(CAPACITY), ok(MADE)]
 FRESH_ANSWERS += [ok(LISTED), ok(offer_answer()), ok(CREATED)]

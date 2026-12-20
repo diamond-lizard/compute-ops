@@ -7,9 +7,9 @@ from rental_fixtures import running
 from report_support import OURS, client_for, listed
 from resource_fixtures import adopted
 
-from vast_engine.identity import ResourceKind
-from vast_engine.reconcile import reconcile
-from vast_engine.reconcile_types import describe, exit_status, is_settled
+from compute_ops.core.reconcile_types import describe, exit_status, is_settled
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.reconcile import reconcile
 
 pytest_plugins = ("installed_fixtures",)
 

@@ -12,17 +12,17 @@ from restore_stage_fixtures import active_state, consistent
 from restore_stage_site import destination, installed
 from restore_stage_support import stage, stage_dir
 
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation import guarded_installation
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.layout_entries import GUARD
-from vast_engine.state.transactions import stamp
-from vast_engine.state.tree_access import classify
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation import guarded_installation
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.layout_entries import GUARD
+from compute_ops.core.state.transactions import stamp
+from compute_ops.core.state.tree_access import classify
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.transactions import Stamp
 
 JOIN = 30  # a failure bound only; a passing run never waits for it
 

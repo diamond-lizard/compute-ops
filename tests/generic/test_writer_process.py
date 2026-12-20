@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from vast_engine.state.locks import WriterBusyError, writer
+from compute_ops.core.state.locks import WriterBusyError, writer
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection

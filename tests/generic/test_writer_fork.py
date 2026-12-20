@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING, Literal
 
 import pytest
 
-from vast_engine.state.locks import WriterBusyError, WriterLock, writer
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.locks import WriterBusyError, WriterLock, writer
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection

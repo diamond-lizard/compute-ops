@@ -40,8 +40,8 @@ APPROVED: Final = (
             scope="_stop",
             mechanism="pytest.MonkeyPatch.setattr",
             targets=(
-                "vast_engine.state.operation_handoff.write",
-                "vast_engine.state.operations.write",
+                "compute_ops.core.state.operation_handoff.write",
+                "compute_ops.core.state.operations.write",
             ),
             digest="ee92866f5bcaab8159392fc1da86a5133b809d8112ac16fa96ba3959e519557a",
         ),

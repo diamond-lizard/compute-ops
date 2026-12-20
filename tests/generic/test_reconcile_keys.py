@@ -12,11 +12,11 @@ from rental_fixtures import running
 from report_support import NOW, client_for, completed, listed
 from resource_fixtures import destroyed, live
 
-from vast_engine.identity import ResourceId
-from vast_engine.reconcile import reconcile
-from vast_engine.reconcile_types import exit_status
-from vast_engine.reconcile_view import reconcile_payload
-from vast_engine.reconcile_work_types import OrphanedKey, describe_key
+from compute_ops.core.reconcile_types import exit_status
+from compute_ops.core.reconcile_work_types import OrphanedKey, describe_key
+from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.vast.reconcile import reconcile
+from compute_ops.providers.vast.reconcile_view import reconcile_payload
 
 pytest_plugins = ("installed_fixtures",)
 

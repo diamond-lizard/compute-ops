@@ -10,12 +10,12 @@ from installation_support import install
 from publication_barrier_support import ReceiptBarrier
 from switch_support import pause_after_switch
 
-from vast_engine.state.layout_entries import RECEIPT, STAGE
-from vast_engine.state.locks import writer
-from vast_engine.state.native_rename import Move
-from vast_engine.state.publication import finish_publication
-from vast_engine.state.publication_receipt import Phase
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.layout_entries import RECEIPT, STAGE
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.native_rename import Move
+from compute_ops.core.state.publication import finish_publication
+from compute_ops.core.state.publication_receipt import Phase
+from compute_ops.core.state.schema import StateError
 
 
 def _route(old: Path, spelling: str) -> Path:

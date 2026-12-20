@@ -10,9 +10,9 @@ from fake_rental import needing, offer_answer, request
 from fake_terminal import FakeTerminal, unexpected_prompt
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
-from vast_engine.offer_validation import OfferUnsuitableError
-from vast_engine.rent import RentalDeclinedError, rent_named_offer
+from compute_ops.core.confirmation import Confirmation, ConfirmationRequiredError
+from compute_ops.providers.vast.offer_validation import OfferUnsuitableError
+from compute_ops.providers.vast.rent import RentalDeclinedError, rent_named_offer
 
 pytest_plugins = ("installed_fixtures",)
 

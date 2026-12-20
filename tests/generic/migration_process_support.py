@@ -8,8 +8,8 @@ from migration_atomic_support import adding_extra
 from migration_source_support import fingerprint
 from migration_workflow_support import recipe
 
-from vast_engine.state.backup_media import BackupMedia
-from vast_engine.state.migration import _migrate
+from compute_ops.core.state.backup_media import BackupMedia
+from compute_ops.core.state.migration import _migrate
 
 if TYPE_CHECKING:
     import sqlite3

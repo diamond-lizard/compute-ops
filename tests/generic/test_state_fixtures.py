@@ -9,12 +9,12 @@ import pytest
 from state_fixtures import ScriptedOwner, bind, viewed
 from state_support import ACCOUNT
 
-from vast_engine.state.bindings import account_id
-from vast_engine.state.layout_entries import GUARD, WRITER
-from vast_engine.state.locks import writer
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
-from vast_engine.state.transactions import stamp
+from compute_ops.core.state.bindings import account_id
+from compute_ops.core.state.layout_entries import GUARD, WRITER
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
+from compute_ops.core.state.transactions import stamp
 
 if TYPE_CHECKING:
     from pathlib import Path

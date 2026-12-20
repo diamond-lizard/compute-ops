@@ -11,9 +11,9 @@ from replacing_support import ME, backup_names, interrupted
 from state_support import ACCOUNT
 from sync_support import syncing
 
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_disposal import dispose
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_disposal import dispose
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

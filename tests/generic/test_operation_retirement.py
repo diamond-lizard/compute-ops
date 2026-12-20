@@ -12,14 +12,14 @@ from installation_support import install
 from operation_support import decision, object_path, start, update
 from state_support import ACCOUNT
 
-from vast_engine.state.connections import connection
-from vast_engine.state.history import archive
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import WriterLock, writer
-from vast_engine.state.operation_retirement import retire
-from vast_engine.state.operations import resume
-from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.history import archive
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import WriterLock, writer
+from compute_ops.core.state.operation_retirement import retire
+from compute_ops.core.state.operations import resume
+from compute_ops.core.state.rejections import Rejection, reject
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

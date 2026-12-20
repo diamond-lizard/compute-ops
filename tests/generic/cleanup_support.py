@@ -9,22 +9,22 @@ from attempt_support import FRESH, INSTANCE, VOLUME, identified, prepared
 from deletion_support import DISK, Ledger, empty_ledger
 from state_support import ACCOUNT, new_id, observed
 
-from vast_engine.state.attempts import Attempt, mark_unclear, read_attempt
-from vast_engine.state.cleanup import recover_rental
-from vast_engine.state.cleanup_intent import authorize_cleanup
-from vast_engine.state.confirmation import record_result
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.deletion_types import NegativeLookup, TargetCheck
-from vast_engine.state.dispatch import record_dispatch, start_rental
-from vast_engine.state.operation_ids import OperationIds
+from compute_ops.core.state.attempts import Attempt, mark_unclear, read_attempt
+from compute_ops.core.state.cleanup import recover_rental
+from compute_ops.core.state.cleanup_intent import authorize_cleanup
+from compute_ops.core.state.confirmation import record_result
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.deletion_types import NegativeLookup, TargetCheck
+from compute_ops.core.state.dispatch import record_dispatch, start_rental
+from compute_ops.core.state.operation_ids import OperationIds
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from startup_support import Startup
 
-    from vast_engine.state.deletions import Deletion
+    from compute_ops.core.state.deletions import Deletion
 
 
 def interrupted(run: Startup) -> tuple[Ledger, str]:

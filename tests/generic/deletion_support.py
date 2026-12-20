@@ -8,14 +8,14 @@ from typing import TYPE_CHECKING, Final
 from startup_support import INSTANCE_ID, VOLUME_ID
 from state_support import ACCOUNT, PrivateWriter, new_id, observed, owned, staged
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.delete_evidence import Debit, DeleteReport, Reply
-from vast_engine.state.delete_intent import Consent, authorize_delete
-from vast_engine.state.delete_results import record_reply
-from vast_engine.state.delete_tries import charge_try
-from vast_engine.state.deletion_types import DeleteBudget, Presence, TargetCheck
-from vast_engine.state.deletions import Deletion, deletion
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.delete_evidence import Debit, DeleteReport, Reply
+from compute_ops.core.state.delete_intent import Consent, authorize_delete
+from compute_ops.core.state.delete_results import record_reply
+from compute_ops.core.state.delete_tries import charge_try
+from compute_ops.core.state.deletion_types import DeleteBudget, Presence, TargetCheck
+from compute_ops.core.state.deletions import Deletion, deletion
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3

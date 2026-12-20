@@ -8,17 +8,17 @@ import pytest
 from restored_support import GOOD, VIEW, assert_strict, provider
 from retrieval_support import config
 
-from vast_engine.reconcile_types import Reconciliation, ResourceView
-from vast_engine.status_view import status_rows
-from vast_engine.vast_errors import VastApiError
+from compute_ops.core.reconcile_types import Reconciliation, ResourceView
+from compute_ops.providers.vast.status_view import status_rows
+from compute_ops.providers.vast.vast_errors import VastApiError
 
 pytest_plugins = ("carried_pin_fixtures",)
 
 if TYPE_CHECKING:
     from retrieval_support import Pinned
 
-    from vast_engine.state.bindings import VerifiedAccount
-    from vast_engine.vast_client import VastClient
+    from compute_ops.providers.base.verified_account import VerifiedAccount
+    from compute_ops.providers.vast.vast_client import VastClient
 
 VOLUME = ResourceView("volume", "volume-1", vast_id=55, machine_id=1)
 TWICE = Reconciliation(live=(VIEW, VOLUME, VIEW))

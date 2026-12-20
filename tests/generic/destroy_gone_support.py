@@ -13,13 +13,13 @@ from destroy_transports import Crashing
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport
 
-from vast_engine.instance_preview import instance_preview_for
+from compute_ops.providers.vast.instance_preview import instance_preview_for
 
 if TYPE_CHECKING:
     from destroy_support import Site
     from fake_transport import Answer
 
-    from vast_engine.destroy_preview import DestructionPreview
+    from compute_ops.core.destroy_preview import DestructionPreview
 
 
 def interrupted(place: Site) -> None:

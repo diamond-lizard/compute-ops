@@ -11,14 +11,14 @@ from installation_support import install
 from operation_support import decision
 from recovery_execution_support import actions, approve, read, refused, restored
 
-from vast_engine.state.delete_intent import Consent
-from vast_engine.state.deletion_types import DeleteBudget, TargetCheck
-from vast_engine.state.deletions import Deletion
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_handoff import debit
-from vast_engine.state.operation_write import renew_consent
-from vast_engine.state.operations import begin, resume
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.delete_intent import Consent
+from compute_ops.core.state.deletion_types import DeleteBudget, TargetCheck
+from compute_ops.core.state.deletions import Deletion
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_handoff import debit
+from compute_ops.core.state.operation_write import renew_consent
+from compute_ops.core.state.operations import begin, resume
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

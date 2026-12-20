@@ -12,16 +12,16 @@ from installation_support import install
 from publication_support import publish_copy, storage
 from state_support import ACCOUNT
 
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout import Status
-from vast_engine.state.layout_entries import MARKER, RECEIPT
-from vast_engine.state.locks import writer
-from vast_engine.state.native_rename import Move
-from vast_engine.state.publication import ensure_bound, finish_publication
-from vast_engine.state.publication_receipt import Phase, Stable, Switch
-from vast_engine.state.publication_restart import DisposalPendingError
-from vast_engine.state.publication_switch import UncertainPublicationError
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout import Status
+from compute_ops.core.state.layout_entries import MARKER, RECEIPT
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.native_rename import Move
+from compute_ops.core.state.publication import ensure_bound, finish_publication
+from compute_ops.core.state.publication_receipt import Phase, Stable, Switch
+from compute_ops.core.state.publication_restart import DisposalPendingError
+from compute_ops.core.state.publication_switch import UncertainPublicationError
 
 if TYPE_CHECKING:
     from pathlib import Path

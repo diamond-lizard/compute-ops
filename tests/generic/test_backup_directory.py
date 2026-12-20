@@ -9,14 +9,14 @@ from typing import TYPE_CHECKING
 import pytest
 from backup_directory_support import fill, names, pinned_parent
 
-from vast_engine.state.backup_directory import staged_directory
-from vast_engine.state.backup_stage import Outcome
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.native_rename import Move
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_directory import staged_directory
+from compute_ops.core.state.backup_stage import Outcome
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.native_rename import Move
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
-    from vast_engine.state.backup_parent import Parent
+    from compute_ops.core.state.backup_parent import Parent
 
 parent = pytest.fixture(pinned_parent)
 

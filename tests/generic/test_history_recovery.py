@@ -12,11 +12,11 @@ from deletion_support import Ledger, empty_ledger
 from history_support import refused, transfer
 from state_support import observed
 
-from vast_engine.state.attempts import AttemptStatus, read_attempt
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot, verify_integrity
-from vast_engine.state.history import ArchiveError, archive, archived_at
-from vast_engine.state.history_eligibility import candidates
+from compute_ops.core.state.attempts import AttemptStatus, read_attempt
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot, verify_integrity
+from compute_ops.core.state.history import ArchiveError, archive, archived_at
+from compute_ops.core.state.history_eligibility import candidates
 
 if TYPE_CHECKING:
     from pathlib import Path

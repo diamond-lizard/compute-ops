@@ -9,8 +9,8 @@ from attempt_support import COMPUTE
 from report_support import client_for, completed, listed
 from resource_fixtures import adopted
 
-from vast_engine.identity import ResourceKind
-from vast_engine.reconcile import reconcile
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.reconcile import reconcile
 
 pytest_plugins = ("installed_fixtures",)
 

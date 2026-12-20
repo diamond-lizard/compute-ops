@@ -10,11 +10,11 @@ from installation_support import install
 from publication_support import storage
 from switch_support import pause_after_switch
 
-from vast_engine.state.installation_files import DATABASE
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.operation_ids import lock_name
-from vast_engine.state.publication_receipt import Phase
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.operation_ids import lock_name
+from compute_ops.core.state.publication_receipt import Phase
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from collections.abc import Callable

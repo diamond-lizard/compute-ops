@@ -6,14 +6,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from vast_engine.state.restore_verify_scratch import pinned_scratch
-from vast_engine.state.restore_verify_workspace import workspace
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.restore_verify_scratch import pinned_scratch
+from compute_ops.core.state.restore_verify_workspace import workspace
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.restore_verify_scratch import Scratch
+    from compute_ops.core.state.restore_verify_scratch import Scratch
 
 
 def _scratch(tmp_path: Path) -> Path:

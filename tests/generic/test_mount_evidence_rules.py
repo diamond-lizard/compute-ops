@@ -9,8 +9,8 @@ import pytest
 from mount_state import preserved, wal_kept
 from mount_table import CASES
 
-from vast_engine.state.installation_files import DATABASE
-from vast_engine.state.layout_entries import RECEIPT
+from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.layout_entries import RECEIPT
 
 if TYPE_CHECKING:
     from collections.abc import Callable

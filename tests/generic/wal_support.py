@@ -11,16 +11,16 @@ from publication_support import storage
 from state_support import ACCOUNT
 from wal_process import hold
 
-from vast_engine.state.installation_files import DATABASE
-from vast_engine.state.locks import writer
-from vast_engine.state.publication import ensure_bound
+from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication import ensure_bound
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from multiprocessing.connection import Connection
     from pathlib import Path
 
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.transactions import Stamp
 
 
 def fresh(root: Path) -> Stamp:

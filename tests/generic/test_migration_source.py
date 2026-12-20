@@ -17,15 +17,15 @@ from migration_source_support import (
     upgrade,
 )
 
-from vast_engine.state.backup import backup_state
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.backup_snapshot_files import NAME
-from vast_engine.state.migration_source import (
+from compute_ops.core.state.backup import backup_state
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.backup_snapshot_files import NAME
+from compute_ops.core.state.migration_source import (
     MigrationRequest,
     backup_source,
     preview_source,
 )
-from vast_engine.state.schema import TABLES, StateError
+from compute_ops.core.state.schema import TABLES, StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

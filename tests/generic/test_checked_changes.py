@@ -20,9 +20,9 @@ from held_writer import held_by_child
 from pin_support import slot_file
 from state_fixtures import committed
 
-from vast_engine.checked_connection import run_checked
-from vast_engine.state.locks import writer
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.vast.checked_connection import run_checked
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -10,13 +10,13 @@ from deletion_support import DISK, LIVE
 from operation_support import decision
 from recovery_execution_support import actions, approve, read, restored
 
-from vast_engine.state.deletion_types import DeleteOutcome, Presence, TargetCheck
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_effects import Recheck
-from vast_engine.state.operation_handoff import debit, settle
-from vast_engine.state.operation_write import renew_consent
-from vast_engine.state.operations import resume
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.deletion_types import DeleteOutcome, Presence, TargetCheck
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_effects import Recheck
+from compute_ops.core.state.operation_handoff import debit, settle
+from compute_ops.core.state.operation_write import renew_consent
+from compute_ops.core.state.operations import resume
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

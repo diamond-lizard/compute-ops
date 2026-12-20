@@ -8,16 +8,16 @@ from report_support import client_for
 from resource_fixtures import absent, adopted, destroyed, live
 from state_fixtures import decided, viewed
 
-from vast_engine.identity import ResourceKind
-from vast_engine.reconcile import reconcile
-from vast_engine.reconcile_types import is_settled
-from vast_engine.state.delete_intent import Consent
-from vast_engine.state.deletion_types import DeleteBudget
-from vast_engine.state.deletions import Deletion
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_handoff import debit
-from vast_engine.state.operations import begin
-from vast_engine.state.resource_inventory import recorded_all
+from compute_ops.core.reconcile_types import is_settled
+from compute_ops.core.state.delete_intent import Consent
+from compute_ops.core.state.deletion_types import DeleteBudget
+from compute_ops.core.state.deletions import Deletion
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_handoff import debit
+from compute_ops.core.state.operations import begin
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.reconcile import reconcile
 
 pytest_plugins = ("installed_fixtures",)
 

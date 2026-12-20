@@ -11,11 +11,16 @@ from publication_hold_support import abandon, publish, tree
 from publication_process import kill_child
 from publication_support import storage
 
-from vast_engine.state.layout_entries import RECEIPT, STAGE
-from vast_engine.state.locks import writer
-from vast_engine.state.publication import finish_publication
-from vast_engine.state.publication_receipt import Phase, Stable, Switch, parse_receipt
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.layout_entries import RECEIPT, STAGE
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication import finish_publication
+from compute_ops.core.state.publication_receipt import (
+    Phase,
+    Stable,
+    Switch,
+    parse_receipt,
+)
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

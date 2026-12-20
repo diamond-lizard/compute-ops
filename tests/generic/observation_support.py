@@ -9,27 +9,31 @@ from deletion_support import DISK, LIVE
 from operation_support import decision, start, update
 from state_support import ACCOUNT
 
-from vast_engine.state.bootstrap import record_ssh
-from vast_engine.state.cleanup import recover_rental
-from vast_engine.state.cleanup_intent import authorize_cleanup
-from vast_engine.state.completion import MountEvidence, complete_rental, record_mount
-from vast_engine.state.confirmation import confirm
-from vast_engine.state.delete_evidence import DeleteReport, Reply
-from vast_engine.state.dispatch import record_dispatch
-from vast_engine.state.operation_effects import Receipt
-from vast_engine.state.operation_handoff import debit, settle
-from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.pin_evidence import PinFile, PinRequest, PinTarget
-from vast_engine.state.pin_settlement import settle_pin
-from vast_engine.state.pin_writes import begin_pin
-from vast_engine.state.rental import MountLevel
-from vast_engine.state.snapshots import observe
+from compute_ops.core.state.bootstrap import record_ssh
+from compute_ops.core.state.cleanup import recover_rental
+from compute_ops.core.state.cleanup_intent import authorize_cleanup
+from compute_ops.core.state.completion import (
+    MountEvidence,
+    complete_rental,
+    record_mount,
+)
+from compute_ops.core.state.confirmation import confirm
+from compute_ops.core.state.delete_evidence import DeleteReport, Reply
+from compute_ops.core.state.dispatch import record_dispatch
+from compute_ops.core.state.operation_effects import Receipt
+from compute_ops.core.state.operation_handoff import debit, settle
+from compute_ops.core.state.operation_ids import OperationIds
+from compute_ops.core.state.pin_evidence import PinFile, PinRequest, PinTarget
+from compute_ops.core.state.pin_settlement import settle_pin
+from compute_ops.core.state.pin_writes import begin_pin
+from compute_ops.core.state.rental import MountLevel
+from compute_ops.core.state.snapshots import observe
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.locks import WriterLock
-    from vast_engine.state.operation_observations import ObservedOperation
+    from compute_ops.core.state.locks import WriterLock
+    from compute_ops.core.state.operation_observations import ObservedOperation
 
 
 def only(root: Path) -> ObservedOperation:

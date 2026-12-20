@@ -9,15 +9,15 @@ import pytest
 from attempt_support import INSTANCE, POLICY, identified, prepared
 from state_support import ACCOUNT, new_id, observed, staged
 
-from vast_engine.state.confirmation import confirm
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.unresolved_attempts import unresolved
+from compute_ops.core.state.confirmation import confirm
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.unresolved_attempts import unresolved
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.attempts import Attempt
+    from compute_ops.core.state.attempts import Attempt
 
 
 def interrupt_confirmation(db: sqlite3.Connection, sent: Attempt) -> None:

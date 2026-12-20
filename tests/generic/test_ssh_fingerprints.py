@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from vast_engine.command_runner import CommandResult
-from vast_engine.ssh_fingerprints import (
+from compute_ops.core.command_runner import CommandResult
+from compute_ops.core.ssh_fingerprints import (
     FingerprintError,
     KeygenReader,
     fingerprints_in,

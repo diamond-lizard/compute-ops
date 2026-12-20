@@ -1,7 +1,7 @@
 """A clock and a pacing that let a bounded wait be tested in an instant."""
 
-from vast_engine.progress_preference import ProgressPreference
-from vast_engine.waiting import Waiting
+from compute_ops.core.progress_preference import ProgressPreference
+from compute_ops.core.waiting import Waiting
 
 
 class FakeClock:

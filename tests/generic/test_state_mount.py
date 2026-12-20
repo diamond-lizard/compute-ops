@@ -10,12 +10,16 @@ from attempt_support import FRESH, MOUNT, POLICY
 from startup_support import INSTANCE_ID, VOLUME_ID, startup
 from state_support import ACCOUNT, observed
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.completion import MountEvidence, complete_rental, record_mount
-from vast_engine.state.database import snapshot
-from vast_engine.state.readiness import readiness
-from vast_engine.state.rental import MountLevel
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.completion import (
+    MountEvidence,
+    complete_rental,
+    record_mount,
+)
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.readiness import readiness
+from compute_ops.core.state.rental import MountLevel
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -10,24 +10,24 @@ from attempt_support import INSTANCE, POLICY, VOLUME, prepared
 from deletion_support import LIVE
 from state_support import ACCOUNT
 
-from vast_engine.state.attempts import Attempt
-from vast_engine.state.database import change
-from vast_engine.state.delete_intent import Consent
-from vast_engine.state.deletion_types import DeleteBudget
-from vast_engine.state.deletions import Deletion
-from vast_engine.state.installation import installation
-from vast_engine.state.operation_ids import lock_name
-from vast_engine.state.operation_write import Decision
-from vast_engine.state.operations import RentalStart, begin
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.attempts import Attempt
+from compute_ops.core.state.database import change
+from compute_ops.core.state.delete_intent import Consent
+from compute_ops.core.state.deletion_types import DeleteBudget
+from compute_ops.core.state.deletions import Deletion
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.operation_ids import lock_name
+from compute_ops.core.state.operation_write import Decision
+from compute_ops.core.state.operations import RentalStart, begin
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     import sqlite3
     from collections.abc import Iterator
     from pathlib import Path
 
-    from vast_engine.state.locks import WriterLock
-    from vast_engine.state.rental import Rental
+    from compute_ops.core.state.locks import WriterLock
+    from compute_ops.core.state.rental import Rental
 
 
 def decision(owner: WriterLock, at: int) -> Decision:

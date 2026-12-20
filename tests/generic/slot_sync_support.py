@@ -13,9 +13,9 @@ from pin_support import slot_file
 from rental_fixtures import Execution, offer
 from state_fixtures import decided
 
-from vast_engine.state.attempts import Attempt
-from vast_engine.state.locks import writer
-from vast_engine.state.operations import RentalStart, begin
+from compute_ops.core.state.attempts import Attempt
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operations import RentalStart, begin
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

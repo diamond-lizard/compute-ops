@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING
 
 from fake_ssh import target
 
-from vast_engine.command_runner import CommandResult
-from vast_engine.openssh_options import HostKeyTrust
-from vast_engine.openssh_transport import OpenSshTransport
-from vast_engine.ssh_transport import Reachability
+from compute_ops.core.command_runner import CommandResult
+from compute_ops.core.openssh_options import HostKeyTrust
+from compute_ops.core.openssh_transport import OpenSshTransport
+from compute_ops.core.ssh_transport import Reachability
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

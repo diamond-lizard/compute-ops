@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 import pytest
 from state_support import ACCOUNT, SECOND, PrivateWriter, observed, staged
 
-from vast_engine.state.bindings import account_id, bind, verify_account
-from vast_engine.state.database import change, initialize, snapshot
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.bindings import account_id, bind, verify_account
+from compute_ops.core.state.database import change, initialize, snapshot
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

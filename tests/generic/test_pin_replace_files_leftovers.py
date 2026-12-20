@@ -13,12 +13,12 @@ from pin_replace_support import (
 )
 from pin_support import TARGET, fingerprints, slot_file
 
-from vast_engine.state.backup_pins_source import source_pins
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_paths import pinned_hosts, writer_tree
-from vast_engine.state.pin_replace_files import stage_replacement
-from vast_engine.state.pin_replace_sibling import LeftoverError, discard_leftover
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_pins_source import source_pins
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_paths import pinned_hosts, writer_tree
+from compute_ops.core.state.pin_replace_files import stage_replacement
+from compute_ops.core.state.pin_replace_sibling import LeftoverError, discard_leftover
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

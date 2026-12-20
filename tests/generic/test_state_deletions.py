@@ -10,13 +10,13 @@ import pytest
 from deletion_support import DISK, LIVE, empty_ledger
 from state_support import ACCOUNT, SECOND, new_id, observed, owned
 
-from vast_engine.identity import ResourceId, ResourceKind
-from vast_engine.state.delete_evidence import DeleteReport, Reply
-from vast_engine.state.delete_intent import Consent, authorize_delete
-from vast_engine.state.delete_results import record_reply
-from vast_engine.state.delete_tries import charge_try
-from vast_engine.state.deletion_types import DeleteBudget, DeleteOutcome, Presence
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.delete_evidence import DeleteReport, Reply
+from compute_ops.core.state.delete_intent import Consent, authorize_delete
+from compute_ops.core.state.delete_results import record_reply
+from compute_ops.core.state.delete_tries import charge_try
+from compute_ops.core.state.deletion_types import DeleteBudget, DeleteOutcome, Presence
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

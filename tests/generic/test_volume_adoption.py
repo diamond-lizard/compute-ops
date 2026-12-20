@@ -9,8 +9,8 @@ from fake_access import EchoTransport
 from fake_client import scripted_client
 from fake_transport import ok
 
-from vast_engine.adoption import adopted_volume_id
-from vast_engine.label_visibility import LabelNotVisibleError
+from compute_ops.core.label_visibility import LabelNotVisibleError
+from compute_ops.providers.vast.adoption import adopted_volume_id
 
 LABEL = "compute_ops_0123456789abcdef0123456789abcdef"
 

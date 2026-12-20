@@ -13,12 +13,12 @@ from history_support import refused, transfer
 from startup_support import startup
 from state_support import ACCOUNT, observed
 
-from vast_engine.state.database import snapshot, verify_integrity
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.history import archived_at
-from vast_engine.state.history_eligibility import candidates
-from vast_engine.state.removal import pending_disposal, retire_slot
-from vast_engine.state.values import encode_amount
+from compute_ops.core.state.database import snapshot, verify_integrity
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.history import archived_at
+from compute_ops.core.state.history_eligibility import candidates
+from compute_ops.core.state.removal import pending_disposal, retire_slot
+from compute_ops.core.state.values import encode_amount
 
 if TYPE_CHECKING:
     from pathlib import Path

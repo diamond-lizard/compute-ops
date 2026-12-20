@@ -9,21 +9,22 @@ from typing import TYPE_CHECKING
 from publication_support import storage
 from state_support import ACCOUNT
 
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_write import Decision
-from vast_engine.state.publication import ensure_bound
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_write import Decision
+from compute_ops.core.state.publication import ensure_bound
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     import sqlite3
     from collections.abc import Iterator
     from pathlib import Path
 
-    from vast_engine.state.bindings import VerifiedAccount, VerifyOwner
-    from vast_engine.state.locks import WriterLock
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.bindings import VerifyOwner
+    from compute_ops.core.state.locks import WriterLock
+    from compute_ops.core.state.transactions import Stamp
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
 @dataclass(slots=True)

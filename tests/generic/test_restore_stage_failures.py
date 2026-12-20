@@ -11,9 +11,9 @@ from restore_stage_site import destination, guarded
 from restore_stage_support import Tampering, stage, stage_dir
 from state_support import SECOND
 
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.restore_stage_residue import Reserved, release
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.restore_stage_residue import Reserved, release
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

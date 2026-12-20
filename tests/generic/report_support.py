@@ -15,9 +15,9 @@ from pin_support import fingerprints
 from rental_fixtures import running
 from state_fixtures import ScriptedOwner
 
-from vast_engine.state.completion import complete_rental
-from vast_engine.state_access import StateAccess
-from vast_engine.usable_known_hosts import PinLookup
+from compute_ops.core.state.completion import complete_rental
+from compute_ops.core.state_access import StateAccess
+from compute_ops.core.usable_known_hosts import PinLookup
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -25,8 +25,8 @@ if TYPE_CHECKING:
     from destroy_support import Site
     from state_fixtures import Bound
 
-    from vast_engine.state.resources import Resource
-    from vast_engine.vast_client import VastClient
+    from compute_ops.core.state.resources import Resource
+    from compute_ops.providers.vast.vast_client import VastClient
 
 NOW = 1_787_007_200.0
 INSTANCE_ANSWER = (

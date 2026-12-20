@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 from fake_transport import Answer, ScriptedTransport
 from state_fixtures import Bound, ScriptedOwner, bind, viewed
 
-from vast_engine.http_types import HttpRequest, HttpResponse
-from vast_engine.state_access import StateAccess
+from compute_ops.core.state_access import StateAccess
+from compute_ops.providers.vast.http_types import HttpRequest, HttpResponse
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -57,7 +57,9 @@ class EchoTransport(ScriptedTransport):
         body = json.loads(request.body or b"{}") if request.body else {}
         self.label = str(body.get("label") or body.get("name") or self.label)
         answer = super().send(request)
-        return HttpResponse(answer.status, answer.body.replace(LABEL, self.label))
+        return HttpResponse(
+            answer.status, answer.body.replace(LABEL.encode(), self.label.encode())
+        )
 
 
 def nothing_recorded(root: Path) -> bool:

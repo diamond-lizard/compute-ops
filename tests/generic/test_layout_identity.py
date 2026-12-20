@@ -11,19 +11,19 @@ import pytest
 from installation_support import install
 from state_support import ACCOUNT
 
-from vast_engine.state.connections import connection
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.installation import installation
-from vast_engine.state.installation_files import DATABASE
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout_entries import MARKER, RECEIPT
-from vast_engine.state.locks import writer
-from vast_engine.state.publication_receipt import Stable, marker
-from vast_engine.state.recovery import RestoreReceipt
-from vast_engine.state.restoration import stage_recovery
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence, observe
-from vast_engine.state.transactions import transaction
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout_entries import MARKER, RECEIPT
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication_receipt import Stable, marker
+from compute_ops.core.state.recovery import RestoreReceipt
+from compute_ops.core.state.restoration import stage_recovery
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence, observe
+from compute_ops.core.state.transactions import transaction
 
 if TYPE_CHECKING:
     from pathlib import Path

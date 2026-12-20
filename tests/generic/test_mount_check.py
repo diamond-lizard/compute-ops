@@ -4,9 +4,9 @@ import pytest
 from fake_ssh import ScriptedSsh, target
 from fake_waiting import FakeClock, instant_waiting
 
-from vast_engine.command_runner import CommandResult
-from vast_engine.instance_access import Access
-from vast_engine.mount_check import (
+from compute_ops.core.command_runner import CommandResult
+from compute_ops.core.instance_access import Access
+from compute_ops.core.mount_check import (
     VolumeNotMountedError,
     is_mounted,
     mount_check_command,

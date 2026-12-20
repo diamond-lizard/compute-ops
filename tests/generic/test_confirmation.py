@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 from fake_terminal import FakeTerminal, unexpected_prompt
 
-from vast_engine.confirmation import (
+from compute_ops.core.confirmation import (
     Confirmation,
     ConfirmationRequiredError,
     confirmed,

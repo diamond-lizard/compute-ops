@@ -11,19 +11,19 @@ from deletion_support import LIVE, Ledger
 from startup_support import startup
 from state_support import ACCOUNT, observed, owned
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.completion import complete_rental
-from vast_engine.state.creation_result import adopt_manual
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.delete_resolution import observe_absence
-from vast_engine.state.delete_results import reconcile_delete
-from vast_engine.state.deletion_types import DeleteOutcome, Presence
-from vast_engine.state.pin_slots import PinInventory, slot_name
-from vast_engine.state.pins import host_key, pending_pin, usable_pin
-from vast_engine.state.removal import pending_disposal, retire_slot
-from vast_engine.state.resources import Observation, Target, recorded
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.completion import complete_rental
+from compute_ops.core.state.creation_result import adopt_manual
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.delete_resolution import observe_absence
+from compute_ops.core.state.delete_results import reconcile_delete
+from compute_ops.core.state.deletion_types import DeleteOutcome, Presence
+from compute_ops.core.state.pin_slots import PinInventory, slot_name
+from compute_ops.core.state.pins import host_key, pending_pin, usable_pin
+from compute_ops.core.state.removal import pending_disposal, retire_slot
+from compute_ops.core.state.resources import Observation, Target, recorded
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

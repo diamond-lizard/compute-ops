@@ -11,10 +11,10 @@ from fake_rental import offer_answer, request
 from fake_transport import ScriptedTransport, ok, refused
 from state_fixtures import viewed
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.offer_validation import OfferGoneError
-from vast_engine.rent import rent_named_offer
-from vast_engine.state.attempts import AttemptStatus, read_attempt
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.state.attempts import AttemptStatus, read_attempt
+from compute_ops.providers.vast.offer_validation import OfferGoneError
+from compute_ops.providers.vast.rent import rent_named_offer
 
 pytest_plugins = ("installed_fixtures",)
 

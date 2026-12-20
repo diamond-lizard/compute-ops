@@ -10,11 +10,11 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 from retrieval_support import INSTANCE_ANSWER, Pinned, config
 
-from vast_engine.checked_connection import CheckedAccess
-from vast_engine.state.bindings import VerifiedAccount
+from compute_ops.providers.base.verified_account import VerifiedAccount
+from compute_ops.providers.vast.checked_connection import CheckedAccess
 
 if TYPE_CHECKING:
-    from vast_engine.vast_client import VastClient
+    from compute_ops.providers.vast.vast_client import VastClient
 
 STALE = VerifiedAccount("vast", "stale", 1)
 

@@ -11,20 +11,20 @@ from pin_replace_support import NEW, OLD, begin, recorded, settled_pin
 from pin_support import TARGET
 from state_support import ACCOUNT
 
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_evidence import PinFile, PinRequest
-from vast_engine.state.pin_replace import (
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_evidence import PinFile, PinRequest
+from compute_ops.core.state.pin_replace import (
     cancel_replacement,
     settle_replacement,
 )
-from vast_engine.state.pin_settlement import abandon_replacement, settle_pin
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.pin_settlement import abandon_replacement, settle_pin
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.locks import WriterLock
-    from vast_engine.state.pin_evidence import PendingPin
+    from compute_ops.core.state.locks import WriterLock
+    from compute_ops.core.state.pin_evidence import PendingPin
 
 OTHER = replace(TARGET, endpoint="other.invalid:22")
 SECOND_KEY = PinRequest(TARGET, expected_fingerprint="SHA256:second")

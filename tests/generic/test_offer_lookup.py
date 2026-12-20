@@ -1,14 +1,15 @@
 """Tests for looking one named offer up again before renting it."""
 
 import json
+from decimal import Decimal
 
 import pytest
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.offer_lookup import look_up_offer
-from vast_engine.offer_query import Requirement
-from vast_engine.offer_validation import (
+from compute_ops.providers.vast.offer_lookup import look_up_offer
+from compute_ops.providers.vast.offer_query import Requirement
+from compute_ops.providers.vast.offer_validation import (
     OfferGoneError,
     OfferUnsuitableError,
     check_offer,
@@ -49,7 +50,7 @@ def test_an_offer_is_asked_for_by_the_field_vast_ai_actually_matches() -> None:
 def test_the_lookup_quotes_the_same_disk_the_search_did() -> None:
     transport = ScriptedTransport([ok(answer(offer(dph_total=0.1496)))])
     found = look_up_offer(scripted_client(transport), WANTED, 64)
-    assert found.price_per_hour == 0.1496
+    assert found.price_per_hour == Decimal("0.1496")
 
 
 def test_an_answer_about_some_other_offer_is_not_taken_for_this_one() -> None:

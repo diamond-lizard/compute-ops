@@ -14,12 +14,12 @@ from readiness_support import account
 from rental_fixtures import running
 from state_fixtures import bind, viewed
 
-from vast_engine.pin_bootstrap import begin_bootstrap
-from vast_engine.readiness_bootstrap import bootstrap_ready
-from vast_engine.ssh_errors import HostKeyChangedError
-from vast_engine.state.pin_slots import PinSlotError
-from vast_engine.state.pins import host_key, pending_pin
-from vast_engine.state.schema import StateError
+from compute_ops.core.pin_bootstrap import begin_bootstrap
+from compute_ops.core.ssh_errors import HostKeyChangedError
+from compute_ops.core.state.pin_slots import PinSlotError
+from compute_ops.core.state.pins import host_key, pending_pin
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.vast.readiness_bootstrap import bootstrap_ready
 
 if TYPE_CHECKING:
     from pathlib import Path

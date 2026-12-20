@@ -12,10 +12,10 @@ from fake_transport import ScriptedTransport, lost_connection
 from pin_support import slot_file
 from resource_fixtures import destroyed, live
 
-from vast_engine.instance_states import InstanceAbsentError
-from vast_engine.retry_errors import AmbiguousOutcomeError
-from vast_engine.state.local_inventory import SlotState
-from vast_engine.state.snapshots import observe
+from compute_ops.core.state.local_inventory import SlotState
+from compute_ops.core.state.snapshots import observe
+from compute_ops.providers.vast.instance_states import InstanceAbsentError
+from compute_ops.providers.vast.retry_errors import AmbiguousOutcomeError
 
 pytest_plugins = ("installed_fixtures",)
 

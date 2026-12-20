@@ -6,12 +6,12 @@ from typing import TYPE_CHECKING
 
 from state_fixtures import viewed
 
-from vast_engine.state.connections import connection
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.recovery import require_recovery
-from vast_engine.state.recovery_assessment import Assessment, complete_recovery
-from vast_engine.state.recovery_checks import require_settled
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.recovery import require_recovery
+from compute_ops.core.state.recovery_assessment import Assessment, complete_recovery
+from compute_ops.core.state.recovery_checks import require_settled
 
 if TYPE_CHECKING:
     from destroy_support import Site

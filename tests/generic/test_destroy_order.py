@@ -11,7 +11,7 @@ from destroy_records import fresh_rental, reused_rental
 from destroy_support import destroy_instance, destroy_volume
 from fake_transport import ScriptedTransport
 
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.schema import StateError
 
 pytest_plugins = ("installed_fixtures",)
 

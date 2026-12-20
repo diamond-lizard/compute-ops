@@ -11,14 +11,14 @@ from destroy_ledger import recorded
 from forget_support import forget
 from resource_fixtures import adopted
 
-from vast_engine.identity import ResourceKind
+from compute_ops.providers.base.identity import ResourceKind
 
 pytest_plugins = ("installed_fixtures",)
 
 if TYPE_CHECKING:
     from destroy_support import Site
 
-    from vast_engine.state.bindings import VerifiedAccount
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
 @dataclass(slots=True)

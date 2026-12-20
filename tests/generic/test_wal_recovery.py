@@ -12,15 +12,15 @@ import pytest
 from state_support import SECOND
 from wal_support import committed, fresh, sidecar
 
-from vast_engine.state.bindings import account_id
-from vast_engine.state.database import change, snapshot, verify_integrity
-from vast_engine.state.installation import installation
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout_entries import MARKER, RECEIPT
-from vast_engine.state.locks import writer
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
-from vast_engine.state.transactions import Stamp, inspect_state, stamp
+from compute_ops.core.state.bindings import account_id
+from compute_ops.core.state.database import change, snapshot, verify_integrity
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout_entries import MARKER, RECEIPT
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
+from compute_ops.core.state.transactions import Stamp, inspect_state, stamp
 
 if TYPE_CHECKING:
     from pathlib import Path

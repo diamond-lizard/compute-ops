@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from vast_engine.reconcile_types import ReconciliationPayload
+    from compute_ops.core.reconcile_types import ReconciliationPayload
 
 VANISHED_LABEL = "compute_ops_aa661f3dc8f845d2a410a1eff80f1424"
 LIVE_LABEL = "compute_ops_a9"

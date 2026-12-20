@@ -1,8 +1,8 @@
 """Tests for the rules recovery obeys, and for what it tells the operator."""
 
-from vast_engine.config_schema import RetryConfig
-from vast_engine.retry_reporting import RetryNotice, format_notice
-from vast_engine.retry_rules import backoff_seconds
+from compute_ops.core.config_schema import RetryConfig
+from compute_ops.core.retry_reporting import RetryNotice, format_notice
+from compute_ops.providers.vast.retry_rules import backoff_seconds
 
 
 def test_waits_grow_but_never_pass_their_firm_ceiling() -> None:

@@ -14,9 +14,9 @@ from forget_support import Tripwire, agreed, answered, forget
 from resource_fixtures import adopted
 from state_fixtures import ScriptedOwner
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.identity import ResourceKind
-from vast_engine.state.schema import StateError
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -10,18 +10,18 @@ from cleanup_support import exhausted_disk, possible_instance, rechecked
 from deletion_support import LIVE
 from state_support import ACCOUNT, observed
 
-from vast_engine.state.attempts import read_attempt
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.release_evidence import (
+from compute_ops.core.state.attempts import read_attempt
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.release_evidence import (
     Release,
     ReleaseReason,
     Settlement,
     released_label,
 )
-from vast_engine.state.schema import StateError
-from vast_engine.state.settlement import release_attempt
-from vast_engine.state.unresolved_attempts import unresolved
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.settlement import release_attempt
+from compute_ops.core.state.unresolved_attempts import unresolved
 
 if TYPE_CHECKING:
     from pathlib import Path

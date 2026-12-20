@@ -13,15 +13,15 @@ from host_key_state import recovering, trusts
 from pin_support import slot_file
 from state_support import ACCOUNT as OWNER
 
-from vast_engine.host_key_replacement import replace_host_key
-from vast_engine.host_key_types import HostKeyOutcome
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation import installation
-from vast_engine.state.pin_evidence import PinFile, PinSource
-from vast_engine.state.pin_standing import PinUse, pin_standing
-from vast_engine.state.pins import host_key, pending_pin
-from vast_engine.state.recovery import pending_recovery
-from vast_engine.state.transactions import stamp
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.pin_evidence import PinFile, PinSource
+from compute_ops.core.state.pin_standing import PinUse, pin_standing
+from compute_ops.core.state.pins import host_key, pending_pin
+from compute_ops.core.state.recovery import pending_recovery
+from compute_ops.core.state.transactions import stamp
+from compute_ops.providers.vast.host_key_replacement import replace_host_key
+from compute_ops.providers.vast.host_key_types import HostKeyOutcome
 
 if TYPE_CHECKING:
     from pathlib import Path

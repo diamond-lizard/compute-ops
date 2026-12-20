@@ -13,8 +13,8 @@ from readiness_support import account
 from rental_fixtures import running
 from state_fixtures import viewed
 
-from vast_engine.readiness_bootstrap import bootstrap_ready
-from vast_engine.state.pins import host_key
+from compute_ops.core.state.pins import host_key
+from compute_ops.providers.vast.readiness_bootstrap import bootstrap_ready
 
 pytest_plugins = ("installed_fixtures",)
 

@@ -8,7 +8,11 @@ risk.
 
 from typing import TYPE_CHECKING
 
-from vast_engine.http_types import HttpRequest, HttpResponse, NetworkFailureError
+from compute_ops.providers.vast.http_types import (
+    HttpRequest,
+    HttpResponse,
+    NetworkFailureError,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -38,23 +42,23 @@ class ScriptedTransport:
 
 def ok(body: str = '{"success": true}') -> HttpResponse:
     """Return a successful answer carrying a JSON body."""
-    return HttpResponse(200, body)
+    return HttpResponse(200, body.encode())
 
 
 def rate_limited() -> HttpResponse:
     """Return the answer vast.ai gives when asked to slow down."""
-    return HttpResponse(429, "API requests too frequent: endpoint threshold=4.5")
+    return HttpResponse(429, b"API requests too frequent: endpoint threshold=4.5")
 
 
 def server_error() -> HttpResponse:
     """Return an answer that vast.ai itself failed to produce properly."""
-    return HttpResponse(502, "<html>bad gateway</html>")
+    return HttpResponse(502, b"<html>bad gateway</html>")
 
 
 def refused(status: int, error: str, message: str) -> HttpResponse:
     """Return a refusal in the shape vast.ai most commonly uses."""
     body = f'{{"success": false, "error": "{error}", "msg": "{message}"}}'
-    return HttpResponse(status, body)
+    return HttpResponse(status, body.encode())
 
 
 def lost_connection() -> NetworkFailureError:

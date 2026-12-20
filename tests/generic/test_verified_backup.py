@@ -7,14 +7,14 @@ from typing import TYPE_CHECKING
 import pytest
 from installation_support import install
 
-from vast_engine.state.backup import backup_state
-from vast_engine.state.backup_manifest_codec import decode_manifest
-from vast_engine.state.backup_media import BackupMedia
-from vast_engine.state.backup_snapshot_files import NAME
-from vast_engine.state.database import snapshot
-from vast_engine.state.locks import WriterBusyError, writer
-from vast_engine.state.schema import StateError
-from vast_engine.state.transactions import stamp
+from compute_ops.core.state.backup import backup_state
+from compute_ops.core.state.backup_manifest_codec import decode_manifest
+from compute_ops.core.state.backup_media import BackupMedia
+from compute_ops.core.state.backup_snapshot_files import NAME
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.locks import WriterBusyError, writer
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.transactions import stamp
 
 if TYPE_CHECKING:
     from pathlib import Path

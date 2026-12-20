@@ -17,22 +17,22 @@ from attempt_support import (
 )
 from state_support import ACCOUNT, SECOND, new_id, observed, staged
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.attempts import AttemptStatus, read_attempt
-from vast_engine.state.cleanup_state import cleanup_state
-from vast_engine.state.confirmation import record_result
-from vast_engine.state.creation_result import adopt_manual
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.resources import Observation, Provenance, Target, recorded
-from vast_engine.state.schema import StateError
-from vast_engine.state.unresolved_attempts import unresolved
+from compute_ops.core.state.attempts import AttemptStatus, read_attempt
+from compute_ops.core.state.cleanup_state import cleanup_state
+from compute_ops.core.state.confirmation import record_result
+from compute_ops.core.state.creation_result import adopt_manual
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.resources import Observation, Provenance, Target, recorded
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unresolved_attempts import unresolved
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.rental import Rental
-    from vast_engine.state.terms import Quote
+    from compute_ops.core.state.rental import Rental
+    from compute_ops.core.state.terms import Quote
 
 
 @pytest.mark.parametrize(("policy", "quote"), [(POLICY, INSTANCE), (FRESH, VOLUME)])

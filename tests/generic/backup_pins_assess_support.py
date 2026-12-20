@@ -9,14 +9,14 @@ from typing import TYPE_CHECKING
 from backup_pins_support import parent_of, put, settled, take
 from pin_support import fingerprints
 
-from vast_engine.state.pin_slots import slot_name
+from compute_ops.core.state.pin_slots import slot_name
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from vast_engine.state.backup_pins_compare import Finding
-    from vast_engine.state.pin_files import Reader
+    from compute_ops.core.state.backup_pins_compare import Finding
+    from compute_ops.core.state.pin_files import Reader
 
 ONE = slot_name(1)
 TWO = slot_name(2)

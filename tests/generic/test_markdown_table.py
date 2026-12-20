@@ -1,6 +1,6 @@
 """Tests for the markdown table renderer itself."""
 
-from vast_engine.markdown_table import markdown_table
+from compute_ops.core.markdown_table import markdown_table
 
 
 def test_columns_are_padded_to_the_widest_cell() -> None:

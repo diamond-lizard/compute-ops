@@ -10,23 +10,23 @@ from typing import TYPE_CHECKING
 from installation_support import install
 from observation_support import advance
 
-from vast_engine.state.backup_directory import staged_directory
-from vast_engine.state.backup_parent import Parent
-from vast_engine.state.backup_pins import CopiedPins, assess_pins, copy_pins
-from vast_engine.state.database import snapshot
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
+from compute_ops.core.state.backup_directory import staged_directory
+from compute_ops.core.state.backup_parent import Parent
+from compute_ops.core.state.backup_pins import CopiedPins, assess_pins, copy_pins
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
 
 if TYPE_CHECKING:
     import sqlite3
     from collections.abc import Iterator
     from pathlib import Path
 
-    from vast_engine.state.backup_pins_compare import Finding
-    from vast_engine.state.filesystem import Filesystem
-    from vast_engine.state.installation import Installation
-    from vast_engine.state.pin_files import Reader
+    from compute_ops.core.state.backup_pins_compare import Finding
+    from compute_ops.core.state.filesystem import Filesystem
+    from compute_ops.core.state.installation import Installation
+    from compute_ops.core.state.pin_files import Reader
 
 
 @dataclass(frozen=True, slots=True)

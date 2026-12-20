@@ -10,10 +10,10 @@ from pin_support import slot_file
 from resource_fixtures import adopted
 from state_fixtures import viewed
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.local_inventory import SlotState
-from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.snapshots import observe
+from compute_ops.core.state.local_inventory import SlotState
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.core.state.snapshots import observe
+from compute_ops.providers.base.identity import ResourceKind
 
 pytest_plugins = ("installed_fixtures",)
 

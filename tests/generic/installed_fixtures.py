@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 import pytest
 from destroy_support import Site, site, site_from_bound
 
-from vast_engine.state.installation_files import DATABASE
-from vast_engine.state.layout_entries import GUARD, MARKER, RECEIPT, WRITER
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.layout_entries import GUARD, MARKER, RECEIPT, WRITER
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path

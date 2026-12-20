@@ -13,11 +13,11 @@ from fake_transport import ScriptedTransport, ok
 from resource_fixtures import adopted
 from state_fixtures import viewed
 
-from vast_engine.identity import ResourceKind
-from vast_engine.instance_preview import instance_preview_for
-from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.instance_preview import instance_preview_for
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -12,22 +12,22 @@ from recovery_support import assessment, install, resolution
 from startup_support import startup
 from state_support import ACCOUNT, new_id
 
-from vast_engine.state.attempts import read_attempt
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.pin_evidence import PinFile, PinRequest
-from vast_engine.state.pin_settlement import settle_pin
-from vast_engine.state.pin_writes import begin_pin
-from vast_engine.state.pins import pending_pin, usable_pin
-from vast_engine.state.readiness import readiness
-from vast_engine.state.recovery import require_recovery
-from vast_engine.state.recovery_assessment import complete_recovery
-from vast_engine.state.recovery_progress import Action
-from vast_engine.state.resources import recorded
-from vast_engine.state.retention import Retention, retain
-from vast_engine.state.schema import StateError
-from vast_engine.state.unresolved_attempts import unresolved
+from compute_ops.core.state.attempts import read_attempt
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.pin_evidence import PinFile, PinRequest
+from compute_ops.core.state.pin_settlement import settle_pin
+from compute_ops.core.state.pin_writes import begin_pin
+from compute_ops.core.state.pins import pending_pin, usable_pin
+from compute_ops.core.state.readiness import readiness
+from compute_ops.core.state.recovery import require_recovery
+from compute_ops.core.state.recovery_assessment import complete_recovery
+from compute_ops.core.state.recovery_progress import Action
+from compute_ops.core.state.resources import recorded
+from compute_ops.core.state.retention import Retention, retain
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unresolved_attempts import unresolved
 
 if TYPE_CHECKING:
     from pathlib import Path

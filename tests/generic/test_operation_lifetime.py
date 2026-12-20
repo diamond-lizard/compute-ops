@@ -10,13 +10,13 @@ from installation_support import install, restore_copy
 from operation_support import busy, decision, destroy, object_path, start, update
 from state_support import ACCOUNT
 
-from vast_engine.state.attempts import mark_unclear
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_handoff import debit
-from vast_engine.state.operations import resume
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.attempts import mark_unclear
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_handoff import debit
+from compute_ops.core.state.operations import resume
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path

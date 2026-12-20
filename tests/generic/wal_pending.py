@@ -10,15 +10,15 @@ from attempt_support import POLICY
 from retrieval_support import pinned
 from wal_support import sidecar
 
-from vast_engine.identity import ResourceId, ResourceKind
-from vast_engine.state.connections import connection
-from vast_engine.state.creation_result import adopt_manual
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_slots import inspect_pins
-from vast_engine.state.resources import Observation, Target
-from vast_engine.state.snapshots import local_evidence
-from vast_engine.state.transactions import transaction
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.creation_result import adopt_manual
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_slots import inspect_pins
+from compute_ops.core.state.resources import Observation, Target
+from compute_ops.core.state.snapshots import local_evidence
+from compute_ops.core.state.transactions import transaction
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
     from retrieval_support import Pinned
 
-    from vast_engine.state.bindings import VerifiedAccount
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
 def _commit_and_wait(root: Path, account: VerifiedAccount, channel: Connection) -> None:

@@ -12,8 +12,8 @@ from fake_terminal import FakeTerminal
 from installation_support import restore_copy
 from shown_support import shown
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -22,8 +22,8 @@ if TYPE_CHECKING:
     from destroy_support import Site
     from fake_transport import ScriptedTransport
 
-    from vast_engine.destroy_flow import Plan
-    from vast_engine.state.resources import Resource
+    from compute_ops.core.state.resources import Resource
+    from compute_ops.providers.vast.destroy_flow import Plan
 
 
 def restore(place: Site) -> None:

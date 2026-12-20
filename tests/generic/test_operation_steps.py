@@ -11,21 +11,21 @@ from operation_support import busy, decision, start, update
 from recovery_execution_support import actions, approve, restored
 from state_support import ACCOUNT
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.attempts import AttemptStatus, mark_unclear, read_attempt
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_steps import step
-from vast_engine.state.recovery_progress import Action, Resolution
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.attempts import AttemptStatus, mark_unclear, read_attempt
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_steps import step
+from compute_ops.core.state.recovery_progress import Action, Resolution
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.attempts import Attempt
-    from vast_engine.state.locks import WriterLock
+    from compute_ops.core.state.attempts import Attempt
+    from compute_ops.core.state.locks import WriterLock
 
 
 def abort_midway(owner: WriterLock, sent: Attempt) -> None:

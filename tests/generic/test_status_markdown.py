@@ -2,8 +2,8 @@
 
 from payload_support import WORK
 
-from vast_engine.reconcile_types import ResourceView
-from vast_engine.status_render import status_markdown
+from compute_ops.core.reconcile_types import ResourceView
+from compute_ops.providers.vast.status_render import status_markdown
 
 LONG_LABEL = "compute_ops_" + "ab12cd34" * 5
 INSTANCE = ResourceView("instance", LONG_LABEL, vast_id=9, machine_id=6)

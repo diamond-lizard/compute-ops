@@ -12,20 +12,20 @@ from publication_barrier_support import ReceiptBarrier
 from publication_support import publish_copy, storage
 from state_support import ACCOUNT
 
-from vast_engine.state.installation import installation
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout_entries import RECEIPT
-from vast_engine.state.locks import writer
-from vast_engine.state.native_rename import Move
-from vast_engine.state.publication import ensure_bound, finish_publication
-from vast_engine.state.publication_receipt import Stable
-from vast_engine.state.publication_switch import UncertainPublicationError
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout_entries import RECEIPT
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.native_rename import Move
+from compute_ops.core.state.publication import ensure_bound, finish_publication
+from compute_ops.core.state.publication_receipt import Stable
+from compute_ops.core.state.publication_switch import UncertainPublicationError
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.transactions import Stamp
 
 
 def _publish(fault: ReceiptBarrier, prior: Stamp | None) -> None:

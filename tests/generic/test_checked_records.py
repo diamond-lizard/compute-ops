@@ -9,8 +9,8 @@ from checked_provider import provider
 from checked_support import PIN_LINE, RecordingRunner
 from pin_support import slot_file
 
-from vast_engine.checked_connection import run_checked
-from vast_engine.unverified_pin import UnverifiedPinError
+from compute_ops.core.unverified_pin import UnverifiedPinError
+from compute_ops.providers.vast.checked_connection import run_checked
 
 pytest_plugins = ("carried_pin_fixtures",)
 

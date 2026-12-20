@@ -7,9 +7,9 @@ from fake_ssh import ScriptedSsh, key_changed, ready, refused, unreachable
 from fake_waiting import FakeClock, instant_waiting
 from readiness_support import access_to, account, account_gone, account_states
 
-from vast_engine.instance_states import InstanceAbsentError
-from vast_engine.readiness import wait_until_ready
-from vast_engine.ssh_errors import HostKeyChangedError, SshAuthenticationError
+from compute_ops.core.ssh_errors import HostKeyChangedError, SshAuthenticationError
+from compute_ops.providers.vast.instance_states import InstanceAbsentError
+from compute_ops.providers.vast.readiness import wait_until_ready
 
 
 def test_a_refused_key_is_not_something_to_keep_waiting_for() -> None:

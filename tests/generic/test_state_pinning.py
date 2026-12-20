@@ -9,14 +9,14 @@ import pytest
 from startup_support import startup
 from state_support import ACCOUNT, observed
 
-from vast_engine.state.bootstrap import record_ssh
-from vast_engine.state.database import snapshot
-from vast_engine.state.pin_evidence import PinFile, PinRequest, PinSource
-from vast_engine.state.pin_settlement import settle_pin
-from vast_engine.state.pin_writes import begin_pin
-from vast_engine.state.pins import host_key, pending_pin, usable_pin
-from vast_engine.state.readiness import readiness
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.bootstrap import record_ssh
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.pin_evidence import PinFile, PinRequest, PinSource
+from compute_ops.core.state.pin_settlement import settle_pin
+from compute_ops.core.state.pin_writes import begin_pin
+from compute_ops.core.state.pins import host_key, pending_pin, usable_pin
+from compute_ops.core.state.readiness import readiness
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

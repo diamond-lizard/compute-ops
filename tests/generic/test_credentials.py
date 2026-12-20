@@ -4,13 +4,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from vast_engine.command_runner import CommandResult, CommandRunner
-from vast_engine.credential_errors import (
+from compute_ops.core.command_runner import CommandResult, CommandRunner
+from compute_ops.core.credential_errors import (
     EmptyEntryError,
     EntryUnreadableError,
     PassUnavailableError,
 )
-from vast_engine.credentials import read_api_key
+from compute_ops.providers.vast.credentials import read_api_key
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

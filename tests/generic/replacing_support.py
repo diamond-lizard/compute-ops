@@ -12,10 +12,10 @@ from operation_support import decision
 from pin_replace_support import NEW_BYTES, begin, sibling
 from pin_support import slot_file, slot_state, write_key
 
-from vast_engine.state.backup_pins_source import source_pins
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_handoff import settle
-from vast_engine.state.pin_paths import pinned_hosts, writer_tree
+from compute_ops.core.state.backup_pins_source import source_pins
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_handoff import settle
+from compute_ops.core.state.pin_paths import pinned_hosts, writer_tree
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -5,14 +5,14 @@
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-from vast_engine.state.operation_write import Decision, write
+from compute_ops.core.state.operation_write import Decision, write
 
 if TYPE_CHECKING:
     import sqlite3
     from collections.abc import Callable, Iterator
 
-    from vast_engine.state.installation import Installation
-    from vast_engine.state.recovery_progress import Resolution
+    from compute_ops.core.state.installation import Installation
+    from compute_ops.core.state.recovery_progress import Resolution
 
 
 @contextmanager

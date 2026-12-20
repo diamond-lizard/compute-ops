@@ -16,12 +16,12 @@ from migration_atomic_support import (
 )
 from migration_source_support import EXTRA, VERSION, evidence_v2
 
-from vast_engine.state.backup_snapshot_evidence import (
+from compute_ops.core.state.backup_snapshot_evidence import (
     SnapshotMismatchError,
     capture,
 )
-from vast_engine.state.migration_atomic import MigrationStep
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.migration_atomic import MigrationStep
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

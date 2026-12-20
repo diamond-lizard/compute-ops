@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING
 import pytest
 from pin_support import TARGET, never, pending_instance, slot_file, write_key
 
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_files import read_pin
-from vast_engine.state.pin_paths import slot_path
-from vast_engine.state.pin_slots import PinSlotError
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_files import read_pin
+from compute_ops.core.state.pin_paths import slot_path
+from compute_ops.core.state.pin_slots import PinSlotError
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

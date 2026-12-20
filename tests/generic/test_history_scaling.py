@@ -8,19 +8,19 @@ from typing import TYPE_CHECKING, Final
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, prepared
 from state_support import ACCOUNT, new_id, staged
 
-from vast_engine.state.connections import connection
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.history import archive, archived_at
-from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.retry import retry_wait
-from vast_engine.state.transactions import stamp, transaction
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.history import archive, archived_at
+from compute_ops.core.state.rejections import Rejection, reject
+from compute_ops.core.state.retry import retry_wait
+from compute_ops.core.state.transactions import stamp, transaction
 
 if TYPE_CHECKING:
     import sqlite3
     from pathlib import Path
 
-    from vast_engine.state.rental import Rental
-    from vast_engine.state.terms import Quote
+    from compute_ops.core.state.rental import Rental
+    from compute_ops.core.state.terms import Quote
 
 _BATCH: Final = 256
 

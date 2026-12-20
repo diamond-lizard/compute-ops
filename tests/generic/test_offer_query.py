@@ -1,6 +1,10 @@
 """Tests for turning what an operator wants into a marketplace query."""
 
-from vast_engine.offer_query import OfferFilters, Requirement, build_query
+from compute_ops.providers.vast.offer_query import (
+    OfferFilters,
+    Requirement,
+    build_query,
+)
 
 
 def needing(gpu_count: int = 1, gpu_ram_gb: float = 12.0) -> Requirement:

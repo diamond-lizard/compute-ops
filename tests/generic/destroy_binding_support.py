@@ -13,15 +13,15 @@ from fake_transport import ScriptedTransport
 from recovery_site_checks import complete
 from resource_fixtures import adopted
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from destroy_support import Site
 
-    from vast_engine.destroy_preview import DestructionPreview
+    from compute_ops.core.destroy_preview import DestructionPreview
 
 
 def other_volume(place: Site) -> None:

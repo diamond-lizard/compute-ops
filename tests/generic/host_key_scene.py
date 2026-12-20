@@ -11,15 +11,15 @@ from fake_transport import ok
 from host_key_fakes import Observer, Transport, Verifier
 from retrieval_support import ENDPOINT, INSTANCE_ANSWER
 
-from vast_engine.host_key_types import HostKeyAccess, HostKeyRequest
-from vast_engine.state.pin_evidence import PinTarget
+from compute_ops.core.state.pin_evidence import PinTarget
+from compute_ops.providers.vast.host_key_types import HostKeyAccess, HostKeyRequest
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from retrieval_support import Pinned
 
-    from vast_engine.state.bindings import VerifiedAccount
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 OLD, NEW = "SHA256:first", "SHA256:second"
 

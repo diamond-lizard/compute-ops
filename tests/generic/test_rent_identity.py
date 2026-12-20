@@ -11,10 +11,10 @@ from fake_rental import CREATED, offer_answer, request
 from fake_transport import ok
 from report_support import OURS, client_for, listed
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.reconcile import reconcile
-from vast_engine.rent import rent_named_offer
-from vast_engine.tool_identity import DEFAULT_TOOL_IDENTITY
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
+from compute_ops.providers.vast.reconcile import reconcile
+from compute_ops.providers.vast.rent import rent_named_offer
 
 if TYPE_CHECKING:
     from pathlib import Path

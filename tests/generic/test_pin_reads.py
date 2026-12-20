@@ -11,13 +11,13 @@ from installation_support import restore_copy
 from pin_support import fingerprints, slot_file, write_key
 from retrieval_support import ENDPOINT, pinned
 
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_evidence import PinFile, PinTarget
-from vast_engine.state.pin_reads import read_pin_in, slot_location
-from vast_engine.state.pin_slots import PinSlotError
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_evidence import PinFile, PinTarget
+from compute_ops.core.state.pin_reads import read_pin_in, slot_location
+from compute_ops.core.state.pin_slots import PinSlotError
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path

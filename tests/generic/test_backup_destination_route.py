@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING
 import pytest
 from backup_destination_support import make_root, opened, outside, refused
 
-from vast_engine.state.backup_destination import backup_destination
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_destination import backup_destination
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

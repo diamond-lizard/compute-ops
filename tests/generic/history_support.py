@@ -7,11 +7,11 @@ from typing import TYPE_CHECKING
 from attempt_support import INSTANCE, POLICY, prepared
 from state_support import ACCOUNT, new_id, observed
 
-from vast_engine.state.attempts import Attempt, AttemptStatus, read_attempt
-from vast_engine.state.connections import connection
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.history import archive
-from vast_engine.state.rejections import Rejection, reject
+from compute_ops.core.state.attempts import Attempt, AttemptStatus, read_attempt
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.history import archive
+from compute_ops.core.state.rejections import Rejection, reject
 
 if TYPE_CHECKING:
     from deletion_support import Ledger

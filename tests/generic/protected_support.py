@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     import os
     from pathlib import Path
 
-    from vast_engine.state.publication_context import Storage
+    from compute_ops.core.state.publication_context import Storage
 
 
 def alternate(anchor: Path, target: Path, *, nested: bool = False) -> Storage:

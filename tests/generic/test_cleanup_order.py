@@ -13,15 +13,15 @@ from deletion_support import DISK, LIVE
 from startup_support import startup
 from state_support import ACCOUNT, owned
 
-from vast_engine.state.cleanup_state import cleanup_state
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.delete_resolution import observe_absence
-from vast_engine.state.deletion_types import Presence
-from vast_engine.state.deletions import pending_for
-from vast_engine.state.resources import recorded
-from vast_engine.state.schema import StateError
-from vast_engine.state.volume_risk import require_reusable
+from compute_ops.core.state.cleanup_state import cleanup_state
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.delete_resolution import observe_absence
+from compute_ops.core.state.deletion_types import Presence
+from compute_ops.core.state.deletions import pending_for
+from compute_ops.core.state.resources import recorded
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.volume_risk import require_reusable
 
 if TYPE_CHECKING:
     from pathlib import Path

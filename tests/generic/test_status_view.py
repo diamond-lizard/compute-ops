@@ -10,11 +10,11 @@ from report_support import INSTANCE_ANSWER, NOW, access_of, client_for, listed, 
 from resource_fixtures import adopted
 from retrieval_support import config, pinned_in
 
-from vast_engine.identity import ResourceKind
-from vast_engine.reconcile import reconcile
-from vast_engine.reconcile_types import Reconciliation, ResourceView
-from vast_engine.status_render import status_markdown
-from vast_engine.status_view import status_rows
+from compute_ops.core.reconcile_types import Reconciliation, ResourceView
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.reconcile import reconcile
+from compute_ops.providers.vast.status_render import status_markdown
+from compute_ops.providers.vast.status_view import status_rows
 
 pytest_plugins = ("installed_fixtures",)
 
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from destroy_support import Site
     from state_fixtures import Bound
 
-    from vast_engine.usable_known_hosts import PinLookup
+    from compute_ops.core.usable_known_hosts import PinLookup
 
 GONE_ANSWER = '{"instances": null}'
 VOLUME = ResourceView("volume", "volume-1", vast_id=55, machine_id=1)

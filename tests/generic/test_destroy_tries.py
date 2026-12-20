@@ -12,7 +12,7 @@ from destroy_support import destroy_instance
 from destroy_transports import Charged
 from fake_transport import ScriptedTransport, lost_connection
 
-from vast_engine.retry_errors import AmbiguousOutcomeError
+from compute_ops.providers.vast.retry_errors import AmbiguousOutcomeError
 
 pytest_plugins = ("installed_fixtures",)
 
