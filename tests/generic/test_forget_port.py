@@ -53,7 +53,7 @@ def test_unknown_or_live_evidence_forgets_nothing(installed_site: Site) -> None:
         ([Presence.ABSENT, Presence.UNKNOWN], PresenceUnknownError),
         ([Presence.ABSENT, Presence.LIVE], StillOnAccountError),
     ):
-        with pytest.raises(error, match=OPAQUE):
+        with pytest.raises(error, match=f"instance vast:{OPAQUE}"):
             forgotten(place, Port(script))
     assert recorded(place) == (("instance", OPAQUE),)
 

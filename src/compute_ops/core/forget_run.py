@@ -33,7 +33,7 @@ def require_absent(observer: Observer, target: Target) -> None:
     """Refuse unless a complete listing of this kind shows the target absent."""
     presence = observer.observe(target, inventory=True)
     if presence is Presence.LIVE:
-        raise StillOnAccountError(target.kind.value, target.identity.native_id)
+        raise StillOnAccountError(target.kind.value, target.qualified)
     if presence is Presence.UNKNOWN:
         raise PresenceUnknownError(target)
 

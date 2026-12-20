@@ -6,10 +6,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from compute_ops.core.deletion_port import PresenceUnknownError
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.installation import installation
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from compute_ops.core.deletion_port import DeletionPort, Target
     from compute_ops.providers.base.verified_account import VerifiedAccount
@@ -76,10 +79,21 @@ def forget_command(target: Target, command: str) -> str:
     return f"{command} forget --{target.kind.value} {target.qualified}"
 
 
-def stalled(target: Target, remaining: int, error: Exception | None) -> Result:
-    """Describe a deletion still pending after an expected provider refusal."""
-    unread = isinstance(error, PresenceUnknownError)
-    status = Status.UNKNOWN if unread else Status.REFUSED
-    return Result(
-        target, status, f"{error or 'unfinished'}; {remaining} tries remain; {BILLING}"
-    )
+def stalled(
+    target: Target, remaining: int, error: Exception | None, *, refused: bool
+) -> Result:
+    """Describe a pending deletion: refused only on a recorded receipt, else unknown."""
+    status = Status.REFUSED if refused else Status.UNKNOWN
+    note = f"{remaining} tries remain; {BILLING}"
+    return Result(target, status, f"{error or 'unfinished'}; {note}")
+
+
+def refused_since(root: Path, delete_id: str, spent: int) -> bool:
+    """Return whether the newest try after the first ``spent`` has a refusal."""
+    with installation(root) as tree, snapshot(tree) as db:
+        row = db.execute(
+            "SELECT reason_code FROM delete_try WHERE delete_id = ? AND ordinal > ? "
+            "ORDER BY ordinal DESC LIMIT 1",
+            (delete_id, spent),
+        ).fetchone()
+    return row is not None and row[0] in (Reply.REFUSED.value, Reply.IN_USE.value)

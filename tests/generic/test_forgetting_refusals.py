@@ -46,7 +46,7 @@ def test_refuses_while_the_account_still_lists_the_instance(
 ) -> None:
     place = installed_site
     adopted(place.bound, "9", ResourceKind.INSTANCE)
-    with pytest.raises(StillOnAccountError, match="instance 9"):
+    with pytest.raises(StillOnAccountError, match="instance vast:9"):
         attempt(place, ResourceKind.INSTANCE, 9, LISTING)
     assert recorded(place) == (("instance", "9"),)
 
@@ -55,7 +55,7 @@ def test_refuses_while_the_account_still_lists_the_volume(installed_site: Site) 
     place = installed_site
     adopted(place.bound, "7", ResourceKind.VOLUME)
     listed = ok('{"volumes": [{"id": 7}]}')
-    with pytest.raises(StillOnAccountError, match="volume 7"):
+    with pytest.raises(StillOnAccountError, match="volume vast:7"):
         attempt(place, ResourceKind.VOLUME, 7, listed)
     assert recorded(place) == (("volume", "7"),)
 
@@ -92,6 +92,6 @@ def test_a_resource_that_reappears_during_the_prompt_is_not_forgotten(
 ) -> None:
     place = installed_site
     adopted(place.bound, "9", ResourceKind.INSTANCE)
-    with pytest.raises(StillOnAccountError, match="instance 9"):
+    with pytest.raises(StillOnAccountError, match="instance vast:9"):
         attempt(place, ResourceKind.INSTANCE, 9, EMPTY, LISTING)
     assert recorded(place) == (("instance", "9"),)

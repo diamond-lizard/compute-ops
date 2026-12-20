@@ -11,6 +11,7 @@ from compute_ops.core.destroy_resume_results import (
     Status,
     destroy_command,
     forget_command,
+    refused_since,
     stalled,
     what,
 )
@@ -54,7 +55,8 @@ def outcome(
         text = f"no deletion tries remain for {what(target)}; {BILLING}"
         again = destroy_command(target, command)
         return Result(target, Status.EXHAUSTED, f"{text}. Check, then '{again}'")
-    return stalled(target, now.remaining, error)
+    refused = refused_since(tries.owner.root, intent.delete_id, intent.spent)
+    return stalled(target, now.remaining, error, refused=refused)
 
 
 def resume_one(
@@ -81,12 +83,8 @@ def resume_one(
     check = TargetCheck(intent.identity, intent.kind, presence)
     port, proof = resolved.port, resolved.proof
     tries = Tries(port, access, owner, proof, target, intent.budget, sleep)
-    expected: tuple[type[Exception], ...] = (
-        BudgetSpentError,
-        PresenceUnknownError,
-        RefusedError,
-        *resolved.refusals,
-    )
+    local = (BudgetSpentError, PresenceUnknownError, RefusedError)
+    expected: tuple[type[Exception], ...] = (*local, *resolved.refusals)
     error: Exception | None = None
     try:
         resume(owner, tries.decision(), intent.op_id)

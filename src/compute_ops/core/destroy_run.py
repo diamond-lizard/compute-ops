@@ -64,7 +64,7 @@ def destroy(
         try:
             gone = is_gone(target, preview, check)
         except TargetGoneError:
-            # Absence is established: finish any disposal a past run left.
+            # A missing exact read can reach here; only finish a disposal begun earlier.
             dispose_pin(owner, proof, target.identity, target.kind, access.clock())
             raise
         dispose_pin(owner, proof, target.identity, target.kind, access.clock())

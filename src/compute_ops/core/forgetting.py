@@ -29,10 +29,10 @@ class NothingRecordedError(Exception):
 class StillOnAccountError(Exception):
     """Raised when the provider still lists what was asked to forget."""
 
-    def __init__(self, kind: str, native_id: str) -> None:
-        """Record which kind of resource the provider still holds."""
+    def __init__(self, kind: str, qualified: str) -> None:
+        """Record which resource the provider still lists, by qualified ID."""
         super().__init__(
-            f"vast.ai still lists {kind} {native_id}; forgetting the local "
+            f"the provider still lists {kind} {qualified}; forgetting the local "
             f"record would hide something real. Destroy it first if that is "
             f"what you want"
         )
