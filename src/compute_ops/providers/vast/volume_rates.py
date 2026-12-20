@@ -2,9 +2,9 @@
 # Check a volume capacity's two live rates against the accepted ones and each other.
 """The hourly equivalent depends on the requested size, so it is checked with it."""
 
-from decimal import Decimal
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
+from compute_ops.providers.vast.quote_prices import volume_prices_agree
 from compute_ops.providers.vast.rent_terms import volume_terms
 from compute_ops.providers.vast.volume_capacity import (
     StorageRateMissingError,
@@ -16,9 +16,6 @@ from compute_ops.providers.vast.wire_numbers import exact
 if TYPE_CHECKING:
     from compute_ops.core.state.terms import Quote
     from compute_ops.providers.vast.vast_payloads import Record
-
-HOURS_PER_MONTH: Final = Decimal(720)
-TOLERANCE: Final = Decimal("0.00001")
 
 
 class VolumeRateChangedError(Exception):
@@ -49,14 +46,6 @@ class VolumeQuoteInconsistentError(Exception):
         super().__init__(message)
 
 
-def consistent(monthly: Decimal, hourly: Decimal, size_gb: int) -> bool:
-    """Return whether 720 x hourly matches monthly x size within 0.001%."""
-    if monthly == 0 or hourly == 0:
-        return monthly == hourly
-    expected = monthly * size_gb
-    return abs(HOURS_PER_MONTH * hourly - expected) <= TOLERANCE * expected
-
-
 def check_rates(chosen: Record, quote: Quote) -> None:
     """Refuse capacity whose rates differ from the accepted ones or each other."""
     accepted = volume_terms(quote)
@@ -71,5 +60,5 @@ def check_rates(chosen: Record, quote: Quote) -> None:
     for what, agreed, live in pairs:
         if agreed != live:
             raise VolumeRateChangedError(quote.handle, what, f"{agreed:f}", f"{live}")
-    if not consistent(monthly, per_hour, accepted.requested_gb):
+    if not volume_prices_agree(monthly, per_hour, accepted.requested_gb):
         raise VolumeQuoteInconsistentError(quote.handle)
