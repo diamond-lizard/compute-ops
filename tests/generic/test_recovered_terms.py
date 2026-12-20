@@ -9,13 +9,13 @@ from attempt_support import INSTANCE, POLICY, identified, prepared
 from deletion_support import LIVE, empty_ledger
 from state_support import ACCOUNT, new_id, observed
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.attempts import mark_unclear
-from vast_engine.state.confirmation import record_result
-from vast_engine.state.database import snapshot
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.resources import Provenance, recorded
-from vast_engine.state.term_reads import accepted_terms, attached_volume
+from compute_ops.core.state.attempts import mark_unclear
+from compute_ops.core.state.confirmation import record_result
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.resources import Provenance, recorded
+from compute_ops.core.state.term_reads import accepted_terms, attached_volume
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -11,11 +11,11 @@ from fake_client import scripted_client
 from shown_support import shown
 from state_fixtures import ScriptedOwner, bind
 
-from vast_engine import destroy_flow
-from vast_engine.confirmation import Confirmation
-from vast_engine.identity import ResourceKind
-from vast_engine.state.deletion_types import DeleteBudget
-from vast_engine.state_access import StateAccess
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.state.deletion_types import DeleteBudget
+from compute_ops.core.state_access import StateAccess
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast import destroy_flow
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from fake_transport import ScriptedTransport
     from state_fixtures import Bound
 
-    from vast_engine.destroy_preview import DestructionPreview
+    from compute_ops.core.destroy_preview import DestructionPreview
 
 
 @dataclass(slots=True)

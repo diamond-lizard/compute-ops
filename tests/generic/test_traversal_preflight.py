@@ -10,13 +10,13 @@ from absent_stage_support import prepare_root
 from installation_support import install
 from publication_support import publish_copy, storage
 
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout_entries import MARKER, RECEIPT, STAGE
-from vast_engine.state.locks import writer
-from vast_engine.state.publication import finish_publication
-from vast_engine.state.publication_receipt import Stable, marker
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout_entries import MARKER, RECEIPT, STAGE
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication import finish_publication
+from compute_ops.core.state.publication_receipt import Stable, marker
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

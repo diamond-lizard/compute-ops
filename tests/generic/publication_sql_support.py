@@ -9,20 +9,20 @@ from typing import TYPE_CHECKING
 
 from publication_support import candidate
 
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.locks import writer
-from vast_engine.state.publication_switch import commit_stage
-from vast_engine.state.sqlite_policy import authorize_reader
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication_switch import commit_stage
+from compute_ops.core.state.sqlite_policy import authorize_reader
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from vast_engine.state.database import SnapshotReader
-    from vast_engine.state.installation import Installation
-    from vast_engine.state.publication_context import Storage
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.database import SnapshotReader
+    from compute_ops.core.state.installation import Installation
+    from compute_ops.core.state.publication_context import Storage
+    from compute_ops.core.state.transactions import Stamp
 
 
 @dataclass(slots=True)

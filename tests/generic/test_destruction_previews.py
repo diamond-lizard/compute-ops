@@ -9,10 +9,10 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 from resource_fixtures import adopted
 
-from vast_engine.destroy_preview import UNCLAIMED, describe_preview
-from vast_engine.identity import ResourceKind
-from vast_engine.instance_preview import instance_preview_for
-from vast_engine.instance_states import InstanceAbsentError
+from compute_ops.core.destroy_preview import UNCLAIMED, describe_preview
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.instance_preview import instance_preview_for
+from compute_ops.providers.vast.instance_states import InstanceAbsentError
 
 pytest_plugins = ("installed_fixtures",)
 

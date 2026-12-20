@@ -8,11 +8,11 @@ import pytest
 from backup_pins_assess_support import ONE
 from backup_pins_support import guarded, settled
 
-from vast_engine.state.backup_manifest_types import MAX_ENTRIES
-from vast_engine.state.backup_pins_compare import compare
-from vast_engine.state.backup_pins_provenance import Provenance, capture_provenance
-from vast_engine.state.pin_slots import slot_name
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_manifest_types import MAX_ENTRIES
+from compute_ops.core.state.backup_pins_compare import compare
+from compute_ops.core.state.backup_pins_provenance import Provenance, capture_provenance
+from compute_ops.core.state.pin_slots import slot_name
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

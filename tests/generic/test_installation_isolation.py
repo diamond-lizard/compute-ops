@@ -11,14 +11,14 @@ from installation_support import install, restore_copy
 from simulated_installation import simulated_install
 from state_support import ACCOUNT, SECOND
 
-from vast_engine.state.database import change
-from vast_engine.state.installation import installation
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_slots import slot_name
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshot_bracket import bracket
-from vast_engine.state.snapshots import LocalEvidence, local_evidence
+from compute_ops.core.state.database import change
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_slots import slot_name
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshot_bracket import bracket
+from compute_ops.core.state.snapshots import LocalEvidence, local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path

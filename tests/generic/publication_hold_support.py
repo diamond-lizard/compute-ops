@@ -11,16 +11,16 @@ from absent_stage_support import prepare_root
 from publication_support import publish_copy, storage
 from state_support import ACCOUNT
 
-from vast_engine.state.layout_entries import RECEIPT, STAGE
-from vast_engine.state.locks import writer
-from vast_engine.state.publication import ensure_bound, finish_publication
-from vast_engine.state.publication_receipt import Switch, parse_receipt
+from compute_ops.core.state.layout_entries import RECEIPT, STAGE
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication import ensure_bound, finish_publication
+from compute_ops.core.state.publication_receipt import Switch, parse_receipt
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection
     from pathlib import Path
 
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.transactions import Stamp
 
 
 @dataclass(slots=True)

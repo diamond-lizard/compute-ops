@@ -8,23 +8,23 @@ from typing import TYPE_CHECKING
 from attempt_support import POLICY
 from state_fixtures import committed, decided
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.creation_result import adopt_manual
-from vast_engine.state.delete_evidence import DeleteReport, Reply
-from vast_engine.state.delete_intent import Consent
-from vast_engine.state.deletion_types import DeleteBudget, Presence, TargetCheck
-from vast_engine.state.deletions import Deletion
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_effects import Absence, Receipt
-from vast_engine.state.operation_handoff import debit, settle
-from vast_engine.state.operations import begin
-from vast_engine.state.pin_slots import inspect_pins
-from vast_engine.state.resources import Observation, Resource, Target
+from compute_ops.core.state.creation_result import adopt_manual
+from compute_ops.core.state.delete_evidence import DeleteReport, Reply
+from compute_ops.core.state.delete_intent import Consent
+from compute_ops.core.state.deletion_types import DeleteBudget, Presence, TargetCheck
+from compute_ops.core.state.deletions import Deletion
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_effects import Absence, Receipt
+from compute_ops.core.state.operation_handoff import debit, settle
+from compute_ops.core.state.operations import begin
+from compute_ops.core.state.pin_slots import inspect_pins
+from compute_ops.core.state.resources import Observation, Resource, Target
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     from state_fixtures import Bound
 
-    from vast_engine.identity import ResourceKind
+    from compute_ops.providers.base.identity import ResourceKind
 
 
 def adopted(bound: Bound, native_id: str, kind: ResourceKind, at: int = 5) -> Resource:

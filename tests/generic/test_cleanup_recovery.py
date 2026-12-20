@@ -12,16 +12,16 @@ from deletion_support import DISK, LIVE, Ledger
 from startup_support import startup
 from state_support import ACCOUNT, SECOND, observed
 
-from vast_engine.state.cleanup import recover_rental
-from vast_engine.state.cleanup_intent import authorize_cleanup
-from vast_engine.state.cleanup_state import cleanup_state
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot
-from vast_engine.state.dispatch import record_dispatch
-from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.readiness import readiness
-from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.cleanup import recover_rental
+from compute_ops.core.state.cleanup_intent import authorize_cleanup
+from compute_ops.core.state.cleanup_state import cleanup_state
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.dispatch import record_dispatch
+from compute_ops.core.state.operation_ids import OperationIds
+from compute_ops.core.state.readiness import readiness
+from compute_ops.core.state.rejections import Rejection, reject
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

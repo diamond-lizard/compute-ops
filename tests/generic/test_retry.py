@@ -13,16 +13,16 @@ from fake_transport import (
     server_error,
 )
 
-from vast_engine.call_kinds import CallKind
-from vast_engine.http_types import HttpRequest, HttpResponse
-from vast_engine.retry import send_with_retries
-from vast_engine.retry_errors import (
+from compute_ops.providers.base.call_kinds import CallKind
+from compute_ops.providers.vast.http_types import HttpRequest, HttpResponse
+from compute_ops.providers.vast.retry import send_with_retries
+from compute_ops.providers.vast.retry_errors import (
     AmbiguousOutcomeError,
     TransientFailurePersistedError,
 )
 
 if TYPE_CHECKING:
-    from vast_engine.recovery import Recovery
+    from compute_ops.core.recovery import Recovery
 
 REQUEST = HttpRequest("POST", "https://console.vast.ai/api/v0/bundles/")
 

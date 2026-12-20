@@ -10,15 +10,15 @@ from operation_support import busy
 from rental_fixtures import running
 from state_fixtures import bind, decided, viewed
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.attempts import AttemptStatus, read_attempt
-from vast_engine.state.locks import WriterBusyError, writer
-from vast_engine.state.operation_probe import Liveness
-from vast_engine.state.operations import resume
-from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.resources import Provenance
-from vast_engine.state.snapshots import observe
-from vast_engine.state.term_reads import accepted_terms, attached_volume
+from compute_ops.core.state.attempts import AttemptStatus, read_attempt
+from compute_ops.core.state.locks import WriterBusyError, writer
+from compute_ops.core.state.operation_probe import Liveness
+from compute_ops.core.state.operations import resume
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.core.state.resources import Provenance
+from compute_ops.core.state.snapshots import observe
+from compute_ops.core.state.term_reads import accepted_terms, attached_volume
+from compute_ops.providers.base.identity import ResourceId
 
 pytest_plugins = ("installed_fixtures",)
 

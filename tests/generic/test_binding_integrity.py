@@ -9,9 +9,9 @@ from uuid import uuid4
 import pytest
 from state_support import ACCOUNT, PrivateWriter, observed, staged
 
-from vast_engine.state.connections import connection
-from vast_engine.state.database import change
-from vast_engine.state.schema import create_schema
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import change
+from compute_ops.core.state.schema import create_schema
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -9,22 +9,22 @@ import pytest
 from attempt_support import COMPUTE, FRESH, INSTANCE, POLICY, VOLUME, prepared
 from state_support import ACCOUNT, new_id, observed, staged
 
-from vast_engine.state.attempts import (
+from compute_ops.core.state.attempts import (
     AttemptStatus,
     read_attempt,
 )
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.retry import retry_wait
-from vast_engine.state.schema import StateError
-from vast_engine.state.unresolved_attempts import unresolved
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.rejections import Rejection, reject
+from compute_ops.core.state.retry import retry_wait
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unresolved_attempts import unresolved
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.rental import Rental
-    from vast_engine.state.terms import Quote
+    from compute_ops.core.state.rental import Rental
+    from compute_ops.core.state.terms import Quote
 
 
 @pytest.mark.parametrize(("policy", "quote"), [(POLICY, INSTANCE), (FRESH, VOLUME)])

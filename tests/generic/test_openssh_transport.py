@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fake_ssh import target
 
-from vast_engine.openssh_options import HostKeyTrust, scp_command, ssh_command
+from compute_ops.core.openssh_options import HostKeyTrust, scp_command, ssh_command
 
 KNOWN_HOSTS = Path("/state/known-hosts/slot")
 PINNED = HostKeyTrust.PINNED

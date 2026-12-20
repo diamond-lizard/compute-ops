@@ -11,9 +11,9 @@ from fake_rental import CAPACITY, INSTANCE, SETTINGS, offer_answer, room_answer
 from fake_transport import ok
 from refusal_support import refused
 
-from vast_engine.rent_terms import RentalTerms
-from vast_engine.state.terms import Quote, VolumeTerms
-from vast_engine.volume_rates import (
+from compute_ops.core.state.terms import Quote, VolumeTerms
+from compute_ops.providers.vast.rent_terms import RentalTerms
+from compute_ops.providers.vast.volume_rates import (
     VolumeQuoteInconsistentError,
     VolumeRateChangedError,
 )

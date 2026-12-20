@@ -6,8 +6,8 @@ from dataclasses import replace
 
 import pytest
 
-from vast_engine.labels import parse_label
-from vast_engine.tool_identity import DEFAULT_TOOL_IDENTITY
+from compute_ops.core.labels import parse_label
+from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 
 ATTEMPT = "0123456789abcdef0123456789ABCDEF"
 

@@ -17,10 +17,10 @@ from fake_transport import ScriptedTransport
 from shown_support import shown
 from state_fixtures import ScriptedOwner
 
-from vast_engine.confirmation import Confirmation, ConfirmationRequiredError
-from vast_engine.destroy_flow import Plan, destroy_instance_deliberately
-from vast_engine.instance_states import InstanceAbsentError
-from vast_engine.state.schema import StateError
+from compute_ops.core.confirmation import Confirmation, ConfirmationRequiredError
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.vast.destroy_flow import Plan, destroy_instance_deliberately
+from compute_ops.providers.vast.instance_states import InstanceAbsentError
 
 pytest_plugins = ("installed_fixtures",)
 

@@ -6,22 +6,22 @@ from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING, Final
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.creation_request import CreateRequest
-from vast_engine.state.creation_result import CreationResult
-from vast_engine.state.pin_slots import PinInventory
-from vast_engine.state.rental import Attachment, MountLevel, Rental
-from vast_engine.state.resources import Observation, Provenance, Target
-from vast_engine.state.terms import (
+from compute_ops.core.state.creation_request import CreateRequest
+from compute_ops.core.state.creation_result import CreationResult
+from compute_ops.core.state.pin_slots import PinInventory
+from compute_ops.core.state.rental import Attachment, MountLevel, Rental
+from compute_ops.core.state.resources import Observation, Provenance, Target
+from compute_ops.core.state.terms import (
     Applicability,
     Bandwidth,
     InstanceTerms,
     Quote,
     VolumeTerms,
 )
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
-    from vast_engine.state.attempts import Attempt
+    from compute_ops.core.state.attempts import Attempt
 
 POLICY: Final = Rental(
     prefix="compute_ops",

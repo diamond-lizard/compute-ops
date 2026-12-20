@@ -8,8 +8,8 @@ from typing import override
 
 import pytest
 
-from vast_engine.state.schema import StateError
-from vast_engine.state.sqlite_policy import configure
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.sqlite_policy import configure
 
 
 def test_reader_protection_precedes_journal_inspection() -> None:

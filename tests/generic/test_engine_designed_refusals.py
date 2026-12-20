@@ -4,19 +4,19 @@ from pathlib import Path
 
 import pytest
 
-from vast_engine.config_errors import MissingSettingError
-from vast_engine.confirmation import ConfirmationRequiredError
-from vast_engine.credential_errors import EntryUnreadableError
-from vast_engine.destruction import DestructionDeclinedError, VolumeAbsentError
-from vast_engine.identity import ResourceId
-from vast_engine.mount_check import VolumeNotMountedError
-from vast_engine.refusals import register_refusals
-from vast_engine.ssh_access import SshKeyUnusableError
-from vast_engine.state.locks import WriterBusyError
-from vast_engine.state.pin_slots import PinSlotError
-from vast_engine.state.resource_conflict import ResourceConflictError
-from vast_engine.state.schema import StateError
-from vast_engine.vast_errors import (
+from compute_ops.core.config_errors import MissingSettingError
+from compute_ops.core.confirmation import ConfirmationRequiredError
+from compute_ops.core.credential_errors import EntryUnreadableError
+from compute_ops.core.destruction import DestructionDeclinedError, VolumeAbsentError
+from compute_ops.core.mount_check import VolumeNotMountedError
+from compute_ops.core.state.locks import WriterBusyError
+from compute_ops.core.state.pin_slots import PinSlotError
+from compute_ops.core.state.resource_conflict import ResourceConflictError
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.vast.refusals import register_refusals
+from compute_ops.providers.vast.ssh_access import SshKeyUnusableError
+from compute_ops.providers.vast.vast_errors import (
     ApiStatusError,
     MalformedResponseError,
     MissingCredentialError,

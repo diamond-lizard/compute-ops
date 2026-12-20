@@ -10,19 +10,19 @@ from deletion_support import DISK, LIVE, empty_ledger
 from recovery_support import assessment, install, resolution
 from state_support import ACCOUNT, new_id, observed, owned
 
-from vast_engine.state.connections import connection
-from vast_engine.state.delete_evidence import DeleteReport, Reply
-from vast_engine.state.delete_intent import Consent, authorize_delete
-from vast_engine.state.delete_results import reconcile_delete, record_reply
-from vast_engine.state.delete_tries import charge_try
-from vast_engine.state.deletion_types import DeleteBudget, TargetCheck
-from vast_engine.state.deletions import deletion
-from vast_engine.state.operation_ids import RecoveryApproval
-from vast_engine.state.recovery import require_recovery
-from vast_engine.state.recovery_assessment import complete_recovery
-from vast_engine.state.recovery_delete import reauthorize
-from vast_engine.state.recovery_progress import Action
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.delete_evidence import DeleteReport, Reply
+from compute_ops.core.state.delete_intent import Consent, authorize_delete
+from compute_ops.core.state.delete_results import reconcile_delete, record_reply
+from compute_ops.core.state.delete_tries import charge_try
+from compute_ops.core.state.deletion_types import DeleteBudget, TargetCheck
+from compute_ops.core.state.deletions import deletion
+from compute_ops.core.state.operation_ids import RecoveryApproval
+from compute_ops.core.state.recovery import require_recovery
+from compute_ops.core.state.recovery_assessment import complete_recovery
+from compute_ops.core.state.recovery_delete import reauthorize
+from compute_ops.core.state.recovery_progress import Action
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -9,12 +9,12 @@ import pytest
 from startup_support import startup
 from state_support import ACCOUNT, SECOND, observed
 
-from vast_engine.state.database import snapshot
-from vast_engine.state.pin_evidence import PinFile, PinRequest
-from vast_engine.state.pin_settlement import abandon_replacement, settle_pin
-from vast_engine.state.pin_writes import begin_pin
-from vast_engine.state.pins import pending_pin, usable_pin
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.pin_evidence import PinFile, PinRequest
+from compute_ops.core.state.pin_settlement import abandon_replacement, settle_pin
+from compute_ops.core.state.pin_writes import begin_pin
+from compute_ops.core.state.pins import pending_pin, usable_pin
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

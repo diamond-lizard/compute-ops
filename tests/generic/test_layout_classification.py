@@ -8,14 +8,14 @@ from uuid import uuid4
 import pytest
 from installation_support import install, restore_copy
 
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout import Status, inspect_layout
-from vast_engine.state.layout_entries import RECEIPT
-from vast_engine.state.locks import writer
-from vast_engine.state.publication_receipt import Phase, Stable, Switch
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout import Status, inspect_layout
+from compute_ops.core.state.layout_entries import RECEIPT
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication_receipt import Phase, Stable, Switch
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path

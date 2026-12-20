@@ -10,8 +10,8 @@ from backup_pins_support import hosts, parent_of, put, take
 from installation_support import install
 from pin_support import fingerprints
 
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.pin_slots import slot_name
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.pin_slots import slot_name
 
 if TYPE_CHECKING:
     from pathlib import Path

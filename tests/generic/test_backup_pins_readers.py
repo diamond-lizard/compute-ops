@@ -9,17 +9,17 @@ from backup_pins_assess_support import GOOD, ONE, TWO, assess
 from backup_pins_support import guarded, hosts, parent_of, put, settled
 from pin_support import fingerprints
 
-from vast_engine.state.backup_directory import staged_directory
-from vast_engine.state.backup_pins import assess_pins, copy_pins
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_directory import staged_directory
+from compute_ops.core.state.backup_pins import assess_pins, copy_pins
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.backup_pins import CopiedPins
-    from vast_engine.state.backup_stage import StagedDirectory
+    from compute_ops.core.state.backup_pins import CopiedPins
+    from compute_ops.core.state.backup_stage import StagedDirectory
 
 
 def test_the_reader_sees_only_nonempty_staged_copies(tmp_path: Path) -> None:

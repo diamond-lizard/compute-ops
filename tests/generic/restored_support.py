@@ -13,18 +13,18 @@ from pin_support import slot_file
 from retrieval_support import INSTANCE_ANSWER
 from state_fixtures import viewed
 
-from vast_engine.checked_command import NO_REINTERPRETATION
-from vast_engine.reconcile_types import ResourceView
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.pins import host_key
-from vast_engine.state.snapshots import observe
-from vast_engine.state.transactions import stamp
+from compute_ops.core.checked_command import NO_REINTERPRETATION
+from compute_ops.core.reconcile_types import ResourceView
+from compute_ops.core.state.pins import host_key
+from compute_ops.core.state.snapshots import observe
+from compute_ops.core.state.transactions import stamp
+from compute_ops.providers.base.verified_account import VerifiedAccount
 
 if TYPE_CHECKING:
     from retrieval_support import Pinned
 
-    from vast_engine.http_types import HttpResponse
-    from vast_engine.vast_client import VastClient
+    from compute_ops.providers.vast.http_types import HttpResponse
+    from compute_ops.providers.vast.vast_client import VastClient
 
 VIEW = ResourceView("instance", "label", vast_id=9, machine_id=1)
 ABSENT = ok('{"instances": null}')

@@ -9,13 +9,13 @@ import pytest
 from restore_stage_fixtures import consistent
 from restore_stage_site import destination, guarded
 
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.publication_abandon import abandon
-from vast_engine.state.publication_context import Destination
-from vast_engine.state.publication_stage import reserve
-from vast_engine.state.restore_stage_copy import copy_pins
-from vast_engine.state.restore_stage_private import copy_private, private_path
-from vast_engine.state.restore_verify import opened_backup
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.publication_abandon import abandon
+from compute_ops.core.state.publication_context import Destination
+from compute_ops.core.state.publication_stage import reserve
+from compute_ops.core.state.restore_stage_copy import copy_pins
+from compute_ops.core.state.restore_stage_private import copy_private, private_path
+from compute_ops.core.state.restore_verify import opened_backup
 
 if TYPE_CHECKING:
     from pathlib import Path

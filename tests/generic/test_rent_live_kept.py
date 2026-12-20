@@ -9,7 +9,7 @@ from fake_rental import CAPACITY, CREATED, LISTED, MADE, offer_answer
 from fake_transport import ok
 from refusal_support import refused
 
-from vast_engine.offer_changed import OfferChangedError
+from compute_ops.core.offer_changed import OfferChangedError
 
 if TYPE_CHECKING:
     from pathlib import Path

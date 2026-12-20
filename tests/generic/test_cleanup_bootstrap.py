@@ -12,14 +12,14 @@ from deletion_support import LIVE, Ledger
 from startup_support import startup
 from state_support import ACCOUNT, observed, owned
 
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_resolution import observe_absence
-from vast_engine.state.deletion_types import Presence
-from vast_engine.state.pin_evidence import PinFile
-from vast_engine.state.pin_settlement import settle_pin
-from vast_engine.state.pins import pending_pin
-from vast_engine.state.readiness import readiness
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_resolution import observe_absence
+from compute_ops.core.state.deletion_types import Presence
+from compute_ops.core.state.pin_evidence import PinFile
+from compute_ops.core.state.pin_settlement import settle_pin
+from compute_ops.core.state.pins import pending_pin
+from compute_ops.core.state.readiness import readiness
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

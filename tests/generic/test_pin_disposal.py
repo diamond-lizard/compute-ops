@@ -11,11 +11,11 @@ from pin_support import pending_instance, removing_instance, slot_file, slot_sta
 from state_support import ACCOUNT, SECOND
 from sync_support import syncing
 
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_disposal import dispose
-from vast_engine.state.pin_reserve import reserve_slot
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_disposal import dispose
+from compute_ops.core.state.pin_reserve import reserve_slot
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path

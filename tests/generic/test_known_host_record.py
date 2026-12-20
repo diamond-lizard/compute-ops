@@ -7,9 +7,9 @@ import hmac
 
 import pytest
 
-from vast_engine.endpoint_syntax import split_endpoint
-from vast_engine.known_host_record import exact_record
-from vast_engine.unverified_pin import UnverifiedPinError
+from compute_ops.core.endpoint_syntax import split_endpoint
+from compute_ops.core.known_host_record import exact_record
+from compute_ops.core.unverified_pin import UnverifiedPinError
 
 
 def hashed(token: str) -> str:

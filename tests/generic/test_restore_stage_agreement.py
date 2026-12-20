@@ -12,12 +12,12 @@ from restore_stage_site import destination
 from restore_stage_support import stage, stage_dir
 from restore_verify_support import make
 
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.pin_files import Reader
+    from compute_ops.core.state.pin_files import Reader
 
 
 def _conflicting(_: Path) -> tuple[str, ...]:

@@ -11,12 +11,12 @@ from backup_pins_support import guarded, parent_of, put, take
 from installation_support import install
 from pin_support import fingerprints
 
-from vast_engine.state.backup_directory import staged_directory
-from vast_engine.state.backup_pins import copy_pins
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.pin_slots import slot_name
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_directory import staged_directory
+from compute_ops.core.state.backup_pins import copy_pins
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.pin_slots import slot_name
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from collections.abc import Callable

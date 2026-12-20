@@ -13,8 +13,8 @@ from readiness_support import (
     narrated,
 )
 
-from vast_engine.readiness import wait_until_ready
-from vast_engine.ssh_errors import InstanceNeverReadyError
+from compute_ops.core.ssh_errors import InstanceNeverReadyError
+from compute_ops.providers.vast.readiness import wait_until_ready
 
 
 def test_a_dead_looking_state_is_waited_out_to_its_bound() -> None:

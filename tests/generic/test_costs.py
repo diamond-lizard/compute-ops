@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from vast_engine.costs import (
+from compute_ops.core.costs import (
     accrued_cost,
     bandwidth_rate,
     describe_cost,

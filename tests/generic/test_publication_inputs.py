@@ -11,13 +11,13 @@ from protected_support import alternate
 from publication_support import candidate, publish_copy, storage
 from state_support import ACCOUNT
 
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout_entries import RECEIPT
-from vast_engine.state.locks import writer
-from vast_engine.state.publication import ensure_bound
-from vast_engine.state.publication_switch import commit_stage
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout_entries import RECEIPT
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication import ensure_bound
+from compute_ops.core.state.publication_switch import commit_stage
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     import os

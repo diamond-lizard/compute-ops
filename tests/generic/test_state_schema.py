@@ -10,11 +10,11 @@ from uuid import UUID, uuid4
 import pytest
 from state_support import ACCOUNT, SECOND, PrivateWriter, observed, staged
 
-from vast_engine.state.bindings import bind
-from vast_engine.state.connections import connection
-from vast_engine.state.database import change, initialize, snapshot, verify_integrity
-from vast_engine.state.schema import StateError, create_schema
-from vast_engine.state.transactions import atomic
+from compute_ops.core.state import database
+from compute_ops.core.state.bindings import bind
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.schema import StateError, create_schema
+from compute_ops.core.state.transactions import atomic
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -26,10 +26,10 @@ def test_first_installation_is_bound_and_exclusive(tmp_path: Path) -> None:
     assert UUID(hex=first.installation_id).version == 4
     assert first.revision == 1
     with pytest.raises(FileExistsError):
-        initialize(path, owner, SECOND)
+        database.initialize(path, owner, SECOND)
     assert observed(path) == first
-    with snapshot(path) as db:
-        verify_integrity(db)
+    with database.snapshot(path) as db:
+        database.verify_integrity(db)
         assert db.execute("PRAGMA user_version").fetchone() == (1,)
         primary = db.execute("SELECT primary_provider FROM installation").fetchone()
         assert primary == (ACCOUNT.provider,)
@@ -70,7 +70,7 @@ def test_incompatible_state_is_never_upgraded_on_open(
         observed(path)
     with (
         pytest.raises(StateError, match=diagnostic),
-        change(path, owner, first, ACCOUNT),
+        database.change(path, owner, first, ACCOUNT),
     ):
         pytest.fail("writer accepted incompatible state")
     with pytest.raises(StateError, match=diagnostic):

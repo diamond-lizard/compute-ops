@@ -14,10 +14,10 @@ from pin_support import slot_file
 from retrieval_support import INSTANCE_ANSWER
 from state_fixtures import committed
 
-from vast_engine.host_key_replacement import replace_host_key
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.locks import writer
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.verified_account import VerifiedAccount
+from compute_ops.providers.vast.host_key_replacement import replace_host_key
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -10,7 +10,7 @@ from restore_stage_site import destination
 from restore_stage_support import stage
 from restore_verify_support import rewrite
 
-from vast_engine.state.backup_manifest_records import Discrepancy
+from compute_ops.core.state.backup_manifest_records import Discrepancy
 
 if TYPE_CHECKING:
     from pathlib import Path

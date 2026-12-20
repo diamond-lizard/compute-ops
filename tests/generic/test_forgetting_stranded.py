@@ -13,11 +13,11 @@ from forget_support import forget
 from pin_support import slot_file
 from resource_fixtures import absent, live
 
-from vast_engine.forget_recorded import STRANDED
-from vast_engine.forgetting import NothingRecordedError
-from vast_engine.identity import ResourceKind
-from vast_engine.state.local_inventory import SlotState
-from vast_engine.state.snapshots import observe
+from compute_ops.core.forget_recorded import STRANDED
+from compute_ops.core.forgetting import NothingRecordedError
+from compute_ops.core.state.local_inventory import SlotState
+from compute_ops.core.state.snapshots import observe
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

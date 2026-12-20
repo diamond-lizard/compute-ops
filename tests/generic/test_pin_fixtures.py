@@ -11,15 +11,15 @@ from rental_fixtures import running
 from resource_fixtures import destroyed, live
 from state_fixtures import viewed
 
-from vast_engine.state.local_inventory import SlotState
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_disposal import dispose
-from vast_engine.state.pin_evidence import PinFile
-from vast_engine.state.pin_files import read_pin
-from vast_engine.state.pins import host_key, pending_pin
-from vast_engine.state.removal import pending_disposal
-from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.snapshots import observe
+from compute_ops.core.state.local_inventory import SlotState
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_disposal import dispose
+from compute_ops.core.state.pin_evidence import PinFile
+from compute_ops.core.state.pin_files import read_pin
+from compute_ops.core.state.pins import host_key, pending_pin
+from compute_ops.core.state.removal import pending_disposal
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.core.state.snapshots import observe
 
 pytest_plugins = ("installed_fixtures",)
 

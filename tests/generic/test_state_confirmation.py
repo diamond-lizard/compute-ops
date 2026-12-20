@@ -9,13 +9,13 @@ import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, identified, prepared
 from state_support import ACCOUNT, new_id, observed, staged
 
-from vast_engine.state.attempts import AttemptStatus, read_attempt
-from vast_engine.state.confirmation import record_result
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.dispatch import record_dispatch, start_rental
-from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.resources import Provenance, recorded
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.attempts import AttemptStatus, read_attempt
+from compute_ops.core.state.confirmation import record_result
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.dispatch import record_dispatch, start_rental
+from compute_ops.core.state.operation_ids import OperationIds
+from compute_ops.core.state.resources import Provenance, recorded
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

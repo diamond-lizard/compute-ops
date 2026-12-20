@@ -11,16 +11,16 @@ from deletion_support import DISK, empty_ledger
 from history_support import refused, transfer
 from state_support import ACCOUNT, new_id, observed
 
-from vast_engine.state import release_evidence as releases
-from vast_engine.state.database import snapshot
-from vast_engine.state.deletions import pending_for
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.history import ArchiveError, archived_at
-from vast_engine.state.history_eligibility import candidates
-from vast_engine.state.release_evidence import released_label
-from vast_engine.state.settlement import release_attempt
-from vast_engine.state.unresolved_attempts import unresolved
-from vast_engine.state.volume_risk import require_reusable
+from compute_ops.core.state import release_evidence as releases
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.deletions import pending_for
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.history import ArchiveError, archived_at
+from compute_ops.core.state.history_eligibility import candidates
+from compute_ops.core.state.release_evidence import released_label
+from compute_ops.core.state.settlement import release_attempt
+from compute_ops.core.state.unresolved_attempts import unresolved
+from compute_ops.core.state.volume_risk import require_reusable
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -12,10 +12,10 @@ from report_support import OURS, client_for
 from resource_fixtures import adopted
 from state_fixtures import ScriptedOwner
 
-from vast_engine.identity import ResourceKind
-from vast_engine.native_ids import NativeIdError
-from vast_engine.reconcile import reconcile
-from vast_engine.state.schema import StateError
+from compute_ops.core.native_ids import NativeIdError
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.reconcile import reconcile
 
 pytest_plugins = ("installed_fixtures",)
 
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
     from destroy_support import Site
 
-    from vast_engine.http_types import HttpRequest, HttpResponse
+    from compute_ops.providers.vast.http_types import HttpRequest, HttpResponse
 
 ANSWERS = [ok('{"instances": [], "next_token": null}'), ok('{"volumes": []}')]
 

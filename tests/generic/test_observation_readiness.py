@@ -8,9 +8,9 @@ from deletion_support import LIVE
 from installation_support import install
 from observation_support import advance
 
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_probe import Liveness
-from vast_engine.state.snapshots import observe
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_probe import Liveness
+from compute_ops.core.state.snapshots import observe
 
 if TYPE_CHECKING:
     from pathlib import Path

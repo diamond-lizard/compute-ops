@@ -9,15 +9,15 @@ from typing import TYPE_CHECKING
 import pytest
 from state_support import ACCOUNT, SECOND
 
-from vast_engine.state.bindings import account_id, bind
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation import Installation, installation
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_slots import slot_name
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
-from vast_engine.state.transactions import Stamp, stamp, transaction
+from compute_ops.core.state.bindings import account_id, bind
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation import Installation, installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_slots import slot_name
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
+from compute_ops.core.state.transactions import Stamp, stamp, transaction
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection

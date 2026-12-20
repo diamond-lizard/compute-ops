@@ -11,20 +11,20 @@ from deletion_support import LIVE
 from operation_support import decision, update
 from state_support import ACCOUNT
 
-from vast_engine.state.attempts import Attempt, mark_unclear
-from vast_engine.state.confirmation import confirm
-from vast_engine.state.connections import connection
-from vast_engine.state.history import archive
-from vast_engine.state.installation import Installation, installation
-from vast_engine.state.operation_probe import Liveness, probe
-from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.snapshots import ReportEvidence, observe
+from compute_ops.core.state.attempts import Attempt, mark_unclear
+from compute_ops.core.state.confirmation import confirm
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.history import archive
+from compute_ops.core.state.installation import Installation, installation
+from compute_ops.core.state.operation_probe import Liveness, probe
+from compute_ops.core.state.rejections import Rejection, reject
+from compute_ops.core.state.snapshots import ReportEvidence, observe
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from vast_engine.state.locks import WriterLock
+    from compute_ops.core.state.locks import WriterLock
 
 
 def race(

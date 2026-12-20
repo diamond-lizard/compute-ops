@@ -7,10 +7,10 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport
 from retrieval_support import INSTANCE_ANSWER, config, pinned_in
 
-from vast_engine.http_types import HttpResponse
-from vast_engine.identity import ResourceId
-from vast_engine.retrieval import commands_for, commands_for_target
-from vast_engine.ssh_target import SshTarget
+from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.base.ssh_target import SshTarget
+from compute_ops.providers.vast.http_types import HttpResponse
+from compute_ops.providers.vast.retrieval import commands_for, commands_for_target
 
 pytest_plugins = ("installed_fixtures",)
 

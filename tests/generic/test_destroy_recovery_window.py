@@ -14,23 +14,23 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport
 from recovery_execution_support import actions
 
-from vast_engine.destroy_recovery import start
-from vast_engine.destroy_send import Subject, observed
-from vast_engine.destroy_tries import Tries
-from vast_engine.identity import ResourceId, ResourceKind
-from vast_engine.preview_local import read_recorded
-from vast_engine.state.bindings import require_proof
-from vast_engine.state.locks import writer
-from vast_engine.state.schema import StateError
+from compute_ops.core.preview_local import read_recorded
+from compute_ops.core.state.bindings import require_proof
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
+from compute_ops.providers.vast.destroy_recovery import start
+from compute_ops.providers.vast.destroy_send import Subject, observed
+from compute_ops.providers.vast.destroy_tries import Tries
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from destroy_support import Site
 
-    from vast_engine.destroy_flow import Plan
-    from vast_engine.state.deletions import Deletion
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.deletions import Deletion
+    from compute_ops.core.state.transactions import Stamp
+    from compute_ops.providers.vast.destroy_flow import Plan
 
 
 def previewed(place: Site) -> Stamp | None:

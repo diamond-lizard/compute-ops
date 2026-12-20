@@ -13,14 +13,14 @@ from history_support import transfer
 from startup_support import startup
 from state_support import ACCOUNT
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.creation_result import adopt_manual
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.removal import pending_disposal, retire_slot
-from vast_engine.state.resources import Observation, Resource, Target, recorded
-from vast_engine.state.schema import StateError
-from vast_engine.state.term_reads import accepted_terms, attached_volume
+from compute_ops.core.state.creation_result import adopt_manual
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.removal import pending_disposal, retire_slot
+from compute_ops.core.state.resources import Observation, Resource, Target, recorded
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.term_reads import accepted_terms, attached_volume
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

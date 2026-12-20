@@ -1,6 +1,11 @@
 """Tests for keeping the vast.ai API key out of everything this project says."""
 
-from vast_engine.redaction import REDACTED, redact_headers, redact_secret, summarise
+from compute_ops.core.redaction import (
+    REDACTED,
+    redact_headers,
+    redact_secret,
+    summarise,
+)
 
 API_KEY = "not-a-real-key-0123456789"
 

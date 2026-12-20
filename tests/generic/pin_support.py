@@ -10,20 +10,20 @@ from installation_support import install
 from observation_support import advance
 from operation_support import decision
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_handoff import settle
-from vast_engine.state.pin_evidence import PinTarget
-from vast_engine.state.pin_slots import slot_name
-from vast_engine.state.pins import pending_pin
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_handoff import settle
+from compute_ops.core.state.pin_evidence import PinTarget
+from compute_ops.core.state.pin_slots import slot_name
+from compute_ops.core.state.pins import pending_pin
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.locks import WriterLock
-    from vast_engine.state.pin_evidence import PendingPin
+    from compute_ops.core.state.locks import WriterLock
+    from compute_ops.core.state.pin_evidence import PendingPin
 
 TARGET = PinTarget(ResourceId("vast", "0009"), 1, "example.invalid:22")
 

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 from fake_agreement import carry_out
 
-from vast_engine.volume_plan import (
+from compute_ops.core.volume_plan import (
     VolumeIntent,
     VolumePlan,
     creates_volume,

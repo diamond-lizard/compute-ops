@@ -13,13 +13,13 @@ from restore_stage_site import destination, guarded
 from restore_stage_support import query, stage
 from restore_verify_support import make, rewrite
 
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.restore_stage_check import verify_staged
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.restore_stage_check import verify_staged
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.restore_stage_types import StagedRestore
+    from compute_ops.core.state.restore_stage_types import StagedRestore
 
 
 def hosts(tmp_path: Path, staged: StagedRestore) -> Path:

@@ -11,11 +11,14 @@ from fake_client import scripted_client
 from fake_transport import Answer, lost_connection, ok
 from state_fixtures import viewed
 
-from vast_engine.state.attempts import AttemptStatus
-from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.resources import Provenance
-from vast_engine.vast_errors import VastApiError
-from vast_engine.volume_creation import UnidentifiedVolumeError, create_labelled_volume
+from compute_ops.core.state.attempts import AttemptStatus
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.core.state.resources import Provenance
+from compute_ops.providers.vast.vast_errors import VastApiError
+from compute_ops.providers.vast.volume_creation import (
+    UnidentifiedVolumeError,
+    create_labelled_volume,
+)
 
 pytest_plugins = ("installed_fixtures",)
 

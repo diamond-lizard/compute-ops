@@ -9,7 +9,7 @@ from installation_support import install
 from installation_wal_support import checkpoint_writer, snapshot_reader
 from state_support import SECOND
 
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path

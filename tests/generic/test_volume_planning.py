@@ -3,11 +3,11 @@
 from fake_rental import terms
 from test_rent_summary import OFFER
 
-from vast_engine.identity import ResourceId
-from vast_engine.rent_summary import summarise_rental
-from vast_engine.volume_plan import VolumeIntent
-from vast_engine.volume_planning import plan_for, volume_on_machine, without_volume
-from vast_engine.volume_view import ExistingVolume
+from compute_ops.core.volume_plan import VolumeIntent
+from compute_ops.core.volume_planning import plan_for, volume_on_machine, without_volume
+from compute_ops.core.volume_view import ExistingVolume
+from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.vast.rent_summary import summarise_rental
 
 ON_TWENTY = ExistingVolume(ResourceId("vast", "9"), 20)
 ELSEWHERE = ExistingVolume(ResourceId("vast", "8"), 11)

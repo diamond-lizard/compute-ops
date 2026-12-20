@@ -16,9 +16,9 @@ from fake_transport import ScriptedTransport
 from forget_support import answered, forget
 from recovery_site_checks import require_settled_site
 
-from vast_engine.identity import ResourceKind
-from vast_engine.instance_states import InstanceAbsentError
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.instance_states import InstanceAbsentError
 
 if TYPE_CHECKING:
     from pathlib import Path

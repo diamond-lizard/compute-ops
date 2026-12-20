@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from fake_transport import ok, refused
 
 if TYPE_CHECKING:
-    from vast_engine.http_types import HttpRequest
+    from compute_ops.providers.vast.http_types import HttpRequest
 
 NOW = 1_787_007_200.0
 LIVE = ok('{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100}}')

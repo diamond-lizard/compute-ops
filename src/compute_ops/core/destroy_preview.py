@@ -1,0 +1,62 @@
+"""Describe irreversible resource loss before asking for confirmation.
+
+Callers may report work that could be interrupted. The warning informs
+consent; it does not override the operator's decision.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from compute_ops.core.preview_local import Recorded
+    from compute_ops.core.state.transactions import Stamp
+
+RunningWork = Callable[[int], tuple[str, ...]]
+
+UNCLAIMED = "(not recorded in this state area)"
+
+CLOSES_PENDING = (
+    "vast.ai no longer lists it; agreeing closes the deletion left pending "
+    "for it, and nothing is sent"
+)
+
+
+@dataclass(frozen=True)
+class DestructionPreview:
+    """One resource, described as it stands at the moment of asking.
+
+    ``read`` is the recorded state the preview was built from: its stamp, the
+    label and accepted terms shown, and any pending deletion. A preview built
+    without one cannot authorise a destruction. ``absent`` says the account
+    did not list the target when it was shown, so that agreeing only closes
+    the pending deletion recorded for it and sends nothing.
+    """
+
+    what: str
+    label: str
+    detail: str
+    work_in_progress: tuple[str, ...] = ()
+    read: Recorded | None = None
+    absent: bool = False
+
+    @property
+    def recovery(self) -> Stamp | None:
+        """Return the pending restoration recovery the preview was read against."""
+        return None if self.read is None else self.read.recovery
+
+
+def describe_preview(preview: DestructionPreview) -> str:
+    """Return the whole summary shown before destroying something."""
+    heading = f"About to destroy {preview.what}."
+    if preview.label != UNCLAIMED:
+        heading = f"About to destroy {preview.what} (label {preview.label})."
+    lines = [
+        heading,
+        f"  {preview.detail}",
+        "  This cannot be undone, and nothing on it can be recovered afterwards.",
+    ]
+    lines.extend(
+        f"  Work that may be interrupted: {item}" for item in preview.work_in_progress
+    )
+    return "\n".join(lines)

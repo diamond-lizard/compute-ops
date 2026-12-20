@@ -6,10 +6,18 @@ import pytest
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.vast_errors import MalformedResponseError
-from vast_engine.vast_instance_listing import list_instances
-from vast_engine.vast_instances import create_instance, destroy_instance, get_instance
-from vast_engine.vast_volumes import create_volume, destroy_volume, find_volume
+from compute_ops.providers.vast.vast_errors import MalformedResponseError
+from compute_ops.providers.vast.vast_instance_listing import list_instances
+from compute_ops.providers.vast.vast_instances import (
+    create_instance,
+    destroy_instance,
+    get_instance,
+)
+from compute_ops.providers.vast.vast_volumes import (
+    create_volume,
+    destroy_volume,
+    find_volume,
+)
 
 VOLUMES = '{"volumes": [{"id": 4242, "machine_id": 888}, {"id": 99, "machine_id": 1}]}'
 

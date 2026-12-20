@@ -8,10 +8,10 @@ import pytest
 from checked_provider import STALE, ScriptedVerifier, provider
 from checked_support import ACCOUNT, RecordingRunner
 
-from vast_engine.checked_connection import run_checked
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.schema import StateError
-from vast_engine.unverified_pin import UnverifiedPinError
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.unverified_pin import UnverifiedPinError
+from compute_ops.providers.base.verified_account import VerifiedAccount
+from compute_ops.providers.vast.checked_connection import run_checked
 
 pytest_plugins = ("carried_pin_fixtures",)
 

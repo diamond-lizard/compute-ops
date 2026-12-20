@@ -10,11 +10,11 @@ import pytest
 from installation_support import install
 from state_support import ACCOUNT
 
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.installation import Installation, installation
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.locks import writer
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.installation import Installation, installation
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

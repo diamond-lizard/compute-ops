@@ -11,14 +11,14 @@ from deletion_support import LIVE
 from installation_support import install
 from operation_support import busy, decision, object_path
 
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_intent import Consent
-from vast_engine.state.deletion_types import DeleteBudget
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.operations import RentalStart, begin
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_intent import Consent
+from compute_ops.core.state.deletion_types import DeleteBudget
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operations import RentalStart, begin
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path

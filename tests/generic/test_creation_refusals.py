@@ -2,11 +2,11 @@
 # Check the refusals of the creation path are registered for callers, with make pytest.
 """Every error the creation path raises on purpose renders as a refusal."""
 
-from vast_engine.refusals import register_refusals
-from vast_engine.rent_terms import RentalTermsError
-from vast_engine.volume_capacity import StorageRateMissingError
-from vast_engine.volume_creation import UnidentifiedVolumeError
-from vast_engine.volume_provisioning import CapacityChangedError
+from compute_ops.providers.vast.refusals import register_refusals
+from compute_ops.providers.vast.rent_terms import RentalTermsError
+from compute_ops.providers.vast.volume_capacity import StorageRateMissingError
+from compute_ops.providers.vast.volume_creation import UnidentifiedVolumeError
+from compute_ops.providers.vast.volume_provisioning import CapacityChangedError
 
 
 def test_the_new_refusals_are_registered_for_callers() -> None:

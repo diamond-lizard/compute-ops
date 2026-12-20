@@ -12,15 +12,19 @@ from deletion_support import DISK, LIVE, Ledger
 from startup_support import startup
 from state_support import ACCOUNT, observed, owned
 
-from vast_engine.state.cleanup_state import cleanup_state
-from vast_engine.state.completion import MountEvidence, complete_rental, record_mount
-from vast_engine.state.confirmation import record_result
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.delete_resolution import observe_absence
-from vast_engine.state.deletion_types import DeleteOutcome, Presence
-from vast_engine.state.resources import Provenance
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.cleanup_state import cleanup_state
+from compute_ops.core.state.completion import (
+    MountEvidence,
+    complete_rental,
+    record_mount,
+)
+from compute_ops.core.state.confirmation import record_result
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.delete_resolution import observe_absence
+from compute_ops.core.state.deletion_types import DeleteOutcome, Presence
+from compute_ops.core.state.resources import Provenance
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

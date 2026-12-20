@@ -6,9 +6,9 @@ import pytest
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.offer_lookup import look_up_offer
-from vast_engine.offer_query import Requirement
-from vast_engine.offer_validation import (
+from compute_ops.providers.vast.offer_lookup import look_up_offer
+from compute_ops.providers.vast.offer_query import Requirement
+from compute_ops.providers.vast.offer_validation import (
     OfferGoneError,
     OfferUnsuitableError,
     check_offer,

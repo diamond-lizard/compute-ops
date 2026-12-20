@@ -5,8 +5,8 @@ import json
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.vast_keys import list_ssh_keys, register_ssh_key
-from vast_engine.vast_offers import search_offers, search_volume_offers
+from compute_ops.providers.vast.vast_keys import list_ssh_keys, register_ssh_key
+from compute_ops.providers.vast.vast_offers import search_offers, search_volume_offers
 
 OFFERS = (
     '{"offers": [{"id": 12345678, "machine_id": 88888, "dph_total": 0.4, '

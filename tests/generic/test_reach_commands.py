@@ -3,9 +3,9 @@
 import shlex
 from pathlib import Path
 
-from vast_engine.identity import ResourceId
-from vast_engine.reach_commands import fetch_command, reach_command
-from vast_engine.ssh_target import SshTarget
+from compute_ops.core.reach_commands import fetch_command, reach_command
+from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.base.ssh_target import SshTarget
 
 KEY = "/keys/my key"
 HOSTS = "/state/known-hosts/slot"

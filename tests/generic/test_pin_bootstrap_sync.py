@@ -12,9 +12,9 @@ from readiness_support import account
 from slot_sync_support import SlotSync, running_synced
 from state_fixtures import bind, viewed
 
-from vast_engine.readiness_bootstrap import bootstrap_ready
-from vast_engine.state.pins import host_key, pending_pin
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.pins import host_key, pending_pin
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.vast.readiness_bootstrap import bootstrap_ready
 
 if TYPE_CHECKING:
     from pathlib import Path

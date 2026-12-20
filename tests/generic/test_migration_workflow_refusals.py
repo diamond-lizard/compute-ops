@@ -9,20 +9,20 @@ from installation_support import install
 from migration_source_support import fingerprint, upgrade
 from migration_workflow_support import recipe
 
-from vast_engine.state.backup_media import BackupMedia
-from vast_engine.state.backup_snapshot_evidence import capture
-from vast_engine.state.connections import connection
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import WriterBusyError, writer
-from vast_engine.state.migration import _migrate, migrate_state
-from vast_engine.state.migration_source import preview_source
-from vast_engine.state.schema import StateError
-from vast_engine.state.transactions import atomic
+from compute_ops.core.state.backup_media import BackupMedia
+from compute_ops.core.state.backup_snapshot_evidence import capture
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import WriterBusyError, writer
+from compute_ops.core.state.migration import _migrate, migrate_state
+from compute_ops.core.state.migration_source import preview_source
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.transactions import atomic
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.migration_preview import MigrationPreview
+    from compute_ops.core.state.migration_preview import MigrationPreview
 
 
 def _unexpected(_: MigrationPreview) -> bool:

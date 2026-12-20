@@ -13,7 +13,7 @@ from fake_transport import ScriptedTransport
 from recovery_site_checks import disposals
 from resource_fixtures import destroyed, live
 
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -12,8 +12,8 @@ from mount_prepare import fixture
 from mount_state import preserved, tree_state, wal_state
 from mount_table import CASES
 
-from vast_engine.state.installation_files import DATABASE
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection

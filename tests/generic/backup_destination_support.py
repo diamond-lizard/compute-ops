@@ -9,18 +9,18 @@ from typing import TYPE_CHECKING
 import pytest
 from installation_support import install
 
-from vast_engine.state.backup_destination import backup_destination
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_destination import backup_destination
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from vast_engine.state.backup_destination import Destination
-    from vast_engine.state.filesystem import Filesystem
+    from compute_ops.core.state.backup_destination import Destination
+    from compute_ops.core.state.filesystem import Filesystem
 
 WHEN = datetime(2026, 12, 17, 1, 2, 3, tzinfo=UTC)
 

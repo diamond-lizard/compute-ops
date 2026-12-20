@@ -11,12 +11,12 @@ from deletion_support import empty_ledger
 from recovery_support import assessment, install
 from state_support import ACCOUNT, SECOND, new_id, observed
 
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.recovery import pending_recovery, require_recovery
-from vast_engine.state.recovery_assessment import complete_recovery
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.recovery import pending_recovery, require_recovery
+from compute_ops.core.state.recovery_assessment import complete_recovery
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

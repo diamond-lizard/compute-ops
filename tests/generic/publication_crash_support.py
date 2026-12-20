@@ -10,15 +10,15 @@ from publication_crash_barrier import Boundary as _Boundary
 from publication_support import publish_copy, storage
 from state_support import ACCOUNT
 
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.locks import writer
-from vast_engine.state.publication import ensure_bound
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication import ensure_bound
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection
     from pathlib import Path
 
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.transactions import Stamp
 
 
 def run(root: Path, phase: str, prior: Stamp | None, pipe: Connection) -> None:

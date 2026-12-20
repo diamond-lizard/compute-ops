@@ -21,11 +21,11 @@ from fake_rental import (
 from fake_transport import ScriptedTransport, ok
 from state_fixtures import viewed
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.identity import ResourceId
-from vast_engine.rent import rent_named_offer
-from vast_engine.state.term_reads import accepted_terms
-from vast_engine.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.state.term_reads import accepted_terms
+from compute_ops.core.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.vast.rent import rent_named_offer
 
 pytest_plugins = ("installed_fixtures",)
 

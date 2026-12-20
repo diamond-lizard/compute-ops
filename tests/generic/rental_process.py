@@ -20,16 +20,16 @@ from fake_rental import (
 from fake_transport import ok
 from state_fixtures import ScriptedOwner
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.rent import rent_named_offer
-from vast_engine.state_access import StateAccess
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.state_access import StateAccess
+from compute_ops.providers.vast.rent import rent_named_offer
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection
     from pathlib import Path
 
-    from vast_engine.http_types import HttpRequest, HttpResponse
-    from vast_engine.state.bindings import VerifiedAccount
+    from compute_ops.providers.base.verified_account import VerifiedAccount
+    from compute_ops.providers.vast.http_types import HttpRequest, HttpResponse
 
 # Requests: offer, capacity, capacity again, volume create, volume lookup,
 # offer again, instance create.

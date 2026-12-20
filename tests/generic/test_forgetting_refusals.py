@@ -9,12 +9,12 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 from resource_fixtures import adopted
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.forget_flow import forget_record
-from vast_engine.forgetting import NothingRecordedError, StillOnAccountError
-from vast_engine.http_types import NetworkFailureError
-from vast_engine.identity import ResourceKind
-from vast_engine.retry_errors import TransientFailurePersistedError
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.forgetting import NothingRecordedError, StillOnAccountError
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.forget_flow import forget_record
+from compute_ops.providers.vast.http_types import NetworkFailureError
+from compute_ops.providers.vast.retry_errors import TransientFailurePersistedError
 
 pytest_plugins = ("installed_fixtures",)
 

@@ -11,15 +11,18 @@ from typing import TYPE_CHECKING
 import pytest
 from installation_support import install
 
-from vast_engine.state.backup import backup_state
-from vast_engine.state.backup_manifest_codec import decode_manifest, encode_manifest
-from vast_engine.state.backup_snapshot_files import NAME
-from vast_engine.state.restore_verify import verify_backup
+from compute_ops.core.state.backup import backup_state
+from compute_ops.core.state.backup_manifest_codec import (
+    decode_manifest,
+    encode_manifest,
+)
+from compute_ops.core.state.backup_snapshot_files import NAME
+from compute_ops.core.state.restore_verify import verify_backup
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.backup_manifest import BackupManifest
+    from compute_ops.core.state.backup_manifest import BackupManifest
 
 MANIFEST = "manifest.json"
 

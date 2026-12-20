@@ -2,8 +2,8 @@
 
 import pytest
 
-from vast_engine.call_kinds import CallKind
-from vast_engine.provider_failures import (
+from compute_ops.providers.base.call_kinds import CallKind
+from compute_ops.providers.base.provider_failures import (
     FailureCause,
     ProviderFailure,
     RejectionCertainty,

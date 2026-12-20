@@ -11,12 +11,12 @@ from installation_support import install, restore_copy
 from observation_support import only
 from operation_support import decision, destroy, object_path, start
 
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_probe import Liveness
-from vast_engine.state.operations import resume
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshot_bracket import bracket
-from vast_engine.state.snapshots import observe
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_probe import Liveness
+from compute_ops.core.state.operations import resume
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshot_bracket import bracket
+from compute_ops.core.state.snapshots import observe
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING
 
 from state_support import SECOND
 
-from vast_engine.state.bindings import bind
-from vast_engine.state.connections import connection
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.transactions import Stamp, transaction
+from compute_ops.core.state.bindings import bind
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.transactions import Stamp, transaction
 
 if TYPE_CHECKING:
     import sqlite3

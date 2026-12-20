@@ -7,17 +7,17 @@ from typing import TYPE_CHECKING
 
 from publication_support import candidate
 
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.locks import writer
-from vast_engine.state.native_rename import Move
-from vast_engine.state.publication_receipt import Phase, Switch
-from vast_engine.state.publication_stage import seal
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.native_rename import Move
+from compute_ops.core.state.publication_receipt import Phase, Switch
+from compute_ops.core.state.publication_stage import seal
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.publication_context import Storage
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.publication_context import Storage
+    from compute_ops.core.state.transactions import Stamp
 
 
 def pause_after_switch(

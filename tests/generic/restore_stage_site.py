@@ -9,17 +9,17 @@ from typing import TYPE_CHECKING
 from publication_support import storage
 from restore_stage_fixtures import outgoing
 
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.locks import writer
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.locks import writer
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from vast_engine.state.locks import WriterLock
-    from vast_engine.state.publication_context import Destination, Storage
-    from vast_engine.state.publication_io import Publication
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.locks import WriterLock
+    from compute_ops.core.state.publication_context import Destination, Storage
+    from compute_ops.core.state.publication_io import Publication
+    from compute_ops.core.state.transactions import Stamp
 
 
 @dataclass(frozen=True, slots=True)

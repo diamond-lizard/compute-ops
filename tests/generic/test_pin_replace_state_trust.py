@@ -10,13 +10,13 @@ from pin_replace_support import NEW, OLD, begin, recorded, settled_pin, viewed
 from pin_support import TARGET
 from state_support import ACCOUNT
 
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_evidence import PinRequest
-from vast_engine.state.pin_replace import (
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_evidence import PinRequest
+from compute_ops.core.state.pin_replace import (
     settle_replacement,
 )
-from vast_engine.state.pin_standing import PinUse, pin_standing
-from vast_engine.state.pins import usable_pin
+from compute_ops.core.state.pin_standing import PinUse, pin_standing
+from compute_ops.core.state.pins import usable_pin
 
 if TYPE_CHECKING:
     from pathlib import Path

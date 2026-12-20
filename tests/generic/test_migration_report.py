@@ -11,18 +11,18 @@ from migration_atomic_support import adding_extra
 from migration_source_support import fingerprint
 from migration_workflow_support import recipe
 
-from vast_engine.state.backup_media import BackupMedia
-from vast_engine.state.backup_snapshot_evidence import capture
-from vast_engine.state.backup_snapshot_files import NAME
-from vast_engine.state.migration import _migrate
-from vast_engine.state.migration_source import migration_snapshot, preview_source
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_media import BackupMedia
+from compute_ops.core.state.backup_snapshot_evidence import capture
+from compute_ops.core.state.backup_snapshot_files import NAME
+from compute_ops.core.state.migration import _migrate
+from compute_ops.core.state.migration_source import migration_snapshot, preview_source
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from vast_engine.state.migration_preview import MigrationPreview
+    from compute_ops.core.state.migration_preview import MigrationPreview
 
 type Transform = Callable[[sqlite3.Connection], None]
 

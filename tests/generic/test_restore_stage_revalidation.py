@@ -11,15 +11,15 @@ from restore_stage_fixtures import consistent
 from restore_stage_site import destination
 from restore_stage_support import request, stage_dir
 
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.publication_context import Storage
-from vast_engine.state.restore_stage import stage_restore
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.publication_context import Storage
+from compute_ops.core.state.restore_stage import stage_restore
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.installation_guard import Guard
-    from vast_engine.state.publication_io import Publication
+    from compute_ops.core.state.installation_guard import Guard
+    from compute_ops.core.state.publication_io import Publication
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

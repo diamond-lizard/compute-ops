@@ -6,8 +6,8 @@ import time
 
 from fake_terminal import FakeTerminal
 
-from vast_engine.progress import elapsed_progress, waiting_progress
-from vast_engine.progress_preference import ProgressPreference, is_enabled
+from compute_ops.core.progress import elapsed_progress, waiting_progress
+from compute_ops.core.progress_preference import ProgressPreference, is_enabled
 
 # tqdm redraws at most ten times a second, so a test that wants to see an
 # updated bar must let that interval pass rather than assume an instant redraw.

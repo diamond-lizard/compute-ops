@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from migration_atomic_support import adding_extra, step_for
 
-from vast_engine.state.migration import Recipe
+from compute_ops.core.state.migration import Recipe
 
 if TYPE_CHECKING:
     import sqlite3

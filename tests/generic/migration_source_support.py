@@ -6,13 +6,13 @@ import sqlite3
 from contextlib import closing
 from typing import TYPE_CHECKING
 
-from vast_engine.state.backup_snapshot_evidence import SnapshotEvidence
-from vast_engine.state.database import verify_integrity
-from vast_engine.state.publication_queries import SELECTS
-from vast_engine.state.publication_seal import inventory
-from vast_engine.state.report_evidence import accounts
-from vast_engine.state.schema import _EXPECTED, APPLICATION_ID, StateError
-from vast_engine.state.transactions import stamp
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotEvidence
+from compute_ops.core.state.database import verify_integrity
+from compute_ops.core.state.publication_queries import SELECTS
+from compute_ops.core.state.publication_seal import inventory
+from compute_ops.core.state.report_evidence import accounts
+from compute_ops.core.state.schema import _EXPECTED, APPLICATION_ID, StateError
+from compute_ops.core.state.transactions import stamp
 
 if TYPE_CHECKING:
     from pathlib import Path

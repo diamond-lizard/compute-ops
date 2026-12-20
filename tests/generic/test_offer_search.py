@@ -5,8 +5,8 @@ import json
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.offer_query import OfferFilters, Requirement
-from vast_engine.offer_search import find_offers, find_volume_offers
+from compute_ops.providers.vast.offer_query import OfferFilters, Requirement
+from compute_ops.providers.vast.offer_search import find_offers, find_volume_offers
 
 CHEAP: dict[str, object] = {
     "id": 2,

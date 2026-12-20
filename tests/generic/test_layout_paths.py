@@ -8,11 +8,11 @@ from uuid import uuid4
 import pytest
 from installation_support import install
 
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout import Status
-from vast_engine.state.layout_entries import GUARD, MARKER, RECEIPT, WRITER
-from vast_engine.state.locks import writer
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout import Status
+from compute_ops.core.state.layout_entries import GUARD, MARKER, RECEIPT, WRITER
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

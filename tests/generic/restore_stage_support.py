@@ -10,10 +10,10 @@ from typing import TYPE_CHECKING
 from pin_support import fingerprints
 from state_support import ACCOUNT
 
-from vast_engine.state.installation_files import DATABASE
-from vast_engine.state.publication_context import Destination
-from vast_engine.state.recovery import RestoreReceipt
-from vast_engine.state.restore_stage import (
+from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.publication_context import Destination
+from compute_ops.core.state.recovery import RestoreReceipt
+from compute_ops.core.state.restore_stage import (
     RestoreRequest,
     StagedRestore,
     stage_restore,
@@ -25,9 +25,9 @@ if TYPE_CHECKING:
     from restore_stage_site import Site
     from restore_verify_support import Fixture
 
-    from vast_engine.state.bindings import VerifiedAccount
-    from vast_engine.state.pin_files import Reader
-    from vast_engine.state.publication_io import Publication
+    from compute_ops.core.state.pin_files import Reader
+    from compute_ops.core.state.publication_io import Publication
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 RECEIPT = RestoreReceipt("snapshot", 100)
 

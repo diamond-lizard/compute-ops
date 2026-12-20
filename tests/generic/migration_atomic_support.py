@@ -8,11 +8,11 @@ from deletion_support import empty_ledger
 from history_support import refused, transfer
 from migration_source_support import EXTRA_DDL, evidence_v2
 
-from vast_engine.state.backup_snapshot_evidence import SnapshotEvidence, capture
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot
-from vast_engine.state.migration_atomic import MigrationStep, migrate_atomic
-from vast_engine.state.transactions import atomic
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotEvidence, capture
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.migration_atomic import MigrationStep, migrate_atomic
+from compute_ops.core.state.transactions import atomic
 
 if TYPE_CHECKING:
     import sqlite3

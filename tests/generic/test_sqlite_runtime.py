@@ -6,8 +6,8 @@ import sqlite3
 
 import pytest
 
-from vast_engine.state.schema import StateError
-from vast_engine.state.sqlite_runtime import (
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.sqlite_runtime import (
     eligible,
     require_reader_api,
     require_runtime,

@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING
 import pytest
 from restore_verify_support import MANIFEST, Fixture, make, refuse
 
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.backup_snapshot_files import NAME
-from vast_engine.state.restore_verify import verify_backup
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.backup_snapshot_files import NAME
+from compute_ops.core.state.restore_verify import verify_backup
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from collections.abc import Callable

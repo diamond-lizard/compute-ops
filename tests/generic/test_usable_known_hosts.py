@@ -10,9 +10,9 @@ from bootstrap_support import HOST, PORT
 from pin_support import fingerprints
 from retrieval_support import pinned
 
-from vast_engine.ssh_target import SshTarget
-from vast_engine.state.schema import StateError
-from vast_engine.usable_known_hosts import usable_known_hosts
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.usable_known_hosts import usable_known_hosts
+from compute_ops.providers.base.ssh_target import SshTarget
 
 
 def test_an_installation_failure_while_reading_is_not_a_missing_pin(

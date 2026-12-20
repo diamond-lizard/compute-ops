@@ -4,9 +4,9 @@ from dataclasses import replace
 
 from fake_rental import terms
 
-from vast_engine.offers import Offer
-from vast_engine.rent_summary import summarise_rental
-from vast_engine.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.core.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.providers.vast.offers import Offer
+from compute_ops.providers.vast.rent_summary import summarise_rental
 
 OFFER = Offer(
     offer_id=77,

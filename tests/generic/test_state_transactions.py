@@ -9,11 +9,11 @@ from typing import TYPE_CHECKING
 import pytest
 from state_support import ACCOUNT, SECOND, observed, staged
 
-from vast_engine.state.bindings import account_id, bind
-from vast_engine.state.connections import connection
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.schema import MAX_INTEGER, StateError
-from vast_engine.state.transactions import stamp
+from compute_ops.core.state.bindings import account_id, bind
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.schema import MAX_INTEGER, StateError
+from compute_ops.core.state.transactions import stamp
 
 if TYPE_CHECKING:
     from pathlib import Path

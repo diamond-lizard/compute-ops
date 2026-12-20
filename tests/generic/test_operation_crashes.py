@@ -14,10 +14,10 @@ from handoff_support import check_outcome, exhausted, explicit
 from installation_support import install
 from operation_support import busy, decision, start
 
-from vast_engine.state import operation_handoff, operations
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
+from compute_ops.core.state import operation_handoff, operations
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection

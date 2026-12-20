@@ -11,21 +11,21 @@ from operation_support import update
 from pin_support import TARGET, slot_file, write_key
 from state_support import ACCOUNT
 
-from vast_engine.state.database import snapshot
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_evidence import PinFile, PinRequest
-from vast_engine.state.pin_replace import begin_replacement
-from vast_engine.state.pins import host_key, pending_pin
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_evidence import PinFile, PinRequest
+from compute_ops.core.state.pin_replace import begin_replacement
+from compute_ops.core.state.pins import host_key, pending_pin
 
 if TYPE_CHECKING:
     import sqlite3
     from collections.abc import Iterator
     from pathlib import Path
 
-    from vast_engine.state.locks import WriterLock
-    from vast_engine.state.pin_evidence import PendingPin
-    from vast_engine.state.pins import HostKey
+    from compute_ops.core.state.locks import WriterLock
+    from compute_ops.core.state.pin_evidence import PendingPin
+    from compute_ops.core.state.pins import HostKey
 
 OLD = PinFile(TARGET, "SHA256:first")
 NEW = PinFile(TARGET, "SHA256:second")

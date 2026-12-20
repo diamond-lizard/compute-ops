@@ -10,14 +10,14 @@ from uuid import uuid4
 import pytest
 from installation_support import install
 
-from vast_engine.state.installation_files import DATABASE
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout import inspect_layout
-from vast_engine.state.layout_entries import MARKER, RECEIPT
-from vast_engine.state.locks import writer
-from vast_engine.state.publication_receipt import Stable
-from vast_engine.state.schema import StateError, create_schema
+from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout import inspect_layout
+from compute_ops.core.state.layout_entries import MARKER, RECEIPT
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication_receipt import Stable
+from compute_ops.core.state.schema import StateError, create_schema
 
 if TYPE_CHECKING:
     from pathlib import Path

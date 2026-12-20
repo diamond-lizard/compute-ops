@@ -9,20 +9,20 @@ import pytest
 from publication_support import storage
 from state_support import ACCOUNT, SECOND
 
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout import Status, inspect_layout
-from vast_engine.state.layout_entries import GUARD, RECEIPT, WRITER
-from vast_engine.state.locks import WriterBusyError, writer
-from vast_engine.state.publication import ensure_bound, finish_publication
-from vast_engine.state.publication_receipt import Stable
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout import Status, inspect_layout
+from compute_ops.core.state.layout_entries import GUARD, RECEIPT, WRITER
+from compute_ops.core.state.locks import WriterBusyError, writer
+from compute_ops.core.state.publication import ensure_bound, finish_publication
+from compute_ops.core.state.publication_receipt import Stable
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.bindings import VerifiedAccount
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
 def test_first_binding_and_same_account_rotation(tmp_path: Path) -> None:

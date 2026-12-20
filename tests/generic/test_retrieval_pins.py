@@ -10,10 +10,10 @@ from bootstrap_watch import no_grant_held
 from pin_support import fingerprints, slot_file, write_key
 from retrieval_support import RECORD, Pinned, config, pinned
 
-from vast_engine.identity import ResourceId
-from vast_engine.retrieval import instance_commands
-from vast_engine.state.locks import writer
-from vast_engine.state.snapshots import observe
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.snapshots import observe
+from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.vast.retrieval import instance_commands
 
 if TYPE_CHECKING:
     from pathlib import Path

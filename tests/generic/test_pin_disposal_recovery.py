@@ -12,11 +12,11 @@ from recovery_execution_support import actions
 from state_fixtures import viewed
 from state_support import ACCOUNT, SECOND
 
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_disposal import dispose
-from vast_engine.state.recovery import pending_recovery
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_disposal import dispose
+from compute_ops.core.state.recovery import pending_recovery
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path

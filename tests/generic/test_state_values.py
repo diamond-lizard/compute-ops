@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from vast_engine.state.values import decode_amount, encode_amount
+from compute_ops.core.state.values import decode_amount, encode_amount
 
 
 @settings(max_examples=80, derandomize=True)

@@ -8,21 +8,21 @@ from typing import TYPE_CHECKING
 
 from fake_waiting import FakeClock, instant_waiting
 
-from vast_engine.openssh_transport import OpenSshTransport
-from vast_engine.readiness_bootstrap import Wiring
-from vast_engine.rental_run import RentalRun
-from vast_engine.ssh_fingerprints import KeygenReader
-from vast_engine.ssh_target import SshTarget
+from compute_ops.core.openssh_transport import OpenSshTransport
+from compute_ops.core.rental_run import RentalRun
+from compute_ops.core.ssh_fingerprints import KeygenReader
+from compute_ops.providers.base.ssh_target import SshTarget
+from compute_ops.providers.vast.readiness_bootstrap import Wiring
 
 if TYPE_CHECKING:
     from fake_openssh import FakeOpenSsh
     from rental_fixtures import Execution
 
-    from vast_engine.openssh_options import HostKeyTrust
-    from vast_engine.state.attempts import Attempt
-    from vast_engine.state.bindings import VerifiedAccount
-    from vast_engine.state.locks import WriterLock
-    from vast_engine.state.resources import Resource
+    from compute_ops.core.openssh_options import HostKeyTrust
+    from compute_ops.core.state.attempts import Attempt
+    from compute_ops.core.state.locks import WriterLock
+    from compute_ops.core.state.resources import Resource
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 HOST, PORT = "proxy", 100
 ENDPOINT = f"{HOST}:{PORT}"

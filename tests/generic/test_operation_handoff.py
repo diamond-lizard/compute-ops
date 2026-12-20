@@ -12,15 +12,15 @@ from handoff_support import check_outcome, exhausted, explicit
 from operation_support import busy, decision, object_path, update
 from state_support import ACCOUNT
 
-from vast_engine.state.cleanup_intent import authorize_cleanup
-from vast_engine.state.delete_results import record_reply
-from vast_engine.state.deletion_types import Presence
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_effects import Absence, Recheck
-from vast_engine.state.operation_handoff import settle
-from vast_engine.state.operation_ids import Coverage
-from vast_engine.state.operations import resume
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.cleanup_intent import authorize_cleanup
+from compute_ops.core.state.delete_results import record_reply
+from compute_ops.core.state.deletion_types import Presence
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_effects import Absence, Recheck
+from compute_ops.core.state.operation_handoff import settle
+from compute_ops.core.state.operation_ids import Coverage
+from compute_ops.core.state.operations import resume
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

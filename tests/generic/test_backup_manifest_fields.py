@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 import pytest
 from test_backup_manifest import DIGEST, SLOT, document, raw
 
-from vast_engine.state.backup_manifest_codec import decode_manifest
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_manifest_codec import decode_manifest
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from collections.abc import Callable

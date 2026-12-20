@@ -9,15 +9,15 @@ import pytest
 from attempt_support import EMPTY_PINS, INSTANCE, POLICY, identified, prepared
 from state_support import ACCOUNT, SECOND, new_id, observed, staged
 
-from vast_engine.identity import ResourceId, ResourceKind
-from vast_engine.state.attempts import mark_unclear
-from vast_engine.state.confirmation import record_result
-from vast_engine.state.creation_result import adopt_manual
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.resources import Observation, Provenance, Target, recorded
-from vast_engine.state.schema import StateError
-from vast_engine.state.unresolved_attempts import unresolved
+from compute_ops.core.state.attempts import mark_unclear
+from compute_ops.core.state.confirmation import record_result
+from compute_ops.core.state.creation_result import adopt_manual
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.resources import Observation, Provenance, Target, recorded
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unresolved_attempts import unresolved
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

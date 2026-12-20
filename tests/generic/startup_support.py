@@ -8,22 +8,27 @@ from typing import TYPE_CHECKING, Final
 from attempt_support import INSTANCE, POLICY, VOLUME, identified, prepared
 from state_support import ACCOUNT, PrivateWriter, new_id, observed, staged
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.bootstrap import record_ssh
-from vast_engine.state.confirmation import record_result
-from vast_engine.state.database import change
-from vast_engine.state.dispatch import record_dispatch, start_rental
-from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.pin_evidence import PendingPin, PinFile, PinRequest, PinTarget
-from vast_engine.state.pin_settlement import settle_pin
-from vast_engine.state.pin_writes import begin_pin
+from compute_ops.core.state.bootstrap import record_ssh
+from compute_ops.core.state.confirmation import record_result
+from compute_ops.core.state.database import change
+from compute_ops.core.state.dispatch import record_dispatch, start_rental
+from compute_ops.core.state.operation_ids import OperationIds
+from compute_ops.core.state.pin_evidence import (
+    PendingPin,
+    PinFile,
+    PinRequest,
+    PinTarget,
+)
+from compute_ops.core.state.pin_settlement import settle_pin
+from compute_ops.core.state.pin_writes import begin_pin
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     import sqlite3
     from contextlib import AbstractContextManager
     from pathlib import Path
 
-    from vast_engine.state.rental import Rental
+    from compute_ops.core.state.rental import Rental
 
 INSTANCE_ID: Final = ResourceId(ACCOUNT.provider, "0009")
 VOLUME_ID: Final = ResourceId(ACCOUNT.provider, "0011")

@@ -12,17 +12,17 @@ import pytest
 from installation_support import install
 from operation_support import start
 
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_probe import Liveness, probe
-from vast_engine.state.schema import StateError
-from vast_engine.state.snapshot_bracket import bracket
-from vast_engine.state.snapshots import observe
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_probe import Liveness, probe
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.snapshot_bracket import bracket
+from compute_ops.core.state.snapshots import observe
 
 if TYPE_CHECKING:
     from contextlib import ExitStack
     from pathlib import Path
 
-    from vast_engine.state.installation import Installation
+    from compute_ops.core.state.installation import Installation
 
 
 def _busy_open(_stack: ExitStack, _directory: int, _name: str) -> int:

@@ -14,9 +14,9 @@ from operation_support import decision
 from recovery_execution_support import actions, approve
 from resource_fixtures import live
 
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_handoff import debit
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_handoff import debit
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

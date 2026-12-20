@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 import pytest
 from backup_destination_support import listing, make_root, opened, outside
 
-from vast_engine.state.filesystem import Filesystem, native_filesystem
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.filesystem import Filesystem, native_filesystem
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

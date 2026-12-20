@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from mount_case import Kept, at
 
-from vast_engine.state.installation_files import DATABASE
+from compute_ops.core.state.installation_files import DATABASE
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -9,10 +9,10 @@ from host_key_scene import NEW, line
 from host_sync_support import HostSync
 from pin_support import slot_file
 
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_preview import Replacement, preview_replacement
-from vast_engine.state.pin_replacing import replace_key
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_preview import Replacement, preview_replacement
+from compute_ops.core.state.pin_replacing import replace_key
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

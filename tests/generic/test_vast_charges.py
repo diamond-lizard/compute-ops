@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.vast_charges import BandwidthCharges, bandwidth_charges
+from compute_ops.providers.vast.vast_charges import BandwidthCharges, bandwidth_charges
 
 CONTRACT = 9
 SINCE, UNTIL = 1_787_000_000, 1_787_007_200

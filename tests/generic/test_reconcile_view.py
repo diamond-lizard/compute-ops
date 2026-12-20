@@ -2,8 +2,8 @@
 
 from payload_support import LIVE, LIVE_LABEL, VANISHED, VANISHED_LABEL, Found, payload
 
-from vast_engine.reconcile_summary import summary_line
-from vast_engine.reconcile_view import reconcile_markdown
+from compute_ops.core.reconcile_summary import summary_line
+from compute_ops.providers.vast.reconcile_view import reconcile_markdown
 
 
 def test_an_all_clear_report_is_one_summary_over_explicit_nones() -> None:

@@ -11,9 +11,12 @@ from fake_transport import ScriptedTransport, lost_connection, ok
 from rental_fixtures import running
 from resource_fixtures import adopted
 
-from vast_engine.identity import ResourceId, ResourceKind
-from vast_engine.volume_reuse import ReuseUndeterminedError, existing_volumes
-from vast_engine.volume_view import ExistingVolume
+from compute_ops.core.volume_view import ExistingVolume
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
+from compute_ops.providers.vast.volume_reuse import (
+    ReuseUndeterminedError,
+    existing_volumes,
+)
 
 pytest_plugins = ("installed_fixtures",)
 
@@ -22,7 +25,7 @@ if TYPE_CHECKING:
 
     from state_fixtures import Bound
 
-    from vast_engine.vast_client import VastClient
+    from compute_ops.providers.vast.vast_client import VastClient
 
 
 def account_with(*volume_ids: int, machine: int = 20) -> VastClient:

@@ -12,11 +12,11 @@ from host_key_scene import NEW, OLD, Pin, line, scene
 from host_key_state import frozen, recovering, trusts
 from state_support import ACCOUNT as OWNER
 
-from vast_engine.host_key_replacement import replace_host_key
-from vast_engine.state.locks import WriterBusyError, writer
-from vast_engine.state.pin_preview import Replacement, preview_replacement
-from vast_engine.state.pin_replacing import replace_key
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.locks import WriterBusyError, writer
+from compute_ops.core.state.pin_preview import Replacement, preview_replacement
+from compute_ops.core.state.pin_replacing import replace_key
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.vast.host_key_replacement import replace_host_key
 
 if TYPE_CHECKING:
     from pathlib import Path

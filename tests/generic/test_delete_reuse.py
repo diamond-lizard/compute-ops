@@ -10,16 +10,16 @@ from attempt_support import FRESH, INSTANCE, MOUNT, POLICY, VOLUME, identified, 
 from deletion_support import DISK, LIVE, empty_ledger
 from state_support import ACCOUNT, SECOND, new_id, observed
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.confirmation import record_result
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.dispatch import record_dispatch, start_rental
-from vast_engine.state.operation_ids import OperationIds
-from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.retry import retry_wait
-from vast_engine.state.schema import StateError
-from vast_engine.state.volume_risk import require_reusable
+from compute_ops.core.state.confirmation import record_result
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.dispatch import record_dispatch, start_rental
+from compute_ops.core.state.operation_ids import OperationIds
+from compute_ops.core.state.rejections import Rejection, reject
+from compute_ops.core.state.retry import retry_wait
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.volume_risk import require_reusable
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     from pathlib import Path

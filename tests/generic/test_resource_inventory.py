@@ -9,11 +9,11 @@ from deletion_support import LIVE, empty_ledger
 from startup_support import startup
 from state_support import ACCOUNT, SECOND, observed
 
-from vast_engine.identity import ResourceId, ResourceKind
-from vast_engine.state.creation_result import adopt_manual
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.resources import Observation, Target, recorded
+from compute_ops.core.state.creation_result import adopt_manual
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.core.state.resources import Observation, Target, recorded
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

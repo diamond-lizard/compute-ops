@@ -8,9 +8,13 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
-_CLIENT: Final = "vast_engine.vast_client"
+_CLIENT: Final = "compute_ops.providers.vast.vast_client"
 _FORBIDDEN: Final = frozenset(
-    {"vast_engine.credentials", "vast_engine.command_runner", "subprocess"}
+    {
+        "compute_ops.providers.vast.credentials",
+        "compute_ops.core.command_runner",
+        "subprocess",
+    }
 )
 
 

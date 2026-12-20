@@ -8,11 +8,11 @@ import pytest
 from checked_support import kept_pin
 from retrieval_support import config
 
-from vast_engine.checked_evidence import current_installation
-from vast_engine.checked_pin import confirm_unchanged, verified_pin
-from vast_engine.identity import ResourceId
-from vast_engine.ssh_target import SshTarget
-from vast_engine.unverified_pin import UnverifiedPinError
+from compute_ops.core.checked_evidence import current_installation
+from compute_ops.core.checked_pin import confirm_unchanged, verified_pin
+from compute_ops.core.unverified_pin import UnverifiedPinError
+from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.base.ssh_target import SshTarget
 
 if TYPE_CHECKING:
     from pathlib import Path

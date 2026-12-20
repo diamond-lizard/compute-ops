@@ -7,16 +7,16 @@ from typing import TYPE_CHECKING
 from publication_support import publish_copy, storage
 from state_support import ACCOUNT
 
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_slots import slot_name
-from vast_engine.state.publication import ensure_bound
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_slots import slot_name
+from compute_ops.core.state.publication import ensure_bound
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.bindings import VerifiedAccount
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.transactions import Stamp
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
 def install(

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from fake_agreement import carry_out
 from fake_rental import MADE_VOLUME_ID
 
-from vast_engine.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.core.volume_plan import VolumeIntent, VolumePlan
 
 if TYPE_CHECKING:
     from pathlib import Path

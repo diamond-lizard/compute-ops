@@ -13,11 +13,11 @@ from publication_support import publish_copy, storage
 from state_support import ACCOUNT, SECOND
 from wal_support import committed, sidecar
 
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.locks import writer
-from vast_engine.state.publication import ensure_bound
-from vast_engine.state.snapshots import local_evidence
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication import ensure_bound
+from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection

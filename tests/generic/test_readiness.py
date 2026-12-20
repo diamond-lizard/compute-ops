@@ -5,8 +5,8 @@ from fake_ssh import ScriptedSsh, ready, unreachable
 from fake_waiting import FakeClock, instant_waiting
 from readiness_support import access_to, account
 
-from vast_engine.readiness import wait_until_ready
-from vast_engine.ssh_errors import InstanceNeverReadyError
+from compute_ops.core.ssh_errors import InstanceNeverReadyError
+from compute_ops.providers.vast.readiness import wait_until_ready
 
 
 def test_an_instance_that_answers_is_waited_for_no_longer() -> None:

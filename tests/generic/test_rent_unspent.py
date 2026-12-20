@@ -14,14 +14,14 @@ from rent_support import FRESH_ANSWERS
 from resource_fixtures import adopted
 from state_fixtures import ScriptedOwner, viewed
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.identity import ResourceKind
-from vast_engine.rent import RentalDeclinedError, rent_named_offer
-from vast_engine.rent_terms import RentalTermsError
-from vast_engine.state.resource_conflict import ResourceConflictError
-from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.schema import StateError
-from vast_engine.state_access import StateAccess
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.state.resource_conflict import ResourceConflictError
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state_access import StateAccess
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.vast.rent import RentalDeclinedError, rent_named_offer
+from compute_ops.providers.vast.rent_terms import RentalTermsError
 
 if TYPE_CHECKING:
     from pathlib import Path

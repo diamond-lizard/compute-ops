@@ -15,13 +15,13 @@ from pin_replace_support import (
 from pin_support import TARGET, fingerprints, never, slot_file
 from state_support import ACCOUNT
 
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_replace import settle_replacement
-from vast_engine.state.pin_replace_files import stage_replacement
-from vast_engine.state.pin_replace_sibling import discard_leftover
-from vast_engine.state.pin_slots import PinSlotError
-from vast_engine.state.pin_sync import read_synced_pin
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_replace import settle_replacement
+from compute_ops.core.state.pin_replace_files import stage_replacement
+from compute_ops.core.state.pin_replace_sibling import discard_leftover
+from compute_ops.core.state.pin_slots import PinSlotError
+from compute_ops.core.state.pin_sync import read_synced_pin
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

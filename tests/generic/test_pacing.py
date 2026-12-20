@@ -1,6 +1,6 @@
 """Tests for the deliberate spacing between repeated status checks."""
 
-from vast_engine.pacing import Pacer, remaining_delay
+from compute_ops.core.pacing import Pacer, remaining_delay
 
 
 class FakeClock:

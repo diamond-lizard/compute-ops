@@ -12,11 +12,11 @@ from fake_transport import Answer, lost_connection, rate_limited, server_error
 from operation_support import busy
 from state_fixtures import viewed
 
-from vast_engine.instance_creation import create_labelled_instance
-from vast_engine.retry_errors import AmbiguousOutcomeError
-from vast_engine.state.attempts import AttemptStatus
-from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.attempts import AttemptStatus
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.vast.instance_creation import create_labelled_instance
+from compute_ops.providers.vast.retry_errors import AmbiguousOutcomeError
 
 pytest_plugins = ("installed_fixtures",)
 

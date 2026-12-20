@@ -11,16 +11,16 @@ from typing import TYPE_CHECKING
 import pytest
 from restore_verify_support import make, refuse, resign
 
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.backup_snapshot_files import NAME
-from vast_engine.state.restore_verify_scratch import pinned_scratch
-from vast_engine.state.restore_verify_workspace import workspace
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.backup_snapshot_files import NAME
+from compute_ops.core.state.restore_verify_scratch import pinned_scratch
+from compute_ops.core.state.restore_verify_workspace import workspace
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.restore_verify_scratch import Scratch
+    from compute_ops.core.state.restore_verify_scratch import Scratch
 
 _ORPHAN = """INSERT INTO pin_write (slot, source, endpoint, expected_fingerprint,
     attempt_id, started_at, installation_id, started_revision)

@@ -8,10 +8,13 @@ import pytest
 from fake_client import API_KEY, scripted_client
 from fake_transport import ScriptedTransport, ok, rate_limited, refused
 
-from vast_engine.api_call import ApiCall
-from vast_engine.call_kinds import CallKind
-from vast_engine.retry_reporting import RetryNotice, report_to_stderr
-from vast_engine.vast_errors import ApiStatusError, MissingCredentialError
+from compute_ops.core.retry_reporting import RetryNotice, report_to_stderr
+from compute_ops.providers.base.call_kinds import CallKind
+from compute_ops.providers.vast.api_call import ApiCall
+from compute_ops.providers.vast.vast_errors import (
+    ApiStatusError,
+    MissingCredentialError,
+)
 
 CALL = ApiCall(CallKind.READ, "GET", "/api/v0/instances/7/", "look up instance 7")
 INSTANCE = '{"instances": {"id": 7}}'

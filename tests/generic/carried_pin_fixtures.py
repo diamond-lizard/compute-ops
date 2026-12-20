@@ -11,10 +11,10 @@ from checked_support import PIN_LINE, kept_pin
 from pin_support import slot_file
 from state_fixtures import viewed
 
-from vast_engine.state.installation_files import DATABASE
-from vast_engine.state.layout_entries import GUARD, MARKER, RECEIPT, WRITER
-from vast_engine.state.operation_ids import lock_name
-from vast_engine.state.transactions import stamp
+from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.layout_entries import GUARD, MARKER, RECEIPT, WRITER
+from compute_ops.core.state.operation_ids import lock_name
+from compute_ops.core.state.transactions import stamp
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
     from retrieval_support import Pinned
 
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.transactions import Stamp
 
 _SIDECARS = (f"{DATABASE}-wal", f"{DATABASE}-shm")
 _KEY = PIN_LINE.encode()

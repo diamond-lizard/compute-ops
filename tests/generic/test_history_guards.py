@@ -13,16 +13,16 @@ from history_support import refused, transfer
 from startup_support import startup
 from state_support import ACCOUNT, new_id, observed, owned
 
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot
-from vast_engine.state.delete_evidence import Reply
-from vast_engine.state.delete_resolution import observe_absence
-from vast_engine.state.deletion_types import Presence
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.history import ArchiveError, archive, archived_at
-from vast_engine.state.history_eligibility import candidates
-from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.unresolved_attempts import unresolved
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.delete_evidence import Reply
+from compute_ops.core.state.delete_resolution import observe_absence
+from compute_ops.core.state.deletion_types import Presence
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.history import ArchiveError, archive, archived_at
+from compute_ops.core.state.history_eligibility import candidates
+from compute_ops.core.state.rejections import Rejection, reject
+from compute_ops.core.state.unresolved_attempts import unresolved
 
 if TYPE_CHECKING:
     from pathlib import Path

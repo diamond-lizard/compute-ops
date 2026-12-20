@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from destroy_support import Site
     from fake_transport import Answer
 
-    from vast_engine.http_types import HttpRequest, HttpResponse
+    from compute_ops.providers.vast.http_types import HttpRequest, HttpResponse
 
 
 class Charged(ScriptedTransport):

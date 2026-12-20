@@ -10,19 +10,19 @@ import pytest
 from attempt_support import COMPUTE, FRESH, INSTANCE, MOUNT, POLICY, VOLUME, prepared
 from state_support import ACCOUNT, new_id, observed, staged
 
-from vast_engine.identity import ResourceId
-from vast_engine.state.attempts import AttemptStatus, read_attempt
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.dispatch import start_rental
-from vast_engine.state.rejections import Rejection, reject
-from vast_engine.state.schema import StateError
-from vast_engine.state.terms import Applicability, Bandwidth, Quote
-from vast_engine.state.unresolved_attempts import unresolved
+from compute_ops.core.state.attempts import AttemptStatus, read_attempt
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.dispatch import start_rental
+from compute_ops.core.state.rejections import Rejection, reject
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.terms import Applicability, Bandwidth, Quote
+from compute_ops.core.state.unresolved_attempts import unresolved
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.rental import Rental
+    from compute_ops.core.state.rental import Rental
 
 
 def test_existing_attachment_and_terms_survive_reopen(tmp_path: Path) -> None:

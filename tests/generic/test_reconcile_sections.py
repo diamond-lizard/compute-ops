@@ -4,8 +4,8 @@
 
 from payload_support import WORK, Found, payload
 
-from vast_engine.reconcile_summary import summary_line
-from vast_engine.reconcile_view import reconcile_markdown
+from compute_ops.core.reconcile_summary import summary_line
+from compute_ops.providers.vast.reconcile_view import reconcile_markdown
 
 
 def test_every_kind_of_disagreement_is_counted_in_the_summary() -> None:

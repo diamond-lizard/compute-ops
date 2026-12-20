@@ -2,8 +2,8 @@
 
 from decimal import Decimal
 
-from vast_engine.cost_report import cost_fields
-from vast_engine.instance_start import started_at
+from compute_ops.providers.vast.cost_report import cost_fields
+from compute_ops.providers.vast.instance_start import started_at
 
 PRICE = Decimal("0.3")
 NOW = 1_787_007_200.0

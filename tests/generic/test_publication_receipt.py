@@ -7,7 +7,7 @@ from typing import Final
 
 import pytest
 
-from vast_engine.state.publication_receipt import (
+from compute_ops.core.state.publication_receipt import (
     LIMIT,
     Phase,
     Stable,
@@ -16,7 +16,7 @@ from vast_engine.state.publication_receipt import (
     parse_marker,
     parse_receipt,
 )
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.schema import StateError
 
 _A: Final = "11111111111141118111111111111111"
 _B: Final = "22222222222242229222222222222222"

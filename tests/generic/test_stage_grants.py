@@ -9,13 +9,13 @@ from installation_support import install
 from publication_hold_support import tree
 from publication_process import kill_writer
 
-from vast_engine.state.installation import guarded_installation
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.layout_entries import STAGE
-from vast_engine.state.locks import writer
-from vast_engine.state.publication_context import Destination
-from vast_engine.state.publication_stage import Stage
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.installation import guarded_installation
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.layout_entries import STAGE
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication_context import Destination
+from compute_ops.core.state.publication_stage import Stage
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -11,15 +11,15 @@ from pin_support import fingerprints
 from rental_fixtures import running
 from state_fixtures import Bound, bind
 
-from vast_engine.config_schema import GenericConfig, RetryConfig
-from vast_engine.usable_known_hosts import PinLookup
+from compute_ops.core.config_schema import GenericConfig, RetryConfig
+from compute_ops.core.usable_known_hosts import PinLookup
 
 if TYPE_CHECKING:
     from rental_fixtures import Execution
 
-    from vast_engine.identity import ResourceId
-    from vast_engine.state.bindings import VerifyOwner
-    from vast_engine.state.resources import Resource
+    from compute_ops.core.state.bindings import VerifyOwner
+    from compute_ops.core.state.resources import Resource
+    from compute_ops.providers.base.identity import ResourceId
 
 INSTANCE_ANSWER = '{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100}}'
 RECORD = {"ssh_host": "proxy", "ssh_port": 100}

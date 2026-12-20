@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING
 
 from state_fixtures import viewed
 
-from vast_engine.state.completion import complete_rental
-from vast_engine.state.installation import installation
-from vast_engine.state.pins import pending_pin
-from vast_engine.state.readiness import readiness
+from compute_ops.core.state.completion import complete_rental
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.pins import pending_pin
+from compute_ops.core.state.readiness import readiness
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -17,9 +17,9 @@ if TYPE_CHECKING:
 
     from rental_fixtures import Execution
 
-    from vast_engine.state.locks import WriterLock
-    from vast_engine.state.readiness import Readiness
-    from vast_engine.state.resources import Resource
+    from compute_ops.core.state.locks import WriterLock
+    from compute_ops.core.state.readiness import Readiness
+    from compute_ops.core.state.resources import Resource
 
 
 def no_grant_held(owner: WriterLock) -> None:

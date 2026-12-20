@@ -9,15 +9,15 @@ from typing import TYPE_CHECKING
 
 from fake_transport import ScriptedTransport
 
-from vast_engine.state.layout_entries import GUARD
-from vast_engine.state.locks import WriterBusyError, writer
+from compute_ops.core.state.layout_entries import GUARD
+from compute_ops.core.state.locks import WriterBusyError, writer
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.http_types import HttpRequest, HttpResponse
-    from vast_engine.state.bindings import VerifiedAccount
-    from vast_engine.vast_client import VastClient
+    from compute_ops.providers.base.verified_account import VerifiedAccount
+    from compute_ops.providers.vast.http_types import HttpRequest, HttpResponse
+    from compute_ops.providers.vast.vast_client import VastClient
 
 
 @dataclass(frozen=True, slots=True)

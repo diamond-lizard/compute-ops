@@ -8,14 +8,14 @@ are all exercised for real without a machine, a network, or a rented instance.
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from vast_engine.identity import ResourceId
-from vast_engine.ssh_target import SshTarget
-from vast_engine.ssh_transport import Probe, Reachability
+from compute_ops.core.ssh_transport import Probe, Reachability
+from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.base.ssh_target import SshTarget
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from vast_engine.command_runner import CommandResult
+    from compute_ops.core.command_runner import CommandResult
 
 
 class ScriptedSsh:

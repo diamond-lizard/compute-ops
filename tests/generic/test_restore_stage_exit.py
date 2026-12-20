@@ -11,14 +11,14 @@ from restore_stage_fixtures import active_state, consistent
 from restore_stage_site import destination, installed
 from restore_stage_support import request, stage_dir
 
-from vast_engine.state.publication_context import Destination
-from vast_engine.state.restore_stage import stage_restore
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.publication_context import Destination
+from compute_ops.core.state.restore_stage import stage_restore
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.publication_io import Publication
+    from compute_ops.core.state.publication_io import Publication
 
 
 @dataclass(frozen=True, slots=True)

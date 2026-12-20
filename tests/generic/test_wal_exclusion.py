@@ -9,20 +9,20 @@ import pytest
 from state_support import SECOND
 from wal_support import expect, fresh, running, sidecar
 
-from vast_engine.state.bindings import account_id
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot
-from vast_engine.state.filesystem import native_filesystem
-from vast_engine.state.installation import (
+from compute_ops.core.state.bindings import account_id
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.filesystem import native_filesystem
+from compute_ops.core.state.installation import (
     Installation,
     guarded_installation,
     installation,
 )
-from vast_engine.state.installation_guard import Guard, installation_guard
-from vast_engine.state.locks import WriterBusyError, writer
-from vast_engine.state.native_rename import Move
-from vast_engine.state.schema import StateError
-from vast_engine.state.transactions import stamp
+from compute_ops.core.state.installation_guard import Guard, installation_guard
+from compute_ops.core.state.locks import WriterBusyError, writer
+from compute_ops.core.state.native_rename import Move
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.transactions import stamp
 
 if TYPE_CHECKING:
     from pathlib import Path

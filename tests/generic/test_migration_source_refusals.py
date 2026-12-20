@@ -8,12 +8,12 @@ import pytest
 from installation_support import install
 from migration_source_support import evidence_v2, fingerprint, upgrade
 
-from vast_engine.state.migration_source import (
+from compute_ops.core.state.migration_source import (
     MigrationRequest,
     backup_source,
     preview_source,
 )
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

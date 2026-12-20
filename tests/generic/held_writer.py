@@ -7,7 +7,7 @@ import signal
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-from vast_engine.state.locks import WriterBusyError, writer
+from compute_ops.core.state.locks import WriterBusyError, writer
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

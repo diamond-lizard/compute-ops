@@ -4,14 +4,14 @@ from decimal import Decimal
 
 import pytest
 
-from vast_engine.provider_observation import (
+from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     ExactMatch,
     Inconclusive,
     LookupResult,
     observe_label,
 )
-from vast_engine.provider_rates import PublishedRate
+from compute_ops.providers.base.provider_rates import PublishedRate
 
 
 def test_only_an_exact_label_matches() -> None:

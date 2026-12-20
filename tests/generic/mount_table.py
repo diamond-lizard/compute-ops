@@ -8,9 +8,9 @@ import mount_actions as act
 import mount_prepare as prep
 from mount_case import Case, Kept, at
 
-from vast_engine.state.installation_files import DATABASE
-from vast_engine.state.layout_entries import MARKER, RECEIPT
-from vast_engine.state.pin_slots import slot_name
+from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.layout_entries import MARKER, RECEIPT
+from compute_ops.core.state.pin_slots import slot_name
 
 if TYPE_CHECKING:
     from collections.abc import Callable

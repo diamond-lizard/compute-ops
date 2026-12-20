@@ -9,21 +9,21 @@ import pytest
 from installation_support import install
 from migration_source_support import add_row, evidence_v2, upgrade
 
-from vast_engine.state.backup_snapshot import copy_snapshot
-from vast_engine.state.backup_snapshot_evidence import (
+from compute_ops.core.state.backup_snapshot import copy_snapshot
+from compute_ops.core.state.backup_snapshot_evidence import (
     Admission,
     SnapshotMismatchError,
 )
-from vast_engine.state.backup_snapshot_files import NAME
-from vast_engine.state.installation import installation
-from vast_engine.state.locks import writer
-from vast_engine.state.migration_source import migration_snapshot
+from compute_ops.core.state.backup_snapshot_files import NAME
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.migration_source import migration_snapshot
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.backup_snapshot_evidence import SnapshotEvidence
-    from vast_engine.state.backup_snapshot_writer import Copier
+    from compute_ops.core.state.backup_snapshot_evidence import SnapshotEvidence
+    from compute_ops.core.state.backup_snapshot_writer import Copier
 
 
 def attempt(

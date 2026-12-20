@@ -12,14 +12,14 @@ from pin_support import pending_instance, slot_file, write_key
 from state_support import ACCOUNT
 from sync_support import syncing
 
-from vast_engine.state.bootstrap import record_ssh
-from vast_engine.state.locks import writer
-from vast_engine.state.pin_evidence import PinFile
-from vast_engine.state.pin_paths import slot_path
-from vast_engine.state.pin_reserve import reserve_slot
-from vast_engine.state.pin_settlement import settle_pin
-from vast_engine.state.pin_slots import PinSlotError
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.bootstrap import record_ssh
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.pin_evidence import PinFile
+from compute_ops.core.state.pin_paths import slot_path
+from compute_ops.core.state.pin_reserve import reserve_slot
+from compute_ops.core.state.pin_settlement import settle_pin
+from compute_ops.core.state.pin_slots import PinSlotError
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

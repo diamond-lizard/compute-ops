@@ -10,11 +10,11 @@ from rental_fixtures import running
 from resource_fixtures import absent, adopted, destroyed, live
 from state_fixtures import viewed
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.deletions import deletion
-from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.resources import Provenance
-from vast_engine.state.term_reads import accepted_terms
+from compute_ops.core.state.deletions import deletion
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.core.state.resources import Provenance
+from compute_ops.core.state.term_reads import accepted_terms
+from compute_ops.providers.base.identity import ResourceKind
 
 pytest_plugins = ("installed_fixtures",)
 

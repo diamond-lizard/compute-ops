@@ -10,21 +10,21 @@ from installation_support import install
 from publication_support import storage
 from state_support import ACCOUNT, PrivateWriter
 
-from vast_engine.state.connections import _connection
-from vast_engine.state.installation_access import _access_tree
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.installation_probe import inspect_installation
-from vast_engine.state.layout import Status, inspect_layout
-from vast_engine.state.locks import _writer, writer
-from vast_engine.state.publication import ensure_bound
-from vast_engine.state.schema import StateError
-from vast_engine.state.sqlite_runtime import require_reader_api
-from vast_engine.state.tree_access import pinned_tree
+from compute_ops.core.state.connections import _connection
+from compute_ops.core.state.installation_access import _access_tree
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.installation_probe import inspect_installation
+from compute_ops.core.state.layout import Status, inspect_layout
+from compute_ops.core.state.locks import _writer, writer
+from compute_ops.core.state.publication import ensure_bound
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.sqlite_runtime import require_reader_api
+from compute_ops.core.state.tree_access import pinned_tree
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.bindings import VerifiedAccount
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
 def _unsupported() -> None:

@@ -9,17 +9,17 @@ from attempt_support import EMPTY_PINS, POLICY
 from startup_support import INSTANCE_ID, startup
 from state_support import ACCOUNT, observed, staged
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.completion import complete_rental
-from vast_engine.state.creation_result import adopt_manual
-from vast_engine.state.database import change, snapshot
-from vast_engine.state.pin_evidence import PinFile, PinRequest, PinTarget
-from vast_engine.state.pin_settlement import settle_pin
-from vast_engine.state.pin_writes import begin_pin
-from vast_engine.state.pins import usable_pin
-from vast_engine.state.readiness import readiness
-from vast_engine.state.resources import Observation, Target
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.completion import complete_rental
+from compute_ops.core.state.creation_result import adopt_manual
+from compute_ops.core.state.database import change, snapshot
+from compute_ops.core.state.pin_evidence import PinFile, PinRequest, PinTarget
+from compute_ops.core.state.pin_settlement import settle_pin
+from compute_ops.core.state.pin_writes import begin_pin
+from compute_ops.core.state.pins import usable_pin
+from compute_ops.core.state.readiness import readiness
+from compute_ops.core.state.resources import Observation, Target
+from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

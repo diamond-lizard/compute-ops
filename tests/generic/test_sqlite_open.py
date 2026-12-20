@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING
 import pytest
 from state_support import staged
 
-from vast_engine.state.connections import _connection, connection
-from vast_engine.state.schema import StateError
-from vast_engine.state.sqlite_runtime import require_reader_api
-from vast_engine.state.transactions import stamp
+from compute_ops.core.state.connections import _connection, connection
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.sqlite_runtime import require_reader_api
+from compute_ops.core.state.transactions import stamp
 
 if TYPE_CHECKING:
     from pathlib import Path

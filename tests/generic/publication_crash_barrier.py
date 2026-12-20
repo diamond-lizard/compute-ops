@@ -10,14 +10,14 @@ from typing import TYPE_CHECKING
 
 from publication_barrier_support import receipt_phase
 
-from vast_engine.state.layout_entries import MARKER, RECEIPT, STAGE
+from compute_ops.core.state.layout_entries import MARKER, RECEIPT, STAGE
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection
     from pathlib import Path
 
-    from vast_engine.state.filesystem import Filesystem
-    from vast_engine.state.native_rename import Move
+    from compute_ops.core.state.filesystem import Filesystem
+    from compute_ops.core.state.native_rename import Move
 
 
 @dataclass(slots=True)

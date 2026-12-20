@@ -6,9 +6,12 @@ import json
 
 import pytest
 
-from vast_engine.state.backup_manifest_codec import decode_manifest, encode_manifest
-from vast_engine.state.backup_manifest_records import Discrepancy, PinRecord
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_manifest_codec import (
+    decode_manifest,
+    encode_manifest,
+)
+from compute_ops.core.state.backup_manifest_records import Discrepancy, PinRecord
+from compute_ops.core.state.schema import StateError
 
 DIGEST = "ab" * 32
 SLOT = "00000000000000a1"

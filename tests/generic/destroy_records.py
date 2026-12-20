@@ -10,12 +10,12 @@ from pin_fixtures import bootstrap_pending, usable
 from rental_fixtures import running
 from resource_fixtures import adopted
 
-from vast_engine.identity import ResourceKind
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from destroy_support import Site
 
-    from vast_engine.state.resources import Resource
+    from compute_ops.core.state.resources import Resource
 
 
 def instance(place: Site, native: str = "9") -> Resource:

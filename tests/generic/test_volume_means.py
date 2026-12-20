@@ -20,10 +20,10 @@ from fake_client import scripted_client
 from fake_rental import CREATED, offer_answer, request, terms
 from fake_transport import ScriptedTransport, ok
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.rent import rent_named_offer
-from vast_engine.volume_action import VolumeMeansError
-from vast_engine.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.volume_action import VolumeMeansError
+from compute_ops.core.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.providers.vast.rent import rent_named_offer
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -9,8 +9,8 @@ from fake_client import scripted_client
 from fake_terminal import FakeTerminal
 from fake_transport import ScriptedTransport
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.forget_flow import forget_record
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.providers.vast.forget_flow import forget_record
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from destroy_support import Site
     from fake_transport import Answer
 
-    from vast_engine.identity import ResourceKind
+    from compute_ops.providers.base.identity import ResourceKind
 
 
 def agreed() -> Confirmation:

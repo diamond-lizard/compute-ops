@@ -11,8 +11,8 @@ from fake_access import LABEL, EchoTransport, reopened
 from fake_transport import ok
 from state_fixtures import viewed
 
-from vast_engine.rental_start import begin_rental
-from vast_engine.state.attempts import read_attempt
+from compute_ops.core.rental_start import begin_rental
+from compute_ops.core.state.attempts import read_attempt
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
@@ -20,11 +20,11 @@ if TYPE_CHECKING:
     from fake_transport import Answer
     from state_fixtures import Bound
 
-    from vast_engine.http_types import HttpRequest, HttpResponse
-    from vast_engine.rental_run import RentalRun
-    from vast_engine.state.attempts import AttemptStatus
-    from vast_engine.state.rental import Rental
-    from vast_engine.state.terms import Quote
+    from compute_ops.core.rental_run import RentalRun
+    from compute_ops.core.state.attempts import AttemptStatus
+    from compute_ops.core.state.rental import Rental
+    from compute_ops.core.state.terms import Quote
+    from compute_ops.providers.vast.http_types import HttpRequest, HttpResponse
 
 SHAPE = {"image": "pytorch/pytorch:2.4.1", "disk": 64}
 EMPTY = ok('{"instances": [], "next_token": null}')

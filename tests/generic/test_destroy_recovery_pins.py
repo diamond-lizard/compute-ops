@@ -15,8 +15,8 @@ from pin_support import slot_file, slot_state
 from recovery_site_checks import disposals, require_settled_site
 from resource_fixtures import absent, live
 
-from vast_engine.forget_recorded import STRANDED
-from vast_engine.identity import ResourceKind
+from compute_ops.core.forget_recorded import STRANDED
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

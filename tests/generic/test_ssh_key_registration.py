@@ -6,8 +6,8 @@ import pytest
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok, refused
 
-from vast_engine.ssh_key_registration import ensure_ssh_key, key_body
-from vast_engine.vast_errors import ApiStatusError
+from compute_ops.providers.vast.ssh_key_registration import ensure_ssh_key, key_body
+from compute_ops.providers.vast.vast_errors import ApiStatusError
 
 MINE = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI operator@laptop"
 ADDED = '{"success": true, "key": {"id": 123}}'

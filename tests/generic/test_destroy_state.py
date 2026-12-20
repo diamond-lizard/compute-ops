@@ -13,11 +13,11 @@ from operation_support import busy
 from resource_fixtures import adopted
 from state_fixtures import viewed
 
-from vast_engine.identity import ResourceKind
-from vast_engine.state.locks import writer
-from vast_engine.state.operation_probe import Liveness
-from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.snapshots import local_evidence, observe
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_probe import Liveness
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.core.state.snapshots import local_evidence, observe
+from compute_ops.providers.base.identity import ResourceKind
 
 pytest_plugins = ("installed_fixtures",)
 

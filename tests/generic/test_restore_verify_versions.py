@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 import pytest
 from restore_verify_support import MANIFEST, make, patch_database, refuse, rewrite
 
-from vast_engine.state.backup_snapshot_evidence import SnapshotMismatchError
-from vast_engine.state.restore_verify_errors import IncompatibleBackupError
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
+from compute_ops.core.state.restore_verify_errors import IncompatibleBackupError
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

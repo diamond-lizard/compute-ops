@@ -9,13 +9,13 @@ from fake_transport import ok
 from rent_support import fresh, rent
 from state_fixtures import viewed
 
-from vast_engine.identity import ResourceId, ResourceKind
-from vast_engine.labels import parse_label
-from vast_engine.state.locks import writer
-from vast_engine.state.readiness import readiness
-from vast_engine.state.resource_inventory import recorded_all
-from vast_engine.state.snapshots import local_evidence
-from vast_engine.state.term_reads import accepted_terms, attached_volume
+from compute_ops.core.labels import parse_label
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.readiness import readiness
+from compute_ops.core.state.resource_inventory import recorded_all
+from compute_ops.core.state.snapshots import local_evidence
+from compute_ops.core.state.term_reads import accepted_terms, attached_volume
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path

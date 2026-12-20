@@ -8,7 +8,11 @@ risk.
 
 from typing import TYPE_CHECKING
 
-from vast_engine.http_types import HttpRequest, HttpResponse, NetworkFailureError
+from compute_ops.providers.vast.http_types import (
+    HttpRequest,
+    HttpResponse,
+    NetworkFailureError,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

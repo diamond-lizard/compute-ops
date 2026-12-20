@@ -13,12 +13,12 @@ from fake_transport import lost_connection, ok
 from resource_fixtures import adopted
 from state_fixtures import viewed
 
-from vast_engine.confirmation import Confirmation
-from vast_engine.identity import ResourceId, ResourceKind
-from vast_engine.rent import RentalDeclinedError, rent_named_offer
-from vast_engine.retry_errors import AmbiguousOutcomeError
-from vast_engine.state.term_reads import attached_volume
-from vast_engine.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.state.term_reads import attached_volume
+from compute_ops.core.volume_plan import VolumeIntent, VolumePlan
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
+from compute_ops.providers.vast.rent import RentalDeclinedError, rent_named_offer
+from compute_ops.providers.vast.retry_errors import AmbiguousOutcomeError
 
 pytest_plugins = ("installed_fixtures",)
 

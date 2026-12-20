@@ -7,23 +7,23 @@ from typing import TYPE_CHECKING
 from publication_support import storage
 from state_support import ACCOUNT
 
-from vast_engine.state.database import initialize, snapshot
-from vast_engine.state.installation import guarded_installation, installation
-from vast_engine.state.installation_guard import installation_guard
-from vast_engine.state.locks import writer
-from vast_engine.state.publication import ensure_bound
-from vast_engine.state.publication_context import Destination
-from vast_engine.state.publication_copy import CopyInput, prepare_copy
-from vast_engine.state.publication_receipt import Stable
-from vast_engine.state.publication_seal import initial
-from vast_engine.state.publication_stage import reserve, seal
-from vast_engine.state.recovery import RestoreReceipt
+from compute_ops.core.state.database import initialize, snapshot
+from compute_ops.core.state.installation import guarded_installation, installation
+from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.locks import writer
+from compute_ops.core.state.publication import ensure_bound
+from compute_ops.core.state.publication_context import Destination
+from compute_ops.core.state.publication_copy import CopyInput, prepare_copy
+from compute_ops.core.state.publication_receipt import Stable
+from compute_ops.core.state.publication_seal import initial
+from compute_ops.core.state.publication_stage import reserve, seal
+from compute_ops.core.state.recovery import RestoreReceipt
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from vast_engine.state.publication_io import Publication
-    from vast_engine.state.transactions import Stamp
+    from compute_ops.core.state.publication_io import Publication
+    from compute_ops.core.state.transactions import Stamp
 
 
 def prepare_absent(job: Publication, source: Path, prior: Stamp | None) -> None:

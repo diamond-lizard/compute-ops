@@ -11,9 +11,9 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 from state_fixtures import viewed
 
-from vast_engine.instance_creation import create_labelled_instance
-from vast_engine.labels import parse_label
-from vast_engine.state.attempts import AttemptStatus, read_attempt
+from compute_ops.core.labels import parse_label
+from compute_ops.core.state.attempts import AttemptStatus, read_attempt
+from compute_ops.providers.vast.instance_creation import create_labelled_instance
 
 pytest_plugins = ("installed_fixtures",)
 
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
     from state_fixtures import Bound
 
-    from vast_engine.state.terms import Quote
+    from compute_ops.core.state.terms import Quote
 
 CREATED = '{"success": true, "new_contract": 4242}'
 SHAPE = {"image": "pytorch/pytorch:2.4.1", "disk": 64}

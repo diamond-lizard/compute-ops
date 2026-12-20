@@ -6,17 +6,17 @@ from typing import TYPE_CHECKING
 
 from pin_support import write_key
 
-from vast_engine.state.bootstrap import record_ssh
-from vast_engine.state.pin_evidence import PinFile, PinRequest, PinTarget
-from vast_engine.state.pin_reserve import reserve_slot
-from vast_engine.state.pin_settlement import settle_pin
-from vast_engine.state.pin_writes import begin_pin
+from compute_ops.core.state.bootstrap import record_ssh
+from compute_ops.core.state.pin_evidence import PinFile, PinRequest, PinTarget
+from compute_ops.core.state.pin_reserve import reserve_slot
+from compute_ops.core.state.pin_settlement import settle_pin
+from compute_ops.core.state.pin_writes import begin_pin
 
 if TYPE_CHECKING:
     from rental_fixtures import Execution
 
-    from vast_engine.state.pin_evidence import PendingPin
-    from vast_engine.state.resources import Resource
+    from compute_ops.core.state.pin_evidence import PendingPin
+    from compute_ops.core.state.resources import Resource
 
 ENDPOINT = "example.invalid:22"
 

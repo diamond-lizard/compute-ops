@@ -5,11 +5,11 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from vast_engine.state.bindings import VerifiedAccount
-from vast_engine.state.database import initialize, snapshot
-from vast_engine.state.operation_ids import Coverage, OperationIds, allocate_id
-from vast_engine.state.transactions import Stamp, stamp
-from vast_engine.state.write_slot import WriteSlot
+from compute_ops.core.state.database import initialize, snapshot
+from compute_ops.core.state.operation_ids import Coverage, OperationIds, allocate_id
+from compute_ops.core.state.transactions import Stamp, stamp
+from compute_ops.core.state.write_slot import WriteSlot
+from compute_ops.providers.base.verified_account import VerifiedAccount
 
 if TYPE_CHECKING:
     import sqlite3

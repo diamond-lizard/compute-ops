@@ -11,17 +11,17 @@ from deletion_support import DISK, empty_ledger
 from recovery_support import install
 from state_support import ACCOUNT, observed
 
-from vast_engine.state.connections import connection
-from vast_engine.state.database import snapshot
-from vast_engine.state.deletions import deletion
-from vast_engine.state.recovery import (
+from compute_ops.core.state.connections import connection
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.deletions import deletion
+from compute_ops.core.state.recovery import (
     AccountChange,
     RestoreReceipt,
     pending_recovery,
     require_recovery,
 )
-from vast_engine.state.restoration import stage_recovery
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.restoration import stage_recovery
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path

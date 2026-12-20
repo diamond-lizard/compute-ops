@@ -8,9 +8,9 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport
 from report_support import NOW
 
-from vast_engine.cost_report import entry_of, live_costings
-from vast_engine.http_types import HttpResponse
-from vast_engine.reconcile_types import ResourceView
+from compute_ops.core.reconcile_types import ResourceView
+from compute_ops.providers.vast.cost_report import entry_of, live_costings
+from compute_ops.providers.vast.http_types import HttpResponse
 
 PRICE = Decimal("0.3")
 ANSWER = (

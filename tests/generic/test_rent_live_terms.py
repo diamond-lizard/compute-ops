@@ -10,10 +10,10 @@ from fake_rental import SETTINGS, offer_answer
 from fake_transport import ok
 from refusal_support import refused
 
-from vast_engine.offer_changed import OfferChangedError
-from vast_engine.offer_validation import OfferGoneError
-from vast_engine.rent_terms import RentalTerms
-from vast_engine.state.terms import Applicability, Bandwidth, InstanceTerms, Quote
+from compute_ops.core.offer_changed import OfferChangedError
+from compute_ops.core.state.terms import Applicability, Bandwidth, InstanceTerms, Quote
+from compute_ops.providers.vast.offer_validation import OfferGoneError
+from compute_ops.providers.vast.rent_terms import RentalTerms
 
 if TYPE_CHECKING:
     from pathlib import Path

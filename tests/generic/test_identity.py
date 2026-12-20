@@ -6,8 +6,8 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from vast_engine.identity import ResourceId, ResourceKind, nonempty_text
-from vast_engine.state.values import mount_path, resource_key
+from compute_ops.core.state.values import mount_path, resource_key
+from compute_ops.providers.base.identity import ResourceId, ResourceKind, nonempty_text
 
 
 @settings(max_examples=50, derandomize=True)

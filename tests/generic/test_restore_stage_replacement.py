@@ -11,7 +11,7 @@ from restore_stage_site import destination, installed
 from restore_stage_support import stage, stage_dir
 from state_support import SECOND
 
-from vast_engine.state.schema import StateError
+from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
