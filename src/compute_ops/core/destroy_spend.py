@@ -18,6 +18,10 @@ if TYPE_CHECKING:
     from compute_ops.core.state.deletions import Deletion
 
 
+class BudgetSpentError(StateError):
+    """Raised when a deletion's recorded budget has no tries left to spend."""
+
+
 def recheck(tries: Tries, intent: Deletion, check: TargetCheck) -> None:
     """Close an interrupted try, or a vanished target, against a fresh look."""
     settle(tries.owner, tries.decision(), Recheck(intent.delete_id, check))
@@ -41,7 +45,7 @@ def spend(tries: Tries, intent: Deletion, check: TargetCheck) -> None:
     while True:
         intent = tries.fresh(intent.delete_id)
         if intent.outcome is not DeleteOutcome.PENDING:
-            spent = StateError("The recorded deletion budget is spent")
+            spent = BudgetSpentError("The recorded deletion budget is spent")
             raise failure or spent
         if retrying:
             tries.sleep(intent.budget.wait_s)
