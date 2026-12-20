@@ -35,7 +35,7 @@ class VastSetupProvider(VastMarketplace):
 
     def check_access(self) -> ProviderFailure:
         """Withhold inventory-owner proof; an authenticated user ID is not proof."""
-        return ProviderFailure(FailureCause.OTHER)
+        return ProviderFailure(FailureCause.OWNER_PROOF_UNAVAILABLE)
 
     def list_ssh_keys(self) -> tuple[str, ...]:
         """Check registration on the authenticated user without changing keys."""

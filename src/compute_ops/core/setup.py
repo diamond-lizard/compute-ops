@@ -14,6 +14,7 @@ from compute_ops.core.check_results import (
 )
 from compute_ops.core.credential_errors import CredentialError
 from compute_ops.core.setup_probe import held_checks, probe_provider
+from compute_ops.providers.base.key_registration import key_material
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -45,9 +46,15 @@ def _local_key(
         key = services.read_key(config.key_path)
     except OSError, UnicodeError:
         return failed(SSH_KEY, "the configured SSH key pair cannot be read"), None
+    try:
+        material = key_material(key)
+    except ValueError:
+        return failed(
+            SSH_KEY, "ssh_private_key_path companion is not an OpenSSH public key"
+        ), None
     return passed(
         SSH_KEY, "the configured key and its public companion are readable"
-    ), key
+    ), material
 
 
 def _provider(
@@ -70,7 +77,7 @@ def _provider(
                 else held_checks(name, reason, access_failed=True)
             )
     except CredentialError:
-        reason = "could not read the configured credential"
+        reason = f"could not read the credential configured under providers.{name}"
     return held_checks(name, reason, access_failed=True)
 
 

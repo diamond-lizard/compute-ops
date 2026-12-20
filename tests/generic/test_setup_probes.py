@@ -5,6 +5,7 @@
 from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
+import pytest
 from setup_market_fake import PUBLIC_KEY, SetupMarket
 
 from compute_ops.config.read_access import ReadAccess
@@ -44,6 +45,9 @@ def test_scope_failures_do_not_hide_an_independent_provider(tmp_path: Path) -> N
         is CheckStatus.FAILED
     )
     assert report["bad SSH key registration"] is CheckStatus.OK
+    assert "different provider" in next(
+        item.detail for item in results if item.name == "bad account owner"
+    )
     assert all(
         report[f"good {name}"] is CheckStatus.OK
         for name in ("account owner", "instance search", "SSH key registration")
@@ -60,10 +64,16 @@ def test_scope_failures_do_not_hide_an_independent_provider(tmp_path: Path) -> N
     assert not list(tmp_path.iterdir())
 
 
-def test_unreadable_local_key_does_not_hide_marketplace(tmp_path: Path) -> None:
+@pytest.mark.parametrize("contents", [None, "malformed-key"])
+def test_unusable_local_key_does_not_hide_marketplace(
+    tmp_path: Path, contents: str | None
+) -> None:
     reads: list[str] = []
     market = SetupMarket("good", "good", reads)
-    config = SetupInputs(("good",), tmp_path / "missing", {"good": _ACCESS}, ())
+    key_path = tmp_path / "key.pub"
+    if contents is not None:
+        key_path.write_text(contents, encoding="utf-8")
+    config = SetupInputs(("good",), key_path, {"good": _ACCESS}, ())
     services = SetupDependencies(
         lambda path: path.read_text(encoding="utf-8"),
         {

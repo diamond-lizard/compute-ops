@@ -80,6 +80,7 @@ def test_setup_keeps_viable_provider_checks(
     assert report[CONFIGURATION].status is CheckStatus.FAILED
     assert "gpu_count" in report[CONFIGURATION].detail
     assert report["vast account owner"].status is CheckStatus.FAILED
+    assert "not supported yet" in report["vast account owner"].detail
     assert report["vast instance search"].status is (
         CheckStatus.OK if search_ok else CheckStatus.FAILED
     )

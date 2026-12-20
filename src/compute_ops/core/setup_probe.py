@@ -8,6 +8,7 @@ from compute_ops.core.check_results import failed, not_attempted, passed
 from compute_ops.core.search import InstanceQuery, search_instances
 from compute_ops.providers.base.key_registration import registration_matches
 from compute_ops.providers.base.marketplace import Marketplace
+from compute_ops.providers.base.provider_failures import FailureCause
 from compute_ops.providers.base.provider_filters import Requirement
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
 from compute_ops.providers.base.verified_account import VerifiedAccount
@@ -39,21 +40,23 @@ def held_checks(
 ) -> list[CheckResult]:
     """Report why no provider check could run without losing that provider's scope."""
     access = failed if access_failed else not_attempted
-    return [
-        access(f"{name} credentials", reason),
-        *[
-            not_attempted(f"{name} {check}", reason)
-            for check in ("account owner", "instance search", "SSH key registration")
-        ],
-    ]
+    checks = ("account owner", "instance search", "SSH key registration")
+    held = (not_attempted(f"{name} {check}", reason) for check in checks)
+    return [access(f"{name} credentials", reason), *held]
 
 
 def _owner(provider: SetupProvider) -> CheckResult:
     name = f"{provider.name} account owner"
     evidence = provider.check_access()
-    if isinstance(evidence, VerifiedAccount) and evidence.provider == provider.name:
-        return passed(name, "inventory owner verified")
-    return failed(name, "inventory owner could not be verified")
+    if isinstance(evidence, VerifiedAccount):
+        if evidence.provider == provider.name:
+            return passed(name, "inventory owner verified")
+        reason = "owner evidence names a different provider"
+    elif evidence.cause is FailureCause.OWNER_PROOF_UNAVAILABLE:
+        reason = "inventory owner verification is not supported yet"
+    else:
+        reason = f"owner verification failed: {evidence.cause.value}"
+    return failed(name, reason)
 
 
 def _search(provider: SetupProvider) -> CheckResult:
