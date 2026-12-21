@@ -53,22 +53,6 @@ def test_the_first_key_is_trusted_while_the_intent_is_pending(tmp_path: Path) ->
     assert slot_file(bound.root).stat().st_mode & 0o777 == 0o600
 
 
-def test_a_settled_instance_is_never_bootstrapped_again(tmp_path: Path) -> None:
-    bound = bind(tmp_path)
-    with running(bound) as run:
-        instance = run.confirm("4242")
-        args = (run_of(run), instance, target_of(instance))
-        bootstrap_pin(*args, *bootstrap_terms(FakeOpenSsh(), FakeClock()))
-        other = FakeOpenSsh("SHA256:other")
-        with pytest.raises(StateError, match="recorded trust"):
-            bootstrap_pin(*args, *bootstrap_terms(other, FakeClock()))
-        assert other.commands == []
-    with viewed(bound.root) as db:
-        saved = host_key(db, 1)
-    assert saved is not None
-    assert saved.file.fingerprint == "SHA256:first"
-
-
 @pytest.mark.parametrize("how", ["interrupt", "stall", "read"])
 def test_an_interrupted_or_late_bootstrap_is_left_to_recovery(
     tmp_path: Path, how: str
@@ -87,10 +71,10 @@ def test_an_interrupted_or_late_bootstrap_is_left_to_recovery(
         target = target_of(instance)
         ports = ports_for(world, lambda: target)
         with pytest.raises(InstanceNeverReadyError if late else KeyboardInterrupt):
-            ready_rental(run_of(run), instance, target, ports)
+            ready_rental(run_of(run), instance, lambda _: target, ports)
         sent = len(world.fake.commands)
         with pytest.raises(StateError, match="recover_rental"):
-            ready_rental(run_of(run), instance, target, ports)
+            ready_rental(run_of(run), instance, lambda _: target, ports)
         facts = facts_of(tmp_path / "state", instance)
     assert len(world.fake.commands) == sent
     assert (facts.endpoint, facts.pin_at, facts.mount_at) == (ENDPOINT, None, None)

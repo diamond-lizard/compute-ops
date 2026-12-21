@@ -7,17 +7,18 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.rent_preview import charge_request
 from compute_ops.core.rent_types import RentResult, Status
+from compute_ops.core.rental_charge_choice import UnacknowledgedError, confirm
 from compute_ops.core.rental_charge_review import assess
 from compute_ops.core.rental_selection import select_rental
 from compute_ops.core.rental_selection_types import Refusal, SelectionError
-from compute_ops.core.state.exposure import ExposureReview
+from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from compute_ops.core.rent_preview import Preview
     from compute_ops.core.rent_types import Preflight, RentRequest
     from compute_ops.core.rental_selection_types import PreparedRental
-    from compute_ops.core.state.exposure import ExposureScope
+    from compute_ops.core.state.exposure import ExposureReview, ExposureScope
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state_access import StateAccess
 
@@ -66,11 +67,10 @@ def admit(  # noqa: PLR0913
             raise
         return _stale(str(error))
     found = assess(owner, charge_request(access, ports, locked))
-    if found.scope != seen.assessment.scope:
-        return _stale("outstanding charges or local state changed")
-    if not found.items:
-        return Admitted(original, locked, None)
-    if acknowledged != found.scope:
-        return RentResult(Status.CHARGES, "Outstanding charges were not acknowledged")
-    review = ExposureReview(found.scope, found.scope, found.others)
+    try:
+        review = confirm(found, seen.assessment.scope, acknowledged)
+    except UnacknowledgedError as error:
+        return RentResult(Status.CHARGES, str(error))
+    except StateError as error:
+        return _stale(str(error))
     return Admitted(original, locked, review)

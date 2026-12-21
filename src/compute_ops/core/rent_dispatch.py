@@ -56,12 +56,12 @@ def _check(flow: Flow, fresh: Confirmed | None) -> None:
     flow.current, flow.run.proof = (now if fresh else flow.current), now.proof
 
 
-def _recheck(flow: Flow, quote: Quote) -> CreateRequest | None:
-    """Wait once, check everything but the live volume, decline on any refusal."""
+def _recheck(flow: Flow, quote: Quote, fresh: Confirmed | None) -> CreateRequest | None:
+    """Wait once, recheck the plan on the confirmed volume, decline on refusal."""
     waiting = flow.ports.waiting
     waiting.sleep(waiting.interval_seconds)
     try:
-        _check(flow, None)
+        _check(flow, fresh)
     except SelectionError as error:
         flow.declined = str(error)
         return None
@@ -74,7 +74,7 @@ def make_volume(flow: Flow) -> CreateOutcome:
     def send(attempt: Attempt, /) -> ResourceId | Unidentified:
         return flow.ports.send_volume(VolumeOrder(attempt, flow.current))
 
-    again = partial(_recheck, flow, flow.first)
+    again = partial(_recheck, flow, flow.first, None)
     return create_attempt(flow.run, send, flow.ports.lookup, flow.ports.waiting, again)
 
 
@@ -94,5 +94,5 @@ def make_instance(flow: Flow) -> CreateOutcome:
         order = InstanceOrder(attempt, plan, plan.request.image, attached)
         return flow.ports.send_instance(order)
 
-    again = partial(_recheck, flow, flow.plan.terms)
+    again = partial(_recheck, flow, flow.plan.terms, fresh)
     return create_attempt(run, send, flow.ports.lookup, flow.ports.waiting, again)

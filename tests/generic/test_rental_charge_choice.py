@@ -12,7 +12,7 @@ import rental_charge_support as rc
 from destroy_resume_support import KindPort
 from fake_terminal import FakeTerminal, unexpected_prompt
 
-from compute_ops.core.rental_charge_choice import acknowledge, revalidate
+from compute_ops.core.rental_charge_choice import acknowledge, confirm
 from compute_ops.core.retry_quit_choice import Terminal
 from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.exposure import Rate
@@ -32,13 +32,11 @@ def priced(amount: str) -> Reader:
     return lambda _: Rate(Decimal(amount), "USD", "hour")
 
 
-def recheck(place: Site, ack: ExposureScope | None, amount: str) -> ExposureReview:
-    port = KindPort([Presence.LIVE, Presence.UNKNOWN])
-    with writer(place.access.root) as owner:
-        req = rc.request(place, rc.resolving(place, port), priced(amount))
-        review = revalidate(owner, req, ack)
-    assert review is not None
-    return review
+def recheck(
+    place: Site, shown: ExposureScope, ack: ExposureScope | None, amount: str
+) -> ExposureReview | None:
+    resolve = rc.resolving(place, KindPort([Presence.LIVE, Presence.UNKNOWN]))
+    return confirm(rc.assessed(place, resolve, priced(amount)), shown, ack)
 
 
 CHANGES: dict[str, tuple[Any, str]] = {
@@ -51,12 +49,11 @@ CHANGES: dict[str, tuple[Any, str]] = {
 def test_both_groups_are_shown_apart_and_yes_acknowledges_exactly_them(
     installed_site: Site,
 ) -> None:
-    place = installed_site
-    found = rc.scene(place, priced("0.5"))
+    found = rc.scene(installed_site, priced("0.5"))
     out = io.StringIO()
 
     def answer(_: str) -> str:
-        with writer(place.access.root):
+        with writer(installed_site.access.root):
             return "yes"
 
     terminal = Terminal(answer, out, FakeTerminal())
@@ -64,7 +61,9 @@ def test_both_groups_are_shown_apart_and_yes_acknowledges_exactly_them(
     text = out.getvalue()
     assert text.index("Still on the account:") < text.index("Could not be read")
     assert "current rate 0.5 USD/hour, accepted rate unknown" in text
-    assert recheck(place, found.scope, "0.5").acknowledged == found.scope
+    review = recheck(installed_site, found.scope, found.scope, "0.5")
+    assert review is not None
+    assert review.acknowledged == found.scope
 
 
 @pytest.mark.parametrize("reply", ["no", "", "yes please", None, "yes"])
@@ -94,6 +93,7 @@ def test_a_missing_or_stale_acknowledgement_forces_a_fresh_preview(
     installed_site: Site, change: str
 ) -> None:
     tweak, amount = CHANGES[change]
-    ack = tweak(rc.scene(installed_site, priced("0.5")).scope)
-    with pytest.raises(StateError, match=r"(?i)acknowledge"):
-        recheck(installed_site, ack, amount)
+    shown = rc.scene(installed_site, priced("0.5")).scope
+    word = "not acknowledged" if change == "missing" else "changed since"
+    with pytest.raises(StateError, match=word):
+        recheck(installed_site, shown, tweak(shown), amount)

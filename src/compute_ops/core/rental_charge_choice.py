@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 from compute_ops.core.confirmation import AFFIRMATIVE, show
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import destroy_command, what
-from compute_ops.core.rental_charge_review import assess
 from compute_ops.core.retry_quit import require_idle
 from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.exposure import ExposureReview
@@ -15,15 +14,18 @@ from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from compute_ops.core.rental_charge_observe import Seen
-    from compute_ops.core.rental_charge_review import Assessment, Request
+    from compute_ops.core.rental_charge_review import Assessment
     from compute_ops.core.retry_quit_choice import Terminal
     from compute_ops.core.state.exposure import ExposureScope, Rate
-    from compute_ops.core.state.locks import WriterLock
 
 PROMPT = "Type 'yes' to rent despite these charges, anything else to stop: "
-STALE = "Outstanding charges changed since you acknowledged them; run it again"
-MISSING = "Acknowledge the outstanding charges before spending again"
+STALE = "outstanding charges or local state changed since the preview"
+MISSING = "Outstanding charges were not acknowledged"
 SCOPE = "Saying yes covers these rates and uncertainties only, not time or deletion."
+
+
+class UnacknowledgedError(StateError):
+    """Charges are outstanding and nobody acknowledged them."""
 
 
 def _rate(word: str, rate: Rate | None) -> str:
@@ -80,19 +82,17 @@ def acknowledge(
     return assessment.scope if answer.strip().lower() in AFFIRMATIVE else None
 
 
-def revalidate(
-    owner: WriterLock, req: Request, acknowledged: ExposureScope | None
+def confirm(
+    found: Assessment, shown: ExposureScope, acknowledged: ExposureScope | None
 ) -> ExposureReview | None:
-    """Assess again under the writer; any difference from the answer refuses.
+    """Refuse any difference from what was shown, even with nothing outstanding.
 
-    Equality covers revision, account, rental, targets, evidence and rates.
-    Elapsed time alone changes nothing. None means nothing is outstanding.
+    Elapsed time alone changes nothing; None means nothing is outstanding.
     """
-    found = assess(owner, req)
+    if found.scope != shown or acknowledged not in (None, shown):
+        raise StateError(STALE)
     if not found.items:
-        if acknowledged is not None:
-            raise StateError(STALE)
         return None
-    if acknowledged is None or acknowledged != found.scope:
-        raise StateError(MISSING if acknowledged is None else STALE)
+    if acknowledged is None:
+        raise UnacknowledgedError(MISSING)
     return ExposureReview(found.scope, acknowledged, found.others)

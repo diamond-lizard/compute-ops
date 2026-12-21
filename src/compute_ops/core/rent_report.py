@@ -95,5 +95,5 @@ def failure_text(delivery: Delivery) -> str:
     lines += [f"  {report.detail}" for report in delivery.resources]
     if delivery.cleanup is not None:
         lines += [f"  {line}" for line in cleanup_lines(delivery.cleanup)]
-    lines.append("Nothing was retried or recreated automatically.")
+    lines.append("No further create will be sent automatically.")
     return "\n".join(dict.fromkeys(lines))

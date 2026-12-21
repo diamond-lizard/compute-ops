@@ -88,7 +88,7 @@ def ports_of(site: Site) -> made.DeliveryPorts:
         instant_waiting(site.clock),
         lambda _created: ready,
         ready.boot.reader,
-        lambda found: reach(found.target.identity),
+        lambda found, _waiting: reach(found.target.identity),
         lambda proof: Resolved(site.port, proof) if site.port else None,
     )
 

@@ -2,6 +2,7 @@
 # Deliver one accepted rental: fresh volume, instance, readiness, one owner.
 """Runs under the caller's writer; the rental's operation lock ends with it."""
 
+from functools import partial
 from typing import TYPE_CHECKING
 
 from compute_ops.core import rent_delivery_stages as stage
@@ -51,8 +52,8 @@ def _forward(flow: Flow) -> Delivery:
     if not isinstance(sent, Created):
         return _stopped(flow, sent, ResourceKind.INSTANCE)
     ports, resource = flow.ports, sent.resource
-    target, ready = ports.target(resource), ports.readiness(resource)
-    facts = ready_rental(flow.run, resource, target, ready)
+    target = partial(ports.target, resource)
+    facts = ready_rental(flow.run, resource, target, ports.readiness(resource))
     text = f"ready; {stage.level(facts)}"
     return Delivery(Status.READY, text, resource, flow.volume, facts)
 

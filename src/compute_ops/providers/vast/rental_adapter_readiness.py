@@ -3,22 +3,24 @@
 """Endpoint, startup wait and pin reads always follow a fresh verified account."""
 
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import TYPE_CHECKING
 
 from compute_ops.core.openssh_transport import OpenSshTransport
 from compute_ops.core.progress_preference import ProgressPreference
-from compute_ops.core.readiness_deadlines import ReadinessPorts
+from compute_ops.core.readiness_deadlines import Deadline, ReadinessPorts
 from compute_ops.core.readiness_terms import BootstrapPorts
+from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.core.unverified_pin import UnverifiedPinError
-from compute_ops.providers.base.provider_inventory import (
-    IdentityResult,
-    VerificationLevel,
-)
-from compute_ops.providers.base.provider_observation import Inconclusive
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
 from compute_ops.providers.vast.checked_target import fresh_target
 from compute_ops.providers.vast.instance_states import InstanceAbsentError
 from compute_ops.providers.vast.readiness import wait_until_ready
+from compute_ops.providers.vast.rental_adapter_startup import (
+    Unproven,
+    pending_target,
+    wait_for_target,
+)
 from compute_ops.providers.vast.vast_errors import VastApiError
 
 if TYPE_CHECKING:
@@ -31,24 +33,8 @@ if TYPE_CHECKING:
     from compute_ops.core.state.pin_files import Reader
     from compute_ops.core.state.resources import Resource
     from compute_ops.core.waiting import Waiting
-    from compute_ops.providers.base.identity import ResourceId
-    from compute_ops.providers.base.provider_inventory import GuestMount, VolumeInfo
     from compute_ops.providers.base.ssh_target import SshTarget
     from compute_ops.providers.vast.rental_adapter_runtime import Runtime
-
-
-class _Unproven:
-    def find_volume(self, _ref: ResourceId, _timeout: float) -> Inconclusive:
-        return Inconclusive.FAILED_READ
-
-    def verification_level(self, _volume: VolumeInfo) -> VerificationLevel:
-        return VerificationLevel.UNSUPPORTED
-
-    def check_mount_identity(self, _v: VolumeInfo, _m: GuestMount) -> IdentityResult:
-        return IdentityResult.INCONCLUSIVE
-
-    def observe(self, *_seen: object) -> Inconclusive:
-        return Inconclusive.FAILED_READ
 
 
 def _classified[T](read: Callable[[], T]) -> T:
@@ -78,22 +64,34 @@ class Reach:
         run, ref = self.runtime, resource.target.identity
         return _classified(lambda: fresh_target(run.client, self.key, ref, run.fresh()))
 
+    def pending(self, resource: Resource, waiting: Waiting) -> SshTarget:
+        """Wait inside ``waiting`` for the exact instance to report its endpoint."""
+        rt, ref, key = self.runtime, resource.target.identity, self.key
+
+        def look() -> SshTarget | None:
+            return _classified(lambda: pending_target(rt.client, key, ref, rt.fresh()))
+
+        return wait_for_target(look, ref, waiting)
+
     def _startup(self, resource: Resource, access: Access, waiting: Waiting) -> None:
+        stage = Deadline(waiting.timeout_seconds, waiting.clock)
         if self.target(resource) != access.target:
             message = "The instance endpoint is not the one being bootstrapped"
             raise UnverifiedPinError(message)
+        left = stage.remaining()
+        if left <= 0:
+            detail = "the endpoint check used the whole startup budget"
+            raise InstanceNeverReadyError(access.instance, stage.seconds, detail)
         quiet = replace(waiting, progress=ProgressPreference(wanted=False))
-        _classified(lambda: wait_until_ready(self.runtime.client, access, quiet))
+        wait = replace(quiet, timeout_seconds=left)
+        _classified(lambda: wait_until_ready(self.runtime.client, access, wait))
 
     def ports(self, resource: Resource) -> ReadinessPorts:
         """Return the readiness ports bound to this created instance alone."""
 
-        def startup(access: Access, waiting: Waiting) -> None:
-            self._startup(resource, access, waiting)
-
         def transport(path: Path, trust: HostKeyTrust) -> OpenSshTransport:
             return OpenSshTransport(path, self.runner, trust=trust)
 
-        boot = BootstrapPorts(transport, startup, self.reader)
-        now, none = (lambda: self.target(resource)), _Unproven()
+        boot = BootstrapPorts(transport, partial(self._startup, resource), self.reader)
+        now, none = (lambda: self.target(resource)), Unproven()
         return ReadinessPorts(boot, self.waiting, none, none, now)

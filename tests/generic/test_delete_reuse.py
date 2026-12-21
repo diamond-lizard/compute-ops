@@ -78,3 +78,21 @@ def test_fresh_volume_is_reserved_before_any_delete_marker(tmp_path: Path) -> No
         reject(db, ACCOUNT, instance.attempt_id, Rejection.REFUSED, 4)
     with snapshot(ledger.path) as db, pytest.raises(StateError, match="reserved"):
         require_reusable(db, DISK.identity, rental_id=sent.op_id)
+
+
+def test_rate_wait_keeps_fresh_volume_for_its_own_rental(tmp_path: Path) -> None:
+    ledger = empty_ledger(tmp_path)
+    with ledger.write() as db:
+        sent = start_rental(new_id(db), ACCOUNT, FRESH, prepared(VOLUME), 1)
+    result = identified(sent, DISK.identity.native_id, 2)
+    record_result(ledger.path, ledger.owner, observed(ledger.path), ACCOUNT, result)
+    with ledger.write() as db:
+        request = prepared(INSTANCE)
+        instance = record_dispatch(OperationIds(db, sent.op_id), ACCOUNT, request, 3)
+    with ledger.write() as db:
+        window = reject(db, ACCOUNT, instance.attempt_id, Rejection.RATE_LIMIT, 4)
+    assert window is not None
+    with snapshot(ledger.path) as db:
+        require_reusable(db, DISK.identity, rental_id=sent.op_id)
+        with pytest.raises(StateError, match="reserved"):
+            require_reusable(db, DISK.identity)

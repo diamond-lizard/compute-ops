@@ -84,7 +84,7 @@ def rental_ports(
         waiting,
         reach.ports,
         reader,
-        reach.target,
+        reach.pending,
         lambda proof: vast_resolver(client, proof)(proof.provider),
     )
     return RentPorts(pre, delivery, settle)

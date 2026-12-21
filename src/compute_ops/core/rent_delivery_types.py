@@ -60,7 +60,7 @@ class DeliveryPorts:
     """Typed provider callables; ``session`` returns None to leave cleanup undone.
 
     The one rate wait is ``waiting.interval_seconds`` slept on ``waiting.sleep``.
-    ``readiness`` is built per created instance; ``reader`` serves pin repair alone.
+    ``readiness`` is per instance; ``reader`` serves pin repair; ``target`` is timed.
     """
 
     send_volume: Sender[VolumeOrder]
@@ -69,7 +69,7 @@ class DeliveryPorts:
     waiting: Waiting
     readiness: Callable[[Resource], ReadinessPorts]
     reader: Reader
-    target: Callable[[Resource], SshTarget]
+    target: Callable[[Resource, Waiting], SshTarget]
     session: Callable[[VerifiedAccount], Resolved | None]
 
 

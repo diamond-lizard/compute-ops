@@ -8,7 +8,7 @@ import pytest
 from create_attempt_support import LIMITED, count
 from readiness_fakes import INSTANCE, VOLUME
 from rent_delivery_support import Site, plan_of
-from rental_selection_support import key, offer, rate
+from rental_selection_support import capacity, key, offer, rate
 from state_support import SECOND
 from test_rent_delivery import deleter, go
 
@@ -51,6 +51,10 @@ def _users(site: Site) -> None:
     site.attached = (ResourceId("vast", "5"),)
 
 
+def _room(site: Site) -> None:
+    site.offered = capacity(capacity_gb=1)
+
+
 CASES = [
     (_price, "changed", SOLD),
     (_key, "key changed", SOLD),
@@ -58,7 +62,7 @@ CASES = [
 ]
 
 
-@pytest.mark.parametrize("case", CASES)
+@pytest.mark.parametrize("case", [*CASES, (_users, "in use", SOLD)])
 def test_a_change_during_the_rate_wait_sends_nothing_more(
     tmp_path: Path, case: Case
 ) -> None:
@@ -73,9 +77,7 @@ def test_a_change_during_the_rate_wait_sends_nothing_more(
 
 
 @pytest.mark.parametrize("case", [*CASES, (_users, "in use", SOLD)])
-def test_a_change_after_the_volume_never_creates_an_instance_attempt(
-    tmp_path: Path, case: Case
-) -> None:
+def test_a_change_after_volume_creates_no_instance(tmp_path: Path, case: Case) -> None:
     change, phrase, sends = case
     port = deleter()
     site = Site(parent=tmp_path, port=port)
@@ -87,7 +89,8 @@ def test_a_change_after_the_volume_never_creates_an_instance_attempt(
 
 
 def test_a_rate_window_sends_a_fresh_attempt_on_the_same_volume(tmp_path: Path) -> None:
-    site = Site(parent=tmp_path, port=None, instances=[LIMITED, INSTANCE])
+    site = Site(parent=tmp_path, port=None)
+    site.instances = [after(lambda: _room(site), None), INSTANCE]
     done = go(site, plan_of(site))
     first, second = site.instance_orders
     assert done.status is Status.READY

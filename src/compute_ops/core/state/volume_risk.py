@@ -20,7 +20,8 @@ def require_reusable(
 ) -> None:
     """Reject pending cleanup and possible deletes across all operations.
 
-    Only the provisioning rental can attach its own conditional fresh storage.
+    Only the provisioning rental can attach its own conditional fresh storage,
+    while creating the instance or waiting to retry a rate-limited instance.
     Live compatibility, placement and occupancy are separate provider checks.
     """
     key = (volume.provider, volume.native_id)
@@ -41,7 +42,10 @@ def require_reusable(
         "AND r.volume_cleanup IN ('conditional', 'required') "
         "AND NOT (a.op_id IS ? AND r.volume_cleanup = 'conditional' "
         "AND r.cleanup_policy = 'eligible' AND o.disposition = 'open' "
-        "AND o.stage = 'instance_create') LIMIT 1",
+        "AND (o.stage = 'instance_create' OR (o.stage = 'retry_wait' AND EXISTS "
+        "(SELECT 1 FROM attempt w WHERE w.attempt_id = r.retry_attempt_id "
+        "AND w.op_id = r.op_id AND w.kind = 'instance' "
+        "AND w.status = 'abandoned' AND w.outcome_code = 'rate_limit')))) LIMIT 1",
         (*key, rental_id),
     ).fetchone()
     if protected:

@@ -10,6 +10,7 @@ from fake_waiting import FakeClock, instant_waiting
 from readiness_support import account
 
 from compute_ops.core.openssh_transport import OpenSshTransport
+from compute_ops.core.readiness_deadlines import Deadline
 from compute_ops.core.readiness_terms import BootstrapPorts
 from compute_ops.core.rental_run import RentalRun
 from compute_ops.core.ssh_fingerprints import KeygenReader
@@ -65,10 +66,11 @@ def target_of(instance: Resource) -> SshTarget:
 
 def bootstrap_terms(
     fake: FakeOpenSsh, clock: FakeClock
-) -> tuple[BootstrapPorts, Waiting]:
-    """Return first-use ports over the fake ssh and an instant wait for ``clock``.
+) -> tuple[BootstrapPorts, Waiting, Deadline]:
+    """Return first-use ports, an instant wait for ``clock`` and its stage deadline.
 
-    The startup wait polls a client that reports the instance running.
+    The startup wait polls a client that reports the instance running. The stage
+    deadline starts when this is called and spans the wait's whole budget.
     """
     client = account()
 
@@ -79,4 +81,5 @@ def bootstrap_terms(
         wait_until_ready(client, access, waiting)
 
     ports = BootstrapPorts(transport_for, startup, KeygenReader(fake))
-    return ports, instant_waiting(clock)
+    waiting = instant_waiting(clock)
+    return ports, waiting, Deadline(waiting.timeout_seconds, waiting.clock)
