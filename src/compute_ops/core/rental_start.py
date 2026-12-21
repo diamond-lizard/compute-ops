@@ -47,6 +47,7 @@ def begin_rental[T](
             message = "Expected a rental attempt"
             raise StateError(message)
         run = RentalRun(owner, proof, access.clock, started)
+        run.grant.arm(started.attempt_id)
         try:
             yield run, checked
         finally:
