@@ -14,8 +14,8 @@ from test_rent_delivery import deleter, go
 
 from compute_ops.core.rent_delivery_types import Status
 from compute_ops.core.state.attempts import AttemptStatus
-from compute_ops.providers.base import provider_inventory as pi
 from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
+from compute_ops.providers.base.provider_mount_identity import IdentityResult
 from compute_ops.providers.base.provider_observation import Inconclusive
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
 
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.ssh_target import SshTarget
 
 BOTH = [("instance", "4242"), ("volume", "0011")]
-MISMATCH = World(identity=pi.IdentityResult.MISMATCH)
+MISMATCH = World(identity=IdentityResult.MISMATCH)
 
 
 def _leaky(_: Resource, __: Waiting) -> SshTarget:

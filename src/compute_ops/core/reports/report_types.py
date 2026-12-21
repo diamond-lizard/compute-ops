@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from compute_ops.core.reports.inventory_results import Coverage, Reason
     from compute_ops.core.reports.issues import Issue
     from compute_ops.core.reports.report_billing_types import BillingCoverage
+    from compute_ops.core.reports.report_charge_types import ReportCharges
     from compute_ops.core.reports.report_connection import ReportConnection
     from compute_ops.core.reports.report_operation_types import OperationRow
     from compute_ops.core.state.resources import Resource
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.identity import ResourceId, ResourceKind
     from compute_ops.providers.base.provider_failures import FailureCause
     from compute_ops.providers.base.provider_inventory import InstanceInfo, VolumeInfo
+    from compute_ops.providers.base.provider_ledger import ChargeWindow
 
 INCOMPLETE_EXIT = 3
 ISSUES_EXIT = 4
@@ -27,8 +29,8 @@ ISSUES_EXIT = 4
 class ReportRow:
     """One live resource; ``owned`` is a recognised label, ``recorded`` a record.
 
-    ``terms`` and ``connection`` exist only on owned, recorded rows. The whole
-    observation is kept so current rates stay apart from accepted terms.
+    ``terms``, ``connection`` and ``charges`` exist only on owned, recorded rows.
+    The whole observation is kept so current rates stay apart from accepted terms.
     """
 
     kind: ResourceKind
@@ -40,6 +42,7 @@ class ReportRow:
     resource: Resource | None = None
     terms: Quote | None = None
     connection: ReportConnection | None = None
+    charges: ReportCharges | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,11 +81,14 @@ class Report:
     issues: tuple[Issue, ...]
     provider_errors: tuple[ProviderProblem, ...]
     billing_coverage: tuple[BillingCoverage, ...]
+    charge_window: ChargeWindow | None = None
 
     @property
     def status_exit(self) -> int:
-        """Incomplete inventory is 3; issues alone never fail ordinary status."""
-        return INCOMPLETE_EXIT if self.provider_errors else 0
+        """Incomplete inventory or requested charges is 3; issues alone never fail."""
+        asked = self.charge_window is not None
+        gap = asked and any(item.incomplete for item in self.billing_coverage)
+        return INCOMPLETE_EXIT if self.provider_errors or gap else 0
 
     @property
     def reconcile_exit(self) -> int:

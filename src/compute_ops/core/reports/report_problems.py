@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-# Group inventory gaps and billing coverage without inventing counts or absence.
+# Group inventory gaps without inventing counts or absence.
 """A provider-wide fault is reported once, never again for each of its kinds."""
 
-from collections import Counter
 from typing import TYPE_CHECKING
 
 from compute_ops.core.reports.inventory_results import Coverage, Fault, Reason
-from compute_ops.core.reports.report_billing_types import BillingCoverage, BillingState
-from compute_ops.core.reports.report_rows import listed, records_by_key
+from compute_ops.core.reports.report_rows import records_by_key
 from compute_ops.core.reports.report_types import ProviderProblem
 from compute_ops.core.reports.resource_keys import kinds
 from compute_ops.core.state.operation_probe import Liveness
@@ -19,7 +17,6 @@ if TYPE_CHECKING:
         AccountInventory,
         ProviderInventory,
     )
-    from compute_ops.core.reports.report_types import ReportRow
     from compute_ops.core.state.snapshots import ReportEvidence
     from compute_ops.providers.base.identity import ResourceKind
 
@@ -77,22 +74,3 @@ def provider_errors(
     held = {(provider, kind) for provider, kind, _ in records_by_key(inventory)}
     found = (item for p in inventory.providers for item in _of(p, held))
     return (*found, *unlisted)
-
-
-def billing_coverage(
-    inventory: AccountInventory, missing: Sequence[str], rows: Sequence[ReportRow]
-) -> tuple[BillingCoverage, ...]:
-    """Ordinary status: no ledger asked; no listing means unavailable, not zero."""
-    eligible = Counter(row.ref.provider for row in rows if row.owned and row.recorded)
-    out = [
-        BillingCoverage(p.name, BillingState.UNAVAILABLE, None)
-        for p in inventory.providers
-        if not listed(p)
-    ]
-    out += [BillingCoverage(n, BillingState.UNAVAILABLE, None) for n in missing]
-    out += [
-        BillingCoverage(p.name, BillingState.NOT_REQUESTED, eligible[p.name])
-        for p in inventory.providers
-        if listed(p) and eligible[p.name]
-    ]
-    return tuple(out)

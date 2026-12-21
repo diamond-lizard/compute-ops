@@ -57,11 +57,13 @@ def render_report(report: Report, options: RenderOptions) -> RenderedReport:
     if unrecorded and options.diagnostics is not None:
         options.diagnostics(_warning(unrecorded, str(report.root)))
     mode = options.mode
+    window = report.charge_window
+    clock = options.now if window is None else window.end
     if options.as_json:
-        text = render_json(report, options.now, options.tool)
+        text = render_json(report, clock, options.tool)
     else:
         title = f"{mode.value.title()} report"
-        text = render_markdown(report, title, options.now, options.tool)
+        text = render_markdown(report, title, clock, options.tool)
     exit_code = (
         report.status_exit if mode is ReportMode.STATUS else report.reconcile_exit
     )

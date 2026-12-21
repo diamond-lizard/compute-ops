@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from pathlib import Path, PurePosixPath
 
     from compute_ops.providers.base.identity import ResourceId
+    from compute_ops.providers.base.provider_ledger import Charge
     from compute_ops.providers.base.provider_quotes import ProviderDetails
     from compute_ops.providers.base.provider_rates import BandwidthRates, ObservedRate
 
@@ -59,6 +60,7 @@ class InstanceInfo:
     extras: ProviderDetails
     compute_rate: ObservedRate = RateAvailability.UNKNOWN
     transfer_usage: TransferUsage = field(default_factory=TransferUsage)
+    incidental_charges: tuple[Charge, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -72,6 +74,7 @@ class VolumeInfo:
     attached_instances: tuple[ResourceId, ...] | None
     extras: ProviderDetails
     storage_rate: ObservedRate = RateAvailability.UNKNOWN
+    incidental_charges: tuple[Charge, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -88,11 +91,3 @@ class VerificationLevel(StrEnum):
     UNSUPPORTED = "unsupported"
     ATTACHMENT_AND_MOUNT = "attachment_and_mount"
     EXACT_IDENTITY = "exact_identity"
-
-
-class IdentityResult(StrEnum):
-    """Distinguish proven mismatch from incomplete evidence at a guest mount."""
-
-    MATCH = "match"
-    MISMATCH = "mismatch"
-    INCONCLUSIVE = "inconclusive"

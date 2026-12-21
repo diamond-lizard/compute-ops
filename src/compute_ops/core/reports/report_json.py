@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from compute_ops.core.reports.report_costs import row_costs, storage_totals
+from compute_ops.core.reports.report_json_charges import window_object
 from compute_ops.core.reports.report_json_costs import total_object
 from compute_ops.core.reports.report_json_parts import (
     coverage_object,
@@ -30,6 +31,7 @@ def render_json(report: Report, now: datetime, tool: ToolIdentity) -> str:
     costs = tuple(row_costs(row, now) for row in report.resources)
     document = {
         "report_time": now.astimezone(UTC).isoformat(),
+        "charge_window": window_object(report.charge_window),
         "resources": [
             row_object(row, found)
             for row, found in zip(report.resources, costs, strict=True)

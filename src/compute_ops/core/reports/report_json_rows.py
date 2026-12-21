@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
+from compute_ops.core.reports.report_json_charges import charges_object
 from compute_ops.core.reports.report_json_costs import (
     estimate_object,
     projection_object,
@@ -81,7 +82,7 @@ def row_object(row: ReportRow, costs: RowCosts | None) -> dict[str, object]:
         "current_projection": projection_object(
             None if costs is None else costs.current_storage
         ),
-        "charges": None,
+        "charges": charges_object(row.charges),
         "ssh": _ssh(link),
         "reach": None if link is None else link.reach,
     }

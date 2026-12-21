@@ -16,6 +16,7 @@ from compute_ops.core.readiness_terms import BootstrapPorts
 from compute_ops.core.ssh_fingerprints import KeygenReader
 from compute_ops.providers.base import provider_inventory as pi
 from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.base.provider_mount_identity import IdentityResult
 from compute_ops.providers.base.provider_observation import ExactMatch, LookupResult
 
 if TYPE_CHECKING:
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
 
 VOLUME, OTHER = ResourceId(ACCOUNT.provider, "0011"), ResourceId("vast", "0012")
 INSTANCE = ResourceId(ACCOUNT.provider, "4242")
-EXACT, MATCH = pi.VerificationLevel.EXACT_IDENTITY, pi.IdentityResult.MATCH
+EXACT, MATCH = pi.VerificationLevel.EXACT_IDENTITY, IdentityResult.MATCH
 FOUND = ExactMatch(pi.GuestMount(path=PurePosixPath("/data dir"), source="/dev/sdb"))
 BASE = pi.VolumeInfo(
     ref=VOLUME, label=None, state=None, size_gb=None, attached_instances=(), extras={}
@@ -43,7 +44,7 @@ class World:
     ref: ResourceId | None = None
     attached: tuple[ResourceId, ...] | None = (INSTANCE,)
     level: pi.VerificationLevel = EXACT
-    identity: pi.IdentityResult = MATCH
+    identity: IdentityResult = MATCH
     answer: LookupResult[pi.GuestMount] = FOUND
     cost: float = 0.0
     stall: float = 0.0
@@ -62,16 +63,14 @@ class World:
         info = replace(BASE, ref=self.ref or ref, attached_instances=self.attached)
         return ExactMatch(info)
 
-    def verification_level(self, volume: pi.VolumeInfo) -> pi.VerificationLevel:
+    def verification_level(self, _volume: pi.VolumeInfo) -> pi.VerificationLevel:
         """Declare the scripted level."""
-        del volume
         return self.level
 
     def check_mount_identity(
-        self, volume: pi.VolumeInfo, mount: pi.GuestMount
-    ) -> pi.IdentityResult:
+        self, _volume: pi.VolumeInfo, _mount: pi.GuestMount
+    ) -> IdentityResult:
         """Run the scripted side effect, then answer the scripted identity."""
-        del volume, mount
         self.on_identity()
         return self.identity
 

@@ -21,6 +21,7 @@ from compute_ops.core.readiness_terms import (
 from compute_ops.core.state.rental import MountLevel
 from compute_ops.providers.base import provider_inventory as pi
 from compute_ops.providers.base import provider_observation as po
+from compute_ops.providers.base.provider_mount_identity import IdentityResult
 
 if TYPE_CHECKING:
     from compute_ops.core.checked_evidence import PinEvidence
@@ -29,7 +30,7 @@ STRICT, MINIMUM, PATH = MountLevel.EXACT, MountLevel.ATTACHMENT, "/data dir"
 STRAY = po.ExactMatch(replace(FOUND.value, path=FOUND.value.path.parent))
 FLOOR, UNCLEAR = (
     pi.VerificationLevel.ATTACHMENT_AND_MOUNT,
-    pi.IdentityResult.INCONCLUSIVE,
+    IdentityResult.INCONCLUSIVE,
 )
 
 
@@ -58,7 +59,7 @@ def test_positive_evidence_is_accepted_at_the_level_promised_and_supported(
     [
         ({"ref": OTHER}, STRICT),
         ({"answer": STRAY}, STRICT),
-        ({"identity": pi.IdentityResult.MISMATCH}, STRICT),
+        ({"identity": IdentityResult.MISMATCH}, STRICT),
         ({"level": FLOOR}, STRICT),
         ({"level": pi.VerificationLevel.UNSUPPORTED}, MINIMUM),
     ],
