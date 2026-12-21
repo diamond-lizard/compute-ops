@@ -14,11 +14,11 @@ from compute_ops.providers.base.provider_observation import (
     Inconclusive,
     observe_label,
 )
-from compute_ops.providers.vast.adoption import NAME_FIELDS
 from compute_ops.providers.vast.api_call import ApiCall
 from compute_ops.providers.vast.vast_errors import MalformedResponseError, VastApiError
 from compute_ops.providers.vast.vast_payloads import records_under, whole_number_under
 from compute_ops.providers.vast.vast_volumes import VOLUMES_PATH
+from compute_ops.providers.vast.volume_names import NAME_FIELDS
 
 if TYPE_CHECKING:
     from compute_ops.providers.base.provider_observation import LookupResult

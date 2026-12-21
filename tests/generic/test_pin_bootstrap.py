@@ -7,24 +7,23 @@ from typing import TYPE_CHECKING
 import pytest
 from bootstrap_support import (
     ENDPOINT,
+    bootstrap_terms,
     run_of,
     target_of,
-    wiring,
 )
 from bootstrap_watch import facts_of, watching
 from fake_openssh import FakeOpenSsh
 from fake_waiting import FakeClock
 from pin_support import slot_file
 from readiness_fakes import World, ports_for
-from readiness_support import account
 from rental_fixtures import running
 from state_fixtures import bind, viewed
 
+from compute_ops.core.readiness_pin import bootstrap_pin
 from compute_ops.core.rental_readiness import ready_rental
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.core.state.pins import host_key, pending_pin
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.vast.readiness_bootstrap import bootstrap_ready
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -37,8 +36,8 @@ def test_the_first_key_is_trusted_while_the_intent_is_pending(tmp_path: Path) ->
     with running(bound) as run:
         fake.during = watching(run.owner, pending)
         instance = run.confirm("4242")
-        args = (account(), run_of(run), instance, target_of(instance))
-        seen = bootstrap_ready(*args, wiring(fake, FakeClock()))
+        args = (run_of(run), instance, target_of(instance))
+        seen = bootstrap_pin(*args, *bootstrap_terms(fake, FakeClock()))
     assert seen.fingerprint == "SHA256:first"
     assert len(pending) >= 2, "both the connection and the key reading ran"
     assert all(pending), "no connection or key reading ran without the intent"
@@ -58,11 +57,11 @@ def test_a_settled_instance_is_never_bootstrapped_again(tmp_path: Path) -> None:
     bound = bind(tmp_path)
     with running(bound) as run:
         instance = run.confirm("4242")
-        args = (account(), run_of(run), instance, target_of(instance))
-        bootstrap_ready(*args, wiring(FakeOpenSsh(), FakeClock()))
+        args = (run_of(run), instance, target_of(instance))
+        bootstrap_pin(*args, *bootstrap_terms(FakeOpenSsh(), FakeClock()))
         other = FakeOpenSsh("SHA256:other")
         with pytest.raises(StateError, match="recorded trust"):
-            bootstrap_ready(*args, wiring(other, FakeClock()))
+            bootstrap_pin(*args, *bootstrap_terms(other, FakeClock()))
         assert other.commands == []
     with viewed(bound.root) as db:
         saved = host_key(db, 1)

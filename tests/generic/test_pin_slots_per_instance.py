@@ -4,17 +4,16 @@
 
 from typing import TYPE_CHECKING
 
-from bootstrap_support import ENDPOINT, run_of, target_of, wiring
+from bootstrap_support import ENDPOINT, bootstrap_terms, run_of, target_of
 from bootstrap_watch import completed
 from fake_openssh import FakeOpenSsh, keys_in
 from fake_waiting import FakeClock
 from pin_support import slot_file
-from readiness_support import account
 from rental_fixtures import running
 from state_fixtures import viewed
 
+from compute_ops.core.readiness_pin import bootstrap_pin
 from compute_ops.core.state.pins import host_key
-from compute_ops.providers.vast.readiness_bootstrap import bootstrap_ready
 
 pytest_plugins = ("installed_fixtures",)
 
@@ -30,8 +29,8 @@ def test_a_different_instance_at_the_same_address_gets_its_own_slot(
     for native_id, key in (("4242", "SHA256:first"), ("4343", "SHA256:second")):
         with running(bound) as run:
             instance = run.confirm(native_id)
-            args = (account(), run_of(run), instance, target_of(instance))
-            bootstrap_ready(*args, wiring(FakeOpenSsh(key), FakeClock()))
+            args = (run_of(run), instance, target_of(instance))
+            bootstrap_pin(*args, *bootstrap_terms(FakeOpenSsh(key), FakeClock()))
             completed(run, instance)
         assert instance.slot is not None
         slots.append(instance.slot)

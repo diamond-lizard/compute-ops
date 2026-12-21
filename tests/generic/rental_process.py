@@ -2,94 +2,96 @@
 # Run a real fresh-volume rental in a child that pauses at a named boundary.
 """The parent kills the paused child; nothing is patched, only injected."""
 
-import io
+from itertools import count
 from typing import TYPE_CHECKING, Final
 
-from fake_access import EchoTransport, Ticks
-from fake_client import scripted_client
-from fake_rental import (
-    CAPACITY,
-    CREATED,
-    FIRST,
-    LISTED,
-    MADE,
-    offer_answer,
-    request,
-    terms,
-)
-from fake_transport import ok
-from state_fixtures import ScriptedOwner
+from create_attempt_support import Lookup
+from readiness_fakes import INSTANCE, VOLUME
+from rent_lifecycle_support import Fresh, Voices, rent_at
+from state_fixtures import Bound, ScriptedOwner
 
-from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.core.state_access import StateAccess
-from compute_ops.providers.vast.rent import rent_named_offer
+from compute_ops.providers.base.provider_observation import CompleteNegative
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from multiprocessing.connection import Connection
     from pathlib import Path
 
-    from compute_ops.providers.base.verified_account import VerifiedAccount
-    from compute_ops.providers.vast.http_types import HttpRequest, HttpResponse
+    from destroy_resume_support import KindPort
 
-# Requests: offer, capacity, capacity again, volume create, volume lookup,
-# offer again, instance create.
-STOPS: Final = {"volume-sent": 5, "instance-sent": 7}
-DISPATCH_CLOCK: Final = 3
+    from compute_ops.providers.base.identity import ResourceId
+    from compute_ops.providers.base.provider_inventory import VolumeInfo
+    from compute_ops.providers.base.provider_observation import LookupResult
+    from compute_ops.providers.base.verified_account import VerifiedAccount
+
 HOLD_SECONDS: Final = 60
 
 
-class Pausing(EchoTransport):
-    """Pauses before answering one numbered request, until it is killed."""
+class Reopened(Fresh):
+    """A site over a root that already exists; nothing new is published."""
 
-    def __init__(self, stop: str, pipe: Connection) -> None:
-        """Script the whole fresh rental, pausing at the named request."""
-        answers = [
-            ok(offer_answer()),
-            ok(CAPACITY),
-            ok(offer_answer()),
-            ok(CAPACITY),
-            ok(MADE),
-            ok(LISTED),
-            ok(offer_answer()),
-            ok(CREATED),
-        ]
-        super().__init__(answers)
-        self.stop, self.pipe = STOPS.get(stop), pipe
-
-    def send(self, request: HttpRequest) -> HttpResponse:
-        """Announce the pause and wait to be killed on the chosen request."""
-        if len(self.requests) == self.stop:
-            self.pipe.send_bytes(b"paused")
-            self.pipe.poll(HOLD_SECONDS)
-        return super().send(request)
+    def __post_init__(self) -> None:
+        """Keep the caller's root instead of publishing another installation."""
 
 
-class PausingClock(Ticks):
-    """Pauses on the reading taken just before the instance is dispatched."""
+def reopen[S: Reopened](  # noqa: PLR0913
+    kind: type[S],
+    root: Path,
+    account: VerifiedAccount,
+    lookup: Lookup,
+    port: KindPort | None = None,
+    *,
+    at: int = 2000,
+) -> S:
+    """Open a used root as a later process would, its clock starting at ``at``."""
+    site = kind(parent=root.parent, port=port, lookup=lookup)
+    owner = ScriptedOwner((account,))
+    site.access = StateAccess(root, owner, count(at).__next__)
+    site.bound = Bound(root, account, local_evidence(root).observed)
+    return site
 
-    def __init__(self, pipe: Connection, *, hold: bool) -> None:
-        """Remember whether to pause."""
-        super().__init__()
-        self.pipe, self.hold, self.readings = pipe, hold, 0
 
-    def __call__(self) -> int:
-        """Count the reading, pausing on the dispatch one when asked."""
-        self.readings += 1
-        if self.hold and self.readings == DISPATCH_CLOCK:
-            self.pipe.send_bytes(b"paused")
-            self.pipe.poll(HOLD_SECONDS)
-        return super().__call__()
+class Pausing(Reopened):
+    """A reopened site that holds until killed at one named boundary."""
+
+    pipe: Connection
+    stop: str
+
+    def arm(self, stop: str, pipe: Connection) -> None:
+        """Hold the send of a create, or the first volume read after confirming."""
+        self.stop, self.pipe = stop, pipe
+        if stop == "volume-sent":
+            self.volumes = [self.hold(VOLUME)]
+        elif stop == "instance-sent":
+            self.instances = [self.hold(INSTANCE)]
+
+    def pause(self) -> None:
+        """Announce the pause, then wait to be killed."""
+        self.pipe.send_bytes(b"paused")
+        self.pipe.poll(HOLD_SECONDS)
+
+    def hold(self, reply: ResourceId) -> Callable[[], ResourceId]:
+        """Return a send that pauses before answering."""
+
+        def answer() -> ResourceId:
+            self.pause()
+            return reply
+
+        return answer
+
+    def get_volume(self, ref: ResourceId) -> LookupResult[VolumeInfo]:
+        """Pause at the first read of the confirmed volume, before any dispatch."""
+        if self.stop == "volume-confirmed" and self.volume_orders:
+            self.pause()
+        return super().get_volume(ref)
 
 
 def rent_until(
     root: Path, account: VerifiedAccount, stop: str, pipe: Connection
 ) -> None:
-    """Rent with a fresh volume, pausing at the named boundary."""
-    clock = PausingClock(pipe, hold=stop == "volume-confirmed")
-    access = StateAccess(root, ScriptedOwner((account,)), clock)
-    rent_named_offer(
-        scripted_client(Pausing(stop, pipe)),
-        access,
-        request(volume_plan=FIRST, mount_path="/volume", terms=terms(volume=True)),
-        Confirmation(given_in_advance=True, output=io.StringIO()),
-    )
+    """Rent with a fresh volume through the coordinator, pausing at the boundary."""
+    site = reopen(Pausing, root, account, Lookup([CompleteNegative()]), at=1000)
+    site.arm(stop, pipe)
+    rent_at(site, Voices(root))

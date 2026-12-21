@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING
 from compute_ops.core.labels import parse_label
 from compute_ops.core.reconcile_types import ResourceView
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.vast.adoption import volume_name
 from compute_ops.providers.vast.vast_instance_listing import list_instances
 from compute_ops.providers.vast.vast_volumes import list_volumes
+from compute_ops.providers.vast.volume_names import volume_name
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.vast_client import VastClient
