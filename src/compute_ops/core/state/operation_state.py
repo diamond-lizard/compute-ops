@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.attempts import authorize
+from compute_ops.core.state.recovery import pending_recovery
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.transactions import Stamp, stamp
 
@@ -12,6 +13,39 @@ if TYPE_CHECKING:
     import sqlite3
 
     from compute_ops.providers.base.verified_account import VerifiedAccount
+
+# Own, unretained rentals only; a failed one qualifies for its unresolved attempt.
+_ORIGINAL = (
+    "SELECT o.op_id, o.provider FROM operation o JOIN rental r USING (op_id) "
+    "JOIN installation i ON o.origin_installation = i.installation_id "
+    "WHERE r.retained_at IS NULL AND r.cleanup_policy <> 'retired' "
+    "AND o.disposition IN ('open', 'unresolved', 'failed') "
+    "AND (?1 IS NULL OR o.op_id = ?1) AND ("
+    "(r.cleanup_policy IN ('eligible', 'required') AND o.ended_at IS NULL) "
+    "OR EXISTS (SELECT 1 FROM attempt a WHERE a.op_id = o.op_id "
+    "AND a.status IN ('unconfirmed', 'unclear'))) "
+    "ORDER BY o.started_at, o.op_id"
+)
+
+
+def rental_work(
+    db: sqlite3.Connection, op_id: str | None = None
+) -> tuple[tuple[str, str], ...]:
+    """List (operation, provider) of original rentals a later rent rechecks."""
+    if pending_recovery(db) is not None:
+        return ()
+    return tuple((row[0], row[1]) for row in db.execute(_ORIGINAL, (op_id,)))
+
+
+def released_keys(db: sqlite3.Connection) -> tuple[tuple[str, str, str], ...]:
+    """List every released (provider, kind, label), for late-arrival reports only."""
+    if pending_recovery(db) is not None:
+        return ()
+    rows = db.execute(
+        "SELECT provider, kind, label FROM attempt_release "
+        "ORDER BY released_at DESC, provider, label"
+    )
+    return tuple((row[0], row[1], row[2]) for row in rows)
 
 
 def check_stamp(db: sqlite3.Connection, expected: Stamp) -> None:
@@ -40,8 +74,8 @@ def require_resumable(
     op_id: str,
     proof: VerifiedAccount,
 ) -> None:
-    """Require unfinished work for reconciliation without authorising replay."""
-    if not unfinished(db, op_id, proof):
+    """Require unfinished work, or a failed rental's own unresolved attempt."""
+    if not unfinished(db, op_id, proof) and not rental_work(db, op_id):
         message = "Operation is no longer unfinished"
         raise StateError(message)
 

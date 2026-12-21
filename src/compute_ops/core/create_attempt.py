@@ -34,7 +34,7 @@ def _after_unclear(
     found = wait_for_original(run.attempt, lookup, waiting)
     if isinstance(found, Target):
         return Created(run.confirm(found.identity.native_id), by_lookup=True)
-    return Unresolved(found)
+    return Unresolved(found, run.attempt.attempt_id)
 
 
 def _once(

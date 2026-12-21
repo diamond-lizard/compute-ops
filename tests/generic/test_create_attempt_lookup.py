@@ -47,7 +47,9 @@ def test_a_wholly_negative_wait_is_paced_and_stays_unclear(
     installed_bound: Bound,
 ) -> None:
     outcome, lookup, status = _run(installed_bound, [CompleteNegative()])
-    assert outcome == Unresolved(CompleteNegative())
+    with viewed(installed_bound.root) as db:
+        (attempt_id,) = db.execute("SELECT attempt_id FROM attempt").fetchone()
+    assert outcome == Unresolved(CompleteNegative(), attempt_id)
     assert status is AttemptStatus.UNCLEAR
     assert len(lookup.calls) == 6
 

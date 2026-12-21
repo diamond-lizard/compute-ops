@@ -67,7 +67,8 @@ def test_an_answer_at_the_cutoff_is_late_never_a_negative_or_a_match(
     with started(installed_bound) as run:
         outcome = create_attempt(run, Sender([LOST]), Lookup(script(clock)), wait)
         status = status_of(installed_bound, run.attempt.attempt_id)
-    assert outcome == Unresolved(Inconclusive.FAILED_READ)
+        sent = run.attempt.attempt_id
+    assert outcome == Unresolved(Inconclusive.FAILED_READ, sent)
     assert (status, count(installed_bound, "resource")) == (AttemptStatus.UNCLEAR, 0)
 
 

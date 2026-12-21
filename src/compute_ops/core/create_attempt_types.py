@@ -71,9 +71,14 @@ class Created:
 
 @dataclass(frozen=True, slots=True)
 class Unresolved:
-    """The attempt stays durably unclear; None means no lookup ever completed."""
+    """The attempt stays durably unclear; None means no lookup ever completed.
+
+    ``attempt_id`` names the exact attempt the wait covered, so no later
+    consumer can apply this observation to a different attempt.
+    """
 
     observation: CompleteNegative | Inconclusive | None
+    attempt_id: str
 
 
 @dataclass(frozen=True, slots=True)
