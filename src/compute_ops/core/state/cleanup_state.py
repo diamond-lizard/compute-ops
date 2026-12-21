@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from compute_ops.core.state.cleanup_origins import origins
 from compute_ops.core.state.deletion_types import DeleteBudget
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
@@ -27,6 +27,7 @@ class Cleanup:
     volume: Origin | None
     policy: str
     volume_policy: str
+    existing: ResourceId | None = None
 
     @property
     def first(self) -> ResourceKind | None:
@@ -54,7 +55,8 @@ def cleanup_state(db: sqlite3.Connection, op_id: str) -> Cleanup:
     """Load one rental under its originating installation, never restored consent."""
     row = db.execute(
         "SELECT provider, cleanup_limit, cleanup_wait_s, cleanup_policy, "
-        "volume_cleanup, attachment FROM rental JOIN operation USING (op_id) "
+        "volume_cleanup, attachment, existing_volume_id FROM rental "
+        "JOIN operation USING (op_id) "
         "JOIN installation ON origin_installation = installation_id "
         "WHERE op_id = ? AND retained_at IS NULL AND cleanup_policy <> 'retired'",
         (op_id,),
@@ -71,4 +73,5 @@ def cleanup_state(db: sqlite3.Connection, op_id: str) -> Cleanup:
         found.get(ResourceKind.VOLUME) if row[5] == "fresh" else None,
         row[3],
         row[4],
+        ResourceId(row[0], row[6]) if row[5] == "existing" else None,
     )

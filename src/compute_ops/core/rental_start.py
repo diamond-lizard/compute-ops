@@ -24,6 +24,13 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
+def _release(run: RentalRun) -> None:
+    """Revoke any send grant; free the operation lock only if it is still held."""
+    run.grant.revoke()
+    if run.owner.activity.current == run.attempt.op_id:
+        run.finish()
+
+
 @contextmanager
 def begin_rental[T](
     access: StateAccess,
@@ -47,7 +54,8 @@ def begin_rental[T](
             message = "Expected a rental attempt"
             raise StateError(message)
         run = RentalRun(owner, proof, access.clock, started)
+        run.grant.arm(started.attempt_id)
         try:
             yield run, checked
         finally:
-            run.finish()
+            _release(run)

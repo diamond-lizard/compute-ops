@@ -70,3 +70,16 @@ def advance_cleanup(db: sqlite3.Connection, op_id: str, at: int) -> None:
     ).fetchone()
     if current:
         advance_failure(db, cleanup_state(db, op_id), at)
+
+
+def delete_outcomes(
+    db: sqlite3.Connection, op_id: str
+) -> dict[ResourceKind, tuple[str, str | None]]:
+    """Report each kind's newest deletion outcome and its last try's reply."""
+    rows = db.execute(
+        "SELECT kind, outcome, (SELECT reason_code FROM delete_try t "
+        "WHERE t.delete_id = d.delete_id ORDER BY ordinal DESC LIMIT 1) "
+        "FROM deletion d WHERE op_id = ? ORDER BY authorized_at, delete_id",
+        (op_id,),
+    )
+    return {ResourceKind(kind): (outcome, reason) for kind, outcome, reason in rows}

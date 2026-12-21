@@ -3,9 +3,10 @@
 """Never keep a guard or a transaction across provider calls."""
 
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from compute_ops.core.create_attempt_types import DispatchGrant
 from compute_ops.core.state import operation_steps
 from compute_ops.core.state.attempts import mark_unclear
 from compute_ops.core.state.confirmation import record_result
@@ -36,12 +37,17 @@ if TYPE_CHECKING:
 
 @dataclass(slots=True)
 class RentalRun:
-    """The running rental: its writer, verified owner and latest dispatch."""
+    """The running rental: its writer, verified owner and latest dispatch.
+
+    ``grant`` always starts unarmed; only this run's own commit of a new
+    dispatch may arm it, so reconstructing a run never authorizes a send.
+    """
 
     owner: WriterLock
     proof: VerifiedAccount
     clock: Clock
     attempt: Attempt
+    grant: DispatchGrant = field(default_factory=DispatchGrant, init=False)
 
     @contextmanager
     def step(self, at: int) -> Iterator[sqlite3.Connection]:
@@ -58,6 +64,7 @@ class RentalRun:
         with self.step(at) as db:
             slot = OperationIds(db, self.attempt.op_id)
             self.attempt = record_dispatch(slot, self.proof, ask, at)
+        self.grant.arm(self.attempt.attempt_id)
         return self.attempt
 
     def attached(self) -> ResourceId | None:
@@ -86,4 +93,5 @@ class RentalRun:
 
     def finish(self) -> None:
         """Release the execution lock; durable obligations remain."""
+        self.grant.revoke()
         operation_steps.finish(self.owner, self.attempt.op_id)

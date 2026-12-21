@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+# Settle a failed instance after cleanup by an explicit retry-or-quit answer.
+"""Release only; it never creates, deletes, reconnects or authorizes any spend."""
+
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+from compute_ops.core.retry_quit_choice import (
+    Outcome,
+    Terminal,
+    choose,
+    describe,
+    settled,
+    unresolved,
+)
+from compute_ops.core.retry_quit_state import inspect, recheck
+from compute_ops.core.settlement_lookup import require_negative
+from compute_ops.core.state.attempt_settlement import release_as, stored_provider
+from compute_ops.core.state.bindings import require_proof
+from compute_ops.core.state.locks import WriterBusyError, writer
+from compute_ops.core.state.operation_write import Decision
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.settlement_lock import settlement_writer
+from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY, ToolIdentity
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from compute_ops.core.retry_quit_state import Ticket
+    from compute_ops.core.settle_attempt import Resolver
+    from compute_ops.core.waiting import Waiting
+
+
+@dataclass(frozen=True, slots=True)
+class Request:
+    """The ticket cleanup earned, the writer wait, who answers and the tool."""
+
+    ticket: Ticket
+    waiting: Waiting
+    terminal: Terminal = field(default_factory=Terminal)
+    tool: ToolIdentity = DEFAULT_TOOL_IDENTITY
+
+
+def require_idle(root: Path) -> None:
+    """Refuse at once, never waiting, while any writer still holds the state."""
+    try:
+        with writer(root):
+            return
+    except WriterBusyError as error:
+        message = (
+            "A writer still holds the state, so nothing was asked or released; "
+            "finish that run, then choose again"
+        )
+        raise WriterBusyError(message) from error
+
+
+def retry_or_quit(root: Path, resolve: Resolver, request: Request) -> Outcome:
+    """Ask after cleanup, then release only after a locked, complete negative.
+
+    Nothing is asked, held or read unless somebody can answer. No writer is held
+    while asking; the state is rechecked after, and the label read under the lock.
+    """
+    ticket, terminal, command = (
+        request.ticket,
+        request.terminal,
+        request.tool.command_name,
+    )
+    if not terminal.interactive:
+        return unresolved(ticket, command)
+    require_idle(root)
+    provider = stored_provider(root, ticket.attempt_id)
+    session = resolve(provider)
+    if session is None or (session.access.root, session.lookup.provider) != (
+        root,
+        provider,
+    ):
+        message = f"No paired read-only {provider} session is available"
+        raise StateError(message)
+    access, lookup = session.access, session.lookup
+    before = inspect(root, require_proof(access.verify()), ticket)
+    attempt = before[0].attempt
+    reason = choose(terminal, describe(attempt))
+    if reason is None:
+        return unresolved(ticket, command)
+    with settlement_writer(root, request.waiting) as owner:
+        fresh = require_proof(access.verify())
+        recheck(owner, fresh, ticket, before)
+        require_negative(lookup, attempt.quote.kind, attempt.label, command)
+        release_as(owner, Decision(before[1], fresh, access.clock()), attempt, reason)
+    return settled(reason, attempt, fresh.account_id)
