@@ -31,6 +31,7 @@ from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.core.state_access import StateAccess
 from compute_ops.providers.vast.reconcile import reconcile
+from compute_ops.providers.vast.report_instance_source import report_run
 from compute_ops.providers.vast.status_view import status_rows
 
 if TYPE_CHECKING:
@@ -42,7 +43,7 @@ def status_of(held: Pinned) -> dict[str, object]:
     """Report on the pinned root and return the status row of its instance."""
     report = reconcile(client_for([listed(9, machine=6)]), access_of(held.bound))
     client = scripted_client(ScriptedTransport([ok(INSTANCE_ANSWER)]))
-    return status_rows(client, KEY_PATH, report, held.lookup, NOW)[0]
+    return status_rows(report_run(client, None), KEY_PATH, report, held.lookup, NOW)[0]
 
 
 def test_status_renders_while_another_process_holds_the_writer(tmp_path: Path) -> None:

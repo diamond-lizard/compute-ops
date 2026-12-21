@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+# Settle an unready rent and report a stop together with what earlier work did.
+"""Reports come from typed evidence only; nothing here sends, releases or spends."""
+
+from typing import TYPE_CHECKING, Final
+
+from compute_ops.core.confirmation import ConfirmationRequiredError
+from compute_ops.core.rent_delivery_types import Status as Delivered
+from compute_ops.core.rent_report import failure_text, prior_lines
+from compute_ops.core.rent_types import RentResult, Status
+from compute_ops.core.rental_selection_types import SelectionError
+from compute_ops.core.retry_quit import Request as RetryRequest
+from compute_ops.core.retry_quit import retry_or_quit
+from compute_ops.core.retry_quit_choice import unresolved
+from compute_ops.core.settlement_lookup import LiveMatchError, UnverifiedAbsenceError
+from compute_ops.core.state.schema import StateError
+
+if TYPE_CHECKING:
+    from compute_ops.core.rent_delivery_types import Delivery
+    from compute_ops.core.rent_report import Prior
+    from compute_ops.core.rent_types import Askers, RentPorts, RentRequest
+    from compute_ops.core.state_access import StateAccess
+
+type Arguments = tuple[StateAccess, RentRequest, RentPorts, Askers]
+
+STOPS: Final = (ConfirmationRequiredError, SelectionError, StateError)
+UNSETTLED: Final = (StateError, LiveMatchError, UnverifiedAbsenceError)
+
+
+def with_prior(status: Status, text: str, prior: Prior) -> RentResult:
+    """End without a delivery, adding what earlier work did under the writer."""
+    return RentResult(status, "\n".join([text, *prior_lines(prior)]))
+
+
+def refused(error: Exception, prior: Prior) -> RentResult:
+    """Report a refusal as blocked once earlier work happened; else raise it as is."""
+    if not prior_lines(prior):
+        raise error
+    return with_prior(Status.BLOCKED, str(error), prior)
+
+
+def settle(args: Arguments, delivery: Delivery) -> RentResult:
+    """Ask retry-or-quit for an unready delivery; an unproven negative frees nothing."""
+    access, request, ports, askers = args
+    if delivery.status is Delivered.READY:
+        return RentResult(Status.RENTED, "The rental is ready.", delivery)
+    text = failure_text(delivery)
+    ticket = None if delivery.cleanup is None else delivery.cleanup.ticket
+    if ticket is None:
+        return RentResult(Status.FOLLOW_UP, text, delivery)
+    ask, why = RetryRequest(ticket, request.waiting, askers.retry, access.tool), ""
+    try:
+        outcome = retry_or_quit(access.root, ports.sessions, ask)
+    except UNSETTLED as error:
+        outcome, why = unresolved(ticket, access.tool.command_name), f"\n{error}"
+    return RentResult(
+        Status.FOLLOW_UP, f"{text}{why}\n{outcome.report}", delivery, outcome
+    )

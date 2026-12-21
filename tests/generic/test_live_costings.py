@@ -4,13 +4,17 @@
 
 from decimal import Decimal
 
+import pytest
 from fake_client import scripted_client
-from fake_transport import ScriptedTransport
+from fake_transport import ScriptedTransport, refused
 from report_support import NOW
 
 from compute_ops.core.reconcile_types import ResourceView
+from compute_ops.providers.base.provider_observation import Inconclusive
 from compute_ops.providers.vast.cost_report import entry_of, live_costings
 from compute_ops.providers.vast.http_types import HttpResponse
+from compute_ops.providers.vast.report_instance_source import VastReportSource
+from compute_ops.providers.vast.restored_status import InstanceUnobservedError
 
 PRICE = Decimal("0.3")
 ANSWER = (
@@ -32,7 +36,7 @@ def test_an_entry_names_what_a_resource_is_and_where_it_sits() -> None:
 def test_live_instances_are_costed_while_volumes_consume_no_call() -> None:
     transport = ScriptedTransport([HttpResponse(200, ANSWER.encode())])
     entries = live_costings(
-        scripted_client(transport),
+        VastReportSource(scripted_client(transport)),
         (
             ResourceView("instance", "instance-9", 9, 6, PRICE),
             ResourceView("volume", "volume", 55, 3),
@@ -56,14 +60,14 @@ def test_live_instances_are_costed_while_volumes_consume_no_call() -> None:
 def test_an_instance_without_accepted_terms_is_listed_unpriced() -> None:
     transport = ScriptedTransport([HttpResponse(200, ANSWER.encode())])
     view = ResourceView("instance", "instance-9", 9, 6)
-    (entry,) = live_costings(scripted_client(transport), (view,), NOW)
+    (entry,) = live_costings(VastReportSource(scripted_client(transport)), (view,), NOW)
     assert not {"price_per_hour", "cost_estimate"} & entry.keys()
 
 
 def test_an_instance_dropped_between_listing_and_read_shows_no_cost() -> None:
     transport = ScriptedTransport([HttpResponse(200, b'{"instances": null}')])
     view = ResourceView("instance", "instance-9", 9, 6, PRICE)
-    entries = live_costings(scripted_client(transport), (view,), NOW)
+    entries = live_costings(VastReportSource(scripted_client(transport)), (view,), NOW)
     assert entries[0] == {
         "kind": "instance",
         "label": "instance-9",
@@ -71,3 +75,20 @@ def test_an_instance_dropped_between_listing_and_read_shows_no_cost() -> None:
         "vast_id": 9,
     }
     assert len(transport.requests) == 1
+
+
+def test_an_instance_that_could_not_be_read_is_not_taken_for_a_dropped_one() -> None:
+    transport = ScriptedTransport([refused(403, "forbidden", "not allowed")])
+    view = ResourceView("instance", "instance-9", 9, 6, PRICE)
+    with pytest.raises(InstanceUnobservedError) as raised:
+        live_costings(VastReportSource(scripted_client(transport)), (view,), NOW)
+    assert raised.value.why is Inconclusive.FAILED_READ
+
+
+def test_a_record_for_another_instance_is_never_costed_as_this_one() -> None:
+    other = ANSWER.replace('"id": 9', '"id": 10').encode()
+    transport = ScriptedTransport([HttpResponse(200, other)])
+    view = ResourceView("instance", "instance-9", 9, 6, PRICE)
+    with pytest.raises(InstanceUnobservedError) as raised:
+        live_costings(VastReportSource(scripted_client(transport)), (view,), NOW)
+    assert raised.value.why is Inconclusive.INCOMPLETE_INVENTORY

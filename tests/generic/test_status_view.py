@@ -13,6 +13,7 @@ from retrieval_support import KEY_PATH, pinned_in
 from compute_ops.core.reconcile_types import Reconciliation, ResourceView
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.vast.reconcile import reconcile
+from compute_ops.providers.vast.report_instance_source import report_run
 from compute_ops.providers.vast.status_render import status_markdown
 from compute_ops.providers.vast.status_view import status_rows
 
@@ -24,7 +25,6 @@ if TYPE_CHECKING:
 
     from compute_ops.core.usable_known_hosts import PinLookup
 
-GONE_ANSWER = '{"instances": null}'
 VOLUME = ResourceView("volume", "volume-1", vast_id=55, machine_id=1)
 
 
@@ -33,7 +33,7 @@ def rows_for(
 ) -> list[dict[str, object]]:
     """Return the status rows for a report, the provider answering once."""
     client = scripted_client(ScriptedTransport([ok(answer)]))
-    return status_rows(client, KEY_PATH, report, pins, NOW)
+    return status_rows(report_run(client, None), KEY_PATH, report, pins, NOW)
 
 
 def test_a_recorded_instance_shows_its_accepted_price_and_a_strict_command(
@@ -92,7 +92,7 @@ def test_an_instance_the_account_dropped_says_so_instead_of_guessing(
     place = installed_site
     priced = ResourceView("instance", "i-9", 9, 6, Decimal("0.3"))
     report = Reconciliation(live=(priced, VOLUME))
-    rows = rows_for(report, pins_of(place), GONE_ANSWER)
+    rows = rows_for(report, pins_of(place), '{"instances": null}')
     assert rows[0]["note"] == "vast.ai no longer lists this instance"
     assert "price_per_hour" not in rows[0]
     assert "reach" not in rows[0]

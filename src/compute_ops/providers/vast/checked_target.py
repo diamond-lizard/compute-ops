@@ -26,6 +26,33 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.ssh_target import SshTarget
     from compute_ops.providers.base.verified_account import VerifiedAccount
     from compute_ops.providers.vast.vast_client import VastClient
+    from compute_ops.providers.vast.vast_payloads import Record
+
+
+def exact_record(
+    client: VastClient, instance: ResourceId, proof: VerifiedAccount
+) -> Record:
+    """Return the record the proven account lists for exactly this instance."""
+    if instance.provider != proof.provider:
+        message = "The instance belongs to another provider than the account"
+        raise UnverifiedPinError(message)
+    vast_id = native_number(instance.native_id)
+    record = get_instance(client, vast_id)
+    if record is None:
+        raise InstanceAbsentError(vast_id)
+    description = f"verifying instance {qualified(instance)}"
+    if whole_number_under(record, "id", description) != vast_id:
+        message = "The provider answered for a different instance"
+        raise UnverifiedPinError(message)
+    return record
+
+
+def literal_target(path: Path, instance: ResourceId, record: Record) -> SshTarget:
+    """Return the record's endpoint only if host and port are exact literals."""
+    target = target_for_record(path, instance, record)
+    checked_host(target.host)
+    checked_port(target.port)
+    return target
 
 
 def fresh_target(
@@ -40,21 +67,8 @@ def fresh_target(
     the account no longer lists, a record naming a different instance, and a
     host or port that is not one unambiguous literal endpoint.
     """
-    if instance.provider != proof.provider:
-        message = "The instance belongs to another provider than the account"
-        raise UnverifiedPinError(message)
-    vast_id = native_number(instance.native_id)
-    record = get_instance(client, vast_id)
-    if record is None:
-        raise InstanceAbsentError(vast_id)
-    description = f"verifying instance {qualified(instance)}"
-    if whole_number_under(record, "id", description) != vast_id:
-        message = "The provider answered for a different instance"
-        raise UnverifiedPinError(message)
-    target = target_for_record(private_key_path, instance, record)
-    checked_host(target.host)
-    checked_port(target.port)
-    return target
+    record = exact_record(client, instance, proof)
+    return literal_target(private_key_path, instance, record)
 
 
 def fresh_endpoint(

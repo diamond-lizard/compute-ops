@@ -1,32 +1,26 @@
 #!/usr/bin/env python3
 # Say at status time whether the provider still reports a restored pin's endpoint.
-"""Compare one already-read provider record with a restored pin's saved endpoint.
+"""Compare one already-read provider observation with a restored pin's endpoint.
 
-The record is the one status already fetched; nothing here asks the provider
-again and nothing is written or replaced. The result is a statement about
-status time only, never a live SSH check, and it never changes the commands:
-they always use the saved address and key.
-
-Three outcomes. ``confirmed``: a trusted exact provider record for this
-instance, read while the account is proven for the run, names the saved
-endpoint. ``changed``: the same kind of trusted record names another endpoint.
-``unverified``: anything else --- a failed lookup, an absent instance, no or
-another account proof, or a record that is not exact.
+Nothing here asks the provider again or writes anything, and the result is about
+status time only, never a live SSH check; commands always use the saved address
+and key. ``confirmed``: a trusted exact record, read while the account is proven
+for the run, names the saved endpoint. ``changed``: it names another. ``unverified``:
+anything else --- a failed lookup, an absent instance, no or another account
+proof, or a record that is not exact.
 """
 
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from compute_ops.core.native_ids import native_number
 from compute_ops.providers.vast.fresh_account import account_problem
-from compute_ops.providers.vast.provider_endpoint import reported_endpoint
 
 if TYPE_CHECKING:
     from compute_ops.core.restored_commands import RestoredPin
     from compute_ops.providers.base.verified_account import VerifiedAccount
     from compute_ops.providers.vast.fresh_account import AccountCheck
-    from compute_ops.providers.vast.vast_payloads import Record
+    from compute_ops.providers.vast.report_instance_source import ReportInstance
 
 SCOPE = "This was a provider lookup at status time, not a live SSH check."
 COMMANDS = "The commands use the saved address and key only; the pin was not replaced."
@@ -54,30 +48,26 @@ def _unverified(reason: str) -> EndpointReport:
     return EndpointReport(EndpointCheck.UNVERIFIED, note)
 
 
-def judge_endpoint(
+def judge_instance(
     pin: RestoredPin,
-    record: Record | None,
+    instance: ReportInstance | None,
     *,
     lookup_failed: bool,
     local: VerifiedAccount,
     account: AccountCheck | None,
 ) -> EndpointReport:
-    """Compare the record status already read with the saved endpoint.
-
-    The account is asked about only once the lookup produced a record.
-    """
+    """Compare the observation status already made with the saved endpoint."""
     if lookup_failed:
         return _unverified("the provider lookup failed")
-    if record is None:
+    if instance is None:
         return _unverified("the provider no longer lists the instance")
     problem = account_problem(pin, local, account)
     if problem is not None:
         return _unverified(problem)
-    reported = reported_endpoint(record, native_number(pin.target.instance.native_id))
+    reported = instance.endpoint
     if reported is None:
         return _unverified("the provider record is not an exact one for this instance")
-    saved = (pin.target.host, pin.target.port)
-    if reported == saved:
+    if reported == (pin.target.host, pin.target.port):
         note = (
             f"Endpoint confirmed: the provider reports {pin.target.endpoint}, "
             f"the saved endpoint. {SCOPE}"

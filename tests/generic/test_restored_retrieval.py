@@ -22,9 +22,10 @@ from retrieval_support import KEY_PATH
 
 from compute_ops.core.reconcile_types import Reconciliation
 from compute_ops.providers.vast.instance_states import InstanceAbsentError
+from compute_ops.providers.vast.report_instance_source import report_run
+from compute_ops.providers.vast.restored_status import InstanceUnobservedError
 from compute_ops.providers.vast.retrieval import commands_for
 from compute_ops.providers.vast.status_view import status_rows
-from compute_ops.providers.vast.vast_errors import VastApiError
 
 pytest_plugins = ("carried_pin_fixtures",)
 
@@ -52,7 +53,7 @@ def test_copy_back_is_shown_with_the_same_check(
     before = state_of(held)
     client, transport, verify = provider(answer, proof=proof, supplied=supplied)
     found = commands_for(
-        client, KEY_PATH, held.lookup, held.identity, "/data/a b", verify=verify
+        report_run(client, verify), KEY_PATH, held.lookup, held.identity, "/data/a b"
     )
     assert found["endpoint_check"] == expected
     assert_strict(found["reach"], held, "ssh")
@@ -65,24 +66,25 @@ def test_copy_back_is_shown_with_the_same_check(
 def test_an_ordinary_pin_keeps_its_ordinary_behaviour(tmp_path: Path) -> None:
     held = kept_pin(tmp_path, carried=False)
     client, _, verify = provider(GOOD)
-    row = status_rows(client, KEY_PATH, LIVE, held.lookup, 0, verify=verify)[0]
+    row = status_rows(report_run(client, verify), KEY_PATH, LIVE, held.lookup, 0)[0]
     assert "endpoint_check" not in row
     assert_strict(row["reach"], held, "ssh")
     assert verify is not None
     assert verify.clients == []
     client, _, verify = provider(ok(instance_at("elsewhere", 200)))
-    moved = status_rows(client, KEY_PATH, LIVE, held.lookup, 0, verify=verify)[0]
+    run = report_run(client, verify)
+    moved = status_rows(run, KEY_PATH, LIVE, held.lookup, 0)[0]
     assert moved["reach"] is None
 
 
 def test_an_ordinary_pin_still_raises_a_failed_lookup(tmp_path: Path) -> None:
     held = kept_pin(tmp_path, carried=False)
     client, _, verify = provider(FAILED)
-    with pytest.raises(VastApiError):
-        status_rows(client, KEY_PATH, LIVE, held.lookup, 0, verify=verify)
+    with pytest.raises(InstanceUnobservedError):
+        status_rows(report_run(client, verify), KEY_PATH, LIVE, held.lookup, 0)
     client, _, verify = provider(FAILED)
-    with pytest.raises(VastApiError):
-        commands_for(client, KEY_PATH, held.lookup, held.identity, verify=verify)
+    with pytest.raises(InstanceUnobservedError):
+        commands_for(report_run(client, verify), KEY_PATH, held.lookup, held.identity)
     client, _, verify = provider(ABSENT)
     with pytest.raises(InstanceAbsentError):
-        commands_for(client, KEY_PATH, held.lookup, held.identity, verify=verify)
+        commands_for(report_run(client, verify), KEY_PATH, held.lookup, held.identity)

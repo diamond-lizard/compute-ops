@@ -7,21 +7,26 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from fake_waiting import FakeClock, instant_waiting
+from readiness_support import account
 
 from compute_ops.core.openssh_transport import OpenSshTransport
+from compute_ops.core.readiness_deadlines import Deadline
+from compute_ops.core.readiness_terms import BootstrapPorts
 from compute_ops.core.rental_run import RentalRun
 from compute_ops.core.ssh_fingerprints import KeygenReader
 from compute_ops.providers.base.ssh_target import SshTarget
-from compute_ops.providers.vast.readiness_bootstrap import Wiring
+from compute_ops.providers.vast.readiness import wait_until_ready
 
 if TYPE_CHECKING:
     from fake_openssh import FakeOpenSsh
     from rental_fixtures import Execution
 
+    from compute_ops.core.instance_access import Access
     from compute_ops.core.openssh_options import HostKeyTrust
     from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state.resources import Resource
+    from compute_ops.core.waiting import Waiting
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 HOST, PORT = "proxy", 100
@@ -59,10 +64,22 @@ def target_of(instance: Resource) -> SshTarget:
     )
 
 
-def wiring(fake: FakeOpenSsh, clock: FakeClock) -> Wiring:
-    """Return first-use transports over the fake ssh, with an instant wait."""
+def bootstrap_terms(
+    fake: FakeOpenSsh, clock: FakeClock
+) -> tuple[BootstrapPorts, Waiting, Deadline]:
+    """Return first-use ports, an instant wait for ``clock`` and its stage deadline.
+
+    The startup wait polls a client that reports the instance running. The stage
+    deadline starts when this is called and spans the wait's whole budget.
+    """
+    client = account()
 
     def transport_for(path: Path, trust: HostKeyTrust) -> OpenSshTransport:
         return OpenSshTransport(path, fake, trust=trust)
 
-    return Wiring(transport_for, instant_waiting(clock), KeygenReader(fake))
+    def startup(access: Access, waiting: Waiting) -> None:
+        wait_until_ready(client, access, waiting)
+
+    ports = BootstrapPorts(transport_for, startup, KeygenReader(fake))
+    waiting = instant_waiting(clock)
+    return ports, waiting, Deadline(waiting.timeout_seconds, waiting.clock)

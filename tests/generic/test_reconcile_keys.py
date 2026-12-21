@@ -17,6 +17,7 @@ from compute_ops.core.reconcile_work_types import OrphanedKey, describe_key
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.vast.reconcile import reconcile
 from compute_ops.providers.vast.reconcile_view import reconcile_payload
+from compute_ops.providers.vast.report_instance_source import VastReportSource
 
 pytest_plugins = ("installed_fixtures",)
 
@@ -64,5 +65,6 @@ def test_the_payload_names_a_leftover_key_by_instance_and_slot(
     place = installed_site
     destroyed(place.bound, live(pinned_instance(place, "9")))
     report = reconcile(client_for([]), place.access)
-    payload = reconcile_payload(scripted_client(ScriptedTransport([])), report, NOW)
+    source = VastReportSource(scripted_client(ScriptedTransport([])))
+    payload = reconcile_payload(source, report, NOW)
     assert payload["orphaned_host_keys"] == [f"vast:9 (pin file {SLOT})"]

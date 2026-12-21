@@ -61,7 +61,7 @@ def test_a_changed_endpoint_pin_or_late_success_never_commits(
             )
 
         with pytest.raises(error):
-            ready_rental(run, instance, target, ports_for(world, resolve))
+            ready_rental(run, instance, lambda _: target, ports_for(world, resolve))
         facts = facts_of(root, instance)
     assert (facts.mount_at, facts.completed_at) == (None, None)
     assert bool(world.timeouts) == (kind not in {"before", "instance"})
@@ -81,7 +81,7 @@ def test_an_interrupt_is_recovered_from_durable_facts_without_new_probes(
 
         clock = ticks(done if recorded else lambda: bool(verified)).__next__
         with pytest.raises(KeyboardInterrupt):
-            ready_rental(replace(run, clock=clock), instance, target, ports)
+            ready_rental(replace(run, clock=clock), instance, lambda _: target, ports)
         probes = (len(world.timeouts), len(world.fake.commands))
         guard: AbstractContextManager[object] = (
             nullcontext()
@@ -89,7 +89,7 @@ def test_an_interrupt_is_recovered_from_durable_facts_without_new_probes(
             else pytest.raises(StateError, match="recover_rental")
         )
         with guard:
-            ready_rental(run, instance, target, ports)
+            ready_rental(run, instance, lambda _: target, ports)
         facts = facts_of(root, instance)
     assert probes == (len(world.timeouts), len(world.fake.commands))
     assert (facts.mount_at is not None, facts.completed_at is not None) == (

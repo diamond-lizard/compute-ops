@@ -10,7 +10,7 @@ from compute_ops.core.checked_evidence import current_installation
 from compute_ops.core.checked_pin import confirm_unchanged, verified_pin
 from compute_ops.core.instance_access import Access
 from compute_ops.core.openssh_options import HostKeyTrust
-from compute_ops.core.readiness_deadlines import Deadline, timely
+from compute_ops.core.readiness_deadlines import timely
 from compute_ops.core.readiness_terms import AttachmentNotVerifiedError
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.core.state.schema import StateError
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from compute_ops.core.checked_evidence import PinEvidence
+    from compute_ops.core.readiness_deadlines import Deadline
     from compute_ops.core.readiness_terms import BootstrapPorts, MountTarget
     from compute_ops.core.rental_run import RentalRun
     from compute_ops.core.state.pin_evidence import PinFile
@@ -31,22 +32,23 @@ if TYPE_CHECKING:
 type Judged = tuple[SshTarget, PinEvidence]
 
 
-def bootstrap_pin(
+def bootstrap_pin(  # noqa: PLR0913, PLR0917
     run: RentalRun,
     instance: Resource,
     target: SshTarget,
     ports: BootstrapPorts,
     waiting: Waiting,
+    stage: Deadline,
 ) -> PinFile:
     """Trust the first key under a committed intent, all inside one deadline.
 
-    The deadline starts before the intent and is rechecked before each step. A
-    late step closes the intent without trusting any key, and only then raises.
+    ``stage`` started before the endpoint was resolved and is rechecked before
+    each step. A late step closes the intent without trusting any key, and only
+    then raises.
     """
     if target.instance != instance.target.identity:
         message = "The connection target is not the recorded instance"
         raise StateError(message)
-    stage = Deadline(waiting.timeout_seconds, waiting.clock)
     boot = pin_bootstrap.begin_bootstrap(run, instance, target.endpoint)
     transport = ports.transport_for(boot.known_hosts, HostKeyTrust.BOOTSTRAP)
     seen = None

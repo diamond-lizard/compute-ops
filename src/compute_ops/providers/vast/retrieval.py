@@ -14,66 +14,55 @@ from compute_ops.core.native_ids import native_number
 from compute_ops.core.reach_commands import fetch_command, reach_command
 from compute_ops.core.restored_pin import restored_pin
 from compute_ops.core.usable_known_hosts import PinLookup, usable_known_hosts
-from compute_ops.providers.vast.endpoint_check import judge_endpoint
-from compute_ops.providers.vast.fresh_account import AccountCheck
+from compute_ops.providers.base.provider_observation import Inconclusive
+from compute_ops.providers.base.ssh_target import SshTarget
+from compute_ops.providers.vast.endpoint_check import judge_instance
 from compute_ops.providers.vast.instance_states import InstanceAbsentError
-from compute_ops.providers.vast.instance_target import target_for_record
-from compute_ops.providers.vast.restored_status import read_instance, restored_fields
+from compute_ops.providers.vast.restored_status import (
+    InstanceUnobservedError,
+    observe_instance,
+    restored_fields,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.providers.base.identity import ResourceId
-    from compute_ops.providers.base.ssh_target import SshTarget
-    from compute_ops.providers.vast.checked_connection import AccountVerifier
-    from compute_ops.providers.vast.vast_client import VastClient
-    from compute_ops.providers.vast.vast_payloads import Record
+    from compute_ops.providers.vast.report_instance_source import ReportRun
 
 
-def instance_commands(
-    key_path: Path,
-    pins: PinLookup,
-    instance: ResourceId,
-    record: Record,
-) -> dict[str, str | None]:
-    """Return how to reach one instance whose vast.ai record is already read.
-
-    A restored pin gives no command here; status and ``commands_for`` handle it.
-    """
-    target = target_for_record(key_path, instance, record)
-    return commands_for_target(target, usable_known_hosts(pins, target))
-
-
-def commands_for(  # noqa: PLR0913
-    client: VastClient,
+def commands_for(
+    run: ReportRun,
     key_path: Path,
     pins: PinLookup,
     instance: ResourceId,
     remote_path: str | None = None,
-    *,
-    verify: AccountVerifier | None = None,
 ) -> dict[str, str | None]:
     """Look up an instance and build its commands from the selected root's pin.
 
-    ``verify`` is the checked connection's account verifier, called once with
-    ``client`` and only for a restored pin, whose saved commands are shown with
-    an endpoint check that is never ``confirmed`` without it.
+    ``run`` carries the reads and the account proof, asked once and only for a
+    restored pin, whose saved commands are shown with an endpoint check that is
+    never ``confirmed`` without it. An unreadable instance raises unless such a
+    pin is at stake, and a record without an exact endpoint gives no command.
     """
     restored = restored_pin(pins, instance, key_path)
-    vast_id = native_number(instance.native_id)
-    record, failed = read_instance(client, vast_id, tolerate=restored is not None)
+    found, failed = observe_instance(
+        run.source, instance, tolerate=restored is not None
+    )
     if restored is not None:
-        verdict = judge_endpoint(
+        verdict = judge_instance(
             restored,
-            record,
+            found,
             lookup_failed=failed,
             local=pins.proof,
-            account=AccountCheck(client, verify),
+            account=run.account,
         )
         return restored_fields(restored, verdict, remote_path)
-    if record is None:
-        raise InstanceAbsentError(vast_id)
-    target = target_for_record(key_path, instance, record)
+    if found is None:
+        raise InstanceAbsentError(native_number(instance.native_id))
+    if found.endpoint is None:
+        raise InstanceUnobservedError(instance, Inconclusive.INCOMPLETE_INVENTORY)
+    target = SshTarget(instance, *found.endpoint, key_path)
     return commands_for_target(target, usable_known_hosts(pins, target), remote_path)
 
 

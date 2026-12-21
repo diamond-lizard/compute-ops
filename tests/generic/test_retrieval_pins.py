@@ -7,13 +7,17 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from bootstrap_watch import no_grant_held
+from checked_provider import instance_at
+from fake_client import scripted_client
+from fake_transport import ScriptedTransport, ok
 from pin_support import fingerprints, slot_file, write_key
-from retrieval_support import KEY_PATH, RECORD, Pinned, pinned
+from retrieval_support import INSTANCE_ANSWER, KEY_PATH, Pinned, pinned
 
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.snapshots import observe
 from compute_ops.providers.base.identity import ResourceId
-from compute_ops.providers.vast.retrieval import instance_commands
+from compute_ops.providers.vast.report_instance_source import report_run
+from compute_ops.providers.vast.retrieval import commands_for
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -21,10 +25,12 @@ if TYPE_CHECKING:
 NO_COMMANDS = {"reach": None}
 
 
-def commands_of(held: Pinned, record: dict[str, object] | None = None) -> object:
-    """Ask for the instance's commands as status would."""
-    seen = RECORD if record is None else record
-    return instance_commands(KEY_PATH, held.lookup, held.identity, seen)
+def commands_of(
+    held: Pinned, answer: str = INSTANCE_ANSWER, identity: ResourceId | None = None
+) -> dict[str, str | None]:
+    """Ask for the instance's commands, the provider giving one scripted answer."""
+    run = report_run(scripted_client(ScriptedTransport([ok(answer)])), None)
+    return commands_for(run, KEY_PATH, held.lookup, identity or held.identity)
 
 
 def test_a_usable_pin_gives_a_strict_command_on_its_own_slot_file(
@@ -32,7 +38,7 @@ def test_a_usable_pin_gives_a_strict_command_on_its_own_slot_file(
 ) -> None:
     held = pinned(tmp_path)
     before = observe(held.bound.root).inventory.names
-    commands = instance_commands(KEY_PATH, held.lookup, held.identity, RECORD)
+    commands = commands_of(held)
     reach = commands["reach"]
     assert reach is not None
     parts = shlex.split(reach)
@@ -46,7 +52,7 @@ def test_a_usable_pin_gives_a_strict_command_on_its_own_slot_file(
 def test_an_instance_nothing_records_gives_no_command(tmp_path: Path) -> None:
     held = pinned(tmp_path)
     other = ResourceId(held.identity.provider, "10")
-    assert instance_commands(KEY_PATH, held.lookup, other, RECORD) == NO_COMMANDS
+    assert commands_of(held, instance_at("proxy", 100, 10), other) == NO_COMMANDS
 
 
 def test_an_unpinned_instance_gives_no_command(tmp_path: Path) -> None:
@@ -77,8 +83,7 @@ def test_a_file_others_can_read_gives_no_command(tmp_path: Path) -> None:
 
 def test_a_pin_for_an_old_endpoint_gives_no_command(tmp_path: Path) -> None:
     held = pinned(tmp_path)
-    moved = {"ssh_host": "proxy", "ssh_port": 101}
-    assert commands_of(held, moved) == NO_COMMANDS
+    assert commands_of(held, instance_at("proxy", 101)) == NO_COMMANDS
 
 
 def test_no_grant_is_held_while_the_fingerprint_is_read(tmp_path: Path) -> None:
@@ -90,6 +95,5 @@ def test_no_grant_is_held_while_the_fingerprint_is_read(tmp_path: Path) -> None:
             no_grant_held(owner)
         return fingerprints(path)
 
-    lookup = replace(held.lookup, reader=exclusive)
-    commands = instance_commands(KEY_PATH, lookup, held.identity, RECORD)
-    assert commands["reach"] is not None
+    held = replace(held, lookup=replace(held.lookup, reader=exclusive))
+    assert commands_of(held)["reach"] is not None

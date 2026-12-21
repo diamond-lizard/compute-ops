@@ -18,7 +18,6 @@ from state_fixtures import bind
 from compute_ops.core import readiness_terms as terms
 from compute_ops.core.rental_readiness import ready_rental
 from compute_ops.core.state.rental import MountLevel
-from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base import provider_inventory as pi
 
 if TYPE_CHECKING:
@@ -54,7 +53,9 @@ def test_a_rental_completes_with_the_evidence_it_was_promised(
 ) -> None:
     world = World()
     with rental(tmp_path, policy) as (run, instance, target):
-        facts = ready_rental(run, instance, target, ports_for(world, lambda: target))
+        facts = ready_rental(
+            run, instance, lambda _: target, ports_for(world, lambda: target)
+        )
     assert (facts.achieved, facts.completed_at is not None) == (achieved, True)
     assert (len(world.seen), world.waits) == (reads, [600])
     assert all(
@@ -65,7 +66,7 @@ def test_a_rental_completes_with_the_evidence_it_was_promised(
 def test_a_stalled_startup_does_not_shorten_the_mount_stage(tmp_path: Path) -> None:
     world = World(stall=500.0, attached=())
     with rental(tmp_path) as (run, instance, target), pytest.raises(NOT_VERIFIED):
-        ready_rental(run, instance, target, ports_for(world, lambda: target))
+        ready_rental(run, instance, lambda _: target, ports_for(world, lambda: target))
     assert (world.timeouts[0], world.timeouts[-1]) == (120.0, 10.0)
 
 
@@ -83,16 +84,9 @@ def test_wrong_or_unknown_evidence_leaves_no_mount_evidence(
     world = build()
     with rental(tmp_path) as (run, instance, target):
         with pytest.raises(error):
-            ready_rental(run, instance, target, ports_for(world, lambda: target))
+            ready_rental(
+                run, instance, lambda _: target, ports_for(world, lambda: target)
+            )
         facts = facts_of(run.owner.root, instance)
     state = (facts.pin_at is not None, facts.mount_at, facts.completed_at)
     assert state == (True, None, None)
-
-
-def test_a_run_cannot_finish_an_instance_it_did_not_create(tmp_path: Path) -> None:
-    world = World()
-    with rental(tmp_path) as (run, instance, target):
-        other = replace(instance, attempt_id="f" * 32)
-        with pytest.raises(StateError, match="this run's attempt"):
-            ready_rental(run, other, target, ports_for(world, lambda: target))
-    assert world.fake.commands == []

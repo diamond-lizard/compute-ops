@@ -5,16 +5,15 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from bootstrap_support import run_of, target_of, wiring
+from bootstrap_support import bootstrap_terms, run_of, target_of
 from fake_openssh import FakeOpenSsh
 from fake_waiting import FakeClock
-from readiness_support import account
 from slot_sync_support import SlotSync, running_synced
 from state_fixtures import bind, viewed
 
+from compute_ops.core.readiness_pin import bootstrap_pin
 from compute_ops.core.state.pins import host_key, pending_pin
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.vast.readiness_bootstrap import bootstrap_ready
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -29,8 +28,8 @@ def test_the_file_and_the_directory_are_synced_before_the_key_is_committed(
     sync = SlotSync(bound.root)
     with running_synced(bound, sync) as run:
         instance = run.confirm("4242")
-        args = (account(), run_of(run), instance, target_of(instance))
-        seen = bootstrap_ready(*args, wiring(FakeOpenSsh(), FakeClock()))
+        args = (run_of(run), instance, target_of(instance))
+        seen = bootstrap_pin(*args, *bootstrap_terms(FakeOpenSsh(), FakeClock()))
     assert sync.events == [
         ("dir", False),
         ("file", False),
@@ -57,15 +56,15 @@ def test_a_failed_sync_commits_no_key_and_a_rerun_settles(
     fake = FakeOpenSsh()
     with running_synced(bound, sync) as run:
         instance = run.confirm("4242")
-        args = (account(), run_of(run), instance, target_of(instance))
+        args = (run_of(run), instance, target_of(instance))
         with pytest.raises(StateError, match=message):
-            bootstrap_ready(*args, wiring(fake, FakeClock()))
+            bootstrap_pin(*args, *bootstrap_terms(fake, FakeClock()))
         assert [kind for kind, _ in sync.events] == events
         with viewed(bound.root) as db:
             assert host_key(db, 1) is None
             assert pending_pin(db, 1) is not None
         sync.fail = None
-        seen = bootstrap_ready(*args, wiring(fake, FakeClock()))
+        seen = bootstrap_pin(*args, *bootstrap_terms(fake, FakeClock()))
     assert seen.fingerprint == "SHA256:first"
     with viewed(bound.root) as db:
         assert host_key(db, 1) is not None
@@ -79,10 +78,10 @@ def test_a_resume_after_a_failed_reservation_sync_syncs_the_directory_again(
     sync = SlotSync(bound.root, ("dir", 1))
     with running_synced(bound, sync) as run:
         instance = run.confirm("4242")
-        args = (account(), run_of(run), instance, target_of(instance))
+        args = (run_of(run), instance, target_of(instance))
         with pytest.raises(StateError, match="known-hosts directory"):
-            bootstrap_ready(*args, wiring(FakeOpenSsh(), FakeClock()))
+            bootstrap_pin(*args, *bootstrap_terms(FakeOpenSsh(), FakeClock()))
         assert [kind for kind, _ in sync.events] == ["dir"]
         sync.fail = None
-        bootstrap_ready(*args, wiring(FakeOpenSsh(), FakeClock()))
+        bootstrap_pin(*args, *bootstrap_terms(FakeOpenSsh(), FakeClock()))
     assert [kind for kind, _ in sync.events] == ["dir", "dir", "file", "dir"]
