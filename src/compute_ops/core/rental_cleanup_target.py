@@ -6,15 +6,13 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from compute_ops.core import rental_cleanup_lookup as look
+from compute_ops.core import rental_cleanup_presence as seen
 from compute_ops.core import rental_cleanup_send as out
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import Status
 from compute_ops.core.state import operation_effects as effects
 from compute_ops.core.state.cleanup_intent import authorize_cleanup
-from compute_ops.core.state.database import snapshot
-from compute_ops.core.state.deletion_types import NegativeLookup, Presence, TargetCheck
-from compute_ops.core.state.deletions import pending_for
-from compute_ops.core.state.installation import installation
+from compute_ops.core.state.deletion_types import NegativeLookup, TargetCheck
 from compute_ops.core.state.operation_steps import step
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import ResourceKind
@@ -71,7 +69,12 @@ def _try(
 
 
 def attempt(c: look.Cleaner, work: Cleanup, found: look.Findings) -> out.Turn:
-    """Spend at most one try on the next target in cleanup order, or stop."""
+    """Spend at most one try on the next target in cleanup order, or stop.
+
+    An interrupted try is reconciled first and never waits. One pause precedes
+    the next charged send, after which presence and the pending deletion are
+    read again, so the label lookup and the charge follow the pause.
+    """
     kind = work.first
     origin = work.instance if kind is ResourceKind.INSTANCE else work.volume
     if kind is None or kind in found.stopped or origin is None:
@@ -79,18 +82,15 @@ def attempt(c: look.Cleaner, work: Cleanup, found: look.Findings) -> out.Turn:
     if origin.identity is None or origin.exhausted:
         return out.Turn.STOP
     target = Target(origin.identity, kind)
-    if found.retry is kind:
+    read = seen.read(c, work, target, found)
+    if isinstance(read, out.Turn):
+        return read
+    check, intent = read
+    if found.retry is kind and intent is not None and not intent.in_flight:
+        found.retry = None
         c.sleep(work.budget.wait_s)
-    check = out.presence(c, target)
-    if check.presence is Presence.UNKNOWN:
-        return out.halt(found, target, Status.UNKNOWN, "could not be read; unsent")
-    with installation(c.run.owner.root) as tree, snapshot(tree) as db:
-        intent = pending_for(db, check)
-    if intent is not None and intent.op_id != work.op_id:
-        return out.halt(found, target, Status.BLOCKED, "has another pending deletion")
-    if check.presence is Presence.ABSENT:
-        gone: effects.Effect = effects.Absence(check)
-        if intent is not None:
-            gone = effects.Recheck(intent.delete_id, check)
-        return out.record(c, gone)
+        read = seen.read(c, work, target, found)
+        if isinstance(read, out.Turn):
+            return read
+        check, intent = read
     return _try(c, work, check, intent, found)

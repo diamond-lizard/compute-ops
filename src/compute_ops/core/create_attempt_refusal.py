@@ -17,14 +17,20 @@ if TYPE_CHECKING:
     from compute_ops.core.state.rejections import RetryWindow
     from compute_ops.providers.base.provider_failures import ProviderFailure
 
+# The optional delayed continuation boundary, owned by the caller: wait the rate
+# policy where one applies, read a fresh provider account, satisfy the
+# registration, quote and attachment prerequisite, then return the validated
+# request, or None to decline.
 type Recheck = Callable[[], CreateRequest | None]
 
 
 def _resume(run: RentalRun, window: RetryWindow, request: CreateRequest | None) -> bool:
     """Record a fresh attempt for a rechecked request, or close the failed create.
 
-    The guarded step re-verifies the account, and the stored quote must equal
-    the rechecked one exactly; otherwise the failed create is finished.
+    The guarded step checks the run's already verified account proof against
+    the stored account and never contacts the provider; fresh provider evidence
+    is the recheck's job. The stored quote must equal the rechecked one
+    exactly; otherwise the failed create is finished.
     """
     at = run.clock()
     pair = None if request is None else (window, request)
@@ -42,8 +48,10 @@ def refuse(
 ) -> Refused | RateWindow | None:
     """Persist a proven refusal; None means a fresh rechecked attempt is armed.
 
-    Without ``recheck`` a rate window stays durable and is only reported; no
-    entry point here can continue it later.
+    The rejection is durable before ``recheck`` runs, so an interruption inside
+    it leaves the retry window open and nothing is resent. The fresh attempt is
+    durable before its grant is armed. Without ``recheck`` a rate window stays
+    durable and is only reported; no entry point here can continue it later.
     """
     limited = failure.cause is FailureCause.RATE_LIMIT
     reason = Rejection.RATE_LIMIT if limited else Rejection.REFUSED

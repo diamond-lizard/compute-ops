@@ -10,6 +10,7 @@ from compute_ops.core.rental_repair_pin import PinRepair, Repair
 
 if TYPE_CHECKING:
     from compute_ops.core.rental_cleanup_report import CleanupResult
+    from compute_ops.core.rental_resource_report import ResourceReport
     from compute_ops.core.state.release_evidence import Release
     from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
@@ -50,6 +51,7 @@ class Handled:
     skipped: str | None = None
     unresolved: bool = False
     outstanding: bool = False
+    resources: tuple[ResourceReport, ...] = ()
 
     @property
     def adopted(self) -> bool:

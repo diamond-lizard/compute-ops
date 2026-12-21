@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import BILLING, Result, Status, what
-from compute_ops.core.retry_quit_state import issue
+from compute_ops.core.rental_resource_report import ResourceReport, resources
+from compute_ops.core.retry_quit_state import Ticket, issue
 from compute_ops.core.state.cleanup_progress import delete_outcomes
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
@@ -15,7 +16,6 @@ from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core import rental_cleanup_lookup as look
-    from compute_ops.core.retry_quit_state import Ticket
     from compute_ops.core.state.cleanup_state import Cleanup
     from compute_ops.core.state.resources import Target as Found
     from compute_ops.providers.base.provider_observation import (
@@ -42,6 +42,7 @@ class CleanupResult:
     late: Found | None
     ticket: Ticket | None
     lock_held: bool
+    resources: tuple[ResourceReport, ...] = ()
 
     @property
     def final_negative(self) -> bool:
@@ -84,16 +85,15 @@ def _results(c: look.Cleaner, work: Cleanup, found: look.Findings) -> list[Resul
 
 
 def summarize(
-    c: look.Cleaner,
-    work: Cleanup,
-    found: look.Findings,
-    *,
-    ready: bool,
-    covered: bool,
+    c: look.Cleaner, work: Cleanup, found: look.Findings, *, ready: bool, covered: bool
 ) -> CleanupResult:
     """Build the report; a ticket needs a clean, still-locked original."""
-    held = c.run.owner.activity.current == work.op_id
+    locked = c.run.owner.activity.current == work.op_id
     ticket = issue(c.run, work, found, covered=covered)
     results = () if ready else tuple(_results(c, work, found))
+    kept = {r.target.kind: r for r in results}
+    reports = () if ready else resources(work, kept)
     adopted = tuple(found.adopted)
-    return CleanupResult(ready, adopted, results, found.seen, found.late, ticket, held)
+    return CleanupResult(
+        ready, adopted, results, found.seen, found.late, ticket, locked, reports
+    )

@@ -90,7 +90,7 @@ class Refused:
 
 @dataclass(frozen=True, slots=True)
 class RateWindow:
-    """A proven rate rejection awaiting a fresh, fully rechecked continuation."""
+    """A proven rate rejection, durable and left to a caller-owned recheck."""
 
     window: RetryWindow
     failure: ProviderFailure

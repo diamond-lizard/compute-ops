@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING
 from compute_ops.core import rental_recovery_report as report
 from compute_ops.core.rental_cleanup import cleanup_rental
 from compute_ops.core.rental_cleanup_lookup import Cleaner, Findings, read_work, watch
-from compute_ops.core.rental_repair_pin import PinRepair, repair_pin
+from compute_ops.core.rental_repair_pin import PinRepair, Repair, repair_pin
+from compute_ops.core.rental_resource_report import resources
 from compute_ops.core.state.cleanup import recover_rental
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
@@ -22,7 +23,6 @@ if TYPE_CHECKING:
 
     from compute_ops.core.create_attempt_types import AttemptLookup
     from compute_ops.core.destroy_resume_results import Resolved
-    from compute_ops.core.rental_repair_pin import Repair
     from compute_ops.core.rental_run import RentalRun
     from compute_ops.core.state.cleanup_origins import Origin
     from compute_ops.core.state.cleanup_state import Cleanup
@@ -89,11 +89,11 @@ def recover_one(
     known = not work.uncertain if origin is None else origin.identity is not None
     if work.policy == "eligible" and known:
         pin, done = _prime(run, work, reader)
-    cleanup = None
-    if read_work(run).policy == "required":
-        cleanup = cleanup_rental(run, lookup, resolved, sleep)
+    required = read_work(run).policy == "required"
+    cleanup = cleanup_rental(run, lookup, resolved, sleep) if required else None
     end = read_work(run)
     late = cleanup is not None and cleanup.late is not None
     stuck = end.uncertain or pin.outcome is PinRepair.REFUSED or late
     live = end.policy in ("eligible", "required")
-    return report.Handled(op_id, seen, pin, done, cleanup, None, stuck, live)
+    held = cleanup.resources if cleanup else (() if done else resources(end))
+    return report.Handled(op_id, seen, pin, done, cleanup, None, stuck, live, held)
