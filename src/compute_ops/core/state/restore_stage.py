@@ -6,6 +6,7 @@ from contextlib import ExitStack
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.installation_guard import installation_guard
+from compute_ops.core.state.restore_snapshot_identity import require_admitted
 from compute_ops.core.state.restore_stage_agree import agree_pins
 from compute_ops.core.state.restore_stage_build import Prepared, build, selected
 from compute_ops.core.state.restore_stage_failure import cleaning, converted
@@ -32,7 +33,7 @@ def _staged(
     with installation_guard(owner.root, exclusive=owner, prepare=True) as guard:
         job = storage.checked(guard)
         with cleaning(job) as held:
-            staged = build(job, ready.opened, ready.chosen, request, held)
+            staged = build(job, ready, request, held)
             ready.backup.close()
             return staged
 
@@ -46,9 +47,16 @@ def _prepared(
 ) -> StagedRestore:
     with ExitStack() as stack:
         opened = stack.enter_context(opened_backup(backup, scratch))
+        admission = request.admission
+        identity: str | None = None
+        if admission is not None:
+            identity = require_admitted(
+                admission, opened.manifest, request.receipt.snapshot_id
+            )
         chosen = selected(opened)
         agree_pins(opened, chosen, request.reader)
-        return _staged(owner, storage, Prepared(opened, chosen, stack), request)
+        ready = Prepared(opened, chosen, stack, identity)
+        return _staged(owner, storage, ready, request)
 
 
 def stage_restore(
@@ -61,6 +69,8 @@ def stage_restore(
     """Verify ``backup``, then build and verify a private recovery stage from it.
 
     The caller holds the writer for the whole call and no installation guard.
+    An admitted snapshot is compared with the verified manifest and the
+    receipt before the reader runs or anything is reserved.
     The database bytes and every pin file are checked against the manifest and
     copied privately first. The request's local reader then runs on those
     private copies with no guard and no SQLite scope, and must return exactly

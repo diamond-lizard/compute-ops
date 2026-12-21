@@ -54,7 +54,7 @@ class Tree:
             names.difference_update(CHILDREN)
         contents = {}
         for name in names:
-            _validate(self.path.name, name)
+            validate_entry(self.path.name, name)
             info = private_file(self.fd, name)
             self.job.protected.exclude(info)
             contents[name] = info
@@ -82,7 +82,8 @@ def pin(stack: ExitStack, job: Publication, name: str) -> Tree:
     return Tree(job, job.guard.root, job.root).child(stack, name)
 
 
-def _validate(directory: str, name: str) -> None:
+def validate_entry(directory: str, name: str) -> None:
+    """Refuse any filename that is not a known managed entry of ``directory``."""
     if directory == "operations":
         allowed = name == lock_name(name.removesuffix(".lock"))
     elif directory == "known-hosts":
