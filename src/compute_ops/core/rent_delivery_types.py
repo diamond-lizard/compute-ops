@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from compute_ops.core.rental_resource_report import ResourceReport
     from compute_ops.core.rental_selection_types import PreparedRental
     from compute_ops.core.state.attempts import Attempt
+    from compute_ops.core.state.pin_files import Reader
     from compute_ops.core.state.readiness import Readiness
     from compute_ops.core.state.resources import Resource
     from compute_ops.core.waiting import Waiting
@@ -59,13 +60,15 @@ class DeliveryPorts:
     """Typed provider callables; ``session`` returns None to leave cleanup undone.
 
     The one rate wait is ``waiting.interval_seconds`` slept on ``waiting.sleep``.
+    ``readiness`` is built per created instance; ``reader`` serves pin repair alone.
     """
 
     send_volume: Sender[VolumeOrder]
     send_instance: Sender[InstanceOrder]
     lookup: AttemptLookup
     waiting: Waiting
-    readiness: ReadinessPorts
+    readiness: Callable[[Resource], ReadinessPorts]
+    reader: Reader
     target: Callable[[Resource], SshTarget]
     session: Callable[[VerifiedAccount], Resolved | None]
 

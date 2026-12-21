@@ -47,7 +47,7 @@ def _session(flow: Flow) -> Resolved | str:
 def _clean(flow: Flow, held: Resolved, original: Unresolved | None) -> Cleaned:
     """Run the existing ordered cleanup; return its result, reports and readiness."""
     run, ports = flow.run, flow.ports
-    sleep, reader = ports.waiting.sleep, ports.readiness.boot.reader
+    sleep, reader = ports.waiting.sleep, ports.reader
     if original is not None:
         result = cleanup_rental(run, ports.lookup, held, sleep, original=original)
         return result, result.resources, result.ready

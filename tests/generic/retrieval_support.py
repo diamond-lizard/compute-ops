@@ -21,7 +21,6 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.identity import ResourceId
 
 INSTANCE_ANSWER = '{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100}}'
-RECORD = {"ssh_host": "proxy", "ssh_port": 100}
 ENDPOINT = "proxy:100"
 KEY_PATH = Path("/keys/to the machine")
 

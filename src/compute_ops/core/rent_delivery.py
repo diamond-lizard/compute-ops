@@ -51,7 +51,8 @@ def _forward(flow: Flow) -> Delivery:
     if not isinstance(sent, Created):
         return _stopped(flow, sent, ResourceKind.INSTANCE)
     ports, resource = flow.ports, sent.resource
-    facts = ready_rental(flow.run, resource, ports.target(resource), ports.readiness)
+    target, ready = ports.target(resource), ports.readiness(resource)
+    facts = ready_rental(flow.run, resource, target, ready)
     text = f"ready; {stage.level(facts)}"
     return Delivery(Status.READY, text, resource, flow.volume, facts)
 

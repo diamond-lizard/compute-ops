@@ -80,12 +80,14 @@ def _send[T](orders: list[T], replies: list[Answer], order: T, /) -> ResourceId:
 
 
 def ports_of(site: Site) -> made.DeliveryPorts:
+    ready = ports_for(site.world, lambda: reach(INSTANCE))
     return DeliveryPorts(
         partial(_send, site.volume_orders, site.volumes),
         partial(_send, site.instance_orders, site.instances),
         site.lookup,
         instant_waiting(site.clock),
-        ports_for(site.world, lambda: reach(INSTANCE)),
+        lambda _created: ready,
+        ready.boot.reader,
         lambda found: reach(found.target.identity),
         lambda proof: Resolved(site.port, proof) if site.port else None,
     )

@@ -24,11 +24,11 @@ from compute_ops.providers.vast.reconcile_tables import (
 
 if TYPE_CHECKING:
     from compute_ops.core.reconcile_types import Reconciliation, ReconciliationPayload
-    from compute_ops.providers.vast.vast_client import VastClient
+    from compute_ops.providers.vast.report_instance_source import ReportSource
 
 
 def reconcile_payload(
-    client: VastClient,
+    source: ReportSource,
     report: Reconciliation,
     now: float,
 ) -> ReconciliationPayload:
@@ -40,7 +40,7 @@ def reconcile_payload(
         "orphaned_host_keys": [describe_key(key) for key in report.orphaned_host_keys],
         "interrupted": [operation_entry(work) for work in report.interrupted],
         "active": [operation_entry(work) for work in report.active],
-        "live": live_costings(client, report.live, now),
+        "live": live_costings(source, report.live, now),
     }
 
 

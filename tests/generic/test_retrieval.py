@@ -4,14 +4,17 @@ import shlex
 from typing import TYPE_CHECKING
 
 import pytest
+from checked_provider import instance_at
 from fake_client import scripted_client
-from fake_transport import ScriptedTransport
+from fake_transport import ScriptedTransport, ok
 from retrieval_support import INSTANCE_ANSWER, KEY_PATH, pinned_in
 
 from compute_ops.core.checked_copy import UnsafeCopyPathError
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.ssh_target import SshTarget
 from compute_ops.providers.vast.http_types import HttpResponse
+from compute_ops.providers.vast.report_instance_source import report_run
+from compute_ops.providers.vast.restored_status import InstanceUnobservedError
 from compute_ops.providers.vast.retrieval import commands_for, commands_for_target
 
 pytest_plugins = ("installed_fixtures",)
@@ -70,8 +73,9 @@ def test_commands_for_looks_up_the_target_for_copying(installed_bound: Bound) ->
     client = scripted_client(
         ScriptedTransport([HttpResponse(200, INSTANCE_ANSWER.encode())])
     )
+    run = report_run(client, None)
     commands = commands_for(
-        client, KEY_PATH, held.lookup, held.identity, remote_path="/data/summary"
+        run, KEY_PATH, held.lookup, held.identity, remote_path="/data/summary"
     )
     reach = commands["reach"]
     fetch = commands["fetch"]
@@ -79,3 +83,11 @@ def test_commands_for_looks_up_the_target_for_copying(installed_bound: Bound) ->
     assert fetch is not None
     assert shlex.split(reach)[-1] == "root@proxy"
     assert shlex.split(fetch)[-2] == "root@proxy:/data/summary"
+
+
+def test_an_inexact_endpoint_gives_no_ordinary_command(installed_bound: Bound) -> None:
+    held = pinned_in(installed_bound)
+    transport = ScriptedTransport([ok(instance_at("Proxy", 100))])
+    run = report_run(scripted_client(transport), None)
+    with pytest.raises(InstanceUnobservedError):
+        commands_for(run, KEY_PATH, held.lookup, held.identity, "/data/summary")

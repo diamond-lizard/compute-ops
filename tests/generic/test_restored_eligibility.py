@@ -12,8 +12,9 @@ from restored_support import FAILED, GOOD, VIEW, provider
 from retrieval_support import KEY_PATH
 
 from compute_ops.core.reconcile_types import Reconciliation
+from compute_ops.providers.vast.report_instance_source import report_run
+from compute_ops.providers.vast.restored_status import InstanceUnobservedError
 from compute_ops.providers.vast.status_view import status_rows
-from compute_ops.providers.vast.vast_errors import VastApiError
 
 pytest_plugins = ("carried_pin_fixtures",)
 
@@ -42,7 +43,7 @@ class SwapAfterRead:
 def row_of(held: Pinned) -> dict[str, object]:
     """Return the status row, the provider answering one instance read."""
     client, _, verify = provider(GOOD)
-    return status_rows(client, KEY_PATH, LIVE, held.lookup, 0, verify=verify)[0]
+    return status_rows(report_run(client, verify), KEY_PATH, LIVE, held.lookup, 0)[0]
 
 
 def assert_not_restored(held: Pinned) -> None:
@@ -51,8 +52,8 @@ def assert_not_restored(held: Pinned) -> None:
     assert row["reach"] is None
     assert "endpoint_check" not in row
     client, _, verify = provider(FAILED)
-    with pytest.raises(VastApiError):
-        status_rows(client, KEY_PATH, LIVE, held.lookup, 0, verify=verify)
+    with pytest.raises(InstanceUnobservedError):
+        status_rows(report_run(client, verify), KEY_PATH, LIVE, held.lookup, 0)
 
 
 @pytest.mark.parametrize(
