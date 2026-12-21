@@ -10,6 +10,7 @@ from fake_transport import ScriptedTransport, ok
 
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.provider_observation import ExactMatch, Inconclusive
+from compute_ops.providers.base.provider_rates import RateAvailability
 from compute_ops.providers.vast.volume_inventory import (
     find_volume_info,
     get_volume_info,
@@ -21,6 +22,7 @@ ROW: dict[str, object] = {
     "machine_id": 90,
     "name": "attempt",
     "disk_space": 200,
+    "storage_cost": 0,
     "instances": [],
     "status": "active",
 }
@@ -32,6 +34,7 @@ def test_visible_identity_does_not_infer_size_or_an_empty_attachment_set() -> No
     assert isinstance(result, ExactMatch)
     assert result.value.label == "attempt"
     assert result.value.size_gb is None
+    assert result.value.storage_rate is RateAvailability.UNKNOWN
     assert result.value.attached_instances is None
     assert result.value.extras["vast"]["machine_id"] == 90
 

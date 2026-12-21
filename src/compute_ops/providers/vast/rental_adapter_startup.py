@@ -8,10 +8,8 @@ from compute_ops.core.endpoint_syntax import checked_host, checked_port
 from compute_ops.core.pacing import remaining_delay
 from compute_ops.core.readiness_deadlines import Deadline
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
-from compute_ops.providers.base.provider_inventory import (
-    IdentityResult,
-    VerificationLevel,
-)
+from compute_ops.providers.base.provider_inventory import VerificationLevel
+from compute_ops.providers.base.provider_mount_identity import IdentityResult
 from compute_ops.providers.base.provider_observation import Inconclusive
 from compute_ops.providers.vast.checked_target import exact_record, literal_target
 

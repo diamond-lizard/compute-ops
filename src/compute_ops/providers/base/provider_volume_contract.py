@@ -11,10 +11,10 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_inventory import (
         GuestMount,
-        IdentityResult,
         VerificationLevel,
         VolumeInfo,
     )
+    from compute_ops.providers.base.provider_mount_identity import IdentityResult
     from compute_ops.providers.base.provider_observation import LookupResult
     from compute_ops.providers.base.provider_outcomes import DestroyResult
     from compute_ops.providers.base.provider_quotes import Quote, VolumeQuote

@@ -18,6 +18,7 @@ from compute_ops.providers.base.provider_observation import (
     Inconclusive,
 )
 from compute_ops.providers.base.provider_rates import PublishedRate, RateAvailability
+from compute_ops.providers.base.provider_usage import TransferUsage
 from compute_ops.providers.vast.instance_inventory import (
     find_instance_info,
     get_instance_info,
@@ -33,6 +34,7 @@ ROW: dict[str, object] = {
     "ssh_host": "node.example",
     "ssh_port": 2210,
     "inet_down_cost": 0,
+    "dph_total": 0.5,
 }
 
 
@@ -49,6 +51,8 @@ def test_exact_instance_projects_reported_facts_and_zero_rate() -> None:
         amount=Decimal(0), currency="USD", unit="GB"
     )
     assert found.value.bandwidth.outbound is RateAvailability.UNKNOWN
+    assert found.value.compute_rate is RateAvailability.UNKNOWN
+    assert found.value.transfer_usage == TransferUsage()
 
 
 @pytest.mark.parametrize(

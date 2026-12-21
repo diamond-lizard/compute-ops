@@ -12,10 +12,8 @@ from compute_ops.core.readiness_terms import (
     AttachmentRejectedError,
 )
 from compute_ops.core.state.rental import MountLevel
-from compute_ops.providers.base.provider_inventory import (
-    IdentityResult,
-    VerificationLevel,
-)
+from compute_ops.providers.base.provider_inventory import VerificationLevel
+from compute_ops.providers.base.provider_mount_identity import IdentityResult
 from compute_ops.providers.base.provider_observation import ExactMatch
 
 if TYPE_CHECKING:

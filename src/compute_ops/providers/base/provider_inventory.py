@@ -1,10 +1,12 @@
 """Current provider observations; none of these values imply local ownership."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from compute_ops.providers.base.endpoint_kind import EndpointKind
+from compute_ops.providers.base.provider_rates import RateAvailability
+from compute_ops.providers.base.provider_usage import TransferUsage
 from compute_ops.providers.base.ssh_target import SshTarget
 
 if TYPE_CHECKING:
@@ -12,8 +14,9 @@ if TYPE_CHECKING:
     from pathlib import Path, PurePosixPath
 
     from compute_ops.providers.base.identity import ResourceId
+    from compute_ops.providers.base.provider_ledger import Charge
     from compute_ops.providers.base.provider_quotes import ProviderDetails
-    from compute_ops.providers.base.provider_rates import BandwidthRates
+    from compute_ops.providers.base.provider_rates import BandwidthRates, ObservedRate
 
 
 class InstanceState(StrEnum):
@@ -55,6 +58,9 @@ class InstanceInfo:
     endpoint: SshEndpoint | None
     bandwidth: BandwidthRates
     extras: ProviderDetails
+    compute_rate: ObservedRate = RateAvailability.UNKNOWN
+    transfer_usage: TransferUsage = field(default_factory=TransferUsage)
+    incidental_charges: tuple[Charge, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -67,6 +73,8 @@ class VolumeInfo:
     size_gb: int | None
     attached_instances: tuple[ResourceId, ...] | None
     extras: ProviderDetails
+    storage_rate: ObservedRate = RateAvailability.UNKNOWN
+    incidental_charges: tuple[Charge, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -83,11 +91,3 @@ class VerificationLevel(StrEnum):
     UNSUPPORTED = "unsupported"
     ATTACHMENT_AND_MOUNT = "attachment_and_mount"
     EXACT_IDENTITY = "exact_identity"
-
-
-class IdentityResult(StrEnum):
-    """Distinguish proven mismatch from incomplete evidence at a guest mount."""
-
-    MATCH = "match"
-    MISMATCH = "mismatch"
-    INCONCLUSIVE = "inconclusive"

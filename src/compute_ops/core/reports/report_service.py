@@ -6,13 +6,10 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.reports.inventory_service import collect_inventory
 from compute_ops.core.reports.operation_issues import operation_issues
+from compute_ops.core.reports.report_billing import billed
 from compute_ops.core.reports.report_links import linked, proofs_of
 from compute_ops.core.reports.report_operations import active_operations
-from compute_ops.core.reports.report_problems import (
-    billing_coverage,
-    missing_scopes,
-    provider_errors,
-)
+from compute_ops.core.reports.report_problems import missing_scopes, provider_errors
 from compute_ops.core.reports.report_rows import (
     foreign_rows,
     provider_rows,
@@ -29,6 +26,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.reports.inventory_results import Scope
+    from compute_ops.core.reports.report_billing_types import ChargeRequest
     from compute_ops.core.reports.report_links import ConnectionSetup
     from compute_ops.core.state.operation_probe import LockProbe
     from compute_ops.core.tool_identity import ToolIdentity
@@ -42,11 +40,13 @@ def build_report(  # noqa: PLR0913
     show_all: bool = False,
     connections: ConnectionSetup | None = None,
     probe_lock: LockProbe = probe,
+    charges: ChargeRequest | None = None,
 ) -> Report:
     """Observe every scope once; project owned rows, foreign counts and gaps.
 
     Raises ``StateError`` when local evidence changes during an outside read.
     ``show_all`` only expands foreign rows; it never alters owned rows.
+    ``charges`` alone enables ledger reads, once per eligible recorded resource.
     """
     found = collect_inventory(root, scopes, probe_lock=probe_lock)
     evidence = found.evidence
@@ -60,10 +60,11 @@ def build_report(  # noqa: PLR0913
     if connections is not None:
         proofs = proofs_of(found.providers)
         rows = tuple(linked(r, root, connections, proofs, tool) for r in rows)
+    missing = missing_scopes(found)
+    rows, coverage = billed(found, missing, rows, scopes, charges)
     if any(row.resource is not None for row in rows):
         evidence.require_current(observe(root, probe_lock=probe_lock))
     others = (foreign_rows(p, r, show_all=show_all) for p, r in grouped)
-    missing = missing_scopes(found)
     return Report(
         root,
         rows,
@@ -71,5 +72,6 @@ def build_report(  # noqa: PLR0913
         active_operations(evidence),
         (*resource_issues(found, tool.label_prefix), *operation_issues(evidence)),
         provider_errors(found, missing),
-        billing_coverage(found, missing, rows),
+        coverage,
+        None if charges is None else charges.window,
     )

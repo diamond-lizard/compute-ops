@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.reports.report_issue_command import issue_command
+from compute_ops.core.reports.report_json_charges import window_object
 
 if TYPE_CHECKING:
     from compute_ops.core.reports.issues import Issue
@@ -70,9 +71,13 @@ def problem_object(problem: ProviderProblem) -> dict[str, object]:
 
 
 def coverage_object(item: BillingCoverage) -> dict[str, object]:
-    """Return one provider's billing retrieval state and eligible count."""
+    """Return one billing scope, its retrieval state and verified coverage."""
     return {
         "provider": item.provider,
         "state": _text(item.state),
+        "kind": None if item.kind is None else item.kind.value,
+        "id": None if item.ref is None else qualified(item.ref),
         "eligible": item.eligible,
+        "covered": window_object(item.covered),
+        "cause": _text(item.cause),
     }

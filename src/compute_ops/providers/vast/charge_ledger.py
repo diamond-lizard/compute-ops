@@ -6,7 +6,11 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from compute_ops.core.native_ids import native_number
-from compute_ops.providers.base.provider_ledger import ChargeLedger, LedgerCoverage
+from compute_ops.providers.base.provider_ledger import (
+    ChargeLedger,
+    LedgerCoverage,
+    Placement,
+)
 from compute_ops.providers.vast.charge_observation import parent_charge
 from compute_ops.providers.vast.charge_overlap import nonoverlapping_charges
 from compute_ops.providers.vast.charge_scan import charge_rows
@@ -16,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from compute_ops.providers.base.identity import ResourceId, ResourceKind
-    from compute_ops.providers.base.provider_ledger import Charge
+    from compute_ops.providers.base.provider_ledger import Charge, ChargeWindow
     from compute_ops.providers.vast.vast_client import VastClient
     from compute_ops.providers.vast.vast_payloads import Record
 
@@ -36,15 +40,16 @@ def _parse(row: Record, ref: ResourceId, kind: ResourceKind) -> Charge | None:
 
 
 def _observed(
-    client: VastClient,
-    ref: ResourceId,
-    kind: ResourceKind,
-    start: datetime,
-    end: datetime,
+    client: VastClient, ref: ResourceId, kind: ResourceKind, window: ChargeWindow
 ) -> Iterator[Charge]:
-    for row in charge_rows(client, kind, _wire_seconds(start), _wire_seconds(end)):
+    """Query the whole-second inclusive wire day filter, then attribute exactly."""
+    since, until = _wire_seconds(window.start), _wire_seconds(window.end)
+    for row in charge_rows(client, kind, since, until):
         charge = _parse(row, ref, kind)
-        if charge is not None and start <= charge.start <= charge.end <= end:
+        if (
+            charge is not None
+            and window.place(charge.start, charge.end) is Placement.INSIDE
+        ):
             yield charge
 
 
@@ -53,25 +58,17 @@ def read_contract_charges(
     ref: ResourceId,
     kind: ResourceKind,
     *,
-    start: datetime,
-    end: datetime,
+    window: ChargeWindow,
 ) -> ChargeLedger:
     """Return explicitly attributable observations with conservative coverage."""
     if ref.provider != "vast" or native_number(ref.native_id) <= 0:
         message = "expected a positive Vast resource reference"
         raise ValueError(message)
-    if start.utcoffset() is None or end.utcoffset() is None:
-        message = "charge bounds must include a timezone"
-        raise ValueError(message)
-    start, end = start.astimezone(UTC), end.astimezone(UTC)
-    if start > end:
-        message = "charge bounds are reversed"
-        raise ValueError(message)
     observed: list[Charge] = []
     failure = None
     empty_state = LedgerCoverage.UNAVAILABLE
     try:
-        observed.extend(_observed(client, ref, kind, start, end))
+        observed.extend(_observed(client, ref, kind, window))
     except MalformedResponseError:
         failure = "charge pagination was incomplete or contradictory"
     except VastApiError:

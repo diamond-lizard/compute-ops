@@ -3,46 +3,15 @@
 """A Vast billing page never promotes unverified settlement to actual zero."""
 
 import json
-from datetime import UTC, datetime
 from decimal import Decimal
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok, refused
+from vast_ledger_fixtures import END, FIRST, REF, START, ledger, page
 
-from compute_ops.providers.base.identity import ResourceId, ResourceKind
-from compute_ops.providers.base.provider_ledger import ChargeLedger, LedgerCoverage
-from compute_ops.providers.vast.charge_ledger import read_contract_charges
-
-REF = ResourceId("vast", "19")
-START, END = 1_790_000_000, 1_790_086_400
-FIRST: dict[str, object] = {
-    "id": "first",
-    "source": "volume-19",
-    "type": "volume",
-    "currency": "USD",
-    "amount": 0,
-    "start": START,
-    "end": START,
-    "items": [{"type": "gpu", "amount": 40}],
-}
-
-
-def page(*rows: dict[str, object], count: int, cursor: str | None = None) -> str:
-    """Encode a counted billing page for the injected transport."""
-    return json.dumps({"results": rows, "total": count, "next_token": cursor})
-
-
-def ledger(transport: ScriptedTransport) -> ChargeLedger:
-    """Read one fixed volume window; same-number instances are distinct."""
-    return read_contract_charges(
-        scripted_client(transport),
-        REF,
-        ResourceKind.VOLUME,
-        start=datetime.fromtimestamp(START, UTC),
-        end=datetime.fromtimestamp(END, UTC),
-    )
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.base.provider_ledger import LedgerCoverage
 
 
 def test_exact_parent_zero_and_window_survive_pagination_without_double_counting() -> (
@@ -52,7 +21,9 @@ def test_exact_parent_zero_and_window_survive_pagination_without_double_counting
         FIRST, {**FIRST, "source": "instance-19", "amount": 99}, count=4, cursor="next"
     )
     second = page(
-        FIRST, {**FIRST, "id": "second", "amount": 2, "start": END, "end": END}, count=4
+        FIRST,
+        {**FIRST, "id": "second", "amount": 2, "start": END - 1, "end": END - 1},
+        count=4,
     )
     transport = ScriptedTransport([ok(first), ok(second)])
     found = ledger(transport)

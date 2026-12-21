@@ -18,7 +18,7 @@ from state_fixtures import bind
 from compute_ops.core import readiness_terms as terms
 from compute_ops.core.rental_readiness import ready_rental
 from compute_ops.core.state.rental import MountLevel
-from compute_ops.providers.base import provider_inventory as pi
+from compute_ops.providers.base.provider_mount_identity import IdentityResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -30,8 +30,8 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.ssh_target import SshTarget
 
 ATTACHED = replace(POLICY, attachment=replace(MOUNT, path="/data dir", existing=VOLUME))
-UNCLEAR, NOT_VERIFIED = pi.IdentityResult.INCONCLUSIVE, terms.AttachmentNotVerifiedError
-REJECTED, MISMATCH = terms.AttachmentRejectedError, pi.IdentityResult.MISMATCH
+UNCLEAR, NOT_VERIFIED = IdentityResult.INCONCLUSIVE, terms.AttachmentNotVerifiedError
+REJECTED, MISMATCH = terms.AttachmentRejectedError, IdentityResult.MISMATCH
 
 
 @contextmanager
