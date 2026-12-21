@@ -7,13 +7,13 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.reports.inventory_results import Coverage, Fault, Reason
 from compute_ops.core.reports.report_billing_types import BillingCoverage, BillingState
-from compute_ops.core.reports.report_rows import listed
+from compute_ops.core.reports.report_rows import listed, records_by_key
 from compute_ops.core.reports.report_types import ProviderProblem
 from compute_ops.core.reports.resource_keys import kinds
 from compute_ops.core.state.operation_probe import Liveness
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Container, Iterator, Sequence
 
     from compute_ops.core.reports.inventory_results import (
         AccountInventory,
@@ -35,13 +35,20 @@ def _problem(
     return ProviderProblem(name, kind, coverage, fault.reason, fault.cause)
 
 
-def _of(provider: ProviderInventory) -> Iterator[ProviderProblem]:
+def _of(
+    provider: ProviderInventory, recorded: Container[tuple[str, ResourceKind]]
+) -> Iterator[ProviderProblem]:
     if provider.fault is not None:
         yield _problem(provider.name, None, Coverage.FAILED, provider.fault)
         return
     for kind, result in kinds(provider):
         if result.coverage in (Coverage.PARTIAL, Coverage.FAILED):
             yield _problem(provider.name, kind, result.coverage, result.fault)
+        elif (
+            result.coverage is Coverage.UNSUPPORTED
+            and (provider.name, kind) in recorded
+        ):
+            yield _problem(provider.name, kind, result.coverage, _UNAVAILABLE)
 
 
 def evidenced(evidence: ReportEvidence) -> tuple[str, ...]:
@@ -67,7 +74,8 @@ def provider_errors(
 ) -> tuple[ProviderProblem, ...]:
     """List gaps; a provider without a source is unavailable, never empty."""
     unlisted = (_problem(name, None, Coverage.FAILED, _UNAVAILABLE) for name in missing)
-    found = (item for provider in inventory.providers for item in _of(provider))
+    held = {(provider, kind) for provider, kind, _ in records_by_key(inventory)}
+    found = (item for p in inventory.providers for item in _of(p, held))
     return (*found, *unlisted)
 
 

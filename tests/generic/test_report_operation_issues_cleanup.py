@@ -2,6 +2,7 @@
 # Classify stopped destruction and cleanup for the report issues with make pytest.
 """A consumed try with no live owner is uncertain; a pending one is interrupted."""
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -54,6 +55,7 @@ def test_an_unstarted_pending_deletion_reports_its_authority(
     assert issue.type is IssueType.INTERRUPTED_OPERATION
     assert (issue.kind, issue.ref) == (LIVE.kind, LIVE.identity)
     assert (issue.delete_id, issue.remaining) == (intent.delete_id, intent.remaining)
+    assert issue.at == intent.authorized_at
 
 
 @pytest.mark.parametrize(
@@ -67,9 +69,23 @@ def test_two_pending_deletions_follow_the_cleanup_stage(
     tmp_path: Path, stage: str, kind: ResourceKind
 ) -> None:
     seen = two_pending(stopped(tmp_path, "cleanup_volume"), stage)
-    (issue,) = operation_issues(seen)
+    (item,) = seen.operations
+    stamped = {
+        d.kind: replace(d, authorized_at=100 + n)
+        for n, d in enumerate(item.work.deletions)
+    }
+    work = replace(item.work, deletions=tuple(stamped.values()))
+    (issue,) = operation_issues(replace(seen, operations=(replace(item, work=work),)))
     assert issue.type is IssueType.INTERRUPTED_OPERATION
     assert issue.kind is kind
-    (item,) = seen.operations
-    ids = {d.kind: d.delete_id for d in item.work.deletions}
-    assert issue.delete_id == ids[kind]
+    chosen = stamped[kind]
+    assert (issue.delete_id, issue.at) == (chosen.delete_id, chosen.authorized_at)
+
+
+def test_two_pending_deletions_under_a_generic_stage_name_no_target(
+    tmp_path: Path,
+) -> None:
+    seen = two_pending(stopped(tmp_path, "cleanup_volume"), "deletion")
+    (issue,) = operation_issues(seen)
+    assert issue.type is IssueType.INTERRUPTED_OPERATION
+    assert (issue.kind, issue.ref, issue.delete_id, issue.at) == (None,) * 4

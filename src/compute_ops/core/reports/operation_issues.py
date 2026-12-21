@@ -4,14 +4,10 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.reconcile_keys import orphaned
-from compute_ops.core.reports.operation_issue_items import (
-    creation,
-    destruction,
-    orphan,
-)
+from compute_ops.core.reports.operation_issue_items import creation, destruction
 from compute_ops.core.reports.operation_issue_stop import interrupted
 from compute_ops.core.reports.operation_issue_work import incomplete
+from compute_ops.core.reports.report_orphan_keys import orphan_keys
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.core.state.operation_probe import Liveness
 
@@ -47,6 +43,5 @@ def operation_issues(evidence: ReportEvidence) -> tuple[Issue, ...]:
     for item in evidence.operations:
         if item.liveness not in (Liveness.ACTIVE, Liveness.UNKNOWN):
             found += _of(item, evidence.inventory.resources)
-    busy = any(i.liveness is Liveness.ACTIVE for i in evidence.operations)
-    found += [orphan(key) for key in orphaned(evidence.inventory, busy=busy)]
+    found += orphan_keys(evidence.inventory, evidence.operations)
     return tuple(found)

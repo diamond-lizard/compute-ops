@@ -39,6 +39,7 @@ def interrupted(work: Work) -> Issue:
         stage=outcome.stage,
         remaining=None if pending is None else pending.remaining,
         delete_id=None if pending is None else pending.delete_id,
+        at=None if pending is None else pending.authorized_at,
         action=(
             f"Operation stopped at stage {outcome.stage} with no process running; "
             "recover or retire it before any new spending"
