@@ -7,15 +7,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 from common_render_facts import NOW, instance_quote, volume_quote
-from common_render_rows import instance_row, volume_row
+from common_render_rows import instance_row
+from repeated_hour import RepeatedHour
 
-from compute_ops.core.reports.report_estimates import (
-    compute_estimate,
-    storage_projection,
-)
+from compute_ops.core.reports.report_cost_types import Basis, Category
+from compute_ops.core.reports.report_estimates import compute_estimate
 from compute_ops.providers.base.provider_inventory import InstanceInfo
 
 if TYPE_CHECKING:
+    from compute_ops.core.reports.report_cost_types import Estimate
     from compute_ops.core.reports.report_types import ReportRow
     from compute_ops.core.state.terms import Quote
 
@@ -32,18 +32,21 @@ def amount_after(ago: timedelta, rate: str) -> Decimal:
     """Return the estimated amount for an instance that began ``ago`` before NOW."""
     found = compute_estimate(row_at(NOW - ago, instance_quote(rate)), NOW)
     assert found is not None
-    return Decimal(str(found["amount"]))
+    return found.amount
 
 
 def test_the_estimate_names_its_basis_and_the_exact_span() -> None:
     start = NOW - timedelta(hours=2)
     found = compute_estimate(row_at(start, instance_quote("0.3")), NOW)
     assert found is not None
-    assert Decimal(str(found["amount"])) == Decimal("0.6")
-    assert found["basis"] == "accepted_hourly_rate"
-    assert found["scope"] == "instance compute only"
-    assert found["currency"] == "USD"
-    assert (found["from"], found["to"]) == (start.isoformat(), NOW.isoformat())
+    assert found.amount == Decimal("0.6")
+    assert (found.category, found.basis) == (Category.COMPUTE, Basis.ACCEPTED_HOURLY)
+    assert (found.currency, found.rate, found.rate_unit) == (
+        "USD",
+        Decimal("0.3"),
+        "hour",
+    )
+    assert (found.start, found.end, found.usage) == (start, NOW, None)
 
 
 def test_a_decimal_rate_is_never_rounded_through_a_float() -> None:
@@ -71,15 +74,21 @@ def test_a_start_in_the_future_has_cost_nothing_yet() -> None:
     ids=["no start", "no terms", "volume terms"],
 )
 def test_an_unknown_input_gives_no_estimate_rather_than_zero(
-    found: dict[str, object] | None,
+    found: Estimate | None,
 ) -> None:
     assert found is None
 
 
-def test_storage_is_projected_only_from_volume_terms_and_a_verified_size() -> None:
-    found = storage_projection(volume_row(quote=volume_quote(), size=10))
+def test_a_future_start_is_shown_as_now_not_as_a_reversed_interval() -> None:
+    found = compute_estimate(row_at(NOW + timedelta(hours=1), instance_quote()), NOW)
     assert found is not None
-    assert Decimal(str(found["amount"])) == Decimal("2.0")
-    assert storage_projection(volume_row(quote=volume_quote())) is None
-    assert storage_projection(volume_row(quote=instance_quote(), size=10)) is None
-    assert storage_projection(instance_row(quote=volume_quote())) is None
+    assert (found.amount, found.start, found.end) == (Decimal(0), NOW, NOW)
+
+
+def test_a_repeated_local_hour_counts_the_real_elapsed_time() -> None:
+    first = datetime(2026, 11, 1, 1, 30, tzinfo=RepeatedHour())
+    second = first.replace(fold=1)
+    found = compute_estimate(row_at(first, instance_quote("2")), second)
+    assert found is not None
+    assert found.amount == 2
+    assert (found.start, found.end) == (first, second)

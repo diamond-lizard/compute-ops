@@ -5,17 +5,18 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
-from compute_ops.core.reports.report_estimates import (
-    compute_estimate,
-    storage_projection,
+from compute_ops.core.reports.report_json_costs import (
+    estimate_object,
+    projection_object,
+    rates_object,
+    transfers_object,
 )
-from compute_ops.core.reports.report_json_terms import rate_object, terms_object
+from compute_ops.core.reports.report_json_terms import terms_object
 from compute_ops.providers.base.provider_inventory import VolumeInfo
 
 if TYPE_CHECKING:
-    from datetime import datetime
-
     from compute_ops.core.reports.report_connection import ReportConnection
+    from compute_ops.core.reports.report_cost_rows import RowCosts
     from compute_ops.core.reports.report_types import ReportRow
 
 
@@ -37,7 +38,7 @@ def _ssh(link: ReportConnection | None) -> dict[str, object] | None:
     }
 
 
-def _observed(row: ReportRow) -> dict[str, object]:
+def _observed(row: ReportRow, costs: RowCosts | None) -> dict[str, object]:
     info = row.observation
     if isinstance(info, VolumeInfo):
         held = info.attached_instances
@@ -46,7 +47,7 @@ def _observed(row: ReportRow) -> dict[str, object]:
             "size_gb": info.size_gb,
             "attached_instances": None if held is None else list(map(qualified, held)),
             "started_at": None,
-            "current_rates": None,
+            "current_rates": rates_object(costs),
         }
     began = None if info.started_at is None else info.started_at.isoformat()
     return {
@@ -54,14 +55,11 @@ def _observed(row: ReportRow) -> dict[str, object]:
         "size_gb": None,
         "attached_instances": None,
         "started_at": began,
-        "current_rates": {
-            "inbound": rate_object(info.bandwidth.inbound),
-            "outbound": rate_object(info.bandwidth.outbound),
-        },
+        "current_rates": rates_object(costs),
     }
 
 
-def row_object(row: ReportRow, now: datetime) -> dict[str, object]:
+def row_object(row: ReportRow, costs: RowCosts | None) -> dict[str, object]:
     """Return one row; cost and connection facts are null when unknown."""
     link = row.connection
     return {
@@ -72,11 +70,17 @@ def row_object(row: ReportRow, now: datetime) -> dict[str, object]:
         "label": row.label,
         "owned": row.owned,
         "recorded": row.recorded,
-        **_observed(row),
+        **_observed(row, costs),
         "extras": {name: dict(body) for name, body in row.observation.extras.items()},
-        "terms": terms_object(row.terms),
-        "estimate": compute_estimate(row, now),
-        "projection": storage_projection(row),
+        "terms": terms_object(None if costs is None else row.terms),
+        "estimate": estimate_object(None if costs is None else costs.compute),
+        "projection": projection_object(
+            None if costs is None else costs.accepted_storage
+        ),
+        "transfer_estimates": transfers_object(costs),
+        "current_projection": projection_object(
+            None if costs is None else costs.current_storage
+        ),
         "charges": None,
         "ssh": _ssh(link),
         "reach": None if link is None else link.reach,
