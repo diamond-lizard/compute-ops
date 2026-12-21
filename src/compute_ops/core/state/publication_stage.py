@@ -38,11 +38,10 @@ class Stage:
     def plan(self, facts: Evidence) -> Switch:
         """Bind the independent expected contents to the switch receipt."""
         old = self.destination.previous
-        active = self.destination.active
         proposal = Switch(
             Phase.PREPARED,
             old.current if old is not None else None,
-            active.installation_id if active is not None else None,
+            self.destination.outgoing,
             facts.stamp.installation_id,
             self.token,
             "",

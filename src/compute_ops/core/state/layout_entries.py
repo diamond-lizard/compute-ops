@@ -48,6 +48,12 @@ class Entries:
             raise StateError(message)
 
 
+def is_reserved(name: str) -> bool:
+    """Name any root entry owned by publication or legacy state, in any casing."""
+    key = name.casefold()
+    return key in _LEGACY or key in _RESERVED or key.startswith((STAGE, _TEMP))
+
+
 def entries(directory: int) -> Entries:
     """Recognise legacy conflicts and interrupted root writes by name alone."""
     reserved = set()

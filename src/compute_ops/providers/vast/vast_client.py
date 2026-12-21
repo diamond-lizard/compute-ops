@@ -20,7 +20,7 @@ from compute_ops.providers.vast.vast_requests import build_request
 from compute_ops.providers.vast.vast_responses import decoded_payload
 
 if TYPE_CHECKING:
-    from compute_ops.core.recovery import Recovery
+    from compute_ops.core.retry_recovery import Recovery
     from compute_ops.providers.vast.api_call import ApiCall
     from compute_ops.providers.vast.http_transport import HttpTransport
 

@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+# Read each unresolved creation and its linked volume, never dropping a blocker.
+"""A known attempt whose terms fail stays a typed blocker beside its gap."""
+
+from typing import TYPE_CHECKING
+
+from compute_ops.core.recovery.preflight_gap_types import GapReason, GapSection
+from compute_ops.core.recovery.preflight_gaps import READ_ERRORS
+from compute_ops.core.recovery.preflight_links import read_link
+from compute_ops.core.recovery.preflight_rows import account_for, rows_of
+from compute_ops.core.recovery.preflight_types import CreateExposure, UnreadableCreate
+from compute_ops.core.recovery.preflight_unreadable import unreadable
+from compute_ops.core.state.attempts import read_attempt
+from compute_ops.core.state.unresolved_attempts import UNRESOLVED
+
+if TYPE_CHECKING:
+    import sqlite3
+
+    from compute_ops.core.recovery.preflight_gaps import Gaps
+
+
+def _create(
+    db: sqlite3.Connection, accounts: dict[str, str], attempt_id: str, gaps: Gaps
+) -> CreateExposure | UnreadableCreate:
+    try:
+        attempt = read_attempt(db, attempt_id)
+        account = account_for(accounts, attempt.provider)
+        return CreateExposure(
+            account=account, attempt=attempt, volume=read_link(db, attempt)
+        )
+    except READ_ERRORS as error:
+        reason = gaps.add(GapSection.ATTEMPT, error, attempt_id)
+        return unreadable(db, attempt_id, reason)
+
+
+def read_creates(
+    db: sqlite3.Connection, accounts: dict[str, str], gaps: Gaps
+) -> tuple[tuple[CreateExposure, ...], tuple[UnreadableCreate, ...]]:
+    """Read every unresolved attempt; a failed fetch keeps the IDs already read."""
+    ids = rows_of(db, UNRESOLVED, GapSection.ATTEMPTS, gaps)
+    known: list[CreateExposure] = []
+    unread: list[UnreadableCreate] = []
+    for (attempt_id,) in ids:
+        if not isinstance(attempt_id, str):
+            gaps.note(GapSection.ATTEMPTS, GapReason.INVALID)
+            continue
+        found = _create(db, accounts, attempt_id, gaps)
+        if isinstance(found, UnreadableCreate):
+            unread.append(found)
+        else:
+            known.append(found)
+    return tuple(known), tuple(unread)

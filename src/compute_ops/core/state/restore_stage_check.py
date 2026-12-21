@@ -25,7 +25,8 @@ if TYPE_CHECKING:
 
 def require_fresh(destination: Destination, evidence: Evidence) -> None:
     """Refuse an identity equal to the outgoing active tree or its prior witness."""
-    old = {destination.active.installation_id} if destination.active else set()
+    outgoing = destination.outgoing
+    old = {outgoing} if outgoing is not None else set()
     if destination.previous is not None:
         old.add(destination.previous.current)
     if evidence.stamp.installation_id in old:

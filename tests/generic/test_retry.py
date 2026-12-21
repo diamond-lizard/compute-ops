@@ -22,7 +22,7 @@ from compute_ops.providers.vast.retry_errors import (
 )
 
 if TYPE_CHECKING:
-    from compute_ops.core.recovery import Recovery
+    from compute_ops.core.retry_recovery import Recovery
 
 REQUEST = HttpRequest("POST", "https://console.vast.ai/api/v0/bundles/")
 

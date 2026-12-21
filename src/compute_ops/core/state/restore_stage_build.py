@@ -34,6 +34,7 @@ class Prepared:
     opened: OpenBackup
     chosen: Selection
     backup: ExitStack
+    identity: str | None = None
 
 
 def selected(opened: OpenBackup) -> Selection:
@@ -43,13 +44,10 @@ def selected(opened: OpenBackup) -> Selection:
 
 
 def build(
-    job: Publication,
-    opened: OpenBackup,
-    chosen: Selection,
-    request: RestoreRequest,
-    held: Reserved,
+    job: Publication, ready: Prepared, request: RestoreRequest, held: Reserved
 ) -> StagedRestore:
     """Revalidate the selection and bytes, then reserve and verify the stage."""
+    opened, chosen = ready.opened, ready.chosen
     manifest = opened.manifest
     expected = Stamp(manifest.installation_id, manifest.revision)
     with source_snapshot(opened) as db:
@@ -59,7 +57,13 @@ def build(
         require_private(opened.space, chosen.preserved)
         stage = reserve_tracked(job, request.destination, held)
         incoming = CopyInput(
-            db, expected, request.proof, request.receipt, chosen.inventory
+            db,
+            expected,
+            request.proof,
+            request.receipt,
+            chosen.inventory,
+            request.admission,
+            ready.identity,
         )
         evidence = prepare_copy(job, stage, incoming)
     carry_pins(job, stage, opened.space, chosen)

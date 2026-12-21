@@ -30,7 +30,8 @@ class Inspection:
     recovery: Recovery | None = None
 
 
-def _has_guard(root: Path) -> bool:
+def has_guard(root: Path) -> bool:
+    """Tell whether the root holds an installation guard; refuse a damaged layout."""
     with ExitStack() as stack:
         directory = pin_directory(stack, root)
         found = entries(directory)
@@ -44,7 +45,7 @@ def inspect_installation(root: Path) -> Inspection:
     """Inspect a guarded snapshot or report absence without preparing a root."""
     try:
         path = existing_root(root)
-        if path is None or not _has_guard(path):
+        if path is None or not has_guard(path):
             return Inspection(Layout(None, None, None))
         return _inspect(path)
     except OSError as error:
