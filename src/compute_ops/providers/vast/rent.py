@@ -14,7 +14,7 @@ or sent until the operator has agreed.
 from typing import TYPE_CHECKING
 
 from compute_ops.core.confirmation import Confirmation, confirmed
-from compute_ops.core.volume_action import require_means
+from compute_ops.core.volume_action import require_canonical_mount, require_means
 from compute_ops.core.volume_plan import creates_volume
 from compute_ops.providers.vast.offer_lookup import look_up_offer
 from compute_ops.providers.vast.offer_validation import check_offer
@@ -47,6 +47,7 @@ def rent_named_offer(
     confirmation: Confirmation,
 ) -> Resource:
     """Rent exactly the offer named, once the operator has confirmed it."""
+    require_canonical_mount(request.volume_plan, request.mount_path)
     offer = look_up_offer(client, request.offer_id, request.requirement.disk_gb)
     check_offer(offer, request.requirement)
     terms = request.terms

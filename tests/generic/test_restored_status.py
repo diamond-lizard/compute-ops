@@ -47,7 +47,7 @@ def test_status_shows_saved_commands_and_the_endpoint_check(
     client, transport, verify = provider(answer, proof=proof, supplied=supplied)
     row = status_rows(client, KEY_PATH, LIVE, held.lookup, 0, verify=verify)[0]
     assert row["endpoint_check"] == expected
-    assert_strict(row["reach"], held, "ssh", "-p")
+    assert_strict(row["reach"], held, "ssh")
     note = str(row["endpoint_note"])
     assert "not a live SSH check" in note
     assert ("WARNING" in note) is (expected != "confirmed")
@@ -75,12 +75,12 @@ def test_a_missing_or_failed_lookup_keeps_the_saved_commands(
     gone, _, verify = provider(ABSENT)
     row = status_rows(gone, KEY_PATH, LIVE, held.lookup, 0, verify=verify)[0]
     assert row["note"] == "vast.ai no longer lists this instance"
-    assert_strict(row["reach"], held, "ssh", "-p")
+    assert_strict(row["reach"], held, "ssh")
     down, _, verify = provider(FAILED)
     row = status_rows(down, KEY_PATH, LIVE, held.lookup, 0, verify=verify)[0]
     assert row["note"] == "vast.ai could not be asked about this instance"
     assert "price_per_hour" not in row
-    assert_strict(row["reach"], held, "ssh", "-p")
+    assert_strict(row["reach"], held, "ssh")
 
 
 def test_the_rendered_listing_puts_the_warning_before_the_command(

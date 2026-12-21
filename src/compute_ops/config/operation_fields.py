@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.config.effective_values import EffectiveSettingError, Setting
 from compute_ops.config.scalar_types import nonblank_text, positive_integer
+from compute_ops.core.guest_path import is_canonical_path
 
 if TYPE_CHECKING:
     from compute_ops.config.effective_values import Inputs
@@ -19,8 +20,8 @@ def _count(path: str, option: str | None = None) -> Setting[int]:
 
 def _remote_path(value: object) -> str:
     path = nonblank_text(value)
-    if not path.startswith("/") or "\0" in path:
-        message = "not an absolute remote path"
+    if not is_canonical_path(path):
+        message = "not one canonical absolute remote path"
         raise ValueError(message)
     return path
 
@@ -30,7 +31,7 @@ SSH_KEY_PATH = Setting(
 )
 IMAGE = Setting("image", nonblank_text, "expected a nonblank image", "--image")
 MOUNT_PATH = Setting(
-    "mount_path", _remote_path, "expected an absolute mount path", "--mount-path"
+    "mount_path", _remote_path, "expected a canonical mount path", "--mount-path"
 )
 NEW_VOLUME_GB = _count("new_volume_gb", "--new-volume-gb")
 READINESS_WAIT = _count("readiness_timeout_seconds")

@@ -13,7 +13,7 @@ from pin_support import slot_file
 from retrieval_support import INSTANCE_ANSWER
 from state_fixtures import viewed
 
-from compute_ops.core.checked_command import NO_REINTERPRETATION
+from compute_ops.core.openssh_options import NO_REINTERPRETATION
 from compute_ops.core.reconcile_types import ResourceView
 from compute_ops.core.state.pins import host_key
 from compute_ops.core.state.snapshots import observe
@@ -69,9 +69,7 @@ def state_of(held: Pinned) -> object:
     return recorded, slot_file(root).read_text(), observe(root).inventory.names
 
 
-def assert_strict(
-    command: object, held: Pinned, program: str, port_flag: str
-) -> list[str]:
+def assert_strict(command: object, held: Pinned, program: str) -> list[str]:
     """Assert a command trusts the saved file and key and only the saved address."""
     assert isinstance(command, str)
     parts = shlex.split(command)
@@ -80,6 +78,7 @@ def assert_strict(
     assert "StrictHostKeyChecking=yes" in parts
     assert "GlobalKnownHostsFile=none" in parts
     assert set(NO_REINTERPRETATION) <= set(parts)
-    assert parts[parts.index(port_flag) + 1] == "100"
+    assert "Port=100" in parts
+    assert not {"-p", "-P"} & set(parts)
     assert parts[parts.index("-i") + 1] == "/keys/to the machine"
     return parts

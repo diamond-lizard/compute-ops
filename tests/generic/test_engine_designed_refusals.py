@@ -67,7 +67,7 @@ INSTANCE = ResourceId("vast", "9")
         ),
         (
             VolumeNotMountedError(INSTANCE, "/volume", 30.0),
-            "nothing is mounted at",
+            "could not confirm a mount at",
         ),
         (VolumeAbsentError(9, "compute-ops"), "nothing to delete"),
         (StateError("Confirm removal of the instance"), "Confirm removal"),

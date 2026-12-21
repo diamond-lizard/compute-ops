@@ -3,10 +3,12 @@
 import shlex
 from typing import TYPE_CHECKING
 
+import pytest
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport
 from retrieval_support import INSTANCE_ANSWER, KEY_PATH, pinned_in
 
+from compute_ops.core.checked_copy import UnsafeCopyPathError
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.ssh_target import SshTarget
 from compute_ops.providers.vast.http_types import HttpResponse
@@ -27,11 +29,32 @@ def target() -> SshTarget:
 
 def test_target_copy_uses_the_explicit_remote_path(tmp_path: Path) -> None:
     hosts = tmp_path / "known_hosts"
-    commands = commands_for_target(target(), hosts, remote_path="/data/my report.csv")
+    commands = commands_for_target(target(), hosts, remote_path="/data/my: report.csv")
     fetch = commands["fetch"]
     assert fetch is not None
-    assert shlex.split(fetch)[-2:] == ["root@proxy:/data/my report.csv", "."]
+    assert shlex.split(fetch)[-2:] == ["root@proxy:/data/my: report.csv", "."]
     assert "fetch" not in commands_for_target(target(), hosts, remote_path="")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "data/a",
+        "~/a",
+        "/d/*",
+        "/d/a?b",
+        "/d/[a]",
+        "/d/{a,b}",
+        "/d/a\\b",
+        "/d/a\nb",
+        "/d/a\0b",
+    ],
+)
+def test_copy_back_refuses_a_path_the_server_could_expand(
+    tmp_path: Path, path: str
+) -> None:
+    with pytest.raises(UnsafeCopyPathError):
+        commands_for_target(target(), tmp_path / "known_hosts", remote_path=path)
 
 
 def test_a_target_without_a_proven_pin_has_no_commands_at_all(

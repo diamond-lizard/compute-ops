@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     import sqlite3
     from pathlib import Path
 
+    from compute_ops.core.readiness_deadlines import Deadline
     from compute_ops.core.rental_run import RentalRun
     from compute_ops.core.state.pin_evidence import PendingPin
     from compute_ops.core.state.pin_files import Reader
@@ -34,10 +35,7 @@ class Bootstrap:
 
 
 def _intent(
-    db: sqlite3.Connection,
-    proof: VerifiedAccount,
-    request: PinRequest,
-    at: int,
+    db: sqlite3.Connection, proof: VerifiedAccount, request: PinRequest, at: int
 ) -> tuple[PendingPin, bool]:
     """Commit the intent once; return it with whether this call created it."""
     target = request.target
@@ -53,10 +51,8 @@ def _intent(
 def begin_bootstrap(run: RentalRun, instance: Resource, endpoint: str) -> Bootstrap:
     """Commit the intent, then create the slot file, in two separate steps.
 
-    An intent left pending by an earlier run is resumed with its slot file as it
-    stands, or with a newly created one if the earlier run stopped before that;
-    a fresh intent never reuses an existing entry. No connection or grant is
-    held once this returns, and the intent exists before any file.
+    A pending intent from an earlier run resumes onto its slot file, or a new
+    one; a fresh intent never reuses an entry. Nothing is held on return.
     """
     if instance.slot is None:
         message = "The instance has no pin slot to bootstrap"
@@ -80,20 +76,22 @@ def record_connection(run: RentalRun, boot: Bootstrap) -> None:
         record_ssh(db, run.proof, boot.pending, at)
 
 
-def settle_bootstrap(run: RentalRun, boot: Bootstrap, reader: Reader) -> PinFile:
-    """Read the slot file back, sync it, then record its key.
-
-    The read runs outside any transaction; the file and its directory are
-    synced before anything is committed, and a failed sync commits nothing.
-    A key that cannot be read, or several keys, is a refusal and records no
-    trust; so is a connection that left no key behind. The intent stays pending
-    so a later run can resume.
-    """
+def read_bootstrap_pin(run: RentalRun, boot: Bootstrap, reader: Reader) -> PinFile:
+    """Read the slot file back and sync it; any refusal records no trust."""
     seen = read_synced_pin(run.owner, boot.pending.request.target, reader)
     if seen.fingerprint is None:
         message = "ssh connected but the slot file holds no host key; inspect it"
         raise StateError(message)
+    return seen
+
+
+def commit_bootstrap_pin(
+    run: RentalRun, boot: Bootstrap, seen: PinFile | None, stage: Deadline
+) -> bool:
+    """Trust the key unless the deadline passes before the write, else close it."""
     at = run.clock()
     with run.step(at) as db:
-        settle_pin(db, run.proof, boot.pending, seen, at)
-    return seen
+        absent = PinFile(boot.pending.request.target, None)
+        observed = absent if seen is None or stage.expired() else seen
+        settle_pin(db, run.proof, boot.pending, observed, at)
+    return observed is seen

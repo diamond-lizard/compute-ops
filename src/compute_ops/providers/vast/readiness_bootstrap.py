@@ -6,19 +6,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.instance_access import Access
-from compute_ops.core.openssh_options import HostKeyTrust
-from compute_ops.core.pin_bootstrap import (
-    begin_bootstrap,
-    record_connection,
-    settle_bootstrap,
-)
-from compute_ops.core.state.schema import StateError
+from compute_ops.core.readiness_pin import bootstrap_pin
+from compute_ops.core.readiness_terms import BootstrapPorts
 from compute_ops.providers.vast.readiness import wait_until_ready
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from compute_ops.core.instance_access import Access
+    from compute_ops.core.openssh_options import HostKeyTrust
     from compute_ops.core.rental_run import RentalRun
     from compute_ops.core.ssh_transport import SshTransport
     from compute_ops.core.state.pin_evidence import PinFile
@@ -54,12 +50,9 @@ def bootstrap_ready(
     choice. The wait runs with no connection or grant held; the connection and
     the key are then recorded in their own transactions.
     """
-    if target.instance != instance.target.identity:
-        message = "The connection target is not the recorded instance"
-        raise StateError(message)
-    boot = begin_bootstrap(run, instance, target.endpoint)
-    transport = wiring.transport_for(boot.known_hosts, HostKeyTrust.BOOTSTRAP)
-    access = Access(transport, target)
-    wait_until_ready(client, access, wiring.waiting)
-    record_connection(run, boot)
-    return settle_bootstrap(run, boot, wiring.reader)
+
+    def startup(access: Access, waiting: Waiting) -> None:
+        wait_until_ready(client, access, waiting)
+
+    ports = BootstrapPorts(wiring.transport_for, startup, wiring.reader)
+    return bootstrap_pin(run, instance, target, ports, wiring.waiting)

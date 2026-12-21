@@ -16,8 +16,9 @@ it can be exercised without a machine to connect to.
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.checked_copy import copied, upload_command
 from compute_ops.core.command_runner import CommandResult, CommandRunner, run_command
-from compute_ops.core.openssh_options import HostKeyTrust, scp_command, ssh_command
+from compute_ops.core.openssh_options import HostKeyTrust, ssh_command
 from compute_ops.core.ssh_diagnosis import diagnose
 
 if TYPE_CHECKING:
@@ -55,6 +56,6 @@ class OpenSshTransport:
         return self._run(ssh_command(target, self._known_hosts, pinned, command))
 
     def upload(self, target: SshTarget, source: Path, destination: str) -> None:
-        """Copy one local file onto the instance."""
-        pinned = HostKeyTrust.PINNED
-        self._run(scp_command(target, self._known_hosts, pinned, source, destination))
+        """Copy one local file onto the instance, raising if scp does not succeed."""
+        command = upload_command(target, self._known_hosts, source, destination)
+        copied(self._run(command))

@@ -2,18 +2,16 @@
 
 A command is only ever rendered around a known-hosts path the state layer has
 proven current. Without one there is nothing to render: no command, and no
-path that a caller could mistake for a recorded key.
+path that a caller could mistake for a recorded key. The argument lists are the
+very ones a runner executes, quoted once for a local shell and never for the
+instance.
 """
 
 import shlex
 from typing import TYPE_CHECKING
 
-from compute_ops.core.openssh_options import (
-    SCP_COMMAND,
-    SSH_COMMAND,
-    HostKeyTrust,
-    connection_options,
-)
+from compute_ops.core.checked_copy import download_command
+from compute_ops.core.openssh_options import HostKeyTrust, ssh_command
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -25,10 +23,7 @@ def reach_command(target: SshTarget, known_hosts: Path | None) -> str | None:
     """Return the ssh command that reaches one instance, ready to paste."""
     if known_hosts is None:
         return None
-    options = connection_options(target, known_hosts, HostKeyTrust.PINNED)
-    return shlex.join(
-        [SSH_COMMAND, *options, "-p", str(target.port), target.destination]
-    )
+    return shlex.join(ssh_command(target, known_hosts, HostKeyTrust.PINNED))
 
 
 def fetch_command(
@@ -39,14 +34,4 @@ def fetch_command(
     """Return the scp command that copies one remote path back here."""
     if known_hosts is None:
         return None
-    options = connection_options(target, known_hosts, HostKeyTrust.PINNED)
-    return shlex.join(
-        [
-            SCP_COMMAND,
-            *options,
-            "-P",
-            str(target.port),
-            f"{target.destination}:{remote_path}",
-            ".",
-        ]
-    )
+    return shlex.join(download_command(target, known_hosts, remote_path))

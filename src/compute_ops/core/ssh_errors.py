@@ -77,7 +77,6 @@ class InstanceNeverReadyError(SshError):
         self.seconds = seconds
         message = (
             f"instance {qualified(instance)} was still not reachable over SSH "
-            f"after {seconds:.0f}s. It is left running, and has not been "
-            f"destroyed: {detail}"
+            f"after {seconds:.0f}s: {detail}"
         )
         super().__init__(message)
