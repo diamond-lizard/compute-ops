@@ -12,9 +12,7 @@ volume storage is billed separately.
 from typing import TYPE_CHECKING
 
 from compute_ops.core.costs import describe_cost, elapsed_hours
-from compute_ops.core.native_ids import native_text
-from compute_ops.providers.base.identity import ResourceId
-from compute_ops.providers.vast.reconcile_sources import INSTANCE
+from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.vast.restored_status import observe_instance
 
 if TYPE_CHECKING:
@@ -61,10 +59,10 @@ def money(price_per_hour: object) -> str:
 def entry_of(view: ResourceView) -> dict[str, object]:
     """Return one resource as the identifying fields a listing shows."""
     return {
-        "kind": view.kind,
+        "kind": view.kind.value,
         "label": view.label,
         "machine_id": view.machine_id,
-        "vast_id": view.vast_id,
+        "vast_id": view.ref.native_id,
     }
 
 
@@ -83,10 +81,9 @@ def live_costings(
     for view in views:
         entry = entry_of(view)
         entries.append(entry)
-        if view.kind != INSTANCE or view.vast_id is None:
+        if view.kind is not ResourceKind.INSTANCE:
             continue
-        ref = ResourceId("vast", native_text(view.vast_id))
-        instance, _ = observe_instance(source, ref, tolerate=False)
+        instance, _ = observe_instance(source, view.ref, tolerate=False)
         if instance is None:
             continue
         entry.update(cost_fields(view.rate, instance, now))

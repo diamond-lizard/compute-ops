@@ -12,6 +12,7 @@ from retrieval_support import INSTANCE_ANSWER, KEY_PATH
 
 from compute_ops.core.reconcile_types import ResourceView
 from compute_ops.core.usable_known_hosts import usable_known_hosts
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.base.ssh_target import SshTarget
 from compute_ops.providers.vast.report_instance_source import report_run
 from compute_ops.providers.vast.retrieval import commands_for, commands_for_target
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
 
     from retrieval_support import Pinned
 
-VIEW = ResourceView("instance", "label", vast_id=9, machine_id=1)
+VIEW = ResourceView(ResourceKind.INSTANCE, "label", ResourceId("vast", "9"), 1)
 
 
 def _target(held: Pinned) -> SshTarget:

@@ -4,7 +4,6 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.native_ids import native_number
 from compute_ops.core.reconcile_types import ResourceView
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
@@ -44,10 +43,9 @@ def recorded_views(
 ) -> tuple[ResourceView, ...]:
     """Return what this provider's records claim, with accepted rates attached.
 
-    A recorded native ID that is not a whole number is a damaged record and is
-    refused (``NativeIdError``), never reported as having no number. The
-    records are the capture's own; the accepted terms are immutable, so
-    reading them in a second short snapshot cannot disagree with it.
+    Native IDs stay opaque. The records are the capture's own; the accepted
+    terms are immutable, so reading them in a second short snapshot cannot
+    disagree with it.
     """
     items = [
         r for r in seen.inventory.resources if r.target.identity.provider == provider
@@ -55,9 +53,9 @@ def recorded_views(
     with installation(root) as tree, snapshot(tree) as db:
         return tuple(
             ResourceView(
-                item.target.kind.value,
+                item.target.kind,
                 item.target.label,
-                native_number(item.target.identity.native_id),
+                item.target.identity,
                 None,
                 _rate(db, item),
             )

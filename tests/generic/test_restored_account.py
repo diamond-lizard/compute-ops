@@ -9,6 +9,7 @@ from restored_support import GOOD, VIEW, assert_strict, provider
 from retrieval_support import KEY_PATH
 
 from compute_ops.core.reconcile_types import Reconciliation, ResourceView
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.vast.report_instance_source import report_run
 from compute_ops.providers.vast.status_view import status_rows
 from compute_ops.providers.vast.vast_errors import VastApiError
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.verified_account import VerifiedAccount
     from compute_ops.providers.vast.vast_client import VastClient
 
-VOLUME = ResourceView("volume", "volume-1", vast_id=55, machine_id=1)
+VOLUME = ResourceView(ResourceKind.VOLUME, "volume-1", ResourceId("vast", "55"), 1)
 TWICE = Reconciliation(live=(VIEW, VOLUME, VIEW))
 
 

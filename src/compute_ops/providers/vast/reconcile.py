@@ -28,9 +28,10 @@ if TYPE_CHECKING:
 
     from compute_ops.core.state.snapshots import ReportEvidence
     from compute_ops.core.state_access import StateAccess
+    from compute_ops.providers.base.identity import ResourceId, ResourceKind
     from compute_ops.providers.vast.vast_client import VastClient
 
-type Key = tuple[str, int | None]
+type Key = tuple[ResourceKind, ResourceId]
 
 
 def reconcile(client: VastClient, access: StateAccess) -> Reconciliation:
@@ -41,38 +42,33 @@ def reconcile(client: VastClient, access: StateAccess) -> Reconciliation:
         """Compare inside the bracket, with the provider listed in between."""
         require_bound(seen, proof)
         recorded = recorded_views(access.root, seen, proof.provider)
-        live = live_resources(client, access.tool.label_prefix)
-        return compare(proof.provider, seen, live, recorded)
+        live = live_resources(client, proof.provider, access.tool.label_prefix)
+        return compare(seen, live, recorded)
 
     return bracket(access.root, inventory)[1]
 
 
 def _key(view: ResourceView) -> Key:
-    """Return what identifies a resource within one provider: kind and number."""
-    return view.kind, view.vast_id
+    """Return what identifies a resource: its kind and qualified identity."""
+    return view.kind, view.ref
 
 
 def compare(
-    provider: str,
     seen: ReportEvidence,
     live: Sequence[ResourceView],
     recorded: Sequence[ResourceView],
 ) -> Reconciliation:
-    """Join the two sides by kind and native ID, never by label or by number alone."""
+    """Join the two sides by kind and qualified ID, never by label or ID alone."""
     claimed = {_key(view): view for view in recorded}
     present = {_key(view) for view in live}
     ops = seen.operations
     busy = any(item.liveness is Liveness.ACTIVE for item in ops)
     return Reconciliation(
         unattributable=tuple(
-            v
-            for v in live
-            if _key(v) not in claimed and not work.creating(ops, provider, v)
+            v for v in live if _key(v) not in claimed and not work.creating(ops, v)
         ),
         vanished=tuple(
-            v
-            for v in recorded
-            if _key(v) not in present and not work.deleting(ops, provider, v)
+            v for v in recorded if _key(v) not in present and not work.deleting(ops, v)
         ),
         unclear_attempts=work.unsettled(ops),
         orphaned_host_keys=orphaned(seen.inventory, busy=busy),

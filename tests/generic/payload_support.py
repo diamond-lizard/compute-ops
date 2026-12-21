@@ -14,13 +14,13 @@ VANISHED: dict[str, object] = {
     "kind": "volume",
     "label": VANISHED_LABEL,
     "machine_id": 54907,
-    "vast_id": 48511849,
+    "vast_id": "48511849",
 }
 LIVE: dict[str, object] = {
     "kind": "instance",
     "label": LIVE_LABEL,
     "machine_id": 6,
-    "vast_id": 9,
+    "vast_id": "9",
     "price_per_hour": 0.3,
     "cost_estimate": "2.0h at $0.300/hour, about $0.60 so far",
 }

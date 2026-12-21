@@ -11,9 +11,10 @@ from compute_ops.core.reconcile_types import (
     is_settled,
 )
 from compute_ops.core.reconcile_work_types import OperationView, OrphanedKey
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 WORK = OperationView("op-7", "instance_create", "vast", ("a-1",), ("vast:9",))
-VIEW = ResourceView("instance", "compute_ops_x", 9, 6)
+VIEW = ResourceView(ResourceKind.INSTANCE, "compute_ops_x", ResourceId("vast", "9"), 6)
 RUNNING = (WORK,)
 
 

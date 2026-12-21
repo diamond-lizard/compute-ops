@@ -4,11 +4,9 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.native_ids import native_text
 from compute_ops.core.reconcile_work_types import OperationView
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.core.state.operation_probe import Liveness
-from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -60,30 +58,11 @@ def interrupted_work(
     )
 
 
-def _identity(provider: str, view: ResourceView) -> ResourceId | None:
-    """Qualify a resource by its whole-number ID, if it has one."""
-    return (
-        None
-        if view.vast_id is None
-        else ResourceId(provider, native_text(view.vast_id))
-    )
-
-
-def creating(
-    operations: Sequence[ObservedOperation], provider: str, view: ResourceView
-) -> bool:
+def creating(operations: Sequence[ObservedOperation], view: ResourceView) -> bool:
     """Return whether running work is creating exactly this live resource."""
-    identity = _identity(provider, view)
-    kind = ResourceKind(view.kind)
-    return identity is not None and any(
-        i.creating(identity, kind, view.label) for i in operations
-    )
+    return any(i.creating(view.ref, view.kind, view.label) for i in operations)
 
 
-def deleting(
-    operations: Sequence[ObservedOperation], provider: str, view: ResourceView
-) -> bool:
+def deleting(operations: Sequence[ObservedOperation], view: ResourceView) -> bool:
     """Return whether running work is deleting exactly this recorded resource."""
-    identity = _identity(provider, view)
-    kind = ResourceKind(view.kind)
-    return identity is not None and any(i.deleting(identity, kind) for i in operations)
+    return any(i.deleting(view.ref, view.kind) for i in operations)

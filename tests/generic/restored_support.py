@@ -18,6 +18,7 @@ from compute_ops.core.reconcile_types import ResourceView
 from compute_ops.core.state.pins import host_key
 from compute_ops.core.state.snapshots import observe
 from compute_ops.core.state.transactions import stamp
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.base.verified_account import VerifiedAccount
 
 if TYPE_CHECKING:
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
     from compute_ops.providers.vast.http_types import HttpResponse
     from compute_ops.providers.vast.vast_client import VastClient
 
-VIEW = ResourceView("instance", "label", vast_id=9, machine_id=1)
+VIEW = ResourceView(ResourceKind.INSTANCE, "label", ResourceId("vast", "9"), 1)
 ABSENT = ok('{"instances": null}')
 FAILED = refused(403, "forbidden", "not allowed")
 OTHER = VerifiedAccount("vast", "8", 1)

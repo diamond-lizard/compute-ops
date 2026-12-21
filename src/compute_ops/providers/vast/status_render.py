@@ -48,8 +48,8 @@ def _cells(
     """Return every live resource as table cells."""
     return [
         [
-            view.kind,
-            view.vast_id,
+            view.kind.value,
+            view.ref.native_id,
             row.get("machine_id"),
             money(row.get("price_per_hour")),
             row.get("cost_estimate") or "-",
@@ -71,7 +71,7 @@ def _commands(
             continue
         if not lines:
             lines.extend(["", "reach:"])
-        lines.append(f"{view.kind} {view.vast_id}:")
+        lines.append(f"{view.kind.value} {view.ref.native_id}:")
         if note := row.get("endpoint_note"):
             lines.append(f"  {note}")
         lines.append(f"  {reach}")

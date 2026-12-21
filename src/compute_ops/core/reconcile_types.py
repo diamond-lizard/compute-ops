@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
     from compute_ops.core.reconcile_work_types import OperationView, OrphanedKey
     from compute_ops.core.state.attempts import Attempt
+    from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 ISSUES_EXIT = 4
 
@@ -39,13 +40,14 @@ class ReconciliationPayload(TypedDict):
 class ResourceView:
     """One instance or volume, as either side of the comparison describes it.
 
-    ``rate`` is the accepted hourly price on record; it is None for anything
-    unrecorded and for a recorded resource without accepted terms.
+    ``ref`` is the provider-qualified identity, opaque to this module. ``rate``
+    is the accepted hourly price on record; it is None for anything unrecorded
+    and for a recorded resource without accepted terms.
     """
 
-    kind: str
+    kind: ResourceKind
     label: str
-    vast_id: int | None = None
+    ref: ResourceId
     machine_id: int | None = None
     rate: Decimal | None = None
 
@@ -90,8 +92,7 @@ def describe(view: ResourceView) -> str:
     used again, and where it can never be. It is a live fact, so a record the
     account no longer lists has none.
     """
-    identity = view.vast_id if view.vast_id is not None else "identifier not known"
     machine = "machine not known"
     if view.machine_id is not None:
         machine = f"machine {view.machine_id}"
-    return f"{view.kind} {identity} (label {view.label}, {machine})"
+    return f"{view.kind.value} {view.ref.native_id} (label {view.label}, {machine})"

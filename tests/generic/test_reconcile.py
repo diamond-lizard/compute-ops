@@ -13,7 +13,7 @@ from compute_ops.core.reconcile_types import is_settled
 from compute_ops.core.state import bindings
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.resource_inventory import recorded_all
-from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.vast.reconcile import reconcile
 
 pytest_plugins = ("installed_fixtures",)
@@ -21,13 +21,15 @@ pytest_plugins = ("installed_fixtures",)
 if TYPE_CHECKING:
     from destroy_support import Site
 
+FOUND = ResourceId("vast", "4242")
+
 
 def test_a_recorded_instance_that_still_exists_is_settled(installed_site: Site) -> None:
     place = installed_site
     completed(place, "4242")
     result = reconcile(client_for([listed(4242)]), place.access)
     assert is_settled(result)
-    assert [view.vast_id for view in result.live] == [4242]
+    assert [view.ref for view in result.live] == [FOUND]
     assert result.live[0].rate == COMPUTE.hourly_rate
 
 
@@ -47,8 +49,8 @@ def test_the_same_number_of_another_kind_accounts_for_nothing(
     place = installed_site
     adopted(place.bound, "4242", ResourceKind.VOLUME)
     result = reconcile(client_for([listed(4242)]), place.access)
-    assert [view.kind for view in result.unattributable] == ["instance"]
-    assert [(view.kind, view.vast_id) for view in result.vanished] == [("volume", 4242)]
+    assert [view.kind for view in result.unattributable] == [ResourceKind.INSTANCE]
+    assert [(v.kind, v.ref) for v in result.vanished] == [(ResourceKind.VOLUME, FOUND)]
 
 
 def test_the_same_number_at_another_provider_accounts_for_nothing(
@@ -60,7 +62,7 @@ def test_the_same_number_at_another_provider_accounts_for_nothing(
         bindings.bind(db, SECOND)
     adopted(replace(place.bound, account=SECOND), "4242", ResourceKind.INSTANCE)
     result = reconcile(client_for([listed(4242)]), place.access)
-    assert [view.vast_id for view in result.unattributable] == [4242]
+    assert [view.ref for view in result.unattributable] == [FOUND]
     assert result.vanished == ()
     with viewed(root) as db:
         assert len(recorded_all(db)) == 1

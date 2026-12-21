@@ -3,10 +3,11 @@
 from payload_support import WORK
 
 from compute_ops.core.reconcile_types import ResourceView
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.vast.status_render import status_markdown
 
 LONG_LABEL = "compute_ops_" + "ab12cd34" * 5
-INSTANCE = ResourceView("instance", LONG_LABEL, vast_id=9, machine_id=6)
+INSTANCE = ResourceView(ResourceKind.INSTANCE, LONG_LABEL, ResourceId("vast", "9"), 6)
 ROW = {
     "label": LONG_LABEL,
     "machine_id": 6,
@@ -36,7 +37,9 @@ def test_labels_are_never_truncated() -> None:
 
 
 def test_a_volume_row_shows_neither_price_nor_commands() -> None:
-    view = ResourceView("volume", "compute_ops_v1", vast_id=55, machine_id=1)
+    view = ResourceView(
+        ResourceKind.VOLUME, "compute_ops_v1", ResourceId("vast", "55"), 1
+    )
     row = {"label": "compute_ops_v1", "machine_id": 1}
     text = status_markdown([view], [row])
     assert "| volume" in text

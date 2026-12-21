@@ -11,7 +11,7 @@ from resource_fixtures import adopted
 from retrieval_support import KEY_PATH, pinned_in
 
 from compute_ops.core.reconcile_types import Reconciliation, ResourceView
-from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.vast.reconcile import reconcile
 from compute_ops.providers.vast.report_instance_source import report_run
 from compute_ops.providers.vast.status_render import status_markdown
@@ -25,7 +25,8 @@ if TYPE_CHECKING:
 
     from compute_ops.core.usable_known_hosts import PinLookup
 
-VOLUME = ResourceView("volume", "volume-1", vast_id=55, machine_id=1)
+NINE = ResourceId("vast", "9")
+VOLUME = ResourceView(ResourceKind.VOLUME, "volume-1", ResourceId("vast", "55"), 1)
 
 
 def rows_for(
@@ -89,10 +90,9 @@ def test_an_instance_nobody_records_shows_neither_cost_nor_commands(
 def test_an_instance_the_account_dropped_says_so_instead_of_guessing(
     installed_site: Site,
 ) -> None:
-    place = installed_site
-    priced = ResourceView("instance", "i-9", 9, 6, Decimal("0.3"))
+    priced = ResourceView(ResourceKind.INSTANCE, "i-9", NINE, 6, Decimal("0.3"))
     report = Reconciliation(live=(priced, VOLUME))
-    rows = rows_for(report, pins_of(place), '{"instances": null}')
+    rows = rows_for(report, pins_of(installed_site), '{"instances": null}')
     assert rows[0]["note"] == "vast.ai no longer lists this instance"
     assert "price_per_hour" not in rows[0]
     assert "reach" not in rows[0]

@@ -12,7 +12,6 @@ from report_support import OURS, client_for
 from resource_fixtures import adopted
 from state_fixtures import ScriptedOwner
 
-from compute_ops.core.native_ids import NativeIdError
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.vast.reconcile import reconcile
@@ -73,13 +72,17 @@ def test_a_labelled_row_without_an_identifier_is_not_guessed_at(
         reconcile(client_for([{"label": OURS}]), place.access)
 
 
-def test_a_recorded_id_that_is_not_whole_is_refused_not_dropped(
+@pytest.mark.parametrize("native", ["9", True, 1.5, -1])
+def test_a_labelled_row_with_a_malformed_identifier_is_not_guessed_at(
     installed_site: Site,
+    native: object,
 ) -> None:
     place = installed_site
-    adopted(place.bound, "07", ResourceKind.VOLUME)
-    with pytest.raises(NativeIdError, match="07"):
-        reconcile(scripted_client(ScriptedTransport(ANSWERS)), place.access)
+    row = {"id": native, "label": OURS, "name": OURS}
+    with pytest.raises(StateError, match="without an identifier"):
+        reconcile(client_for([row]), place.access)
+    with pytest.raises(StateError, match="without an identifier"):
+        reconcile(client_for([], [row]), place.access)
 
 
 def test_local_state_that_changes_while_listing_discards_the_report(
