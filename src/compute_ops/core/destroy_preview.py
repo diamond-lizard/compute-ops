@@ -8,6 +8,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.destroy_recovery_preview import REPEAT_HERE, progress_lines
+
 if TYPE_CHECKING:
     from compute_ops.core.preview_local import Recorded
     from compute_ops.core.state.transactions import Stamp
@@ -66,8 +68,9 @@ def describe_preview(preview: DestructionPreview) -> str:
         seen = preview.read
         qualified = f"{seen.identity.provider}:{seen.identity.native_id}"
         lines.append(f"  Target: {seen.kind.value} {qualified}")
+        lines.extend(progress_lines(seen.progress))
     lines.extend(
         f"  Work that may be interrupted: {item}" for item in preview.work_in_progress
     )
-    lines.append(f"  {RESUMES_LATER}")
+    lines.append(f"  {RESUMES_LATER if preview.recovery is None else REPEAT_HERE}")
     return "\n".join(lines)

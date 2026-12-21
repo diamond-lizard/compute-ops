@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # Open a destruction's deletion, honouring a pending restoration recovery.
-"""Recovery needs an interactive answer, refused before the writer is taken."""
+"""Recovery needs a fresh interactive answer, bound to what the operator was shown."""
 
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from compute_ops.core.destroy_binding import CHANGED
+from compute_ops.core.destroy_spend import recheck
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.delete_intent import Consent
-from compute_ops.core.state.deletion_types import Presence, TargetCheck
+from compute_ops.core.state.deletion_types import DeleteOutcome, Presence
 from compute_ops.core.state.deletions import Deletion, pending_for
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.operation_write import renew_consent
@@ -18,27 +19,32 @@ from compute_ops.core.state.recovery_delete import require_interactive
 from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from compute_ops.core.confirmation import Confirmation
-    from compute_ops.core.deletion_port import Target
     from compute_ops.core.destroy_tries import Tries
+    from compute_ops.core.state.deletion_types import TargetCheck
     from compute_ops.core.state.transactions import Stamp
 
 
-def require_interactive_answer(
-    root: Path, target: Target, confirmation: Confirmation
-) -> None:
-    """Refuse consent given in advance when a restoration recovery is pending.
+def renewed(
+    tries: Tries, pending: Deletion, check: TargetCheck
+) -> tuple[Deletion, TargetCheck]:
+    """Renew consent for the original remaining budget of an interrupted deletion.
 
-    Read in one shared snapshot with no writer held; an interactive answer, or
-    no pending recovery, passes.
+    A try still in flight is first closed as uncertain against the live look,
+    which spends nothing and never refunds it; if that was the last try the
+    deletion is then exhausted and nothing may be renewed or sent. The renewal
+    binds to the state just reached, which only this writer has moved since the
+    answer was checked against the preview.
     """
-    if not confirmation.given_in_advance:
-        return
-    probe = TargetCheck(target.identity, target.kind, Presence.UNKNOWN)
-    with installation(root) as tree, snapshot(tree) as db:
-        require_interactive(db, probe)
+    if pending.in_flight:
+        recheck(tries, pending, check)
+        pending = tries.fresh(pending.delete_id)
+        if pending.outcome is not DeleteOutcome.PENDING:
+            return pending, check
+    choice = tries.decision()
+    check = replace(check, interactive_at=choice.expected)
+    renew_consent(tries.owner, choice, pending, check)
+    return pending, check
 
 
 def start(
@@ -56,8 +62,8 @@ def start(
     earlier in the same run) is refused, before anything is recorded or sent;
     run the command again. The check carries the stamp the answer was bound
     to and is returned for every later charge. A pending deletion is resumed
-    and its consent renewed, unless a try is still in flight: that one is
-    reconciled first.
+    and, while its target is live, its consent renewed for what remains of its
+    original budget, after any try left in flight has been reconciled.
     """
     owner = tries.owner
     with installation(owner.root) as tree, snapshot(tree) as db:
@@ -72,8 +78,8 @@ def start(
         check = replace(check, interactive_at=seen)
     if pending is not None:
         resume(owner, choice, pending.op_id)
-        if recovering and not pending.in_flight and check.presence is Presence.LIVE:
-            renew_consent(owner, choice, pending, check)
+        if recovering and check.presence is Presence.LIVE:
+            return renewed(tries, pending, check)
         return pending, check
     started = begin(owner, choice, Consent(check, tries.budget, confirmed=True))
     if not isinstance(started, Deletion):
