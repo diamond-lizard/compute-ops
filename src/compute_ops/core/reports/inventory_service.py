@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.reports.inventory_account import checked
 from compute_ops.core.reports.inventory_kinds import read_kind
+from compute_ops.core.reports.inventory_releases import released
 from compute_ops.core.reports.inventory_results import (
     AccountInventory,
     Coverage,
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
     from compute_ops.core.reports.inventory_results import Scope
     from compute_ops.core.reports.inventory_types import InventorySource
     from compute_ops.core.state.operation_probe import LockProbe
+    from compute_ops.core.state.release_evidence import ReleasedLabel
     from compute_ops.core.state.snapshots import ReportEvidence
 
 
@@ -82,10 +84,14 @@ def collect_inventory(
     if len(set(names)) != len(names):
         message = "Expected one inventory scope per provider"
         raise ValueError(message)
-    evidence, found = bracket(
-        root,
-        lambda before: _providers(before, scopes),
-        slots=slots,
-        probe_lock=probe_lock,
+
+    def listed_with_releases(
+        before: ReportEvidence,
+    ) -> tuple[tuple[ProviderInventory, ...], tuple[ReleasedLabel, ...]]:
+        found = _providers(before, scopes)
+        return found, released(root, before, found)
+
+    evidence, (found, releases) = bracket(
+        root, listed_with_releases, slots=slots, probe_lock=probe_lock
     )
-    return AccountInventory(evidence, found)
+    return AccountInventory(evidence, found, releases)

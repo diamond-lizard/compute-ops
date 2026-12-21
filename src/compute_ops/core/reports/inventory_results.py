@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from compute_ops.core.reports.inventory_types import InventorySource
+    from compute_ops.core.state.release_evidence import ReleasedLabel
     from compute_ops.core.state.snapshots import ReportEvidence
     from compute_ops.providers.base.provider_failures import (
         FailureCause,
@@ -79,7 +80,11 @@ class ProviderInventory:
 
 @dataclass(frozen=True, slots=True)
 class AccountInventory:
-    """Providers listed against one bracketed local evidence value."""
+    """Providers listed against one bracketed local evidence value.
+
+    ``releases`` holds the releases matching exactly the labels that were listed.
+    """
 
     evidence: ReportEvidence
     providers: tuple[ProviderInventory, ...]
+    releases: tuple[ReleasedLabel, ...]
