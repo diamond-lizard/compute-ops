@@ -5,52 +5,56 @@
 import os
 import stat
 from contextlib import contextmanager
-from itertools import count
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from fake_client import scripted_client
-from fake_transport import ScriptedTransport, ok
+from checked_support import kept_pin
+from common_render_support import decoded
+from common_report_support import report_of
+from common_ssh_report_support import info
 from held_writer import held_by_child
-from report_support import (
-    INSTANCE_ANSWER,
-    NOW,
-    access_of,
-    client_for,
-    listed,
-    tree_state,
-)
-from retrieval_support import KEY_PATH, Pinned
-from state_fixtures import ScriptedOwner
-from state_support import ACCOUNT
-from wal_pending import pinned_with_log
+from report_inventory_rows import batch
+from report_inventory_support import Script
+from report_support import tree_state
+from retrieval_support import KEY_PATH
+from state_support import ACCOUNT, SECOND
+from wal_pending import leave_wal
 from wal_support import committed, sidecar
 
-from compute_ops.core.reconcile_types import is_settled
+from compute_ops.core.reports.report_links import ConnectionSetup
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.snapshots import local_evidence
-from compute_ops.core.state_access import StateAccess
-from compute_ops.providers.vast.reconcile import reconcile
-from compute_ops.providers.vast.report_instance_source import report_run
-from compute_ops.providers.vast.status_view import status_rows
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
+    from retrieval_support import Pinned
 
-def status_of(held: Pinned) -> dict[str, object]:
-    """Report on the pinned root and return the status row of its instance."""
-    report = reconcile(client_for([listed(9, machine=6)]), access_of(held.bound))
-    client = scripted_client(ScriptedTransport([ok(INSTANCE_ANSWER)]))
-    return status_rows(report_run(client, None), KEY_PATH, report, held.lookup, NOW)[0]
+    from compute_ops.core.reports.report_types import Report
+
+
+def report_on(held: Pinned) -> Report:
+    row = replace(info(held.identity), label=held.instance.target.label)
+    script = Script("vast", held.bound.account, batch(row))
+    setup = ConnectionSetup(KEY_PATH, held.lookup.reader)
+    return report_of(held.bound.root, script, connections=setup)
+
+
+def kept_with_log(parent: Path) -> Pinned:
+    """Pin an instance in the real record format, then leave an uncheckpointed log."""
+    held = kept_pin(parent, carried=False)
+    leave_wal(held.bound.root, held.bound.account)
+    assert sidecar(held.bound.root, "-wal").stat().st_size > 0
+    return held
 
 
 def test_status_renders_while_another_process_holds_the_writer(tmp_path: Path) -> None:
-    held = pinned_with_log(tmp_path)
+    held = kept_with_log(tmp_path)
     before = (tree_state(held.bound.root), local_evidence(held.bound.root))
     with held_by_child(held.bound.root):
-        row = status_of(held)
+        (row,) = decoded(report_on(held))["resources"]
     assert isinstance(row["reach"], str)
     assert "StrictHostKeyChecking=yes" in row["reach"]
     assert (tree_state(held.bound.root), local_evidence(held.bound.root)) == before
@@ -59,10 +63,10 @@ def test_status_renders_while_another_process_holds_the_writer(tmp_path: Path) -
 def test_reports_leave_records_revisions_and_managed_files_unchanged(
     tmp_path: Path,
 ) -> None:
-    held = pinned_with_log(tmp_path)
+    held = kept_with_log(tmp_path)
     before = (tree_state(held.bound.root), local_evidence(held.bound.root))
-    status_of(held)
-    reconcile(client_for([]), access_of(held.bound))
+    report_on(held)
+    report_of(held.bound.root, Script("vast", held.bound.account, batch()))
     assert (tree_state(held.bound.root), local_evidence(held.bound.root)) == before
 
 
@@ -72,9 +76,7 @@ def unreadable(path: Path) -> Iterator[None]:
     original = stat.S_IMODE(path.stat().st_mode)
     path.chmod(0)
     try:
-        assert not os.access(path, os.R_OK), (
-            "Run storage checks as an unprivileged user"
-        )
+        assert not os.access(path, os.R_OK), "Run storage checks unprivileged"
         yield
     finally:
         path.chmod(original)
@@ -86,12 +88,12 @@ def test_an_unreadable_database_file_explains_itself_and_changes_nothing(
 ) -> None:
     root = tmp_path / "state"
     committed(root)
-    access = StateAccess(root, ScriptedOwner((ACCOUNT,)), count(1).__next__)
+    scripts = (Script("vast", ACCOUNT, batch()), Script("another", SECOND, batch()))
     before = tree_state(root)
-    transport = ScriptedTransport([])
     refused = pytest.raises(StateError, match="restore owner access")
     with unreadable(sidecar(root, suffix)), refused:
-        reconcile(scripted_client(transport), access)
-    assert transport.requests == []
+        report_of(root, *scripts)
+    assert [script.calls for script in scripts] == [[], []]
     assert tree_state(root) == before
-    assert is_settled(reconcile(client_for([]), access))
+    found = report_of(root, *scripts)
+    assert (found.issues, found.provider_errors, found.reconcile_exit) == ((), (), 0)

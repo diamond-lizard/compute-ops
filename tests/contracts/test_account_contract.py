@@ -7,11 +7,9 @@ from account_cases import TOKENS, Registration, fake_accounts, user_response
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok, refused
 
-from compute_ops.core.state.bindings import require_proof
-from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
 from compute_ops.providers.vast.account_evidence import current_user_id
-from compute_ops.providers.vast.fresh_account import AccountCheck
+from compute_ops.providers.vast.report_inventory import report_inventory
 from compute_ops.providers.vast.vast_errors import VastApiError
 
 
@@ -56,10 +54,10 @@ def test_failed_authentication_is_classified_and_does_not_echo_credential() -> N
     assert len(transport.requests) == 1
 
 
-def test_successful_vast_user_read_is_not_writer_authority() -> None:
+def test_successful_vast_user_read_is_not_inventory_owner_proof() -> None:
     transport = ScriptedTransport([ok('{"id":42}')])
     client = scripted_client(transport)
     assert current_user_id(client) == 42
-    with pytest.raises(StateError, match="Verify the provider account"):
-        require_proof(AccountCheck(client, None).proof())
+    evidence = report_inventory(client, lambda _: None).check_access()
+    assert evidence == ProviderFailure(FailureCause.OWNER_PROOF_UNAVAILABLE)
     assert len(transport.requests) == 1

@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+# Spell accepted terms and observed rates as exact JSON values.
+"""Amounts are decimal strings; a missing rate is null, never zero."""
+
+from typing import TYPE_CHECKING
+
+from compute_ops.core.state.terms import VolumeTerms
+from compute_ops.providers.base.provider_rates import PublishedRate
+
+if TYPE_CHECKING:
+    from compute_ops.core.state.terms import Bandwidth, Quote
+    from compute_ops.providers.base.provider_rates import ObservedRate
+
+
+def rate_object(rate: ObservedRate) -> dict[str, object]:
+    """Return an observed rate or the explicit reason it has no amount."""
+    if isinstance(rate, PublishedRate):
+        amount = str(rate.amount)
+        return {"amount": amount, "currency": rate.currency, "unit": rate.unit}
+    return {"availability": rate.value}
+
+
+def _accepted(side: Bandwidth) -> dict[str, object]:
+    rate = None if side.rate is None else str(side.rate)
+    return {"mode": side.mode.value, "rate": rate, "unit": side.unit}
+
+
+def terms_object(quote: Quote | None) -> dict[str, object] | None:
+    """Return the accepted terms exactly, or null without a record of them."""
+    if quote is None:
+        return None
+    body: dict[str, object] = {"offer": quote.handle, "currency": quote.currency}
+    terms = quote.terms
+    if isinstance(terms, VolumeTerms):
+        return body | {
+            "requested_gb": terms.requested_gb,
+            "price_per_gb_month": str(terms.price_per_gb_month),
+            "quoted_hourly": str(terms.quoted_hourly),
+        }
+    return body | {
+        "disk_gb": terms.disk_gb,
+        "hourly_rate": str(terms.hourly_rate),
+        "inbound": _accepted(terms.inbound),
+        "outbound": _accepted(terms.outbound),
+    }

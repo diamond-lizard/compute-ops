@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+# Define the neutral result of one account-wide report for every renderer.
+"""Plain values only: nothing here reads state, contacts a provider or renders."""
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from compute_ops.core.reports.inventory_results import Coverage, Reason
+    from compute_ops.core.reports.issues import Issue
+    from compute_ops.core.reports.report_billing_types import BillingCoverage
+    from compute_ops.core.reports.report_connection import ReportConnection
+    from compute_ops.core.reports.report_operation_types import OperationRow
+    from compute_ops.core.state.resources import Resource
+    from compute_ops.core.state.terms import Quote
+    from compute_ops.providers.base.identity import ResourceId, ResourceKind
+    from compute_ops.providers.base.provider_failures import FailureCause
+    from compute_ops.providers.base.provider_inventory import InstanceInfo, VolumeInfo
+
+INCOMPLETE_EXIT = 3
+ISSUES_EXIT = 4
+
+
+@dataclass(frozen=True, slots=True)
+class ReportRow:
+    """One live resource; ``owned`` is a recognised label, ``recorded`` a record.
+
+    ``terms`` and ``connection`` exist only on owned, recorded rows. The whole
+    observation is kept so current rates stay apart from accepted terms.
+    """
+
+    kind: ResourceKind
+    ref: ResourceId
+    label: str | None
+    owned: bool
+    recorded: bool
+    observation: InstanceInfo | VolumeInfo
+    resource: Resource | None = None
+    terms: Quote | None = None
+    connection: ReportConnection | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ForeignRows:
+    """Observed resources without this tool's label at one listed provider.
+
+    ``count`` covers only what was observed; ``partial`` says a kind of that
+    provider was incomplete or failed. ``rows`` is empty unless requested.
+    """
+
+    provider: str
+    count: int
+    partial: bool
+    rows: tuple[ReportRow, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderProblem:
+    """A sanitized inventory gap; ``kind`` None means the whole provider."""
+
+    provider: str
+    kind: ResourceKind | None
+    coverage: Coverage
+    reason: Reason | None
+    cause: FailureCause | None
+
+
+@dataclass(frozen=True, slots=True)
+class Report:
+    """Everything one observation established, for human and structured output."""
+
+    root: Path
+    resources: tuple[ReportRow, ...]
+    other_resources: tuple[ForeignRows, ...]
+    operations: tuple[OperationRow, ...]
+    issues: tuple[Issue, ...]
+    provider_errors: tuple[ProviderProblem, ...]
+    billing_coverage: tuple[BillingCoverage, ...]
+
+    @property
+    def status_exit(self) -> int:
+        """Incomplete inventory is 3; issues alone never fail ordinary status."""
+        return INCOMPLETE_EXIT if self.provider_errors else 0
+
+    @property
+    def reconcile_exit(self) -> int:
+        """Incomplete inventory takes precedence over issues."""
+        if self.provider_errors:
+            return INCOMPLETE_EXIT
+        return ISSUES_EXIT if self.issues else 0

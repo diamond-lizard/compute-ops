@@ -35,3 +35,19 @@ def fetch_command(
     if known_hosts is None:
         return None
     return shlex.join(download_command(target, known_hosts, remote_path))
+
+
+def commands_for_target(
+    target: SshTarget,
+    known_hosts: Path | None,
+    remote_path: str | None = None,
+) -> dict[str, str | None]:
+    """Include copy-back only when the caller supplies a remote path.
+
+    ``known_hosts`` is the path of a pin already proven current, or None.
+    Nothing is looked up or fetched, and no file is read or changed.
+    """
+    commands: dict[str, str | None] = {"reach": reach_command(target, known_hosts)}
+    if remote_path:
+        commands["fetch"] = fetch_command(target, known_hosts, remote_path)
+    return commands
