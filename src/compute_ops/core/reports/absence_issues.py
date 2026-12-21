@@ -2,7 +2,6 @@
 # Classify recorded resources that a complete, verified listing no longer shows.
 """Absence needs a bound, verified provider and a complete listing of that kind."""
 
-from shlex import join
 from typing import TYPE_CHECKING
 
 from compute_ops.core.reports.inventory_results import Coverage
@@ -18,12 +17,12 @@ if TYPE_CHECKING:
     )
     from compute_ops.core.reports.resource_keys import Key, Listing
     from compute_ops.core.state.deletions import Deletion
-    from compute_ops.core.state.resources import Resource, Target
+    from compute_ops.core.state.resources import Resource
     from compute_ops.providers.base.identity import ResourceKind
 
 type Surveyed = set[tuple[str, ResourceKind]]
 ADVICE = "Confirm at the provider that it is gone, then resolve its stale record."
-MARKED = "A destruction was requested, which does not show a delete was sent. "
+MARKED = "A destruction was requested; the record does not prove a delete was sent."
 
 
 def _supports_absence(provider: ProviderInventory, result: Listing) -> bool:
@@ -41,12 +40,6 @@ def surveyed(inventory: AccountInventory) -> Surveyed:
     }
 
 
-def _forget(target: Target) -> str:
-    qualified = f"{target.identity.provider}:{target.identity.native_id}"
-    command = join(("forget", f"--{target.kind.value}", qualified))
-    return f"{MARKED}Discard its stale record with: {command}"
-
-
 def _issue(item: Resource, request: Deletion | None) -> Issue:
     target = item.target
     named = IssueType.UNEXPECTED_DISAPPEARANCE
@@ -61,7 +54,7 @@ def _issue(item: Resource, request: Deletion | None) -> Issue:
         operation_id=None if request is None else request.op_id,
         delete_id=None if request is None else request.delete_id,
         at=None if request is None else request.authorized_at,
-        action=ADVICE if request is None else _forget(target),
+        action=ADVICE if request is None else MARKED,
     )
 
 

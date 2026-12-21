@@ -6,6 +6,7 @@ import re
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from compute_ops.providers.base.endpoint_kind import EndpointKind
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.provider_inventory import (
     InstanceInfo,
@@ -13,6 +14,7 @@ from compute_ops.providers.base.provider_inventory import (
     SshEndpoint,
 )
 from compute_ops.providers.base.provider_rates import BandwidthRates, RateAvailability
+from compute_ops.providers.vast.instance_extras import instance_extras
 from compute_ops.providers.vast.instance_start import started_at
 from compute_ops.providers.vast.provider_endpoint import reported_endpoint
 from compute_ops.providers.vast.quote_prices import published_rate
@@ -48,7 +50,10 @@ def _endpoint(record: Record, identifier: int) -> SshEndpoint | None:
     reported = reported_endpoint(record, identifier)
     if reported is None:
         return None
-    return SshEndpoint(host=reported[0], port=reported[1], user=user)
+    host, port = reported
+    return SshEndpoint(
+        host=host, port=port, user=user, kind=EndpointKind.PROXY, file_transfer=True
+    )
 
 
 def _started(record: Record) -> datetime | None:
@@ -84,5 +89,5 @@ def instance_info(record: Record, *, expected: int | None = None) -> InstanceInf
             inbound=inbound or RateAvailability.UNKNOWN,
             outbound=outbound or RateAvailability.UNKNOWN,
         ),
-        extras={},
+        extras=instance_extras(record),
     )

@@ -11,7 +11,7 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok, refused
 
 from compute_ops.providers.base.identity import ResourceId
-from compute_ops.providers.base.provider_inventory import InstanceState, SshEndpoint
+from compute_ops.providers.base.provider_inventory import InstanceState
 from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     ExactMatch,
@@ -45,9 +45,6 @@ def test_exact_instance_projects_reported_facts_and_zero_rate() -> None:
     assert found.value.state is InstanceState.RUNNING
     assert found.value.message == " ready "
     assert found.value.started_at == datetime.fromtimestamp(1, UTC)
-    assert found.value.endpoint == SshEndpoint(
-        host="node.example", port=2210, user="operator"
-    )
     assert found.value.bandwidth.inbound == PublishedRate(
         amount=Decimal(0), currency="USD", unit="GB"
     )

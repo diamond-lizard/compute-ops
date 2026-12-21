@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from compute_ops.providers.base.endpoint_kind import EndpointKind
 from compute_ops.providers.base.ssh_target import SshTarget
 
 if TYPE_CHECKING:
@@ -33,6 +34,8 @@ class SshEndpoint:
     host: str
     port: int
     user: str
+    kind: EndpointKind = EndpointKind.DIRECT
+    file_transfer: bool = False
 
     def with_key(self, instance: ResourceId, key: Path) -> SshTarget:
         """Use the reported user and the operator's explicit key together."""

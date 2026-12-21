@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+# Build one neutral account-wide report from a bracketed inventory.
+"""Outside reads are rechecked against the captured frame; nothing is printed."""
+
+from typing import TYPE_CHECKING
+
+from compute_ops.core.reports.inventory_service import collect_inventory
+from compute_ops.core.reports.operation_issues import operation_issues
+from compute_ops.core.reports.report_links import linked, proofs_of
+from compute_ops.core.reports.report_operations import active_operations
+from compute_ops.core.reports.report_problems import (
+    billing_coverage,
+    missing_scopes,
+    provider_errors,
+)
+from compute_ops.core.reports.report_rows import (
+    foreign_rows,
+    provider_rows,
+    records_by_key,
+)
+from compute_ops.core.reports.report_terms import with_terms
+from compute_ops.core.reports.report_types import Report
+from compute_ops.core.reports.resource_issues import resource_issues
+from compute_ops.core.state.operation_probe import probe
+from compute_ops.core.state.snapshots import observe
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+
+    from compute_ops.core.reports.inventory_results import Scope
+    from compute_ops.core.reports.report_links import ConnectionSetup
+    from compute_ops.core.state.operation_probe import LockProbe
+    from compute_ops.core.tool_identity import ToolIdentity
+
+
+def build_report(  # noqa: PLR0913
+    root: Path,
+    scopes: Sequence[Scope],
+    tool: ToolIdentity,
+    *,
+    show_all: bool = False,
+    connections: ConnectionSetup | None = None,
+    probe_lock: LockProbe = probe,
+) -> Report:
+    """Observe every scope once; project owned rows, foreign counts and gaps.
+
+    Raises ``StateError`` when local evidence changes during an outside read.
+    ``show_all`` only expands foreign rows; it never alters owned rows.
+    """
+    found = collect_inventory(root, scopes, probe_lock=probe_lock)
+    evidence = found.evidence
+    records = records_by_key(found)
+    grouped = [
+        (p, tuple(provider_rows(p, tool.label_prefix, records)))
+        for p in found.providers
+    ]
+    owned = tuple(r for _, rows in grouped for r in rows if r.owned)
+    rows = with_terms(root, evidence.observed, owned)
+    if connections is not None:
+        proofs = proofs_of(found.providers)
+        rows = tuple(linked(r, root, connections, proofs, tool) for r in rows)
+    if any(row.resource is not None for row in rows):
+        evidence.require_current(observe(root, probe_lock=probe_lock))
+    others = (foreign_rows(p, r, show_all=show_all) for p, r in grouped)
+    missing = missing_scopes(found)
+    return Report(
+        root,
+        rows,
+        tuple(item for item in others if item is not None),
+        active_operations(evidence),
+        (*resource_issues(found, tool.label_prefix), *operation_issues(evidence)),
+        provider_errors(found, missing),
+        billing_coverage(found, missing, rows),
+    )
