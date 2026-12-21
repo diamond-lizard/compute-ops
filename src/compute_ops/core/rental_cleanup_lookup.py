@@ -5,7 +5,7 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from compute_ops.core.create_attempt_lookup import observe_original
+from compute_ops.core.rental_cleanup_stamp import observed
 from compute_ops.core.state.attempts import read_attempt
 from compute_ops.core.state.cleanup_state import cleanup_state
 from compute_ops.core.state.confirmation import record_result
@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from compute_ops.core.rental_run import RentalRun
     from compute_ops.core.state.cleanup_origins import Origin
     from compute_ops.core.state.cleanup_state import Cleanup
+    from compute_ops.core.state.transactions import Stamp
     from compute_ops.providers.base.identity import ResourceKind
     from compute_ops.providers.base.provider_observation import (
         CompleteNegative,
@@ -50,6 +51,7 @@ class Findings:
     adopted: list[Target] = field(default_factory=list)
     stopped: dict[ResourceKind, Result] = field(default_factory=dict)
     seen: CompleteNegative | Inconclusive | None = None
+    seen_at: Stamp | None = None
     late: Target | None = None
     retry: ResourceKind | None = None
 
@@ -80,9 +82,9 @@ def watch(c: Cleaner, origin: Origin, found: Findings, *, commit: bool = True) -
     run = c.run
     with installation(run.owner.root) as tree, snapshot(tree) as db:
         attempt = read_attempt(db, origin.attempt_id)
-    seen = observe_original(attempt, c.lookup)
+    seen, stamp = observed(run.owner.root, attempt, c.lookup)
     if not isinstance(seen, ExactMatch):
-        found.seen = seen
+        found.seen, found.seen_at = seen, stamp
         return False
     if not commit:
         found.late = seen.value
@@ -91,7 +93,6 @@ def watch(c: Cleaner, origin: Origin, found: Findings, *, commit: bool = True) -
     pins = inspect_pins(run.owner.root / "active")
     observation = Observation(seen.value, run.clock(), pins)
     result = CreationResult(attempt.attempt_id, observation, Provenance.RECOVERED)
-    stamp = local_evidence(run.owner.root).observed
     with installation(run.owner.root, run.owner) as tree:
         record_result(tree.path, tree, stamp, run.proof, result)
     found.adopted.append(seen.value)

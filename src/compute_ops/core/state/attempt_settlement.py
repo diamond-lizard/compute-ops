@@ -41,12 +41,7 @@ def stored_provider(root: Path, attempt_id: str) -> str:
 
 
 def view(root: Path, proof: VerifiedAccount, attempt_id: str) -> Seen:
-    """Read the attempt and probe its own unfinished operation, with no writer.
-
-    Only an unfinished operation of this installation is probed, after SQL has
-    closed; it must be provably idle. A restored attempt needs no operation file.
-    The first stamp is rechecked in a fresh snapshot before anything is returned.
-    """
+    """Read the attempt; its own unfinished operation must be idle; no writer."""
     with installation(root) as tree:
         with snapshot(tree) as db:
             verify_account(db, proof)
@@ -70,21 +65,17 @@ def view(root: Path, proof: VerifiedAccount, attempt_id: str) -> Seen:
     return Seen(first.installation_id, attempt)
 
 
-def release(
-    owner: WriterLock, proof: VerifiedAccount, attempt: Attempt, at: int
+def release_as(
+    owner: WriterLock, decision: Decision, attempt: Attempt, reason: ReleaseReason
 ) -> None:
-    """Persist an explicit release in one stamped, audited local transaction."""
-    kind = attempt.quote.kind
+    """Persist a release in one audited transaction guarded by the decision's stamp."""
+    kind, at = attempt.quote.kind, decision.at
     answer = Settlement(
-        attempt.attempt_id,
-        kind,
-        attempt.label,
-        negative=True,
-        decision=ReleaseReason.SETTLEMENT,
+        attempt.attempt_id, kind, attempt.label, negative=True, decision=reason
     )
     with installation(owner.root, owner) as tree:
         with snapshot(tree) as db:
-            current, recovering = stamp(db), pending_recovery(db) is not None
+            recovering = pending_recovery(db) is not None
         audit = Resolution(
             action=Action.RELEASE,
             kind=kind,
@@ -92,6 +83,15 @@ def release(
             op_id=attempt.op_id,
             at=at,
         )
-        decision = Decision(current, proof, at)
         with write(tree, decision, audit if recovering else None) as db:
-            release_attempt(db, proof, answer, at)
+            release_attempt(db, decision.proof, answer, at)
+
+
+def release(
+    owner: WriterLock, proof: VerifiedAccount, attempt: Attempt, at: int
+) -> None:
+    """Persist a manual settlement guarded by the state as just read."""
+    with installation(owner.root) as tree, snapshot(tree) as db:
+        current = stamp(db)
+    decision = Decision(current, proof, at)
+    release_as(owner, decision, attempt, ReleaseReason.SETTLEMENT)

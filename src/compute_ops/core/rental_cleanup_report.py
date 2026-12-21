@@ -7,17 +7,21 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import BILLING, Result, Status, what
+from compute_ops.core.retry_quit_state import issue
 from compute_ops.core.state.cleanup_progress import delete_outcomes
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
 from compute_ops.providers.base.identity import ResourceKind
-from compute_ops.providers.base.provider_observation import CompleteNegative
 
 if TYPE_CHECKING:
     from compute_ops.core import rental_cleanup_lookup as look
+    from compute_ops.core.retry_quit_state import Ticket
     from compute_ops.core.state.cleanup_state import Cleanup
     from compute_ops.core.state.resources import Target as Found
-    from compute_ops.providers.base.provider_observation import Inconclusive
+    from compute_ops.providers.base.provider_observation import (
+        CompleteNegative,
+        Inconclusive,
+    )
 
 SETTLED = {"deleted": Status.DELETED, "gone": Status.GONE}
 
@@ -26,8 +30,7 @@ SETTLED = {"deleted": Status.DELETED, "gone": Status.GONE}
 class CleanupResult:
     """What one pass adopted and left; evidence, never consent to retry.
 
-    ``final_negative`` is only for the original run, after its own complete
-    negative and a last complete negative with nothing left, adopted or late.
+    ``ticket`` is only the original run's own final complete negative, bound to it.
     ``late`` is an exact match seen without the lock, so it is not committed.
     ``lock_held`` says the run still owns its operation lock on return.
     """
@@ -37,8 +40,13 @@ class CleanupResult:
     results: tuple[Result, ...]
     observation: CompleteNegative | Inconclusive | None
     late: Found | None
-    final_negative: bool
+    ticket: Ticket | None
     lock_held: bool
+
+    @property
+    def final_negative(self) -> bool:
+        """Say whether the original run earned a retry-or-quit ticket."""
+        return self.ticket is not None
 
     @property
     def surviving(self) -> tuple[Result, ...]:
@@ -83,13 +91,9 @@ def summarize(
     ready: bool,
     covered: bool,
 ) -> CleanupResult:
-    """Build the report; a final negative needs a clean, still-locked original."""
+    """Build the report; a ticket needs a clean, still-locked original."""
     held = c.run.owner.activity.current == work.op_id
-    instance, volume = work.instance, work.volume
-    left = bool(volume and not volume.gone)
-    left = left or bool(instance and instance.identity and not instance.gone)
-    clear = not (found.adopted or found.stopped or found.late or left)
-    final = covered and held and clear and isinstance(found.seen, CompleteNegative)
+    ticket = issue(c.run, work, found, covered=covered)
     results = () if ready else tuple(_results(c, work, found))
     adopted = tuple(found.adopted)
-    return CleanupResult(ready, adopted, results, found.seen, found.late, final, held)
+    return CleanupResult(ready, adopted, results, found.seen, found.late, ticket, held)
