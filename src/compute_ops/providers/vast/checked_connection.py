@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from compute_ops.core.checked_command import checked_command
-from compute_ops.core.checked_copy import copied, download_command
+from compute_ops.core.checked_copy import copied, download_from, download_operands
 from compute_ops.core.checked_evidence import current_installation
 from compute_ops.core.checked_pin import confirm_unchanged, verified_pin
 from compute_ops.core.known_host_record import exact_record
@@ -93,7 +93,7 @@ def copy_checked(
     destination: str | Path,
     run: CommandRunner,
 ) -> CommandResult:
-    """Prove the connection, then copy one absolute remote path back, once."""
+    """Validate the operands, prove the connection, then copy the path back, once."""
+    operands = download_operands(remote_path, destination)
     with _proven(access, instance) as (target, known_hosts):
-        command = download_command(target, known_hosts, remote_path, destination)
-        return copied(run(command))
+        return copied(run(download_from(target, known_hosts, operands)))

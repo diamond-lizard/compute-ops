@@ -16,6 +16,7 @@ for it, and those are only ever acted on after the operator has agreed.
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.guest_path import is_canonical_path
 from compute_ops.core.volume_plan import VolumeIntent, VolumePlan, creates_volume
 
 if TYPE_CHECKING:
@@ -34,6 +35,19 @@ class VolumeMeansError(Exception):
             f"the same decision, so this cannot be carried out as described"
         )
         super().__init__(message)
+
+
+def require_canonical_mount(plan: VolumePlan, mount_path: str | None) -> None:
+    """Refuse an alias spelling of the mount target before any provider access.
+
+    The path is judged as spelled, never normalised. A plan that attaches nothing
+    is left to the ordinary refusal of a stray mount path.
+    """
+    if plan.intent is VolumeIntent.DO_NOT_CREATE_VOLUME or mount_path is None:
+        return
+    if not is_canonical_path(mount_path):
+        reason = "was given a mount path that is not one canonical absolute path"
+        raise VolumeMeansError(plan.intent, reason)
 
 
 def require_means(

@@ -19,6 +19,7 @@ from compute_ops.core.state.resource_conflict import ResourceConflictError
 from compute_ops.core.state.resource_inventory import recorded_all
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state_access import StateAccess
+from compute_ops.core.volume_action import VolumeMeansError
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.vast.rent import RentalDeclinedError, rent_named_offer
 from compute_ops.providers.vast.rent_terms import RentalTermsError
@@ -33,8 +34,7 @@ def test_a_declined_rental_sends_and_records_nothing(tmp_path: Path) -> None:
     declined = Confirmation(ask=lambda _: "no", input_stream=FakeTerminal())
     with pytest.raises(RentalDeclinedError):
         rent_named_offer(scripted_client(transport), access, request(), declined)
-    assert len(transport.requests) == 1
-    assert owner.calls == 0
+    assert (len(transport.requests), owner.calls) == (1, 0)
     assert nothing_recorded(bound.root)
 
 
@@ -48,8 +48,18 @@ def test_missing_terms_send_and_record_nothing(tmp_path: Path) -> None:
             request(terms=None),
             Confirmation(given_in_advance=True),
         )
-    assert len(transport.requests) == 1
-    assert (owner.calls, nothing_recorded(bound.root)) == (0, True)
+    assert (len(transport.requests), owner.calls) == (1, 0)
+    assert nothing_recorded(bound.root)
+
+
+@pytest.mark.parametrize("path", ["/a/", "/a//b", "//a", "/a/./b", "/a/../b", "/a\0"])
+def test_a_noncanonical_mount_path_sends_nothing(tmp_path: Path, path: str) -> None:
+    access, bound, _ = access_in(tmp_path)
+    transport = EchoTransport([])
+    asked = request(volume_plan=FIRST, mount_path=path, terms=terms(volume=True))
+    with pytest.raises(VolumeMeansError):
+        rent_named_offer(scripted_client(transport), access, asked, Confirmation())
+    assert (transport.requests, nothing_recorded(bound.root)) == ([], True)
 
 
 def test_an_unavailable_owner_refuses_before_anything_is_recorded(
@@ -65,8 +75,7 @@ def test_an_unavailable_owner_refuses_before_anything_is_recorded(
             request(),
             Confirmation(given_in_advance=True),
         )
-    assert len(transport.requests) == 1
-    assert nothing_recorded(bound.root)
+    assert (len(transport.requests), nothing_recorded(bound.root)) == (1, True)
 
 
 def test_a_volume_record_of_another_origin_with_the_same_number_is_rejected(

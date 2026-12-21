@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from checked_provider import instance_at, provider
+from checked_provider import ScriptedVerifier, instance_at, provider
 from checked_support import PIN_LINE, RecordingRunner, kept_pin
 
 from compute_ops.core.checked_copy import CopyFailedError, UnsafeCopyPathError
@@ -75,11 +75,13 @@ def test_an_ambiguous_path_runs_nothing_and_leaves_no_private_record(
     tmp_path: Path, path: str, destination: str
 ) -> None:
     held = kept_pin(tmp_path, carried=False)
-    access, _ = provider(held)
+    verifier = ScriptedVerifier()
+    access, transport = provider(held, verifier=verifier)
     runner = RecordingRunner()
     with pytest.raises(UnsafeCopyPathError):
         copy_checked(access, held.identity, path, destination, runner)
-    assert runner.commands == []
+    assert (runner.commands, verifier.clients) == ([], [])
+    assert transport.requests == []
     assert list(access.workspace.iterdir()) == []
 
 

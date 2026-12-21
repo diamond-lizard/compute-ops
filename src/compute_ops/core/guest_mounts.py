@@ -13,6 +13,7 @@ from io import StringIO
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
+from compute_ops.core.guest_path import is_canonical_path
 from compute_ops.providers.base.provider_inventory import GuestMount
 from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
@@ -39,21 +40,13 @@ def decode_field(raw: str) -> str | None:
     return _ESCAPE.sub(lambda found: _ESCAPES[found[1]], raw)
 
 
-def is_canonical(point: str) -> bool:
-    """Say whether a mount point is an absolute path spelled exactly one way."""
-    if not point.startswith("/") or point.startswith("//"):
-        return False
-    path = PurePosixPath(point)
-    return str(path) == point and ".." not in path.parts
-
-
 def decode_mount(line: str) -> GuestMount | None:
     """Decode one table line into its mount point and source, if well formed."""
     fields = line.split(" ")
     if len(fields) != _FIELD_COUNT or "" in fields:
         return None
     source, point = decode_field(fields[0]), decode_field(fields[1])
-    if source is None or point is None or not is_canonical(point):
+    if source is None or point is None or not is_canonical_path(point):
         return None
     if any(_NUMBER.fullmatch(counter) is None for counter in fields[4:]):
         return None

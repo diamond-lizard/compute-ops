@@ -31,7 +31,8 @@ _DATA: dict[str, object] = {
     },
     "providers": {"vast": {"api_key_pass_entry": "reference"}},
 }
-_ATTACH = {"new_volume_gb": 8, "mount_path": "/data", "mount_timeout_seconds": 120}
+_SPELLED = "/data dir\t\\x"
+_ATTACH = {"new_volume_gb": 8, "mount_path": _SPELLED, "mount_timeout_seconds": 120}
 
 
 @pytest.mark.parametrize(
@@ -72,6 +73,14 @@ def test_existing_attachment_ignores_new_capacity_default() -> None:
     assert found.attachment.volume == volume
     assert found.attachment.size_gb is None
     assert found.attachment.timeout_seconds == 120
+    assert found.attachment.mount_path == _SPELLED
+
+
+@pytest.mark.parametrize("path", ["/a/", "/a//b", "//a", "/a/./b", "/a/../b", "/a\0"])
+def test_a_noncanonical_mount_path_is_refused_before_spending(path: str) -> None:
+    inputs = Inputs({**_DATA, **_ATTACH, "mount_path": path}, {})
+    with pytest.raises(EffectiveSettingError, match="mount_path"):
+        resolve_command(inputs, RentRequest(_OFFER, volume=ResourceId("vast", "71")))
 
 
 def test_create_volume_requires_size_and_mount_and_keeps_named_capacity() -> None:
