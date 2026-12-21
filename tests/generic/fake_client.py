@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.config_schema import RetryConfig
-from compute_ops.core.recovery import Recovery
+from compute_ops.core.retry_recovery import Recovery
 from compute_ops.providers.vast.vast_client import VastClient
 
 if TYPE_CHECKING:

@@ -28,7 +28,7 @@ from compute_ops.providers.vast.transient import (
 )
 
 if TYPE_CHECKING:
-    from compute_ops.core.recovery import Recovery
+    from compute_ops.core.retry_recovery import Recovery
     from compute_ops.providers.base.call_kinds import CallKind
     from compute_ops.providers.vast.http_transport import HttpTransport
 

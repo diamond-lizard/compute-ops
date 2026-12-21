@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.recovery import Recovery
+from compute_ops.core.retry_recovery import Recovery
 from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
 from compute_ops.providers.vast.account_evidence import read_vast_keys

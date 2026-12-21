@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+# Carry a recovery's limits, reporting and waiting as one value.
 """How transient failures are recovered from, carried as one value.
 
 The limits, the reporting and the waiting always travel together --- every call
