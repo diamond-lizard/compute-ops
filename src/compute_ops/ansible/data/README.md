@@ -15,8 +15,10 @@ from compute_ops.ansible import extra_vars, run_playbook
 
 status = run_playbook(Path("site.yml"), extra_vars(report, instance))
 ```
-
-`extra_vars(report, instance)` supplies the variables the bridge needs. It
+Build the report with `connections=` so it includes recorded SSH connection
+details. `extra_vars(report, instance)` supplies the variables the bridge
+needs and raises `InventoryRefusedError` if the report has no trusted
+connection for that instance.
 raises `InventoryRefusedError` when the instance cannot safely be connected to.
 
 `run_playbook` keeps your working directory and streams, and returns the exit
