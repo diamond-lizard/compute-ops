@@ -34,6 +34,8 @@ def install(
     return first
 
 
-def restore_copy(root: Path, expected: Stamp) -> Stamp:
+def restore_copy(
+    root: Path, expected: Stamp, account: VerifiedAccount = ACCOUNT
+) -> Stamp:
     """Exercise actual private publication for a bound recovery copy."""
-    return publish_copy(root, expected, storage(root.parent))
+    return publish_copy(root, expected, storage(root.parent), account)

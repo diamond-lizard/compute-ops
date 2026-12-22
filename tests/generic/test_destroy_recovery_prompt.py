@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 import pytest
 from destroy_answers import DELETED, LISTED, LIVE, NOW, deletes
 from destroy_ledger import deletions
-from destroy_records import instance
 from destroy_recovery_support import asked, restore, restored_site
 from destroy_support import destroy_instance, destroy_volume, site
 from fake_client import scripted_client
@@ -16,6 +15,7 @@ from recovery_execution_support import actions
 from recovery_site_checks import complete
 from resource_fixtures import adopted
 
+from compute_ops.core.recovery_permissions import recovery_pending
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.vast.instance_preview import instance_preview_for
@@ -35,19 +35,23 @@ def shown_instance(place: Site) -> DestructionPreview:
     return instance_preview_for(client, place.access, 9, NOW)
 
 
-def test_a_restore_while_the_prompt_waits_is_refused_and_nothing_is_sent(
-    tmp_path: Path,
+@pytest.mark.parametrize("completing", [False, True])
+def test_a_restore_or_completion_while_the_prompt_waits_is_refused_unsent(
+    tmp_path: Path, *, completing: bool
 ) -> None:
     place = site(tmp_path)
-    instance(place)
+    adopted(place.bound, "9", ResourceKind.INSTANCE)
+    if completing:
+        restore(place)
     preview = shown_instance(place)
     transport = ScriptedTransport([LIVE])
-    plan = asked(place, during=lambda: restore(place))
+    during = (lambda: complete(place)) if completing else (lambda: restore(place))
     with pytest.raises(StateError, match="Local state changed"):
-        destroy_instance(place, transport, plan, preview=preview)
-    assert deletes(transport.requests) == []
+        destroy_instance(place, transport, asked(place, during), preview=preview)
+    assert recovery_pending(place.bound.root) is not completing
+    assert transport.requests == []
     assert deletions(place) == ()
-    assert actions(place.bound.root) == []
+    assert not {"authorize", "charge"} & set(actions(place.bound.root))
 
 
 def test_a_preview_read_under_recovery_binds_an_interactive_destroy(

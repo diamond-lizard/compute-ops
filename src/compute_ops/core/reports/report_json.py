@@ -16,6 +16,8 @@ from compute_ops.core.reports.report_json_parts import (
     problem_object,
 )
 from compute_ops.core.reports.report_json_rows import row_object
+from compute_ops.core.reports.report_recovery_output import recovery_object
+from compute_ops.core.reports.report_resolution_rows import resolution_objects
 
 if TYPE_CHECKING:
     from compute_ops.core.reports.report_types import Report
@@ -31,6 +33,8 @@ def render_json(report: Report, now: datetime, tool: ToolIdentity) -> str:
     costs = tuple(row_costs(row, now) for row in report.resources)
     document = {
         "report_time": now.astimezone(UTC).isoformat(),
+        "recovery": recovery_object(report),
+        "recovery_resolutions": resolution_objects(report),
         "charge_window": window_object(report.charge_window),
         "resources": [
             row_object(row, found)

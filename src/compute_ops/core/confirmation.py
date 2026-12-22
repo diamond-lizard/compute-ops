@@ -38,14 +38,20 @@ class Confirmation:
 class ConfirmationRequiredError(Exception):
     """Raised when confirmation was needed, could not be asked for, and was absent."""
 
-    def __init__(self, action: str) -> None:
-        """Record what would have needed confirming."""
+    def __init__(self, action: str, *, recovering: bool = False) -> None:
+        """Record what would have needed confirming; recovery cannot be advance."""
         self.action = action
         message = (
             f"this would {action}, and standard input is not a terminal, so "
             f"there is nobody to ask. Give confirmation in advance if this is "
             f"what you want"
         )
+        if recovering:
+            message = (
+                f"this would {action}. Restoration recovery is active, so "
+                f"advance consent is not accepted and there is nobody to ask: "
+                f"run it at a terminal, or through an interactive asker"
+            )
         super().__init__(message)
 
 
@@ -72,3 +78,8 @@ def is_interactive(input_stream: TextIO | None) -> bool:
     """Return whether there is somebody at a terminal to answer a question."""
     stream = input_stream if input_stream is not None else sys.stdin
     return stream.isatty()
+
+
+def can_ask(confirmation: Confirmation) -> bool:
+    """Return whether somebody can be asked: a terminal, or an injected asker."""
+    return confirmation.ask is not input or is_interactive(confirmation.input_stream)

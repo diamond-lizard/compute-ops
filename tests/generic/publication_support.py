@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from compute_ops.core.state.publication_io import Publication
     from compute_ops.core.state.publication_seal import Evidence
     from compute_ops.core.state.transactions import Stamp
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
 def storage(anchor: Path, fs: Filesystem | None = None) -> Storage:
@@ -42,7 +43,9 @@ def storage(anchor: Path, fs: Filesystem | None = None) -> Storage:
     return Storage(native, (location,))
 
 
-def candidate(job: Publication, expected: Stamp) -> tuple[Stage, Evidence]:
+def candidate(
+    job: Publication, expected: Stamp, account: VerifiedAccount = ACCOUNT
+) -> tuple[Stage, Evidence]:
     """Derive an independent source from the original, still live snapshot."""
     guard = job.guard
     layout = inspect_layout(guard)
@@ -55,7 +58,8 @@ def candidate(job: Publication, expected: Stamp) -> tuple[Stage, Evidence]:
             inode = directory_identity(tree.fd)
         old = Destination(layout.receipt, expected, inode)
         stage = reserve(job, old)
-        incoming = CopyInput(db, expected, ACCOUNT, RestoreReceipt("copy", 100), pins)
+        receipt = RestoreReceipt("copy", 100)
+        incoming = CopyInput(db, expected, account, receipt, pins)
         facts = prepare_copy(job, stage, incoming)
         _copy_pins(job, stage, facts)
     return stage, facts
@@ -69,9 +73,11 @@ def _copy_pins(job: Publication, stage: Stage, expected: Evidence) -> None:
             job.write(folder.fd, name, (source / name).read_bytes())
 
 
-def publish_copy(root: Path, expected: Stamp, media: Storage) -> Stamp:
+def publish_copy(
+    root: Path, expected: Stamp, media: Storage, account: VerifiedAccount = ACCOUNT
+) -> Stamp:
     """Perform the private populated exchange on a disposable installation."""
     with writer(root) as owner, installation_guard(root, exclusive=owner) as guard:
         job = media.checked(guard)
-        stage, facts = candidate(job, expected)
+        stage, facts = candidate(job, expected, account)
         return commit_stage(job, stage, facts)

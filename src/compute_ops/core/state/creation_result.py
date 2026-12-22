@@ -2,10 +2,10 @@
 # Supply verified positive identification or explicitly confirmed manual adoption.
 """Bind a unique target to a dispatch without inferring payment or trust."""
 
-import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.state.adoption_lookup import require_complete_label
 from compute_ops.core.state.attempts import Attempt, authorize
 from compute_ops.core.state.cleanup_progress import advance_failure
 from compute_ops.core.state.cleanup_state import cleanup_state
@@ -58,14 +58,7 @@ def adopt_manual(
     """Persist an explicitly approved, rechecked live target without rental rights."""
     target = observation.target
     authorize(db, proof, target.identity.provider)
-    head, _, suffix = target.label.rpartition("_")
-    if (
-        head != prefix
-        or not re.fullmatch(r"[A-Za-z0-9_]{1,31}", head)
-        or not re.fullmatch(r"[0-9a-fA-F]{32}", suffix)
-    ):
-        message = "Manual adoption requires a complete tool label"
-        raise StateError(message)
+    require_complete_label(target.label, prefix)
     conflict = db.execute(
         "SELECT 1 FROM attempt WHERE provider = ? AND kind = ? "
         "AND status IN ('unconfirmed', 'unclear') AND (label = ? OR candidate_id = ?)",

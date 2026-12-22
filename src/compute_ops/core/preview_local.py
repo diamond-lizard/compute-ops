@@ -5,10 +5,10 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.destroy_recovery_preview import read_progress
 from compute_ops.core.state.bindings import require_proof, verify_account
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
-from compute_ops.core.state.deletions import pending_for
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.recovery import pending_recovery
 from compute_ops.core.state.resources import recorded
@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from decimal import Decimal
     from pathlib import Path
 
+    from compute_ops.core.destroy_recovery_preview import Progress
     from compute_ops.core.state.terms import Quote
     from compute_ops.core.state.transactions import Stamp
     from compute_ops.core.state_access import StateAccess
@@ -36,8 +37,8 @@ class Recorded:
 
     ``identity``, ``kind`` and ``account_id`` name the exact target and verified
     account the read was made for, so an answer to it authorises nothing else.
-    The recovery is the pending restoration recovery's current stamp, read in
-    the same snapshot as ``observed``, or None when none is pending.
+    ``recovery`` is the pending restoration recovery's current stamp, read with
+    ``observed``, or None; ``progress`` is the pending deletion's spent budget.
     """
 
     observed: Stamp
@@ -47,11 +48,16 @@ class Recorded:
     kind: ResourceKind
     account_id: str
     recovery: Stamp | None = None
-    pending_deletion: bool = False
+    progress: Progress | None = None
 
-    def facts(self) -> tuple[str | None, Quote | None, bool]:
+    def facts(self) -> tuple[str | None, Quote | None, Progress | None]:
         """Return what a preview showed, apart from where it was read."""
-        return self.label, self.quote, self.pending_deletion
+        return self.label, self.quote, self.progress
+
+    @property
+    def pending_deletion(self) -> bool:
+        """Return whether a deletion is pending for the exact target."""
+        return self.progress is not None
 
     @property
     def hourly_rate(self) -> Decimal | None:
@@ -81,10 +87,9 @@ def read_under(
         label = None if item is None else item.target.label
         recovery = pending_recovery(db)
         current = None if recovery is None else recovery.current
-        probe = TargetCheck(identity, kind, Presence.UNKNOWN)
-        pending = pending_for(db, probe) is not None
+        progress = read_progress(db, TargetCheck(identity, kind, Presence.UNKNOWN))
         where = (identity, kind, proof.account_id)
-        return Recorded(stamp(db), label, quote, *where, current, pending)
+        return Recorded(stamp(db), label, quote, *where, current, progress)
 
 
 def require_unchanged(access: StateAccess, seen: Recorded) -> None:

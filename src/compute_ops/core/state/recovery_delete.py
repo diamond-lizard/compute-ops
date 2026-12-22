@@ -17,13 +17,17 @@ if TYPE_CHECKING:
     from compute_ops.core.state.operation_ids import Coverage
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
+ADVANCE_REFUSED = (
+    "Restoration recovery is active, so advance consent (--yes) is not accepted; "
+    "omit advance consent and run the command again to answer interactively"
+)
+
 
 def require_interactive(db: sqlite3.Connection, check: TargetCheck) -> None:
     """Only a freshly revalidated interactive answer may open a recovery session."""
     recovery = pending_recovery(db)
     if recovery and check.interactive_at != recovery.current:
-        message = "Recovery requires fresh interactive consent; omit advance consent"
-        raise StateError(message)
+        raise StateError(ADVANCE_REFUSED)
 
 
 def reauthorize(

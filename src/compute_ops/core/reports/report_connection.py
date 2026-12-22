@@ -5,23 +5,25 @@
 The target is built only from provider-reported coordinates and the operator's
 explicit key. A host key is called recorded only when the saved pin is ordinary,
 settled, current and its file names exactly the reported host and port.
-Anything else gives no options, path or reach command, only a record hint.
+Anything else gives no options, path or reach command. Only a missing pin gets
+a record hint; pending, conflicting or carried evidence never invites a first key.
 """
 
 import shlex
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.openssh_options import (
-    SSH_COMMAND,
-    HostKeyTrust,
-    connection_options,
+from compute_ops.core.reports.report_connection_pin import (
+    pin_view,
+    spellable,
+    strict_command,
 )
-from compute_ops.core.reports.report_connection_pin import recorded_path, spellable
+from compute_ops.core.state.report_recovery import PinState
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from compute_ops.core.reports.report_pin_evidence import PinView
     from compute_ops.core.tool_identity import ToolIdentity
     from compute_ops.core.usable_known_hosts import PinLookup
     from compute_ops.providers.base.endpoint_kind import EndpointKind
@@ -33,7 +35,11 @@ RECORD_VERB = "record-host-key"
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ReportConnection:
-    """Provider-reported coordinates and the proven state of the pinned host key."""
+    """Provider-reported coordinates and the proven state of the pinned host key.
+
+    ``pin`` is the diagnosis of the recorded evidence at the reported endpoint,
+    None when no pin was judged.
+    """
 
     destination: str
     options: tuple[str, ...] | None
@@ -47,18 +53,13 @@ class ReportConnection:
     file_transfer: bool
     reach: str | None
     record_command: str | None
+    pin: PinView | None = None
 
 
 def _record_hint(target: SshTarget, tool: ToolIdentity) -> str:
     """Quote the action that would record the key; nothing is run or implied."""
     ref = f"{target.instance.provider}:{target.instance.native_id}"
     return shlex.join([tool.command_name, RECORD_VERB, ref])
-
-
-def _usable(target: SshTarget, path: Path) -> tuple[tuple[str, ...], str]:
-    """Return the strict options and the one-line reach command for a proven pin."""
-    options = connection_options(target, path, HostKeyTrust.PINNED)
-    return tuple(options), shlex.join((SSH_COMMAND, *options, target.destination))
 
 
 def connect(
@@ -74,8 +75,11 @@ def connect(
     target = row.endpoint.with_key(row.ref, key)
     if not spellable(target):
         return None
-    path = recorded_path(lookup, target)
-    options, reach = (None, None) if path is None else _usable(target, path)
+    view = pin_view(lookup, target)
+    path = view.path if view.state is PinState.ORDINARY else None
+    command = None if path is None else strict_command(target, path)
+    options, reach = (None, None) if command is None else command
+    missing = view.state is PinState.MISSING
     return ReportConnection(
         destination=target.destination,
         options=options,
@@ -83,10 +87,11 @@ def connect(
         port=target.port,
         user=target.user,
         identity_file=key,
-        known_hosts=path,
-        host_key_recorded=path is not None,
+        known_hosts=None if command is None else path,
+        host_key_recorded=command is not None,
         kind=row.endpoint.kind,
         file_transfer=row.endpoint.file_transfer,
         reach=reach,
-        record_command=None if path else _record_hint(target, tool),
+        record_command=_record_hint(target, tool) if missing else None,
+        pin=view,
     )

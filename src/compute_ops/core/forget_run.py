@@ -4,16 +4,16 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.confirmation import confirmed
 from compute_ops.core.deletion_port import PresenceUnknownError
+from compute_ops.core.destroy_binding import CHANGED
 from compute_ops.core.destroy_disposal import dispose_pin
-from compute_ops.core.destroy_recovery import require_interactive_answer
 from compute_ops.core.forget_recorded import has_record, recorded_lines, require_shown
 from compute_ops.core.forgetting import (
     ForgetDeclinedError,
     StillOnAccountError,
     describe,
 )
+from compute_ops.core.recovery_permissions import ask, refuse_advance
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.locks import writer
@@ -50,23 +50,27 @@ def forget(
     prompt and again after it, since the writer is not held while somebody
     decides. Unknown evidence refuses. Under the writer the answer must still
     stand: the same installation, the same record lines and the same verified
-    account, or it is refused. Advance consent is refused while a restoration
-    recovery is pending. Nothing at the provider is ever changed.
+    account, or it is refused. While a restoration recovery is pending advance
+    consent is refused before anything is looked up or shown, and only an
+    interactive answer counts; recovery beginning or ending while it is asked
+    voids the answer. Nothing at the provider is ever changed.
     """
     proof = require_proof(access.verify())
     identity, kind = target.identity, target.kind
     if identity.provider != proof.provider:
         message = "That resource belongs to a different provider than the account"
         raise StateError(message)
-    require_interactive_answer(access.root, target, confirmation)
+    recovering = refuse_advance(access.root, confirmation)
     require_absent(observer, target)
     shown = recorded_lines(access.root, proof, identity, kind)
     lines = shown.lines
     action = f"forget what is recorded about {kind.value} {target.qualified}"
-    if not confirmed(action, describe(target.qualified, lines), confirmation):
+    summary = describe(target.qualified, lines)
+    if not ask(action, summary, confirmation, recovering=recovering):
         raise ForgetDeclinedError
     with writer(access.root) as owner:
-        require_interactive_answer(access.root, target, confirmation)
+        if refuse_advance(owner.root, confirmation) != recovering:
+            raise StateError(CHANGED)
         fresh = require_proof(access.verify())
         if (fresh.provider, fresh.account_id) != (proof.provider, proof.account_id):
             message = "The provider account changed since you answered; run it again"

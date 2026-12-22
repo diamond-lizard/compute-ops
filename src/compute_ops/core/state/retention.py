@@ -9,6 +9,7 @@ from compute_ops.core.state.attempts import read_attempt
 from compute_ops.core.state.recovery_progress import Action, Resolution, repair
 from compute_ops.core.state.retention_match import retain_match
 from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
@@ -50,7 +51,12 @@ def retain(
     proof: VerifiedAccount,
     decision: Retention,
 ) -> resources.Resource:
-    """Resolve only the selected historical attempt, never sibling attempts."""
+    """Resolve only the selected historical attempt, never sibling attempts.
+
+    ``retained_at`` waives an instance's incomplete readiness, so only an instance
+    sets it, once. A volume needs the same eligible historical rental but leaves
+    the rental's marker alone, so it neither waives nor precludes anything else.
+    """
     if len(decision.matches) != 1:
         message = "Retention requires one exact live match"
         raise StateError(message)
@@ -65,13 +71,21 @@ def retain(
     with repair(db, expected, proof, action):
         attempt = read_attempt(db, decision.attempt_id)
         _validate(decision, attempt, proof)
+        instance = attempt.quote.kind is ResourceKind.INSTANCE
         result = db.execute(
-            "UPDATE rental SET retained_at = ? WHERE op_id = ? AND retained_at IS NULL "
-            "AND cleanup_policy = 'retired' AND EXISTS (SELECT 1 FROM operation o "
-            "WHERE o.op_id = rental.op_id AND o.origin_installation <> ?) "
-            "AND EXISTS (SELECT 1 FROM attempt WHERE attempt_id = ? "
+            "UPDATE rental SET retained_at = CASE WHEN ?1 THEN ?2 "
+            "ELSE retained_at END WHERE op_id = ?3 AND cleanup_policy = 'retired' "
+            "AND (retained_at IS NULL OR NOT ?1) AND EXISTS (SELECT 1 FROM "
+            "operation o WHERE o.op_id = rental.op_id AND o.origin_installation "
+            "<> ?4) AND EXISTS (SELECT 1 FROM attempt WHERE attempt_id = ?5 "
             "AND gone_at IS NULL)",
-            (live.at, attempt.op_id, expected.installation_id, decision.attempt_id),
+            (
+                instance,
+                live.at,
+                attempt.op_id,
+                expected.installation_id,
+                attempt.attempt_id,
+            ),
         )
         if result.rowcount != 1:
             message = "No eligible historical rental for retention"

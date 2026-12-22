@@ -8,6 +8,7 @@ from bootstrap_watch import no_grant_held
 from checked_support import PIN_LINE, kept_pin, record_fingerprints
 from common_ssh_report_support import connection, info, unrecorded
 from pin_support import slot_file
+from report_recovery_support import refused
 from retrieval_support import KEY_PATH
 
 from compute_ops.core.reports.report_connection import connect
@@ -33,7 +34,7 @@ def test_proving_a_pin_creates_and_changes_no_file(tmp_path: Path) -> None:
 def test_a_file_others_can_read_is_not_recorded(tmp_path: Path) -> None:
     held = kept_pin(tmp_path, carried=False)
     slot_file(held.bound.root).chmod(0o644)
-    unrecorded(connection(held))
+    refused(connection(held))
 
 
 def test_another_key_for_the_same_endpoint_is_not_the_recorded_one(
@@ -41,7 +42,7 @@ def test_another_key_for_the_same_endpoint_is_not_the_recorded_one(
 ) -> None:
     held = kept_pin(tmp_path, carried=False)
     slot_file(held.bound.root).write_text(PIN_LINE.replace("first", "second"))
-    unrecorded(connection(held))
+    refused(connection(held))
 
 
 @pytest.mark.parametrize(
@@ -57,7 +58,7 @@ def test_a_file_that_is_not_the_one_exact_record_is_not_recorded(
 ) -> None:
     held = kept_pin(tmp_path, carried=False)
     slot_file(held.bound.root).write_text(text)
-    unrecorded(connection(held))
+    refused(connection(held))
 
 
 def test_an_instance_with_no_record_borrows_no_other_pin(tmp_path: Path) -> None:

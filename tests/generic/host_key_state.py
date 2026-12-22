@@ -8,12 +8,14 @@ import pytest
 from host_key_approval import Approval
 from installation_support import restore_copy
 from pin_support import slot_file
+from state_support import ACCOUNT
 
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.pin_evidence import PinFile
 from compute_ops.core.state.pin_reads import read_pin_in
 from compute_ops.core.state.pins import HostKey, host_key, pending_pin, usable_pin
+from compute_ops.core.state.recovery import pending_recovery
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.core.state.transactions import Stamp, stamp
@@ -26,9 +28,10 @@ if TYPE_CHECKING:
 
     from compute_ops.core.confirmation import Confirmation
     from compute_ops.core.state.pin_evidence import PendingPin
+    from compute_ops.providers.base.verified_account import VerifiedAccount
     from compute_ops.providers.vast.host_key_types import HostKeyRequest
 
-type Frozen = tuple[Stamp, HostKey | None, PendingPin | None, bytes]
+type Frozen = tuple[Stamp, HostKey | None, PendingPin | None, bytes | None]
 
 
 def frozen(this: Scene) -> Frozen:
@@ -36,7 +39,8 @@ def frozen(this: Scene) -> Frozen:
     slot = this.target.slot
     with installation(this.root) as tree, snapshot(tree) as db:
         state = (stamp(db), host_key(db, slot), pending_pin(db, slot))
-    return (*state, slot_file(this.root).read_bytes())
+    path = slot_file(this.root)
+    return (*state, path.read_bytes() if path.exists() else None)
 
 
 def trusts(this: Scene, fingerprint: str) -> bool:
@@ -47,9 +51,14 @@ def trusts(this: Scene, fingerprint: str) -> bool:
         return seen == want and usable_pin(db, this.account, this.target, want)
 
 
-def recovering(root: Path) -> None:
-    """Replace the installation at ``root`` by a restored copy awaiting recovery."""
-    restore_copy(root, local_evidence(root).observed)
+def recovering(root: Path, account: VerifiedAccount = ACCOUNT) -> None:
+    """Replace the installation at ``root`` by a restored copy awaiting recovery.
+
+    ``account`` must be the one the installation is bound to.
+    """
+    restore_copy(root, local_evidence(root).observed, account)
+    with installation(root) as tree, snapshot(tree) as db:
+        assert pending_recovery(db) is not None
 
 
 def refused(

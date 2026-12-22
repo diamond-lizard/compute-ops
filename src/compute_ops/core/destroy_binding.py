@@ -50,9 +50,11 @@ def require_bound(
     Call under the writer, before anything is recorded or sent. The preview must
     have been read for this exact qualified target, kind and verified account:
     an answer to one resource never authorises another. A different installation
-    voids the answer even at an equal revision. At another revision of the same
-    installation the label, accepted terms and pending deletion the preview
-    showed are read afresh and must be unchanged.
+    voids the answer even at an equal revision, and so does a recovery that was
+    pending when the preview was read but is not now, or the reverse, or that
+    has moved on. Otherwise at another revision of the same installation the
+    label, accepted terms and pending deletion the preview showed are read
+    afresh and must be unchanged.
     """
     seen = require_read(preview)
     shown = (seen.identity, seen.kind, seen.account_id)
@@ -60,6 +62,8 @@ def require_bound(
         raise StateError(CROSSED)
     now = read_under(root, proof, target.identity, target.kind)
     if now.observed.installation_id != seen.observed.installation_id:
+        raise StateError(CHANGED)
+    if now.recovery != seen.recovery:
         raise StateError(CHANGED)
     if now.observed != seen.observed and now.facts() != seen.facts():
         raise StateError(CHANGED)

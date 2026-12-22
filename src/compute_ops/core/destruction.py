@@ -11,8 +11,13 @@ run still in progress. The confirmation exists to inform that decision, never to
 overrule it. It is asked for before any lock is taken, so it never holds one.
 """
 
-from compute_ops.core.confirmation import Confirmation, confirmed
+from typing import TYPE_CHECKING
+
 from compute_ops.core.destroy_preview import DestructionPreview, describe_preview
+from compute_ops.core.recovery_permissions import ask
+
+if TYPE_CHECKING:
+    from compute_ops.core.confirmation import Confirmation
 
 
 class DestructionDeclinedError(Exception):
@@ -45,11 +50,16 @@ class VolumeAbsentError(Exception):
 
 
 def require_agreement(preview: DestructionPreview, confirmation: Confirmation) -> None:
-    """Show what would be destroyed, and stop unless it is agreed to."""
-    agreed = confirmed(
+    """Show what would be destroyed, and stop unless it is agreed to.
+
+    A preview read under a pending restoration recovery is agreed to only
+    interactively; advance consent is refused before anything is shown.
+    """
+    agreed = ask(
         f"destroy {preview.what}",
         describe_preview(preview),
         confirmation,
+        recovering=preview.recovery is not None,
     )
     if not agreed:
         raise DestructionDeclinedError(preview.what)

@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from compute_ops.core.confirmation import confirmed, is_interactive
+from compute_ops.core.recovery_permissions import ask, recovery_pending, require_answer
 from compute_ops.core.settlement_lookup import require_negative
 from compute_ops.core.state.attempt_settlement import release, stored_provider, view
 from compute_ops.core.state.bindings import require_proof
@@ -74,9 +74,8 @@ def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
     if not _ID.fullmatch(attempt_id):
         message = "Expected a 32-character hexadecimal attempt ID"
         raise StateError(message)
-    if confirmation.given_in_advance or not is_interactive(confirmation.input_stream):
-        message = "Settling an attempt needs an interactive answer, not advance consent"
-        raise StateError(message)
+    recovering = recovery_pending(root)
+    require_answer(confirmation, recovering=recovering)
     provider = stored_provider(root, attempt_id)
     session = resolve(provider)
     wanted = (root, provider)
@@ -87,7 +86,8 @@ def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
     seen = view(root, require_proof(access.verify()), attempt_id)
     attempt, command = seen.attempt, access.tool.command_name
     require_negative(lookup, attempt.quote.kind, attempt.label, command)
-    if not confirmed(f"release attempt {attempt_id}", _describe(attempt), confirmation):
+    action, summary = f"release attempt {attempt_id}", _describe(attempt)
+    if not ask(action, summary, confirmation, recovering=recovering):
         raise SettlementDeclinedError
     with settlement_writer(root, request.waiting) as owner:
         fresh = require_proof(access.verify())
