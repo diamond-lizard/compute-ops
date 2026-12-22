@@ -14,6 +14,7 @@ from compute_ops.core.state.values import checked_integer
 
 if TYPE_CHECKING:
     import sqlite3
+    from collections.abc import Hashable
 
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
@@ -30,8 +31,8 @@ class Assessment:
     configured: frozenset[str]
     accounts: tuple[VerifiedAccount, ...]
     complete: bool
-    blockers: frozenset[str]
-    findings: frozenset[str]
+    blockers: frozenset[Hashable]
+    findings: frozenset[Hashable]
 
     def identities(self) -> frozenset[tuple[str, str]]:
         """Compare account identities independently of observation time."""

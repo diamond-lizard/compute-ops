@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Restore a verified backup as a gated installation; the public library call.
+# Install a verified backup as a gated installation; the step before assessment.
 """No provider mutation, assessment or gate clearing happens here."""
 
 from typing import TYPE_CHECKING
@@ -75,7 +75,7 @@ def _install(
     return done[0]
 
 
-def restore_state(request: RestoreInput, ports: InstallPorts) -> InstallResult:
+def install_snapshot(request: RestoreInput, ports: InstallPorts) -> InstallResult:
     """Install the named backup as a new gated recovery, or say why not.
 
     Every prompt runs with no writer, guard or database held. Known unresolved

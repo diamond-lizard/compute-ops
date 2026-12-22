@@ -5,9 +5,11 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.state.recovery_checks import gone_records
 from compute_ops.core.state.recovery_progress import Action
 from compute_ops.core.state.retention_view import Retained, retained
-from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.core.state.retired_volumes import retired_fresh_volumes
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
@@ -29,10 +31,17 @@ class Resolved:
 
 @dataclass(frozen=True, slots=True)
 class RecoveryFacts:
-    """Retained resources and applicable resolutions from one snapshot."""
+    """Retention, resolutions and unsettled resource facts from one snapshot.
+
+    ``gone`` names records observed gone; ``pending_pins`` names instances whose
+    pin file change was started and never settled.
+    """
 
     retained: tuple[Retained, ...] = ()
     resolutions: tuple[Resolved, ...] = ()
+    retired_volumes: frozenset[ResourceId] = frozenset()
+    gone: frozenset[tuple[ResourceId, ResourceKind]] = frozenset()
+    pending_pins: tuple[ResourceId, ...] = ()
 
 
 def resolutions(db: sqlite3.Connection) -> tuple[Resolved, ...]:
@@ -48,6 +57,21 @@ def resolutions(db: sqlite3.Connection) -> tuple[Resolved, ...]:
     )
 
 
+def pending_pins(db: sqlite3.Connection) -> tuple[ResourceId, ...]:
+    """Name every outstanding pin intent, not only those of requested slots."""
+    rows = db.execute(
+        "SELECT provider, instance_id FROM pin_write "
+        "JOIN pin_slot USING (slot) ORDER BY slot"
+    ).fetchall()
+    return tuple(ResourceId(provider, native) for provider, native in rows)
+
+
 def recovery_facts(db: sqlite3.Connection) -> RecoveryFacts:
-    """Capture retention and resolutions inside the caller's read transaction."""
-    return RecoveryFacts(retained(db), resolutions(db))
+    """Capture the recovery facts inside the caller's read transaction."""
+    return RecoveryFacts(
+        retained(db),
+        resolutions(db),
+        retired_fresh_volumes(db),
+        gone_records(db),
+        pending_pins(db),
+    )

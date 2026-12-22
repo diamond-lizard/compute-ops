@@ -10,7 +10,7 @@ from publication_crash_barrier import Boundary
 from publication_support import storage
 
 from compute_ops.core.recovery.install_ports import InstallPorts, RestoreInput
-from compute_ops.core.recovery.install_run import restore_state
+from compute_ops.core.recovery.install_run import install_snapshot
 from compute_ops.core.state.filesystem import native_filesystem
 
 if TYPE_CHECKING:
@@ -74,7 +74,7 @@ def run(root: Path, phase: str, job: Job, pipe: Connection) -> None:
     ports = InstallPorts(
         confirm=Agree(job.gap), accounts=Untouchable(), pins=fingerprints, clock=_now
     )
-    restore_state(
+    install_snapshot(
         RestoreInput(root=root, source=job.source, scratch=job.scratch, storage=media),
         ports,
     )

@@ -12,7 +12,7 @@ from publication_support import storage
 from restore_install_script import Accounts, clock
 
 from compute_ops.core.recovery.install_ports import InstallPorts, RestoreInput
-from compute_ops.core.recovery.install_run import restore_state
+from compute_ops.core.recovery.install_run import install_snapshot
 from compute_ops.core.state.installation_files import DATABASE
 
 if TYPE_CHECKING:
@@ -54,7 +54,7 @@ def run(
         pins=fingerprints,
         clock=clock() if use.now is None else use.now,
     )
-    return restore_state(asked, ports)
+    return install_snapshot(asked, ports)
 
 
 def read_rows(root: Path, sql: str) -> list[tuple[object, ...]]:

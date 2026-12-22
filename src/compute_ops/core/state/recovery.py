@@ -56,6 +56,15 @@ def pending_recovery(db: sqlite3.Connection) -> Recovery | None:
     return Recovery(stamp(db), row[0], row[1], row[2], row[3])
 
 
+def recovery_completed(db: sqlite3.Connection) -> bool:
+    """Tell whether the current installation durably finished its restoration."""
+    row = db.execute(
+        "SELECT 1 FROM restoration JOIN installation USING (installation_id) "
+        "WHERE completed_at IS NOT NULL",
+    ).fetchone()
+    return row is not None
+
+
 def require_recovery(db: sqlite3.Connection) -> Recovery:
     """Refuse a resume or exceptional retention outside the installed recovery."""
     pending = pending_recovery(db)

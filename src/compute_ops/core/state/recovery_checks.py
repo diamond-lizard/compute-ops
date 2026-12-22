@@ -6,8 +6,10 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.state.readiness import readiness
 from compute_ops.core.state.rental import MountLevel
+from compute_ops.core.state.retired_volumes import retired_fresh_volumes
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.unresolved_attempts import unresolved
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
@@ -54,13 +56,26 @@ def require_settled(db: sqlite3.Connection) -> None:
             raise StateError(message)
 
 
+def gone_records(
+    db: sqlite3.Connection,
+) -> frozenset[tuple[ResourceId, ResourceKind]]:
+    """Name each still recorded resource whose own attempt was observed gone."""
+    rows = db.execute(
+        "SELECT s.provider, s.native_id, s.kind FROM resource s "
+        "JOIN attempt a USING (attempt_id) WHERE a.gone_at IS NOT NULL",
+    ).fetchall()
+    return frozenset(
+        (ResourceId(provider, native), ResourceKind(kind))
+        for provider, native, kind in rows
+    )
+
+
 def has_exposure(db: sqlite3.Connection) -> bool:
-    """Outstanding markers, stale records and stranded volumes require disclosure."""
+    """Outstanding markers, stale records and left-over volumes need disclosure."""
     row = db.execute(
         "SELECT 1 FROM deletion WHERE resolved_at IS NULL "
         "UNION ALL SELECT 1 FROM delete_try WHERE effect_resolved_at IS NULL "
-        "UNION ALL SELECT 1 FROM resource s JOIN attempt a USING (attempt_id) "
-        "JOIN rental r ON r.op_id = a.op_id WHERE a.gone_at IS NOT NULL "
-        "OR (a.kind = 'volume' AND r.volume_cleanup = 'retired') LIMIT 1",
+        "LIMIT 1",
     ).fetchone()
-    return row is not None
+    stored = bool(gone_records(db) or retired_fresh_volumes(db))
+    return row is not None or stored
