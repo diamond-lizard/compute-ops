@@ -81,6 +81,8 @@ def start(
         if recovering and check.presence is Presence.LIVE:
             return renewed(tries, pending, check)
         return pending, check
+    if tries.budget is None:
+        raise StateError(CHANGED)
     started = begin(owner, choice, Consent(check, tries.budget, confirmed=True))
     if not isinstance(started, Deletion):
         message = "Expected a deletion"

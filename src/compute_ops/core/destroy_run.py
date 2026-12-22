@@ -28,10 +28,13 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class Plan:
-    """How this destruction is agreed to, budgeted and paced."""
+    """How this destruction is agreed to, budgeted and paced.
+
+    A budget of None only resumes a pending deletion and never begins one.
+    """
 
     confirmation: Confirmation
-    budget: DeleteBudget
+    budget: DeleteBudget | None
     sleep: Callable[[float], None]
 
 

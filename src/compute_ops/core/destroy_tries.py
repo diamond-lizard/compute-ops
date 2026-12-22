@@ -36,7 +36,7 @@ class Tries:
     owner: WriterLock
     proof: VerifiedAccount
     target: Target
-    budget: DeleteBudget
+    budget: DeleteBudget | None
     sleep: Callable[[float], None]
 
     def decision(self) -> Decision:

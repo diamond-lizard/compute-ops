@@ -4,31 +4,9 @@
 
 import click
 
+from compute_ops.cli.commands import COMMANDS
+
 _PROGRAM_VARIABLE = "COMPUTE_OPS_PROGRAM_NAME"
-_COMMANDS = {
-    "init-config": (
-        "compute_ops.cli.init_config:init_config",
-        "Create a new configuration file.",
-    ),
-    "search": (
-        "compute_ops.cli.search:search",
-        "Search instance quotes or volume offers.",
-    ),
-    "backup-state": (
-        "compute_ops.cli.local_maintenance:backup_state",
-        "Create a verified state backup.",
-    ),
-    "migrate-state": (
-        "compute_ops.cli.local_maintenance:migrate_state",
-        "Upgrade state after creating a verified backup.",
-    ),
-    "setup-check": (
-        "compute_ops.cli.setup_check:setup_check",
-        "Check configuration, credentials and provider access.",
-    ),
-    "status": ("compute_ops.cli.report:status", "Show resources and issues."),
-    "reconcile": ("compute_ops.cli.report:reconcile", "Report state discrepancies."),
-}
 
 
 class RootGroup(click.Group):
@@ -81,7 +59,7 @@ def _report_interrupt(interrupted: KeyboardInterrupt) -> None:
         click.echo(notice, err=True)
 
 
-cli = RootGroup(_COMMANDS)
+cli = RootGroup(COMMANDS)
 
 
 def main() -> None:

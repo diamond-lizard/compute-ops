@@ -59,6 +59,18 @@ def child(code: str, args: list[str], home: Path) -> subprocess.CompletedProcess
         (["init-config", "--nonsense"], 2, INIT, "No such option"),
         (["search", "--help"], 0, SEARCH, "--provider"),
         (["search", "--nonsense"], 2, SEARCH, "No such option"),
+        *[
+            ([name, "--help"], 0, f"compute_ops.cli.{module}", "--config-file")
+            for name, module in (
+                ("restore-state", "restore"),
+                ("rent-instance", "rent"),
+                ("destroy-instance", "resource_action"),
+                ("destroy-volume", "resource_action"),
+                ("forget", "resource_action_forget"),
+                ("adopt", "resource_action_records"),
+                ("record-host-key", "resource_action_records"),
+            )
+        ],
     ],
 )
 def test_help_and_usage_errors_load_only_the_named_parser(
@@ -71,7 +83,8 @@ def test_help_and_usage_errors_load_only_the_named_parser(
     assert shown in (done.stderr if code else done.stdout)
     assert "Traceback" not in done.stderr
     assert not HEAVY & loaded
-    assert {INIT, SEARCH} & loaded == ({leaf} if leaf else set())
+    assert leaf is None or leaf in loaded
+    assert {INIT, SEARCH} & loaded == ({leaf} & {INIT, SEARCH})
     assert list(tmp_path.iterdir()) == []
 
 
