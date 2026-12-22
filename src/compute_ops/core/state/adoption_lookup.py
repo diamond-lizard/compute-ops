@@ -8,9 +8,11 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state import retention_match as rm
+from compute_ops.core.state.attempts import read_attempt
 from compute_ops.core.state.recovery import pending_recovery
 from compute_ops.core.state.resources import recorded
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.term_reads import accepted_terms
 from compute_ops.core.state.transactions import stamp
 from compute_ops.providers.base.identity import ResourceKind
 
@@ -18,6 +20,7 @@ if TYPE_CHECKING:
     import sqlite3
 
     from compute_ops.core.state.resources import Target
+    from compute_ops.core.state.terms import Quote
 
 UNKNOWN = ("creation history", "accepted prices")
 INSTANCE_GAPS = ("SSH readiness", "host-key pin")
@@ -33,11 +36,12 @@ class Disposition(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Candidate:
-    """The one path that applies, the attempt it settles and the evidence missing."""
+    """The one path, the attempt it settles, what is missing and its own quote."""
 
     disposition: Disposition
     attempt_id: str | None
     gaps: tuple[str, ...]
+    quote: Quote | None = None
 
 
 def require_complete_label(label: str, prefix: str) -> None:
@@ -68,7 +72,8 @@ def classify(db: sqlite3.Connection, target: Target, prefix: str) -> Candidate:
         if not (recovering and instance):
             raise StateError(rm.REDUNDANT)
         gaps = rm.incomplete_gaps(db, prior, target)
-        return Candidate(Disposition.RETAINED_INSTANCE, prior.attempt_id, gaps)
+        quote = accepted_terms(db, prior)
+        return Candidate(Disposition.RETAINED_INSTANCE, prior.attempt_id, gaps, quote)
     key = (target.identity.provider, target.kind.value, target.label)
     same = db.execute(
         "SELECT 1 FROM resource WHERE provider = ? AND kind = ? AND label = ?", key
@@ -89,4 +94,5 @@ def classify(db: sqlite3.Connection, target: Target, prefix: str) -> Candidate:
     if not recovering or len(rows) != 1 or rows[0][3] == stamp(db).installation_id:
         raise StateError(rm.ORDINARY)
     gaps = INSTANCE_GAPS if instance else ()
-    return Candidate(Disposition.RESTORED_ATTEMPT, rows[0][0], gaps)
+    quote = read_attempt(db, rows[0][0]).quote
+    return Candidate(Disposition.RESTORED_ATTEMPT, rows[0][0], gaps, quote)

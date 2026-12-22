@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # Observe one live target read-only, before and again after the operator agrees.
-"""The port is only ever read; no SQL, writer or grant is held across it."""
+"""The port is only ever read; no SQL transaction or grant is held across it.
+
+The second reading runs while the caller owns the writer lock, which is
+intentional; only the lock is held, never a transaction or a spending grant.
+"""
 
 from typing import TYPE_CHECKING
 

@@ -4,11 +4,12 @@
 
 from typing import TYPE_CHECKING, Final
 
+from compute_ops.core.adoption_charges import accepted, current
 from compute_ops.core.state.adoption_lookup import Disposition
 
 if TYPE_CHECKING:
     from compute_ops.core.adoption_state import Local
-    from compute_ops.core.adoption_types import AdoptRequest, Evidence, Exposure
+    from compute_ops.core.adoption_types import AdoptRequest, Evidence
 
 _HEADS: Final = {
     Disposition.MANUAL: "Adopt",
@@ -27,14 +28,6 @@ _EFFECTS: Final = {
 }
 
 
-def _charges(exposure: Exposure) -> str:
-    """State the charges shown now, or that none were reported."""
-    if exposure.hourly is None:
-        return "unknown; the provider showed no rate for it"
-    unit = exposure.currency or "(currency not reported)"
-    return f"{exposure.hourly} {unit} per hour as shown now; accepted prices unknown"
-
-
 def describe(
     request: AdoptRequest, evidence: Evidence, local: Local, command: str
 ) -> str:
@@ -47,7 +40,8 @@ def describe(
         ),
         f"  Disposition: {found.disposition.value}",
         f"  {_EFFECTS[found.disposition]}",
-        f"  Charges: {_charges(evidence.exposure)}",
+        f"  Charges: {current(evidence.exposure)}",
+        f"  Accepted terms: {accepted(found)}",
         f"  Missing evidence: {', '.join(found.gaps) or 'none'}",
         "  Nothing at the provider is created, changed, relabelled or deleted;",
         "  no readiness, host-key trust or cleanup authority is gained.",
