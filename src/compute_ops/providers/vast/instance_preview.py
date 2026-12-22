@@ -7,6 +7,7 @@ work on any live instance, independently of those records.
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.deletion_port import PresenceUnknownError, Target
 from compute_ops.core.destroy_preview import (
     CLOSES_PENDING,
     UNCLAIMED,
@@ -15,7 +16,7 @@ from compute_ops.core.destroy_preview import (
 )
 from compute_ops.core.native_ids import native_text
 from compute_ops.core.preview_local import read_recorded, require_unchanged
-from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.vast.instance_preview_costs import detail
 from compute_ops.providers.vast.instance_start import started_at
 from compute_ops.providers.vast.instance_states import absent_for_destroy
@@ -25,6 +26,16 @@ from compute_ops.providers.vast.vast_instances import get_instance
 if TYPE_CHECKING:
     from compute_ops.core.state_access import StateAccess
     from compute_ops.providers.vast.vast_client import VastClient
+    from compute_ops.providers.vast.vast_payloads import Record
+
+
+def _require_requested(record: Record, instance_vast_id: int) -> None:
+    """Refuse a record that does not carry exactly the requested integer ID."""
+    seen = record.get("id")
+    exact = isinstance(seen, int) and not isinstance(seen, bool)
+    if not exact or seen != instance_vast_id:
+        identity = ResourceId("vast", native_text(instance_vast_id))
+        raise PresenceUnknownError(Target(identity, ResourceKind.INSTANCE))
 
 
 def instance_preview_for(
@@ -39,7 +50,8 @@ def instance_preview_for(
 
     An identifier the account does not list is refused here outright, before
     anything is shown or asked, unless a deletion is still pending for it: the
-    preview then offers to close that deletion, which sends nothing.
+    preview then offers to close that deletion, which sends nothing. A record
+    for any other identifier is refused before anything is derived from it.
     """
     seen = read_recorded(access, ResourceKind.INSTANCE, native_text(instance_vast_id))
     record = get_instance(client, instance_vast_id)
@@ -54,6 +66,7 @@ def instance_preview_for(
             read=seen,
             absent=True,
         )
+    _require_requested(record, instance_vast_id)
     work = () if running_work is None else running_work(instance_vast_id)
     started = started_at(record)
     bandwidth = (
