@@ -4,6 +4,9 @@
 # provisions nothing: it targets localhost with no instance, no volume, and
 # no real package specification.
 #
+# Set ANSIBLE_CONFIG to src/compute_ops/ansible/data/ansible.cfg so that the
+# role is found.
+#
 # In real use these roles are applied to a host added by the add_host bridge,
 # only after readiness waiting and the mounted-volume confirmation have
 # succeeded; this playbook exists so the plumbing can be checked without

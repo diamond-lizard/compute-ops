@@ -1,0 +1,66 @@
+---
+# Add one rented instance to Ansible's in-memory inventory.
+#
+# Import this first in any playbook that works on a rented instance. The only
+# supported variables are those returned by compute_ops.ansible's extra_vars
+# for a report with a proven connection. They carry that report's strict ssh
+# options, private key included.
+#
+# Playbooks and variables are trusted input: the ssh options are used as given
+# and are not validated here, so do not write or alter them by hand.
+
+- name: Add a rented instance to the in-memory inventory
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Require the variables built from a report
+      ansible.builtin.assert:
+        that:
+          - instance_id is defined
+          - instance_id | string | length > 0
+          - instance_host is defined
+          - instance_host | string | length > 0
+          - instance_port is defined
+          - instance_port | string | length > 0
+          - instance_user is defined
+          - instance_user | string | length > 0
+          - instance_known_hosts_file is defined
+          - instance_known_hosts_file | string | length > 0
+          - instance_ssh_args is defined
+          - instance_ssh_args | string | length > 0
+
+    - name: Look for the host key recorded for this instance
+      ansible.builtin.stat:
+        path: "{{ instance_known_hosts_file }}"
+      register: recorded_host_key
+
+    - name: Refuse to continue without a recorded host key
+      ansible.builtin.assert:
+        that:
+          - recorded_host_key.stat.exists | default(false)
+          - recorded_host_key.stat.isreg | default(false)
+          - recorded_host_key.stat.size | default(0) > 0
+        fail_msg: >-
+          No host key has been recorded for instance {{ instance_id }}
+          at {{ instance_known_hosts_file }}. An instance is only ever
+          contacted after its key was recorded.
+
+    - name: Add the instance
+      ansible.builtin.add_host:
+        name: "instance-{{ instance_id | regex_replace('[^A-Za-z0-9_-]', '-') }}"
+        groups: rented
+        ansible_connection: ssh
+        ansible_host: "{{ instance_host }}"
+        ansible_port: "{{ instance_port }}"
+        ansible_user: "{{ instance_user }}"
+        ansible_host_key_checking: true
+        ansible_ssh_args: "{{ instance_ssh_args }}"
+        # The options above already name the key and are the whole ssh policy;
+        # empty values keep ambient settings from adding to them.
+        ansible_private_key_file: ""
+        ansible_ssh_private_key_file: ""
+        ansible_ssh_common_args: ""
+        ansible_ssh_extra_args: ""
+        ansible_scp_extra_args: ""
+        ansible_sftp_extra_args: ""
