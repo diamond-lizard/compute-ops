@@ -19,7 +19,7 @@ from compute_ops.core.forgetting import (
     StillOnAccountError,
 )
 from compute_ops.core.native_ids import NativeIdError
-from compute_ops.core.rental_selection_types import SelectionError
+from compute_ops.core.rental_selection_types import Refusal, SelectionError
 from compute_ops.core.settle_attempt import SettlementDeclinedError
 from compute_ops.core.settlement_lookup import LiveMatchError, UnverifiedAbsenceError
 from compute_ops.core.ssh_errors import SshError
@@ -44,6 +44,7 @@ __all__ = [
     "NothingRecordedError",
     "PresenceUnknownError",
     "ProviderCallError",
+    "Refusal",
     "RefusedError",
     "ResourceConflictError",
     "ResourceId",

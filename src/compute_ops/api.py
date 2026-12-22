@@ -18,6 +18,7 @@ from compute_ops.api_types import LocalState, OwnerProof, VastSession
 from compute_ops.core.config_schema import RetryConfig
 from compute_ops.core.retry_recovery import Recovery
 from compute_ops.core.retry_reporting import RetryNotice, report_to_stderr
+from compute_ops.core.state_access import Clock
 from compute_ops.providers.vast.httpx_transport import open_transport
 from compute_ops.providers.vast.vast_client import VastClient
 
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
 __all__ = [
+    "Clock",
     "LocalState",
     "OwnerProof",
     "RetryConfig",

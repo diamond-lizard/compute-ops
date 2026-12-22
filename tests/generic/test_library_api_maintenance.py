@@ -12,6 +12,7 @@ from library_api_support import rig_session, session_at
 from rental_selection_terms_support import ASK
 from vast_rental_adapter_support import Rig
 
+from compute_ops import DEFAULT_TOOL_IDENTITY
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.maintenance import backup_state
 from compute_ops.reports import (
@@ -87,3 +88,9 @@ def test_setup_check_reports_a_missing_config_as_a_failed_check(
     results = check_setup(env, selected=tmp_path / "missing.yml")
     assert results[0].status is CheckStatus.FAILED
     assert list(tmp_path.iterdir()) == []
+
+
+def test_setup_check_defaults_to_the_configured_directory(tmp_path: Path) -> None:
+    results = check_setup({"XDG_CONFIG_HOME": str(tmp_path)})
+    assert results[0].status is CheckStatus.FAILED
+    assert str(tmp_path / DEFAULT_TOOL_IDENTITY.config_dir_name) in results[0].detail

@@ -17,7 +17,7 @@ including `compute_ops.core` and `compute_ops.providers`, is private.
 | `compute_ops` | Qualified resource IDs, account proof, consent |
 | `compute_ops.api` | Opening a session |
 | `compute_ops.lifecycle` | `rent`, `destroy`, `adopt`, `settle_attempt`, `forget`, `record_host_key` |
-| `compute_ops.maintenance` | `bind_state`, `backup_state`, `restore_state`, `resume_recovery` |
+| `compute_ops.maintenance` | `bind_state`, `migrate_state`, `backup_state`, `restore_state`, `resume_recovery` |
 | `compute_ops.reports` | `check_setup`, searches, `build_report`, `render_report` |
 | `compute_ops.types` | Resource targets and exceptions |
 | `compute_ops.api_inputs` | Requests and injected tools |
@@ -32,8 +32,9 @@ local = LocalState(state_root, utc_microseconds)
 retry = RetryConfig(
     initial_backoff_seconds=1, max_backoff_seconds=30, max_attempts=5
 )
+need = Requirement(gpu_count=1, vram_per_gpu_gb=24, disk_gb=64)
 with open_vast_session(api_key, prove_owner, local, retry) as session:
-    quotes = search_instances(session, InstanceQuery(Requirement(1, 24, 64)))
+    quotes = search_instances(session, InstanceQuery(need))
 ```
 
 ## What you supply
@@ -58,8 +59,14 @@ not ask. Prompts and notices default to the terminal and standard error.
 ## Reports and limits
 
 Billed charges are read only when a report asks for them, and their coverage is
-never claimed complete; missing is not zero. Older state schemas cannot be
-migrated through the library.
+never claimed complete; missing is not zero.
+
+## Migration
+
+`migrate_state(root, confirm, reader)` works on local state only. It previews an
+upgrade, asks, and takes a verified backup first. This release has no upgrade
+step: it reports absent or current state and refuses any other schema version,
+changing nothing.
 
 ## Versioning
 

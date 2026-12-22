@@ -7,6 +7,8 @@ report through ``render_report``: the attributes of ``RecoveryReport`` may
 change in any 0.x release.
 """
 
+from typing import TYPE_CHECKING
+
 from compute_ops.api_reports import (
     build_report,
     search_capacity,
@@ -24,9 +26,31 @@ from compute_ops.core.reports.report_output import (
 )
 from compute_ops.core.reports.report_recovery_types import RecoveryReport
 from compute_ops.core.search import InstanceQuery
+from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.providers.base.provider_filters import Requirement
 from compute_ops.providers.base.provider_quotes import Quote, VolumeQuote
-from compute_ops.providers.vast.setup_check import run_checks as check_setup
+from compute_ops.providers.vast.setup_check import run_checks
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
+
+    from compute_ops.core.tool_identity import ToolIdentity
+
+
+def check_setup(
+    env: Mapping[str, str],
+    *,
+    tool: ToolIdentity = DEFAULT_TOOL_IDENTITY,
+    selected: Path | None = None,
+) -> list[CheckResult]:
+    """Check the configuration, SSH key and provider access; change nothing.
+
+    ``env`` supplies the configuration directory variables; ``selected`` names
+    a file instead. A configured credential is read and sent to the provider.
+    """
+    return run_checks(env, tool=tool, selected=selected)
+
 
 __all__ = [
     "ChargeRequest",
