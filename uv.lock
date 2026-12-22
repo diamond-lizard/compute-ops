@@ -295,6 +295,11 @@ dependencies = [
     { name = "tqdm" },
 ]
 
+[package.optional-dependencies]
+ansible = [
+    { name = "ansible-core" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "ansible-core" },
@@ -311,12 +316,14 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "ansible-core", marker = "extra == 'ansible'", specifier = ">=2.22.1" },
     { name = "click", specifier = ">=8.4.2" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "pydantic", specifier = ">=2,<3" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "tqdm", specifier = ">=4.70.0" },
 ]
+provides-extras = ["ansible"]
 
 [package.metadata.requires-dev]
 dev = [
