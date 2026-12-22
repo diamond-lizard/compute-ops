@@ -2,11 +2,12 @@
 # Describe all recorded resources, pin slots and known-hosts names for one frame.
 """SQL rows are read first; directory names follow once the transaction closed."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.pin_paths import entry_names, pinned_hosts
+from compute_ops.core.state.report_resolution import RecoveryFacts, recovery_facts
 from compute_ops.core.state.resource_inventory import recorded_all
 from compute_ops.providers.base.identity import ResourceId
 
@@ -37,11 +38,15 @@ class SlotRow:
 
 @dataclass(frozen=True, slots=True)
 class Inventory:
-    """Compared as one value with the rest of a frame."""
+    """Compared as one value with the rest of a frame.
+
+    ``facts`` holds retention and recovery resolutions read in the same snapshot.
+    """
 
     resources: tuple[Resource, ...]
     slots: tuple[SlotRow, ...]
     names: tuple[str, ...]
+    facts: RecoveryFacts = field(default_factory=RecoveryFacts)
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,12 +55,13 @@ class Stored:
 
     resources: tuple[Resource, ...]
     slots: tuple[SlotRow, ...]
+    facts: RecoveryFacts = field(default_factory=RecoveryFacts)
 
     def listed(self, tree: Installation) -> Inventory:
         """Add the known-hosts entry names; call only after SQL has closed."""
         with pinned_hosts(tree) as hosts:
             names = entry_names(hosts)
-        return Inventory(self.resources, self.slots, names)
+        return Inventory(self.resources, self.slots, names, self.facts)
 
 
 def stored(db: sqlite3.Connection) -> Stored:
@@ -68,4 +74,4 @@ def stored(db: sqlite3.Connection) -> Stored:
         SlotRow(row[0], ResourceId(row[1], row[2]), SlotState(row[3]), row[4])
         for row in rows
     )
-    return Stored(recorded_all(db), slots)
+    return Stored(recorded_all(db), slots, recovery_facts(db))

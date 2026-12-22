@@ -8,7 +8,10 @@ import pytest
 from checked_support import PIN_LINE, kept_pin, record_fingerprints
 from common_ssh_report_support import ENDPOINT, connection, unrecorded
 from pin_support import slot_file
+from report_recovery_support import refused
 from retrieval_support import KEY_PATH, pinned
+
+from compute_ops.core.state.report_recovery import PinState
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -40,16 +43,21 @@ def test_a_changed_endpoint_is_not_the_recorded_one(
     tmp_path: Path, endpoint: SshEndpoint
 ) -> None:
     held = kept_pin(tmp_path, carried=False)
-    unrecorded(connection(held, endpoint))
+    refused(connection(held, endpoint))
 
 
-@pytest.mark.parametrize("stage", ["none", "pending"])
-def test_a_missing_or_pending_pin_is_not_recorded(tmp_path: Path, stage: str) -> None:
-    unrecorded(connection(pinned(tmp_path, stage)))
+def test_a_missing_pin_is_not_recorded_and_gets_the_record_hint(tmp_path: Path) -> None:
+    unrecorded(connection(pinned(tmp_path, "none")))
 
 
-def test_a_carried_pin_is_not_shown_as_recorded(tmp_path: Path) -> None:
-    unrecorded(connection(kept_pin(tmp_path, carried=True)))
+def test_a_pending_pin_is_not_recorded_and_gets_no_first_key_hint(
+    tmp_path: Path,
+) -> None:
+    refused(connection(pinned(tmp_path, "pending")), PinState.PENDING)
+
+
+def test_a_carried_pin_is_not_shown_as_recorded_or_hinted(tmp_path: Path) -> None:
+    refused(connection(kept_pin(tmp_path, carried=True)), PinState.CARRIED)
 
 
 @pytest.mark.parametrize(
@@ -66,7 +74,7 @@ def test_a_file_that_does_not_name_the_endpoint_is_not_recorded(
 ) -> None:
     held = kept_pin(tmp_path, carried=False)
     slot_file(held.bound.root).write_text(text)
-    unrecorded(connection(held))
+    refused(connection(held))
 
 
 def test_a_file_changed_during_the_proof_is_not_recorded(tmp_path: Path) -> None:
@@ -78,7 +86,7 @@ def test_a_file_changed_during_the_proof_is_not_recorded(tmp_path: Path) -> None
         target.write_text(PIN_LINE.replace("first", "second"))
         return found
 
-    unrecorded(connection(replace(held, lookup=replace(held.lookup, reader=swap))))
+    refused(connection(replace(held, lookup=replace(held.lookup, reader=swap))))
 
 
 def test_an_unreadable_fingerprint_is_not_recorded(tmp_path: Path) -> None:
@@ -88,4 +96,4 @@ def test_an_unreadable_fingerprint_is_not_recorded(tmp_path: Path) -> None:
         message = f"cannot read {path}"
         raise OSError(message)
 
-    unrecorded(connection(replace(held, lookup=replace(held.lookup, reader=broken))))
+    refused(connection(replace(held, lookup=replace(held.lookup, reader=broken))))

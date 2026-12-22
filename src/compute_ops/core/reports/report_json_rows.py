@@ -13,6 +13,10 @@ from compute_ops.core.reports.report_json_costs import (
     transfers_object,
 )
 from compute_ops.core.reports.report_json_terms import terms_object
+from compute_ops.core.reports.report_pin_origin import pin_object
+from compute_ops.core.reports.report_resource_notes import history_object
+from compute_ops.core.reports.report_rows import saved_of
+from compute_ops.core.reports.report_saved_pin import saved_object
 from compute_ops.providers.base.provider_inventory import VolumeInfo
 
 if TYPE_CHECKING:
@@ -36,6 +40,7 @@ def _ssh(link: ReportConnection | None) -> dict[str, object] | None:
         "kind": link.kind.value,
         "file_transfer": link.file_transfer,
         "record_command": link.record_command,
+        "pin": pin_object(link.pin),
     }
 
 
@@ -71,6 +76,7 @@ def row_object(row: ReportRow, costs: RowCosts | None) -> dict[str, object]:
         "label": row.label,
         "owned": row.owned,
         "recorded": row.recorded,
+        "provenance": None if row.resource is None else row.resource.provenance.value,
         **_observed(row, costs),
         "extras": {name: dict(body) for name, body in row.observation.extras.items()},
         "terms": terms_object(None if costs is None else row.terms),
@@ -85,4 +91,6 @@ def row_object(row: ReportRow, costs: RowCosts | None) -> dict[str, object]:
         "charges": charges_object(row.charges),
         "ssh": _ssh(link),
         "reach": None if link is None else link.reach,
+        "history": history_object(row),
+        "saved_endpoint": saved_object(saved_of(row)),
     }

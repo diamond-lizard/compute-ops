@@ -2,10 +2,15 @@
 # Project listed provider rows into report rows and per-provider foreign counts.
 """Ownership is the label, a record is the ID; neither implies the other."""
 
+from dataclasses import fields, replace
 from typing import TYPE_CHECKING
 
 from compute_ops.core.labels import parse_label
 from compute_ops.core.reports.inventory_results import Coverage
+from compute_ops.core.reports.report_recovery_types import (
+    RecoveryRow,
+    ResourceHistory,
+)
 from compute_ops.core.reports.report_types import ForeignRows, ReportRow
 from compute_ops.core.reports.resource_keys import key_of, kinds
 
@@ -16,6 +21,7 @@ if TYPE_CHECKING:
         AccountInventory,
         ProviderInventory,
     )
+    from compute_ops.core.reports.report_saved_pin import SavedEndpoint
     from compute_ops.core.reports.resource_keys import Key
     from compute_ops.core.state.resources import Resource
 
@@ -59,3 +65,32 @@ def foreign_rows(
     others = tuple(row for row in rows if not row.owned)
     partial = any(result.coverage in _GAPS for _, result in kinds(provider))
     return ForeignRows(provider.name, len(others), partial, others if show_all else ())
+
+
+def promoted(
+    row: ReportRow,
+    *,
+    saved: SavedEndpoint | None = None,
+    history: ResourceHistory | None = None,
+) -> ReportRow:
+    """Add facts to a row, keeping any it already holds; no facts, no change."""
+    if isinstance(row, RecoveryRow):
+        return replace(
+            row,
+            saved=row.saved if saved is None else saved,
+            history=row.history if history is None else history,
+        )
+    if saved is None and history is None:
+        return row
+    plain = {f.name: getattr(row, f.name) for f in fields(ReportRow)}
+    return RecoveryRow(**plain, saved=saved, history=history)
+
+
+def saved_of(row: ReportRow) -> SavedEndpoint | None:
+    """Return the row's saved restored endpoint, if it has one."""
+    return row.saved if isinstance(row, RecoveryRow) else None
+
+
+def history_of(row: ReportRow) -> ResourceHistory | None:
+    """Return the row's provenance and retention facts, if it has any."""
+    return row.history if isinstance(row, RecoveryRow) else None

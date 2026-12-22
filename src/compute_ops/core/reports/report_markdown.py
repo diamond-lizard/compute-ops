@@ -20,6 +20,11 @@ from compute_ops.core.reports.report_markdown_rows import (
     other_section,
     resources_section,
 )
+from compute_ops.core.reports.report_pin_origin import pin_section
+from compute_ops.core.reports.report_recovery_output import recovery_section
+from compute_ops.core.reports.report_resolution_rows import resolution_section
+from compute_ops.core.reports.report_resource_notes import resource_notes_section
+from compute_ops.core.reports.report_saved_pin import saved_section
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -35,14 +40,19 @@ def render_markdown(
     costs = tuple(row_costs(row, now) for row in report.resources)
     sections = (
         f"# {title}\n\nReport time: {now.isoformat()}",
+        recovery_section(report),
+        resolution_section(report),
         problems_section(report),
         attention_section(report, tool),
         operations_section(report),
         resources_section(report, costs),
+        resource_notes_section(report),
         other_section(report),
         charges_section(report),
         cost_notes_section(report, costs),
         billing_section(report),
+        pin_section(report),
         reach_section(report),
+        saved_section(report),
     )
     return "\n\n".join(s for s in sections if s) + "\n"
