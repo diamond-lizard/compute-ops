@@ -52,6 +52,7 @@ dev = [
     "ansible-core>=2.21.3",
     "ansible-lint>=26.8.0",
     "hypothesis>=6.173.2",
+    "import-linter>=2.18",
     "mypy>=2.3.1",
     "pytest>=9.1.1",
     "ruff>=0.16.3",
@@ -59,3 +60,10 @@ dev = [
     "types-tqdm>=4.70.0.20260805",
     "yamllint>=1.38.0",
 ]
+
+[tool.pytest]
+testpaths = ["tests"]
+pythonpath = ["tests/generic"]
+addopts = ["-m", "not live"]
+strict_markers = true
+markers = ["live: opt-in, read-only call to a real provider"]
