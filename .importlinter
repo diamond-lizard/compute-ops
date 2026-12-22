@@ -18,3 +18,16 @@ name = Concrete providers do not depend on each other
 type = independence
 modules =
     compute_ops.providers.vast
+
+[importlinter:contract:optional-ansible]
+name = The library does not depend on the optional Ansible integration
+type = forbidden
+source_modules =
+    compute_ops.core
+    compute_ops.providers
+    compute_ops.api
+    compute_ops.lifecycle
+    compute_ops.maintenance
+    compute_ops.reports
+forbidden_modules =
+    compute_ops.ansible

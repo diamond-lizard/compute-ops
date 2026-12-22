@@ -13,6 +13,7 @@ SOURCE = Path(__file__).resolve().parents[2] / "src"
 HEAVY = ("click", "httpx", "pydantic", "sqlite3", "subprocess", "tqdm", "yaml")
 PUBLIC = (
     "compute_ops",
+    "compute_ops.ansible",
     "compute_ops.api",
     "compute_ops.api_inputs",
     "compute_ops.api_interaction",

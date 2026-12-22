@@ -10,7 +10,9 @@ modules:
 - ``compute_ops.reports``: setup checks, searches and the account report;
 - ``compute_ops.types``: resource targets and exceptions;
 - ``compute_ops.api_inputs``, ``compute_ops.api_outcomes`` and
-  ``compute_ops.api_interaction``: request, result and interaction types.
+  ``compute_ops.api_interaction``: request, result and interaction types;
+- ``compute_ops.ansible``: inventory variables, packaged Ansible files and a
+  playbook runner, which needs the ``ansible`` extra.
 
 Everything else is private, including ``compute_ops.core``,
 ``compute_ops.providers``, the remaining modules and any attribute not listed,

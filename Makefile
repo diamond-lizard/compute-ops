@@ -1,5 +1,6 @@
 # Developer-facing targets for compute-ops.
 .DEFAULT_GOAL := help
+ANSIBLE_DATA := src/compute_ops/ansible/data
 
 # Keep checks in prerequisite order even when invoked with -j.
 .NOTPARALLEL:
@@ -23,15 +24,15 @@ help:
 	@echo '  ruff-fix          Apply available Ruff lint fixes in place'
 	@echo '  structure         Check source limits and test substitutions'
 	@echo '  imports           Check import cycles and dependencies on test code'
-	@echo '  boundaries        Check provider import boundaries'
+	@echo '  boundaries        Check provider and optional-extra import boundaries'
 	@echo '  mypy              Type-check Python in strict mode'
 	@echo '  pytest            Run only the offline test suite'
 	@echo '  pytest-persistent Run only the offline suite on local disk'
 	@echo '  pytest-xfs-contracts  Run the focused XFS diagnostic (not acceptance)'
 	@echo '  pytest-xfs-parallel   Run all offline tests on XFS (diagnostic only)'
 	@echo '  check-xfs-hybrid  Run lint, then all offline tests on tmpfs and a subset on XFS (diagnostic only)'
-	@echo '  ansible-lint      Lint Ansible content in generic/ansible/'
-	@echo '  yamllint          Lint the generic Ansible YAML files'
+	@echo '  ansible-lint      Lint the packaged Ansible content'
+	@echo '  yamllint          Lint the packaged Ansible YAML files'
 	@echo 'Optional absolute temporary parents (never cleared):'
 	@echo '  COMPUTE_OPS_TEST_TMPDIR         Routine tests'
 	@echo '  COMPUTE_OPS_PERSISTENT_TMPDIR  Persistent tests (disk required)'
@@ -67,10 +68,10 @@ check-xfs-hybrid: lint
 	uv run python tests/quality/run_xfs_hybrid.py
 
 ansible-lint:
-	uv run ansible-lint generic/ansible
+	ANSIBLE_CONFIG=$(ANSIBLE_DATA)/ansible.cfg uv run ansible-lint $(ANSIBLE_DATA)
 
 yamllint:
-	uv run yamllint generic/ansible
+	uv run yamllint $(ANSIBLE_DATA)
 
 structure:
 	uv run python tests/quality/check_project.py structure
