@@ -1,0 +1,20 @@
+#!/bin/sh
+# Run this checkout's compute-ops with the checkout's own virtual environment.
+# Usage: compute-ops COMMAND [ARGS...], directly or through a symlink.
+set -eu
+
+script=$(readlink -f -- "$0")
+checkout=$(dirname -- "$(dirname -- "$script")")
+python=$checkout/.venv/bin/python
+program=$(basename -- "$0")
+
+if [ ! -f "$python" ] || [ ! -x "$python" ]; then
+    printf '%s: no executable %s; run "uv sync" in %s\n' \
+        "$program" "$python" "$checkout" >&2
+    exit 1
+fi
+
+COMPUTE_OPS_PROGRAM_NAME=$program
+export COMPUTE_OPS_PROGRAM_NAME
+# -P keeps the current directory from shadowing installed modules.
+exec "$python" -P -m compute_ops "$@"

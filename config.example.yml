@@ -1,0 +1,30 @@
+# Initial state directory: XDG_STATE_HOME or ~/.local/state,
+# plus the tool directory.
+state_dir: ~/.local/state/compute-ops
+ssh_private_key_path: CHANGE_ME
+gpu_model: CHANGE_ME
+gpu_count: CHANGE_ME
+min_gpu_ram_gb: CHANGE_ME
+disk_gb: CHANGE_ME
+image: CHANGE_ME
+new_volume_gb: CHANGE_ME
+mount_path: CHANGE_ME
+# Failed readiness triggers cleanup. An attachment has its own mount allowance
+# in addition to the startup allowance; neither is an overall rental deadline.
+readiness_timeout_seconds: 600
+mount_timeout_seconds: 120
+charges_lookback_days: 30
+status_check_interval_seconds: 10
+# Mount and uncertain-outcome waits are choices, not provider latency estimates.
+unclear_outcome_wait_seconds: 60
+# Bounded settlement after confirmation, not the initial writer lock.
+lock_wait_seconds: 30
+cleanup_destroy_attempts: 3
+cleanup_destroy_wait_seconds: 30
+retry:
+  initial_backoff_seconds: 2
+  max_backoff_seconds: 60
+  max_attempts: 6
+providers:
+  vast:
+    api_key_pass_entry: CHANGE_ME
