@@ -5,11 +5,27 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.readiness import readiness
+from compute_ops.core.state.rental import MountLevel
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.unresolved_attempts import unresolved
 
 if TYPE_CHECKING:
     import sqlite3
+
+
+def readiness_gaps(db: sqlite3.Connection, attempt_id: str) -> tuple[str, ...]:
+    """Name the historical evidence a confirmed instance never completed."""
+    facts = readiness(db, attempt_id)
+    mounted = facts.volume is None or (
+        facts.mount_at is not None
+        and facts.achieved in (facts.required, MountLevel.EXACT)
+    )
+    gaps = (
+        ("SSH readiness", facts.ssh_at is None),
+        ("host-key pin", facts.pin_at is None),
+        ("volume mount verification", not mounted),
+    )
+    return tuple(name for name, missing in gaps if missing)
 
 
 def require_settled(db: sqlite3.Connection) -> None:
