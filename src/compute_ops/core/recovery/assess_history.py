@@ -68,11 +68,12 @@ def _work(item: ObservedOperation, installation: str) -> Iterator[Finding]:
 
 def _pins(evidence: ReportEvidence) -> Iterator[Finding]:
     """Block on a pin file change that was started and never settled."""
-    pending = {row.slot for row in evidence.records if row.pending is not None}
-    for row in evidence.inventory.slots:
-        if row.state is SlotState.REMOVING or row.slot in pending:
-            kind = ResourceKind.INSTANCE
-            yield Finding.target(Code.PENDING_PIN_CHANGE, kind, row.instance)
+    slots = evidence.inventory.slots
+    removing = (row.instance for row in slots if row.state is SlotState.REMOVING)
+    pending = evidence.inventory.facts.pending_pins
+    for instance in dict.fromkeys((*pending, *removing)):
+        kind = ResourceKind.INSTANCE
+        yield Finding.target(Code.PENDING_PIN_CHANGE, kind, instance)
 
 
 type Asked = dict[Key, list[tuple[Deletion, bool]]]

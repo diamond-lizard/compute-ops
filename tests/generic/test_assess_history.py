@@ -28,6 +28,7 @@ FREE = Bandwidth(Applicability.NOT_APPLICABLE)
 QUOTE = Quote("offer", "USD", InstanceTerms(10, Decimal("0.5"), FREE, FREE))
 NOTHING = (None,) * 11
 UNREADY = Readiness("a1", "op-1", MACHINE, *NOTHING)
+REMOVED = replace(UNREADY, gone_at=5)
 LIVE = replace(RUNNING, label=LABEL)
 
 
@@ -64,12 +65,18 @@ def test_listing_absence_alone_does_not_waive_readiness() -> None:
     assert [f.code for f in result.acknowledgements] == [Code.DISAPPEARED]
 
 
-def test_a_removed_record_waives_readiness() -> None:
-    assert classify(installed(operation(UNREADY))).verdict is Verdict.CLEAN
+def test_a_recorded_removal_of_the_attempt_waives_readiness() -> None:
+    assert classify(installed(operation(REMOVED))).verdict is Verdict.CLEAN
 
 
-def test_a_recorded_gone_outcome_waives_readiness() -> None:
-    gone = operation(UNREADY, deletion(outcome=DeleteOutcome.GONE))
+def test_a_removal_of_the_same_native_id_does_not_waive_readiness() -> None:
+    stale = operation(UNREADY, deletion(outcome=DeleteOutcome.FORGOTTEN))
+    result = classify(installed(stale))
+    assert [f.code for f in result.blockers] == [Code.INCOMPLETE_READINESS]
+
+
+def test_a_gone_attempt_that_is_still_recorded_only_disappeared() -> None:
+    gone = operation(REMOVED, deletion(outcome=DeleteOutcome.GONE))
     result = classify(installed(gone, records=(record(),)))
     assert result.verdict is Verdict.ACKNOWLEDGE
     assert [f.code for f in result.acknowledgements] == [Code.DISAPPEARED]

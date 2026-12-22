@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 import pytest
+from assessment_run_support import retiring
 from assessment_support import (
     DISK,
     LABEL,
@@ -76,9 +77,7 @@ def test_a_blocker_takes_precedence_over_a_survivor() -> None:
 def test_a_retired_fresh_volume_needs_retention_acknowledgement() -> None:
     snapshot = installed(records=(record(DISK),), live=(DISK_LIVE,))
     assert classify(snapshot).verdict is Verdict.CLEAN
-    (found,) = classify(
-        replace(snapshot, retired_volumes=frozenset({DISK}))
-    ).acknowledgements
+    (found,) = classify(retiring(snapshot, DISK)).acknowledgements
     assert (found.code, found.ref, found.size_gb) == (Code.STRANDED_VOLUME, DISK, 50)
 
 

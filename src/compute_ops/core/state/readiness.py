@@ -31,6 +31,7 @@ class Readiness:
     achieved: MountLevel | None
     evidence_revision: int | None
     completed_at: int | None
+    gone_at: int | None = None
 
     @property
     def ready(self) -> bool:
@@ -53,7 +54,7 @@ def readiness(db: sqlite3.Connection, attempt_id: str) -> Readiness:
         "SELECT a.op_id, a.provider, a.result_id, t.attached_volume_id, "
         "r.mount_path, r.required_level, s.bootstrap_endpoint, s.ssh_at, "
         "s.pin_confirmed_at, s.bootstrap_fingerprint, s.mount_at, s.achieved_level, "
-        "s.evidence_revision, s.completed_at FROM readiness s "
+        "s.evidence_revision, s.completed_at, a.gone_at FROM readiness s "
         "JOIN instance_terms t USING (attempt_id) JOIN attempt a USING (attempt_id) "
         "JOIN rental r ON r.op_id = a.op_id "
         "WHERE a.attempt_id = ? AND a.status = 'confirmed'",
@@ -77,6 +78,7 @@ def readiness(db: sqlite3.Connection, attempt_id: str) -> Readiness:
         achieved=MountLevel(row[11]) if row[11] is not None else None,
         evidence_revision=row[12],
         completed_at=row[13],
+        gone_at=row[14],
     )
 
 

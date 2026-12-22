@@ -16,14 +16,16 @@ if TYPE_CHECKING:
 
     from compute_ops.core.recovery.assess_coverage import Observed
     from compute_ops.core.recovery.assess_types import Installed
-    from compute_ops.core.reports.resource_keys import Key
     from compute_ops.core.state.deletions import Deletion
-    from compute_ops.core.state.readiness import Readiness
     from compute_ops.core.state.snapshots import ReportEvidence
 
 
 def _live(
-    base: Finding, asked: list[tuple[Deletion, bool]], *, stranded: bool
+    base: Finding,
+    asked: list[tuple[Deletion, bool]],
+    *,
+    returned: bool,
+    stranded: bool,
 ) -> Iterator[Finding]:
     old = [
         (intent, risk)
@@ -32,12 +34,16 @@ def _live(
     ]
     if old:
         spent = any(i.outcome is DeleteOutcome.EXHAUSTED for i, _ in old)
+        retired = any(i.retired_at is not None for i, _ in old)
+        ended = "retired" if retired else DeleteOutcome.GONE.value
         yield replace(
             base,
             code=Code.SURVIVING_TARGET,
-            detail="exhausted" if spent else "retired",
+            detail="exhausted" if spent else ended,
             may_take_effect=any(risk for _, risk in old),
         )
+    elif returned:
+        yield replace(base, code=Code.SURVIVING_TARGET, detail="reappeared")
     elif stranded:
         yield replace(base, code=Code.STRANDED_VOLUME)
 
@@ -49,9 +55,11 @@ def exposure_findings(snapshot: Installed, observed: Observed) -> Iterator[Findi
     # Retention leaves storage exposed, so a retained volume is disclosed too.
     stranded = {key_of(v, ResourceKind.VOLUME) for v in snapshot.retired_volumes}
     held = {
-        key_of(r.target.identity, r.target.kind) for r in evidence.inventory.resources
+        key_of(r.target.identity, r.target.kind): r.target.label
+        for r in evidence.inventory.resources
     }
-    for key in sorted(held | asked.keys() | stranded):
+    gone = {key_of(ref, kind) for ref, kind in evidence.inventory.facts.gone}
+    for key in sorted(held.keys() | asked.keys() | stranded):
         provider, kind, native = key
         ref = ResourceId(provider, native)
         base = Finding.target(Code.UNVERIFIED_TARGET, kind, ref)
@@ -62,28 +70,16 @@ def exposure_findings(snapshot: Installed, observed: Observed) -> Iterator[Findi
             cause = "after_destroy" if key in asked else "unexpected"
             yield replace(base, code=Code.DISAPPEARED, detail=cause)
         else:
-            yield from _live(base, asked.get(key, []), stranded=key in stranded)
+            # A renamed target is an ownership blocker, not a known survivor.
+            returned = key in gone and observed.rows[key].label == held[key]
+            old = asked.get(key, [])
+            yield from _live(base, old, returned=returned, stranded=key in stranded)
 
 
-def _recorded_removal(key: Key, facts: Readiness, evidence: ReportEvidence) -> bool:
-    """Only the state's own evidence of removal counts, never a listing alone."""
-    gone = (DeleteOutcome.DELETED, DeleteOutcome.GONE, DeleteOutcome.FORGOTTEN)
-    intents = (d for item in evidence.operations for d in item.work.deletions)
-    settled = any(
-        key_of(d.identity, d.kind) == key and d.outcome in gone for d in intents
-    )
-    return settled or not any(
-        r.attempt_id == facts.attempt_id and r.target.identity == facts.instance
-        for r in evidence.inventory.resources
-    )
-
-
-def readiness_findings(
-    evidence: ReportEvidence, observed: Observed
-) -> Iterator[Finding]:
-    """Waive a startup gap only by explicit retention or verified removal."""
+def readiness_findings(evidence: ReportEvidence) -> Iterator[Finding]:
+    """Waive a gap only by this attempt's recorded retention or removal."""
     for facts in (item.work.startup for item in evidence.operations):
-        if facts is None or facts.ready:
+        if facts is None or facts.ready or facts.gone_at is not None:
             continue
         kept = any(
             k.attempt_id == facts.attempt_id
@@ -91,9 +87,7 @@ def readiness_findings(
             and k.retained_at is not None
             for k in evidence.inventory.facts.retained
         )
-        key = key_of(facts.instance, ResourceKind.INSTANCE)
-        absent = observed.presence(key) is Presence.ABSENT
-        if not kept and not (absent and _recorded_removal(key, facts, evidence)):
+        if not kept:
             code = Code.INCOMPLETE_READINESS
             base = Finding.target(code, ResourceKind.INSTANCE, facts.instance)
             yield replace(base, attempt_id=facts.attempt_id, operation_id=facts.op_id)

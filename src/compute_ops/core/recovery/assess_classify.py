@@ -80,7 +80,7 @@ def classify(snapshot: Installed) -> Classification:
     found = chain(
         coverage_findings(snapshot),
         history_findings(evidence),
-        readiness_findings(evidence, observed),
+        readiness_findings(evidence),
         exposure_findings(snapshot, observed),
         claim_findings(evidence, observed),
         issue_findings((*reported, *operation_issues(evidence))),

@@ -82,13 +82,13 @@ class Finding:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Installed:
-    """A fresh listing of the installed snapshot and what the caller alone knows.
-
-    ``retired_volumes`` are recorded fresh volumes of rentals whose storage
-    cleanup was retired; the report frame does not carry that rental fact.
-    """
+    """A fresh listing of the installed snapshot and what the caller alone knows."""
 
     inventory: AccountInventory
     configured: frozenset[str]
     prefix: str
-    retired_volumes: frozenset[ResourceId] = frozenset()
+
+    @property
+    def retired_volumes(self) -> frozenset[ResourceId]:
+        """Name recorded fresh volumes that no automatic cleanup will remove."""
+        return self.inventory.evidence.inventory.facts.retired_volumes

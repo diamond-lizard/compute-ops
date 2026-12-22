@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
+from assessment_run_support import retiring
 from assessment_support import DISK, STORAGE, installed, record
 from report_inventory_rows import inst
 
@@ -86,8 +87,7 @@ def test_a_provider_known_only_from_archived_work_is_required() -> None:
 
 
 def test_a_retired_volume_makes_its_provider_required() -> None:
-    elsewhere = frozenset({ResourceId("other", "3")})
-    result = classify(replace(installed(), retired_volumes=elsewhere))
+    result = classify(retiring(installed(), ResourceId("other", "3")))
     assert {(f.code, f.provider) for f in result.blockers} == {
         (Code.UNCONFIGURED_PROVIDER, "other"),
         (Code.UNVERIFIED_TARGET, "other"),
