@@ -1,0 +1,20 @@
+# Provider boundaries. Type-guarded imports are architectural dependencies too.
+# List each concrete provider in both contracts when adding it. Do not use
+# providers.*, which would also match the shared compute_ops.providers.base.
+[importlinter]
+root_package = compute_ops
+exclude_type_checking_imports = False
+
+[importlinter:contract:core-providers]
+name = Core does not depend on concrete providers
+type = forbidden
+source_modules =
+    compute_ops.core
+forbidden_modules =
+    compute_ops.providers.vast
+
+[importlinter:contract:provider-independence]
+name = Concrete providers do not depend on each other
+type = independence
+modules =
+    compute_ops.providers.vast

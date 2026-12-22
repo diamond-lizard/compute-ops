@@ -5,7 +5,7 @@
 .NOTPARALLEL:
 
 .PHONY: help format-check format ruff ruff-fix mypy pytest ansible-lint yamllint
-.PHONY: structure imports lint test check
+.PHONY: structure imports boundaries lint test check
 .PHONY: check-persistent test-persistent pytest-persistent pytest-xfs-contracts pytest-xfs-parallel
 .PHONY: check-xfs-hybrid
 
@@ -23,6 +23,7 @@ help:
 	@echo '  ruff-fix          Apply available Ruff lint fixes in place'
 	@echo '  structure         Check source limits and test substitutions'
 	@echo '  imports           Check import cycles and dependencies on test code'
+	@echo '  boundaries        Check provider import boundaries'
 	@echo '  mypy              Type-check Python in strict mode'
 	@echo '  pytest            Run only the offline test suite'
 	@echo '  pytest-persistent Run only the offline suite on local disk'
@@ -77,7 +78,10 @@ structure:
 imports:
 	uv run python tests/quality/check_project.py imports
 
-lint: format-check ruff mypy structure imports ansible-lint yamllint
+boundaries:
+	uv run lint-imports --no-cache
+
+lint: format-check ruff mypy structure imports boundaries ansible-lint yamllint
 
 test: format-check ruff mypy pytest
 

@@ -60,3 +60,10 @@ dev = [
     "types-tqdm>=4.70.0.20260805",
     "yamllint>=1.38.0",
 ]
+
+[tool.pytest]
+testpaths = ["tests"]
+pythonpath = ["tests/generic"]
+addopts = ["-m", "not live"]
+strict_markers = true
+markers = ["live: opt-in, read-only call to a real provider"]

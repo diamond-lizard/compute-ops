@@ -81,7 +81,7 @@ class ModuleIndex:
         sibling = module_name(path.with_name(f"{local}.py"))
         if sibling in helpers:
             return (sibling,)
-        # tests/conftest.py explicitly puts this directory on the search path.
+        # pytest's pythonpath setting puts this directory on the search path.
         generic = f"tests.generic.{local}"
         if generic in helpers:
             return (generic,)
