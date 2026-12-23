@@ -53,9 +53,10 @@ It reads again each time it needs the answer.
 - **Personal accounts only.** Team keys are refused. They are recognised by the
   team ID Vast reports, so a key for which Vast reports none is treated as
   personal.
-- The key needs `user_read` and `instance_read` without constraints. Reading
-  charges may also need `billing_read`, and destroying probably also needs a
-  write permission (not established).
+- The key needs `user_read` and `instance_read` without constraints. Searching
+  offers, and therefore `setup-check`, needs `misc`. Reading charges may also
+  need `billing_read`. Vast documents `instance_write` for destroying instances
+  and volumes, which has not been tested with a limited key.
 - **A constrained key cannot be detected and may hide resources,** so a resource
   could look absent while it still bills. Before `forget`, confirm in the Vast
   console if you are unsure.

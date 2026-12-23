@@ -4,7 +4,7 @@ See the [README](../README.md) for what the project is, [setup](setup.md) for in
 
 ## Read this first
 
-Commands that depend on your Vast account first check that the API key belongs to a personal account. Team keys are refused; they are recognised by the team ID Vast reports, so a key for which Vast reports none is treated as personal. Destroying probably also needs a write permission (not established). Read [the account check](../README.md#the-account-check) for the permissions the key needs and for what the check cannot detect.
+Commands that depend on your Vast account first check that the API key belongs to a personal account. Team keys are refused; they are recognised by the team ID Vast reports, so a key for which Vast reports none is treated as personal. Searching offers, and therefore `setup-check`, needs the `misc` permission. Vast documents `instance_write` for destroying instances and volumes, which has not been tested with a limited key. Read [the account check](../README.md#the-account-check) for the permissions the key needs and for what the check cannot detect.
 
 | Command | What happens today |
 | --- | --- |
