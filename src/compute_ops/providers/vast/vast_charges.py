@@ -11,11 +11,12 @@ yet, while a row without bandwidth entries really did move nothing chargeable.
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from compute_ops.providers.vast.vast_charge_pages import DESCRIPTION, ledger_rows
 from compute_ops.providers.vast.vast_errors import MalformedResponseError
-from compute_ops.providers.vast.wire_numbers import approximate
+from compute_ops.providers.vast.wire_numbers import exact
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.vast_client import VastClient
@@ -25,17 +26,17 @@ if TYPE_CHECKING:
 class BandwidthCharges:
     """What vast.ai reports billing one contract for moving data, in dollars."""
 
-    down_dollars: float
-    up_dollars: float
+    down_dollars: Decimal
+    up_dollars: Decimal
 
 
-def item_amounts(items: Sequence[object], kind: str) -> list[float]:
+def item_amounts(items: Sequence[object], kind: str) -> list[Decimal]:
     """Return the dollar amounts a row's items carry for one charge type."""
-    amounts: list[float] = []
+    amounts: list[Decimal] = []
     for item in items:
         if not isinstance(item, Mapping) or item.get("type") != kind:
             continue
-        amount = approximate(item.get("amount"))
+        amount = exact(item.get("amount"))
         if amount is None:
             raise MalformedResponseError(
                 DESCRIPTION, f"a '{kind}' item carries no numeric amount"
@@ -58,8 +59,8 @@ def bandwidth_charges(
     (x-rate-limit threshold 1.0), whose refusals Recovery already retries like
     any other read, so nothing here adds pacing of its own.
     """
-    down = 0.0
-    up = 0.0
+    down = Decimal(0)
+    up = Decimal(0)
     matched = False
     source = f"instance-{contract_id}"
     for row in ledger_rows(client, since_unix, until_unix):
@@ -71,6 +72,6 @@ def bandwidth_charges(
             raise MalformedResponseError(
                 DESCRIPTION, "a matching charge row holds no item list"
             )
-        down += sum(item_amounts(items, "bwd"))
-        up += sum(item_amounts(items, "bwu"))
+        down = sum(item_amounts(items, "bwd"), down)
+        up = sum(item_amounts(items, "bwu"), up)
     return BandwidthCharges(down, up) if matched else None
