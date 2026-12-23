@@ -44,12 +44,12 @@ def _gone(gone: TargetGoneError, command: str) -> str:
     )
 
 
-def _unconfirmed(target: Target, reason: Exception, command: str) -> str:
+def _survivor(target: Target, command: str) -> str:
     repeat = f"`{command} destroy-{target.kind.value} {target.qualified}`"
     return (
-        f"{line_safe(reason)}. {target.kind.value} {target.qualified} is not "
-        "confirmed destroyed; it may still exist and be billing. Check "
-        f"`{command} status --all`, then run {repeat} if it remains."
+        f"{target.kind.value} {target.qualified} is not confirmed destroyed; it "
+        f"may still exist and be billing. Check `{command} status --all`, then "
+        f"run {repeat} if it remains."
     )
 
 
@@ -59,11 +59,16 @@ def destroy_reporting(
     consent: Confirmation,
     policy: DestroyPolicy,
 ) -> None:
-    """Destroy once agreed; a failure names what survives and what to do."""
+    """Destroy once agreed; a failure or interrupt names what may survive."""
     command = DEFAULT_TOOL_IDENTITY.command_name
     try:
         destroy(session, target, consent, policy)
     except TargetGoneError as gone:
         raise click.ClickException(_gone(gone, command)) from None
     except (PresenceUnknownError, RefusedError, StateError, VastApiError) as error:
-        raise click.ClickException(_unconfirmed(target, error, command)) from None
+        message = f"{line_safe(error)}. {_survivor(target, command)}"
+        raise click.ClickException(message) from None
+    except KeyboardInterrupt as interrupted:
+        stopped = f"destroy-{target.kind.value} was interrupted."
+        interrupted.add_note(f"{stopped} {_survivor(target, command)}")
+        raise

@@ -21,7 +21,7 @@ from compute_ops.providers.vast.vast_client import VastClient
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from compute_ops.cli.report_host import ReportHost
+    from compute_ops.cli.report_scope_ports import ScopeHost
     from compute_ops.config.provider_reads import ProviderReads
     from compute_ops.config.read_access import ReadAccess
     from compute_ops.core.reports.inventory_results import Scope
@@ -43,7 +43,7 @@ def _unavailable(name: str, cause: FailureCause, reason: str) -> Unavailable:
 
 def _source(
     stack: ExitStack,
-    machine: ReportHost,
+    machine: ScopeHost,
     name: str,
     access: ReadAccess,
     *,
@@ -70,7 +70,7 @@ def _source(
 
 @contextmanager
 def opened_scopes(
-    machine: ReportHost, reads: ProviderReads, *, charges: bool
+    machine: ScopeHost, reads: ProviderReads, *, charges: bool
 ) -> Iterator[tuple[Scope, ...]]:
     """Yield every configured provider's scope and close what was opened."""
     with ExitStack() as stack:

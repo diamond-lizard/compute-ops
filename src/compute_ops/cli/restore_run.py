@@ -10,8 +10,8 @@ import click
 
 from compute_ops.api_interaction import RestoreAnswers
 from compute_ops.api_outcomes import restore_exit
+from compute_ops.cli.durable_ancestor import durable_ancestor
 from compute_ops.cli.restore_access import opened_access
-from compute_ops.cli.restore_anchor import mount_point
 from compute_ops.cli.restore_assembly import install, resume
 from compute_ops.cli.restore_consent import TerminalAnswers
 from compute_ops.cli.restore_host import live_host
@@ -56,7 +56,7 @@ def _emit(lines: list[str], code: int, answers: TerminalAnswers) -> int:
 def _from(
     host: RestoreHost, access: Access, source: Path, config_file: Path | None
 ) -> int:
-    ancestor = mount_point(access.local.root, native_filesystem())
+    ancestor = durable_ancestor(access.local.root, native_filesystem())
     answers = TerminalAnswers(host.confirmation, ancestor)
     asked = RestoreAnswers(answers, answers, host.pins)
     found = install(access, source, ancestor, asked, config_file)

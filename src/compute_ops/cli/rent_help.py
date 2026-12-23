@@ -15,6 +15,11 @@ The terms are shown before anything is sent. --yes consents to the rental only:
 it never acknowledges outstanding charges or chooses to retry an unresolved
 create, which are asked at a terminal.
 
+Where the state directory holds no state yet, a terminal question first asks to
+create it for the proven Vast account and to declare that the named directory
+above it survives a crash. --yes does not answer it. Without a proven account
+owner nothing is created.
+
 \b
 Exit codes: 0 the instance is ready, 1 refused, failed or not ready,
 2 invalid usage.

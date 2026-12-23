@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import click
 
 from compute_ops.api_inputs import AdoptRequest
+from compute_ops.cli.action_binding import bind_absent_state
 from compute_ops.cli.resource_action_run import loaded, opened, reported, settings
 from compute_ops.config.state_selection import StateOperation
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
@@ -47,5 +48,6 @@ def run_adopt(
         machine, inputs = loaded(host, config_file)
         found = settings(inputs, StateOperation.ADOPT, ref[0])
         with opened(machine, found, ref[0]) as session:
+            bind_absent_state(session, machine.session.confirmation)
             result = adopt(session, request, machine.session.confirmation)
     click.echo("\n".join(_summary(request, result)))

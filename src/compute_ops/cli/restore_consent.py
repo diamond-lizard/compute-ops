@@ -30,9 +30,10 @@ if TYPE_CHECKING:
 
 def _declaration(ancestor: Path | None) -> str:
     return (
-        f"Answering yes also declares that {ancestor}, the mount point of the "
-        "state directory, is on a local disk that survives a crash. Every "
-        "directory below it on the way to the state is synced."
+        f"Answering yes also declares that {ancestor} is on a local disk and "
+        "already survives a crash. It is as far up the state directory's mount "
+        "as directories can be read. Nothing above it is synced; every "
+        "directory below it on the way to the state is."
     )
 
 

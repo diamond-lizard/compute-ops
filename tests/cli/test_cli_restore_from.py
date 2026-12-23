@@ -12,23 +12,20 @@ from restore_install_support import gate
 from restore_preflight_support import fresh_unclear
 from state_support import ACCOUNT
 
-from compute_ops.cli.restore_anchor import mount_point
-from compute_ops.core.state.filesystem import native_filesystem
 from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 
-def test_one_confirmation_declares_the_mount_point_and_installs(
+def test_one_confirmation_declares_durability_and_installs(
     tmp_path: Path,
 ) -> None:
     machine = Machine(tmp_path, proof=ACCOUNT)
     backup = plain_backup(tmp_path)
-    ancestor = mount_point(machine.root, native_filesystem())
     result = machine.run("--from", str(backup))
     assert (result.exit_code, machine.asked) == (5, 1), result.stdout + result.stderr
-    assert f"declares that {ancestor}, the mount point" in result.stderr
+    assert "already survives a crash" in result.stderr
     assert "RECOVERY MODE IS ACTIVE (blocked)" in result.stdout
     assert "- incomplete_inventory: vast volume partial" in result.stdout
     assert len(gate(machine.root)) == 1

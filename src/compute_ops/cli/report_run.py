@@ -11,7 +11,6 @@ from compute_ops.cli.marketplace import read_inputs
 from compute_ops.cli.marketplace_errors import refusals
 from compute_ops.cli.report_host import live_report_host
 from compute_ops.cli.report_key import pin_key_path
-from compute_ops.cli.report_sources import opened_scopes
 from compute_ops.config.state_inputs import resolve_state
 from compute_ops.config.state_selection import StateOperation, StateRequest
 from compute_ops.core.reports.report_billing_types import ChargeRequest
@@ -66,7 +65,7 @@ def _observe(
     billing = None if days is None else ChargeRequest(now=now, lookback_days=days)
     key = pin_key_path(inputs, found)
     links = None if key is None else ConnectionSetup(key, KeygenReader(machine.run))
-    with opened_scopes(machine, reads, charges=asked.charges) as scopes:
+    with machine.scopes(machine, reads, charges=asked.charges) as scopes:
         report = build_report(
             found.state_dir,
             scopes,

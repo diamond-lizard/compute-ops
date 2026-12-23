@@ -2,12 +2,11 @@
 # Imported by compute_ops.cli.restore_run to compose the core restoration calls.
 """Supply ports only; installation and assessment policy stay in the library."""
 
-from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
-from compute_ops.api_restore import _Accounts
 from compute_ops.api_storage import DurableStorage, qualified_storage
 from compute_ops.core.recovery.assess_ports import AssessPorts
 from compute_ops.core.recovery.install_ports import InstallPorts, RestoreInput
@@ -15,6 +14,7 @@ from compute_ops.core.recovery.restore_run import restore_state
 from compute_ops.core.recovery.resume_run import resume_recovery
 from compute_ops.core.reports.inventory_results import Unavailable
 from compute_ops.providers.base.provider_failures import ProviderFailure
+from compute_ops.providers.vast.incoming_account import IncomingAccounts
 from compute_ops.providers.vast.report_inventory import PROVIDER, report_inventory
 
 if TYPE_CHECKING:
@@ -24,23 +24,14 @@ if TYPE_CHECKING:
     from compute_ops.core.recovery.restore_results import RestoreResult
     from compute_ops.core.reports.inventory_results import Scope
     from compute_ops.maintenance import FindingsPrompter
-    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
-@dataclass(frozen=True, slots=True)
-class _IncomingAccounts:
+def _incoming(access: Access) -> IncomingAccounts:
     """Answer from the session when there is one, else with why there is none."""
-
-    access: Access
-
-    def verify(
-        self, provider: str, expected: str
-    ) -> VerifiedAccount | ProviderFailure | None:
-        """Report what is proven now for the incoming account."""
-        session = self.access.session
-        if not isinstance(session, ProviderFailure):
-            return _Accounts(session).verify(provider, expected)
-        return session if provider == PROVIDER else None
+    session = access.session
+    if isinstance(session, ProviderFailure):
+        return IncomingAccounts(lambda: session)
+    return IncomingAccounts(partial(session.verify, session.client))
 
 
 def _assessment(
@@ -70,7 +61,7 @@ def install(
 ) -> RestoreResult:
     """Install ``backup`` under the declared ancestor and assess it at once."""
     storage = qualified_storage(DurableStorage(ancestor))
-    ports_in = _IncomingAccounts(access)
+    ports_in = _incoming(access)
     with TemporaryDirectory(prefix="compute-ops-restore-") as scratch:
         request = RestoreInput(
             root=access.local.root,

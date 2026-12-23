@@ -44,6 +44,7 @@ class Desk:
     entries: list[str] = field(default_factory=list)
     prompts: list[str] = field(default_factory=list)
     during: Callable[[], object] | None = None
+    sleep: Callable[[float], None] = lambda _: None
 
     def ask(self, prompt: str) -> str:
         """Act as scripted, then reply; having no reply left is the end of input."""
@@ -66,7 +67,7 @@ class Desk:
         clock = count(5000).__next__
         opener = opening(self.wire)
         session = ActionHost(market, lambda _: self.proof, opener, said, clock)
-        return ResourceHost(session, self.run, lambda _: None, self.folder)
+        return ResourceHost(session, self.run, self.sleep, self.folder)
 
     def invoke(
         self,
@@ -81,4 +82,4 @@ class Desk:
         path = self.folder / "config.yml"
         path.write_text(json.dumps(config), encoding="utf-8")
         command = build(self.host)
-        return CliRunner().invoke(command, ["--config-file", str(path), *args])
+        return CliRunner().invoke(command, [*args, "--config-file", str(path)])

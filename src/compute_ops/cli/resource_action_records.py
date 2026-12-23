@@ -21,8 +21,10 @@ if TYPE_CHECKING:
 
 _ADOPT_HELP = """Record an existing tool-labelled resource in local state.
 
-Give exactly one of --instance or --volume. The account is only read. The
-disposition is shown and confirmed at a terminal; there is no --yes.
+Give exactly one of --instance or --volume. The account is only read. With no
+local state yet, a separate terminal question first declares its disk durable
+and creates it; it stays even if adoption is then refused. The disposition is
+shown and confirmed at a terminal; there is no --yes.
 
 \b
 Exit codes: 0 recorded, 1 refused or declined, 2 invalid usage.

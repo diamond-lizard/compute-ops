@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from compute_ops.api_interaction import Askers
+from compute_ops.cli.action_binding import bind_absent_state
 from compute_ops.cli.action_session import opened_session
 from compute_ops.cli.marketplace_errors import refusals
 from compute_ops.cli.rent_host import live_rent_host
@@ -48,6 +49,7 @@ def _rent(
     request = rent_request(machine, found, selected, access.retry.max_attempts)
     tools = rental_tools(machine, found)
     with opened_session(machine.actions, found.state_dir, access) as session:
+        bind_absent_state(session, machine.actions.confirmation)
         askers = _askers(machine, yes=yes)
         warn_before_rent(session)
         with interruption_notice():

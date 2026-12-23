@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from fake_transport import Answer
 
 DESTROY = partial(destroy_command, "instance")
+DESTROY_VOLUME = partial(destroy_command, "volume")
 
 
 def desk(place: Site, folder: Path, *answers: Answer) -> Desk:

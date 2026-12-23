@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Imported by the report CLI tests: real commands and state, scripted outside world.
-"""Only the provider wire, credential store, account owner and clock are fakes."""
+"""Fakes stand in for the outside world; a test may also supply typed scopes."""
 
 import json
 from contextlib import contextmanager
@@ -15,6 +15,7 @@ from click.testing import CliRunner
 from compute_ops.cli.marketplace import Host
 from compute_ops.cli.report import reconcile_command, status_command
 from compute_ops.cli.report_host import ReportHost, live_report_host
+from compute_ops.cli.report_sources import opened_scopes
 from compute_ops.core.command_runner import run_command
 from compute_ops.providers.vast.setup_provider_probe import SetupServices
 
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
 
     from click.testing import Result
 
+    from compute_ops.cli.report_scope_ports import ScopeOpener
     from compute_ops.core.credential_errors import CredentialError
     from compute_ops.providers.base.verified_account import VerifiedAccount
     from compute_ops.providers.vast.vast_client import VastClient
@@ -37,6 +39,7 @@ class Machine:
     root: Path
     proof: VerifiedAccount | None = None
     wire: Listings = field(default_factory=Listings)
+    scopes: ScopeOpener = opened_scopes
     key_error: CredentialError | None = None
     transport_error: OSError | None = None
     entries: list[str] = field(default_factory=list)
@@ -68,7 +71,8 @@ class Machine:
         services = SetupServices(self.read_key, self.transport)
         verify = live_report_host().verify if self.proof is None else self.verify
         now = datetime(2026, 1, 1, tzinfo=UTC)
-        return ReportHost(Host({}, services), verify, run_command, lambda: now)
+        market = Host({}, services)
+        return ReportHost(market, verify, run_command, lambda: now, self.scopes)
 
     def config(self, **settings: object) -> dict[str, object]:
         """Return usable report settings with the given replacements."""
