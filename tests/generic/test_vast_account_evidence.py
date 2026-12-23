@@ -35,7 +35,9 @@ def test_user_identity_has_no_coercion_or_zero_sentinel(value: object) -> None:
 def test_registration_is_read_only_and_rechecked_after_key_removal() -> None:
     user = ok('{"id": 42}')
     key = public_key(b"a")
-    registered = ok(json.dumps([{"user_id": 42, "key": key + " provider-comment"}]))
+    registered = ok(
+        json.dumps([{"user_id": 42, "public_key": key + " provider-comment"}])
+    )
     transport = ScriptedTransport([user, registered, user, ok("[]")])
     client = scripted_client(transport)
     assert has_registered_key(client, key + " local-comment")
@@ -56,16 +58,16 @@ def test_registration_is_read_only_and_rechecked_after_key_removal() -> None:
     [
         None,
         {"user_id": 42},
-        {"user_id": "42", "key": public_key(b"b")},
-        {"user_id": 74, "key": public_key(b"b")},
-        {"user_id": 42, "key": "ssh-ed25519 !!"},
+        {"user_id": "42", "public_key": public_key(b"b")},
+        {"user_id": 74, "public_key": public_key(b"b")},
+        {"user_id": 42, "public_key": "ssh-ed25519 !!"},
     ],
 )
 def test_partial_or_wrong_user_registration_cannot_confirm_a_match(
     bad_row: object,
 ) -> None:
     key = public_key(b"a")
-    reply = [{"user_id": 42, "key": key}, bad_row]
+    reply = [{"user_id": 42, "public_key": key}, bad_row]
     transport = ScriptedTransport([ok('{"id": 42}'), ok(json.dumps(reply))])
     with pytest.raises(MalformedResponseError):
         has_registered_key(scripted_client(transport), key)

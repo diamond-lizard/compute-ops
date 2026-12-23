@@ -185,10 +185,11 @@ The key is taken from the first line of the entry, when a command needs it, and
 is sent to the provider by commands that contact it. Only personal accounts are
 supported; team keys are refused. They are recognised by the team ID Vast
 reports, so a key for which Vast reports none is treated as personal. The key
-needs `user_read` and `instance_read` without constraints, reading charges may
-also need `billing_read`, and destroying probably also needs a write permission
-(not established). A constrained key cannot be detected and may hide resources.
-See
+needs `user_read` and `instance_read` without constraints. Searching offers, and
+therefore `setup-check`, needs `misc`. Reading charges may also need
+`billing_read`. Vast documents `instance_write` for destroying instances and
+volumes, which has not been tested with a limited key. A constrained key cannot
+be detected and may hide resources. See
 [the account check](../README.md#the-account-check).
 
 `ssh_private_key_path` names the private key. Its public half must be next to

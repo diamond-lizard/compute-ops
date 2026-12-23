@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING, Protocol
 
 from compute_ops.core.check_results import failed, not_attempted, passed
+from compute_ops.core.registration_advice import unverified
 from compute_ops.core.search import InstanceQuery, search_instances
 from compute_ops.providers.base.key_registration import registration_matches
 from compute_ops.providers.base.marketplace import Marketplace
@@ -76,8 +77,8 @@ def _registration(
         return not_attempted(name, "no readable configured SSH public key")
     try:
         found = registration_matches(key, provider.list_ssh_keys)
-    except ProviderCallError, ValueError:
-        return failed(name, f"registration could not be verified; retry {command}")
+    except (ProviderCallError, ValueError) as error:
+        return failed(name, unverified(error, command))
     if not found:
         return failed(
             name,

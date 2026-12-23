@@ -55,7 +55,7 @@ class Wire:
         """Start with one suitable offer, the operator's key and no instance."""
         self.offers: list[dict[str, object]] = [dict(OFFER)]
         self.rooms: list[dict[str, object]] = [dict(ROOM)]
-        self.keys: list[object] = [{"user_id": USER, "key": PUBKEY}]
+        self.keys: list[object] = [{"user_id": USER, "public_key": PUBKEY}]
         self.reply: HttpResponse | NetworkFailureError = CREATED
         self.lands = True
         self.record: dict[str, object] | None = None

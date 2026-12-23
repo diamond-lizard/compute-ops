@@ -55,9 +55,9 @@ def registration_responses(mode: Registration, token: str) -> ScriptedTransport:
         return ScriptedTransport([user, refused(403, "scope", f"key {token} refused")])
     rows: list[dict[str, object]] = []
     if mode is not Registration.MISSING:
-        rows.append({"user_id": VAST_USERS[0], "key": PUBLIC + " in-directory"})
+        rows.append({"user_id": VAST_USERS[0], "public_key": PUBLIC + " in-directory"})
     if mode is Registration.WRONG_USER:
-        rows.append({"user_id": VAST_USERS[-1], "key": PUBLIC})
+        rows.append({"user_id": VAST_USERS[-1], "public_key": PUBLIC})
     if mode is Registration.MALFORMED:
-        rows.append({"user_id": VAST_USERS[0], "key": None})
+        rows.append({"user_id": VAST_USERS[0], "public_key": None})
     return ScriptedTransport([user, ok(json.dumps(rows))])
