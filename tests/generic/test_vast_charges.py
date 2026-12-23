@@ -1,6 +1,7 @@
 """Tests for reading vast.ai's own ledger of bandwidth charges."""
 
 import json
+from decimal import Decimal
 from urllib.parse import parse_qs, urlsplit
 
 from fake_client import scripted_client
@@ -41,7 +42,9 @@ def test_one_page_sums_both_directions_for_its_contract() -> None:
     ]
     transport = ScriptedTransport([ok(page(rows, None))])
     charges = bandwidth_charges(scripted_client(transport), CONTRACT, SINCE, UNTIL)
-    assert charges == BandwidthCharges(down_dollars=0.512, up_dollars=0.128)
+    assert charges == BandwidthCharges(
+        down_dollars=Decimal("0.512"), up_dollars=Decimal("0.128")
+    )
 
 
 def test_the_window_and_type_travel_inside_the_filters() -> None:
@@ -60,7 +63,9 @@ def test_a_second_page_is_followed_until_the_cursor_runs_out() -> None:
     second = page([source_row("instance-9", {"bwu": 0.75})], None)
     transport = ScriptedTransport([ok(first), ok(second)])
     charges = bandwidth_charges(scripted_client(transport), CONTRACT, SINCE, UNTIL)
-    assert charges == BandwidthCharges(down_dollars=0.25, up_dollars=0.75)
+    assert charges == BandwidthCharges(
+        down_dollars=Decimal("0.25"), up_dollars=Decimal("0.75")
+    )
     assert len(transport.requests) == 2
     assert query_of(transport, 1)["after_token"] == "more"
 
@@ -76,4 +81,4 @@ def test_a_matched_row_without_bandwidth_entries_reads_as_zeroes() -> None:
     row = source_row("instance-9", {"gpu": 4.0, "disk": 2.0})
     transport = ScriptedTransport([ok(page([row], None))])
     charges = bandwidth_charges(scripted_client(transport), CONTRACT, SINCE, UNTIL)
-    assert charges == BandwidthCharges(down_dollars=0.0, up_dollars=0.0)
+    assert charges == BandwidthCharges(down_dollars=Decimal(0), up_dollars=Decimal(0))
