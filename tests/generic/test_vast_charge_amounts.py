@@ -10,15 +10,15 @@ from compute_ops.providers.vast.vast_charges import BandwidthCharges, bandwidth_
 from compute_ops.providers.vast.vast_errors import MalformedResponseError
 
 
-def page(item: str, token: str) -> str:
+def page(item: str, token: str, total: int = 1) -> str:
     """Return one charges page whose single row holds the given item."""
     row = f'{{"source": "instance-9", "items": [{item}]}}'
-    return f'{{"results": [{row}], "next_token": {token}}}'
+    return f'{{"results": [{row}], "total": {total}, "next_token": {token}}}'
 
 
 def test_amounts_on_separate_pages_add_up_exactly() -> None:
-    first = page('{"type": "bwd", "amount": 0.1}', '"more"')
-    second = page('{"type": "bwd", "amount": 0.2}', "null")
+    first = page('{"type": "bwd", "amount": 0.1}', '"more"', 2)
+    second = page('{"type": "bwd", "amount": 0.2}', "null", 2)
     transport = ScriptedTransport([ok(first), ok(second)])
     charges = bandwidth_charges(scripted_client(transport), 9, 0, 1)
     assert charges == BandwidthCharges(Decimal("0.3"), Decimal(0))

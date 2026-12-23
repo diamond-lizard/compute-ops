@@ -2,7 +2,8 @@
 
 The recorded accepted price and label come from one guarded read of the state,
 which is checked again after the provider has answered. Callers can identify
-work on any live instance, independently of those records.
+work on any live instance, independently of those records. Billed bandwidth is
+information only: failing to read it is said in the warning and stops nothing.
 """
 
 from typing import TYPE_CHECKING
@@ -21,10 +22,13 @@ from compute_ops.providers.vast.instance_preview_costs import detail
 from compute_ops.providers.vast.instance_start import started_at
 from compute_ops.providers.vast.instance_states import absent_for_destroy
 from compute_ops.providers.vast.vast_charges import bandwidth_charges
+from compute_ops.providers.vast.vast_errors import VastApiError
 from compute_ops.providers.vast.vast_instances import get_instance
 
 if TYPE_CHECKING:
     from compute_ops.core.state_access import StateAccess
+    from compute_ops.providers.base.provider_failures import FailureCause
+    from compute_ops.providers.vast.vast_charges import BandwidthCharges
     from compute_ops.providers.vast.vast_client import VastClient
     from compute_ops.providers.vast.vast_payloads import Record
 
@@ -69,11 +73,14 @@ def instance_preview_for(
     _require_requested(record, instance_vast_id)
     work = () if running_work is None else running_work(instance_vast_id)
     started = started_at(record)
-    bandwidth = (
-        None
-        if started is None
-        else bandwidth_charges(client, instance_vast_id, int(started), int(now))
-    )
+    bandwidth: BandwidthCharges | FailureCause | None = None
+    if started is not None:
+        try:
+            bandwidth = bandwidth_charges(
+                client, instance_vast_id, int(started), int(now)
+            )
+        except VastApiError as error:
+            bandwidth = error.provider_failure.cause
     require_unchanged(access, seen)
     return DestructionPreview(
         what=f"instance {instance_vast_id}",

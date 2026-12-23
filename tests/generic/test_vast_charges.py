@@ -13,11 +13,12 @@ CONTRACT = 9
 SINCE, UNTIL = 1_787_000_000, 1_787_007_200
 
 
-def page(rows: list[str], token: str | None) -> str:
-    """Return one charges page holding the given rows and cursor."""
+def page(rows: list[str], token: str | None, total: int | None = None) -> str:
+    """Return one charges page; its total is its own rows unless more follow."""
     listed = ", ".join(rows)
     ending = f'"next_token": "{token}"' if token else '"next_token": null'
-    return f'{{"results": [{listed}], {ending}}}'
+    count = len(rows) if total is None else total
+    return f'{{"results": [{listed}], "total": {count}, {ending}}}'
 
 
 def source_row(source: str, amounts: dict[str, float]) -> str:
@@ -59,8 +60,8 @@ def test_the_window_and_type_travel_inside_the_filters() -> None:
 
 
 def test_a_second_page_is_followed_until_the_cursor_runs_out() -> None:
-    first = page([source_row("instance-9", {"bwd": 0.25})], "more")
-    second = page([source_row("instance-9", {"bwu": 0.75})], None)
+    first = page([source_row("instance-9", {"bwd": 0.25})], "more", 2)
+    second = page([source_row("instance-9", {"bwu": 0.75})], None, 2)
     transport = ScriptedTransport([ok(first), ok(second)])
     charges = bandwidth_charges(scripted_client(transport), CONTRACT, SINCE, UNTIL)
     assert charges == BandwidthCharges(
