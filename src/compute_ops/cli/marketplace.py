@@ -8,15 +8,14 @@ from typing import TYPE_CHECKING
 
 from compute_ops.config.location import config_path
 from compute_ops.config.resolve import load_inputs
-from compute_ops.providers.vast.credentials import read_api_key
-from compute_ops.providers.vast.httpx_transport import open_transport
-from compute_ops.providers.vast.setup_provider_probe import SetupServices
+from compute_ops.providers.vast.setup_provider_probe import live_setup_services
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
     from compute_ops.config.effective_values import Inputs
+    from compute_ops.providers.vast.setup_provider_probe import SetupServices
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,7 +28,7 @@ class Host:
 
 def live_host() -> Host:
     """Use this process's environment, ``pass`` and an HTTPS transport."""
-    return Host(os.environ, SetupServices(read_api_key, open_transport))
+    return Host(os.environ, live_setup_services())
 
 
 def read_inputs(

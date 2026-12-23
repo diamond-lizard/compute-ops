@@ -34,7 +34,8 @@ def rent(
 ) -> RentResult:
     """Rent exactly the named quote and wait until it is ready or settled.
 
-    Spends money. Read ``status``: only ``RENTED`` is a ready rental.
+    Spends money. Read ``status``: only ``RENTED`` is a ready rental. Raises
+    ``SelectionError`` while instance creation on Vast is not verified.
     """
     wiring = VastRentalWiring(
         session.client,
@@ -44,6 +45,7 @@ def rent(
         tools.waiting,
         tools.runner,
         tools.reader,
+        session.instance_creation,
     )
     return rent_vast(wiring, session.state, request, askers)
 
@@ -62,7 +64,7 @@ def adopt(
 def forget(
     session: VastSession, target: Target, confirmation: Confirmation
 ) -> list[str]:
-    """Discard the record of a resource proven absent, and return what went."""
+    """Discard the record of a resource not listed, and return what went."""
     port = VastDeletionPort(session.client)
     return forget_vanished(port, session.state, target, confirmation)
 

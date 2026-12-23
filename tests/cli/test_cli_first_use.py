@@ -45,7 +45,7 @@ def test_an_unproven_owner_is_refused_without_a_question(tmp_path: Path) -> None
     root = tmp_path / "fresh"
     done = machine.run("vast:77", "--yes", state_dir=str(root))
     assert done.exit_code == 1
-    assert "cannot be proven" in done.stderr
+    assert "could not be shown to belong" in done.stderr
     assert DECLARATION not in done.stderr
     assert not root.exists()
 

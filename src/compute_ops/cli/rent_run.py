@@ -24,6 +24,7 @@ from compute_ops.config.location import config_path
 from compute_ops.config.rent_inputs import resolve_rent
 from compute_ops.config.resolve import load_inputs
 from compute_ops.lifecycle import rent
+from compute_ops.providers.vast.creation_gate import require_instance_creation
 from compute_ops.providers.vast.ssh_access import check_private_key
 
 if TYPE_CHECKING:
@@ -49,6 +50,7 @@ def _rent(
     request = rent_request(machine, found, selected, access.retry.max_attempts)
     tools = rental_tools(machine, found)
     with opened_session(machine.actions, found.state_dir, access) as session:
+        require_instance_creation(enabled=session.instance_creation)
         bind_absent_state(session, machine.actions.confirmation)
         askers = _askers(machine, yes=yes)
         warn_before_rent(session)

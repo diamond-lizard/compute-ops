@@ -2,6 +2,7 @@
 # Read the authenticated Vast user and that user's registered public keys.
 """Read account evidence without administering keys or asserting inventory ownership."""
 
+from collections.abc import Mapping
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -17,20 +18,28 @@ from compute_ops.providers.vast.vast_payloads import text_under, whole_number_un
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.vast_client import VastClient
+    from compute_ops.providers.vast.vast_payloads import Record
 
 
 USER_PATH = "/api/v0/users/current/"
 KEY_DESCRIPTION = "read Vast SSH key registration"
 
 
-def current_user_id(client: VastClient) -> int:
-    """Return the authenticated user ID, not proof of the inventory owner."""
+def current_user(client: VastClient) -> tuple[Record, int]:
+    """Read one authenticated-user reply and the positive user ID it holds."""
     description = "read the authenticated Vast user"
     reply = client.perform(ApiCall(CallKind.READ, "GET", USER_PATH, description))
+    if not isinstance(reply, Mapping):
+        raise MalformedResponseError(description, "the answer was not a record")
     user_id = whole_number_under(reply, "id", description)
     if user_id <= 0:
         raise MalformedResponseError(description, "invalid user identifier")
-    return user_id
+    return reply, user_id
+
+
+def current_user_id(client: VastClient) -> int:
+    """Return the authenticated user ID, not proof of the inventory owner."""
+    return current_user(client)[1]
 
 
 def _registered_key(record: object, user_id: int) -> str:

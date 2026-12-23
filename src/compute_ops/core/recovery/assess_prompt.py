@@ -34,7 +34,7 @@ def resume_command(tool: ToolIdentity, config: Path | None) -> tuple[str, ...]:
 def forget_commands(
     findings: tuple[Finding, ...], tool: ToolIdentity, config: Path | None
 ) -> tuple[tuple[str, ...], ...]:
-    """Offer the kind-specific removal of each record confirmed absent."""
+    """Offer the kind-specific removal of each record not listed."""
     gone = (
         (found.kind, found.ref) for found in findings if found.code is Code.DISAPPEARED
     )

@@ -16,8 +16,9 @@ from compute_ops.providers.base.key_registration import (
     key_material,
     registration_matches,
 )
-from compute_ops.providers.base.provider_failures import ProviderFailure
+from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
+from compute_ops.providers.base.verified_account import UNPROVEN_KEY
 
 if TYPE_CHECKING:
     import sqlite3
@@ -44,6 +45,8 @@ def verified_account(
     """Verify the account at the provider, outside SQL, then against the binding."""
     proof = check_access()
     if isinstance(proof, ProviderFailure):
+        if proof.cause is FailureCause.OWNER_PROOF_UNAVAILABLE:
+            refuse(Refusal.ACCOUNT, UNPROVEN_KEY)
         text = f"account verification failed ({proof.cause.value}); check credentials"
         refuse(Refusal.ACCOUNT, text)
     if proof.provider != name:

@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 
 class ScopeHost(Protocol):
-    """The provider services and inventory-owner proof a scope may borrow."""
+    """The provider services and account verifier a scope may borrow."""
 
     @property
     def market(self) -> Host:

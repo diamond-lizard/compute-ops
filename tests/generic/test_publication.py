@@ -53,16 +53,18 @@ def test_first_binding_and_same_account_rotation(tmp_path: Path) -> None:
     assert inspect_installation(root).observed == first
 
 
-@pytest.mark.parametrize("proof", [None, SECOND])
+@pytest.mark.parametrize(
+    ("proof", "reason"),
+    [
+        (None, "could not be shown to belong to a personal account"),
+        (SECOND, "First use requires verified Vast inventory ownership"),
+    ],
+)
 def test_no_stage_without_owner_verification(
-    tmp_path: Path,
-    proof: VerifiedAccount | None,
+    tmp_path: Path, proof: VerifiedAccount | None, reason: str
 ) -> None:
     root = tmp_path / "state"
-    with (
-        writer(root, create=True) as owner,
-        pytest.raises(StateError, match=r"Verify|Vast"),
-    ):
+    with writer(root, create=True) as owner, pytest.raises(StateError, match=reason):
         ensure_bound(owner, storage(tmp_path), lambda: proof)
     assert {p.name for p in root.iterdir()} == {WRITER, GUARD}
 

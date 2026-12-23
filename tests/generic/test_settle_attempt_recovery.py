@@ -29,11 +29,11 @@ OTHER = VerifiedAccount("vast", "0002:other", 1)
 NEGATIVE = CompleteNegative()
 # proofs in order, the lookup's provider, the refusal and the lookups reached
 CASES = [
-    ((None,), "vast", "Verify the provider", 0),
+    ((None,), "vast", "could not be shown", 0),
     ((OTHER,), "vast", "binding mismatch", 0),
     ((ACCOUNT,), "another", "No paired", 0),
     ((ACCOUNT, OTHER), "vast", "binding mismatch", 1),
-    ((ACCOUNT, None), "vast", "Verify the provider", 1),
+    ((ACCOUNT, None), "vast", "could not be shown", 1),
 ]
 
 

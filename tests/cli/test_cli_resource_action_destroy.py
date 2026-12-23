@@ -47,7 +47,7 @@ def test_an_unproven_account_is_refused_without_requests(
     at.proof = None
     done = at.invoke(DESTROY, "vast:9", "--yes")
     assert done.exit_code == 1
-    assert "Verify the provider account" in done.stderr
+    assert "could not be shown to belong" in done.stderr
     assert sent(at) == []
 
 

@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 def test_no_file_without_verification_or_ownership(tmp_path: Path) -> None:
     path = tmp_path / "state.sqlite"
-    with pytest.raises(StateError, match="Verify"):
+    with pytest.raises(StateError, match="could not be shown"):
         initialize(path, PrivateWriter(tmp_path), None)
     with pytest.raises(PermissionError, match="Wrong writer"):
         initialize(path, PrivateWriter(tmp_path / "other"), ACCOUNT)
@@ -39,7 +39,10 @@ def test_changed_and_unverified_accounts_block_writes(tmp_path: Path) -> None:
     wrong = replace(ACCOUNT, account_id="1:owner")
     with pytest.raises(StateError, match="mismatch"), change(path, owner, first, wrong):
         pytest.fail("wrong account admitted")
-    with pytest.raises(StateError, match="Verify"), change(path, owner, first, None):
+    with (
+        pytest.raises(StateError, match="could not be shown"),
+        change(path, owner, first, None),
+    ):
         pytest.fail("unverified account admitted")
     assert observed(path) == first
     with snapshot(path) as db:

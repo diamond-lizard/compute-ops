@@ -15,6 +15,8 @@ from compute_ops.api_outcomes import (
 )
 from compute_ops.cli.restore_blocker_text import blocker_lines
 from compute_ops.cli.restore_recovery_text import recovery_lines
+from compute_ops.providers.base.provider_failures import FailureCause
+from compute_ops.providers.base.verified_account import UNPROVEN_KEY
 
 if TYPE_CHECKING:
     from compute_ops.api_outcomes import (
@@ -56,9 +58,12 @@ def _account(found: IncomingUnverified | IncomingMismatch) -> str:
             f"The {found.provider} credentials belong to account {found.found}, but "
             f"the backup is bound to {found.expected}; nothing was installed."
         )
-    cause = "no owner proof" if found.cause is None else found.cause.value
+    if found.cause in (None, FailureCause.OWNER_PROOF_UNAVAILABLE):
+        why = f". {UNPROVEN_KEY}"
+    else:
+        why = f" ({found.cause.value})"
     return (
-        f"Cannot verify the incoming {found.provider} account ({cause}); "
+        f"Cannot verify the incoming {found.provider} account{why}; "
         "nothing was installed."
     )
 

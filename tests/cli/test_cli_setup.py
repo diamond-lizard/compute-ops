@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # Run on the host with: pytest tests/cli/test_cli_setup.py
-"""Setup checks are reported together; an unproven owner keeps them unsuccessful."""
+"""Setup checks are reported together; only a personal key passes them all."""
 
 import json
 from typing import TYPE_CHECKING
 
+import pytest
 from cli_search_support import ENTRY
 from cli_setup_support import Account, run, settings
 
@@ -20,13 +21,20 @@ def written(folder: Path, **replacements: object) -> Path:
     return path
 
 
-def test_every_check_is_listed_and_the_owner_is_never_assumed(tmp_path: Path) -> None:
-    done = run(written(tmp_path), Account())
+@pytest.mark.parametrize(
+    ("team", "code", "owner"),
+    [(None, 0, "ok"), (5, 1, "failed")],
+    ids=["personal", "team"],
+)
+def test_every_check_is_listed_and_the_owner_is_proven_or_refused(
+    tmp_path: Path, team: int | None, code: int, owner: str
+) -> None:
+    done = run(written(tmp_path), Account(team=team))
     lines = done.stdout.splitlines()
-    assert (done.exit_code, done.stderr) == (1, "")
+    assert (done.exit_code, done.stderr) == (code, "")
     outcomes = [line.split(":")[0] for line in lines]
-    assert outcomes == ["ok", "ok", "ok", "failed", "ok", "ok"]
-    assert "not supported yet" in lines[3]
+    assert outcomes == ["ok", "ok", "ok", owner, "ok", "ok"]
+    assert ("team keys are not supported" in lines[3]) is (team is not None)
     assert not (tmp_path / "state").exists()
 
 

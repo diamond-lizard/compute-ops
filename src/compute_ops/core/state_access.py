@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Name the single explicit state root and the injected proof and clock for callers.
-"""No default location, no discovery, and no production source of owner proof."""
+"""No default location and no discovery; the account verifier is supplied."""
 
 from collections.abc import Callable
 from dataclasses import dataclass

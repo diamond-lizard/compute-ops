@@ -4,6 +4,10 @@
 
 RENT_HELP = """Rent exactly the instance quote named as <provider>:<handle>.
 
+Renting is not available yet: instance creation on Vast has not been verified,
+so every rental is refused and nothing is sent. What follows describes the
+command once it is enabled.
+
 This spends money. The quote is checked again and never replaced by another.
 --gpu-count, --min-gpu-ram-gb, --disk-gb and --image default to the config keys
 of the same name. A volume is attached only with --volume <provider>:<id> or

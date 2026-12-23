@@ -9,16 +9,23 @@ operations in ``compute_ops.lifecycle``, ``compute_ops.maintenance`` and
 
 Opening a session neither creates nor migrates a state area. Operations that
 record anything need an area already bound to the proven account.
+
+The library proves that account itself, with read-only calls made afresh each
+time it is needed. Only personal accounts are supported: a team key, or any key
+that cannot be shown to belong to a personal account, is refused. A failed read
+while proving may be raised as ``VastApiError`` (``compute_ops.types``) by the
+operations on a session; reports and restorations record it instead.
 """
 
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-from compute_ops.api_types import LocalState, OwnerProof, VastSession
+from compute_ops.api_types import LocalState, VastSession
 from compute_ops.core.config_schema import RetryConfig
 from compute_ops.core.retry_recovery import Recovery
 from compute_ops.core.retry_reporting import RetryNotice, report_to_stderr
 from compute_ops.core.state_access import Clock
+from compute_ops.providers.vast.account_access import personal_account_verifier
 from compute_ops.providers.vast.httpx_transport import open_transport
 from compute_ops.providers.vast.vast_client import VastClient
 
@@ -28,7 +35,6 @@ if TYPE_CHECKING:
 __all__ = [
     "Clock",
     "LocalState",
-    "OwnerProof",
     "RetryConfig",
     "RetryNotice",
     "VastSession",
@@ -39,7 +45,6 @@ __all__ = [
 @contextmanager
 def open_vast_session(
     api_key: str,
-    verify: OwnerProof,
     local: LocalState,
     retry: RetryConfig,
     notices: Callable[[RetryNotice], None] = report_to_stderr,
@@ -51,4 +56,4 @@ def open_vast_session(
     """
     with open_transport() as transport:
         client = VastClient(transport, api_key, Recovery(retry, notices))
-        yield VastSession(client, lambda _: verify(api_key), local)
+        yield VastSession(client, personal_account_verifier(local.clock), local)

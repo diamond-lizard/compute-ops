@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 def restore(place: Site) -> None:
     """Restore a copy of the site's root so recovery is pending."""
     root = place.bound.root
-    restore_copy(root, local_evidence(root).observed)
+    restore_copy(root, local_evidence(root).observed, place.bound.account)
 
 
 def restored_site(parent: Path, *, pinned: bool = False) -> tuple[Site, Resource]:

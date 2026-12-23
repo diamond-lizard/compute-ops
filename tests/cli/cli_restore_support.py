@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
     from click.testing import Result
 
-    from compute_ops.api import LocalState, OwnerProof, RetryConfig
+    from compute_ops.api import LocalState, RetryConfig
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
@@ -65,11 +65,12 @@ class Machine:
 
     @contextmanager
     def session(
-        self, key: str, verify: OwnerProof, local: LocalState, _retry: RetryConfig
+        self, key: str, local: LocalState, _retry: RetryConfig
     ) -> Iterator[VastSession]:
         """Open a session over an empty account."""
+        del key
         client = scripted_client(Listings())
-        yield VastSession(client, lambda _: verify(key), local)
+        yield VastSession(client, lambda _: self.proof, local)
 
     def answer(self, _prompt: str) -> str:
         """Count the question and give the scripted reply."""
@@ -83,7 +84,6 @@ class Machine:
             env={},
             read_key=self.read_key,
             open_session=self.session,
-            verify=lambda _: self.proof,
             confirmation=Confirmation(ask=self.answer, input_stream=stream),
             pins=fingerprints,
             clock=self.now,

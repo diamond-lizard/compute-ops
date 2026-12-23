@@ -11,10 +11,8 @@ from compute_ops.core.config_errors import ConfigError
 from compute_ops.core.setup import SetupDependencies, run_setup
 from compute_ops.core.setup_probe import held_checks
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
-from compute_ops.providers.vast.credentials import read_api_key
-from compute_ops.providers.vast.httpx_transport import open_transport
 from compute_ops.providers.vast.setup_provider_probe import (
-    SetupServices,
+    live_setup_services,
     open_vast_setup,
 )
 from compute_ops.providers.vast.ssh_access import (
@@ -29,6 +27,7 @@ if TYPE_CHECKING:
 
     from compute_ops.core.check_results import CheckResult
     from compute_ops.core.tool_identity import ToolIdentity
+    from compute_ops.providers.vast.setup_provider_probe import SetupServices
 
 
 def _read_key(path: Path) -> str:
@@ -58,11 +57,7 @@ def run_checks(
             not_attempted(SSH_KEY, reason),
             *held_checks("vast", reason),
         ]
-    vast = (
-        services
-        if services is not None
-        else SetupServices(read_api_key, open_transport)
-    )
+    vast = services if services is not None else live_setup_services()
     dependencies = SetupDependencies(
         _read_key, {"vast": partial(open_vast_setup, vast)}
     )

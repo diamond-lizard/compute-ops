@@ -10,11 +10,12 @@ from compute_ops.core.rent_delivery_types import DeliveryPorts
 from compute_ops.core.rent_types import Preflight, RentPorts
 from compute_ops.core.rental_recovery_ports import Adapter, Ports
 from compute_ops.core.settle_attempt import Session
-from compute_ops.providers.base.provider_failures import ProviderFailure
 from compute_ops.providers.vast.create_attempt_lookup import VastAttemptLookup
+from compute_ops.providers.vast.creation_gate import require_instance_creation
 from compute_ops.providers.vast.destroy_resume import vast_resolver
 from compute_ops.providers.vast.rental_adapter_market import Market
 from compute_ops.providers.vast.rental_adapter_readiness import Reach
+from compute_ops.providers.vast.rental_adapter_resolver import resolved
 from compute_ops.providers.vast.rental_adapter_runtime import PROVIDER, Runtime
 from compute_ops.providers.vast.settle_flow import VastLookup
 
@@ -23,7 +24,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.command_runner import CommandRunner
-    from compute_ops.core.destroy_resume_results import Resolved
     from compute_ops.core.rent_types import Askers, RentRequest, RentResult
     from compute_ops.core.state.pin_files import Reader
     from compute_ops.core.state_access import StateAccess
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class VastRentalWiring:
-    """Everything injected: client, verifier, key, time, runner and pin reader."""
+    """Everything injected, and whether instance creation may be sent at all."""
 
     client: VastClient
     verify: AccountVerifier
@@ -43,16 +43,7 @@ class VastRentalWiring:
     waiting: Waiting
     runner: CommandRunner
     reader: Reader
-
-
-def _resolved(run: Runtime, provider: str) -> Resolved | None:
-    """Pair the deletion port with an account proven now; foreign providers never."""
-    if provider != PROVIDER:
-        return None
-    proof = run.check_access()
-    if isinstance(proof, ProviderFailure):
-        return None
-    return vast_resolver(run.client, proof)(provider)
+    instance_creation: bool
 
 
 def rental_ports(
@@ -64,7 +55,7 @@ def rental_ports(
     reach = Reach(run, wiring.private_key_path, waiting, wiring.runner, reader)
 
     def adapter(provider: str) -> Adapter | None:
-        found = _resolved(run, provider)
+        found = resolved(run, provider)
         return None if found is None else Adapter(found, lookup)
 
     def settle(provider: str) -> Session | None:
@@ -72,7 +63,7 @@ def rental_ports(
 
     pre = Preflight(
         Market(client).selection(run, wiring.read_key),
-        lambda provider: _resolved(run, provider),
+        lambda provider: resolved(run, provider),
         Ports(adapter, reader, waiting.sleep),
         None,
         waiting.sleep,
@@ -93,7 +84,11 @@ def rental_ports(
 def rent_vast(
     wiring: VastRentalWiring, access: StateAccess, request: RentRequest, askers: Askers
 ) -> RentResult:
-    """Rent through core.rent with owner proof taken only from the same client."""
+    """Rent through core.rent with owner proof taken only from the same client.
+
+    Refuses before anything else unless instance creation is enabled.
+    """
+    require_instance_creation(enabled=wiring.instance_creation)
     run = Runtime(wiring.client, wiring.verify, access.root)
     bound = run.bound(access)
     return rent(bound, request, rental_ports(wiring, run, bound), askers)

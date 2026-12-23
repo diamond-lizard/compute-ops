@@ -10,6 +10,11 @@ from compute_ops.core.markdown_table import markdown_table
 from compute_ops.core.reports.issues import IssueType
 from compute_ops.core.reports.report_issue_command import issue_command
 from compute_ops.core.reports.report_text import code, line_safe, safe_row
+from compute_ops.providers.base.provider_failures import FailureCause
+from compute_ops.providers.base.verified_account import (
+    RESTRICTED_KEY_WARNING,
+    UNPROVEN_KEY,
+)
 
 if TYPE_CHECKING:
     from compute_ops.core.reports.issues import Issue
@@ -27,6 +32,8 @@ def problems_section(report: Report) -> str:
         facts = [p.coverage, p.reason, None if p.cause is None else f"cause {p.cause}"]
         shown = ", ".join(line_safe(f) for f in facts if f is not None)
         lines.append(f"- {line_safe(p.provider)} ({scope}): {shown}")
+        if p.cause == FailureCause.OWNER_PROOF_UNAVAILABLE:
+            lines.append(f"  - {UNPROVEN_KEY}.")
     return "## Provider errors\n\n" + "\n".join(lines) if lines else ""
 
 
@@ -53,6 +60,8 @@ def _issue(issue: Issue, tool: ToolIdentity) -> str:
         lines.append(f"  - {line_safe(issue.action)}")
     if argv is not None:
         lines.append(f"  - {STALE if stale else 'Command:'} {code(join(argv))}")
+    if stale:
+        lines.append(f"  - {RESTRICTED_KEY_WARNING}")
     return "\n".join(lines)
 
 

@@ -45,8 +45,8 @@ def test_the_state_access_proves_the_account_only_through_that_verifier(
 @pytest.mark.parametrize(
     ("proofs", "match", "calls"),
     [
-        ([None], "Verify the provider account", 0),
-        ([OTHER], "Account binding mismatch", 3),
+        ([None], "could not be shown to belong", 0),
+        ([OTHER], "Account binding mismatch", 0),
     ],
 )
 def test_an_unverifiable_or_unbound_account_is_refused_before_asking(

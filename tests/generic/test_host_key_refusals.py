@@ -77,7 +77,7 @@ def test_an_unverifiable_account_stops_before_the_provider_is_read(
     tmp_path: Path,
 ) -> None:
     this = scene(tmp_path, accounts=(None,))
-    refused(this, match="could not be verified")
+    refused(this, match="could not be shown to belong")
     assert this.transport.requests == []
 
 

@@ -46,6 +46,6 @@ def test_reopening_in_a_fresh_writer_keeps_the_same_installation(
 
 
 def test_an_unavailable_owner_publishes_nothing(tmp_path: Path) -> None:
-    with pytest.raises(StateError, match="Verify"):
+    with pytest.raises(StateError, match="could not be shown"):
         bind(tmp_path, ScriptedOwner((None,)))
     assert {p.name for p in (tmp_path / "state").iterdir()} == {WRITER, GUARD}

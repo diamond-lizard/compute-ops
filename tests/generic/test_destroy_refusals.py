@@ -59,7 +59,7 @@ def test_an_unverifiable_owner_refuses_before_any_send(installed_site: Site) -> 
     instance(place)
     unproven = replace(place.access, verify=ScriptedOwner((None,)))
     transport = ScriptedTransport([])
-    with pytest.raises(StateError, match="Verify the provider account"):
+    with pytest.raises(StateError, match="could not be shown to belong"):
         destroy_instance_deliberately(
             scripted_client(transport),
             unproven,

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import nonempty_text
-from compute_ops.providers.base.verified_account import VerifiedAccount
+from compute_ops.providers.base.verified_account import UNPROVEN_KEY, VerifiedAccount
 
 if TYPE_CHECKING:
     import sqlite3
@@ -19,8 +19,7 @@ type VerifyOwner = Callable[[], VerifiedAccount | None]
 def require_proof(proof: VerifiedAccount | None) -> VerifiedAccount:
     """Reject unavailable account verification before creating or changing state."""
     if proof is None:
-        message = "Verify the provider account before writing state"
-        raise StateError(message)
+        raise StateError(UNPROVEN_KEY)
     return proof
 
 

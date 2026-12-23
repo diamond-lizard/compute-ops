@@ -15,6 +15,7 @@ from compute_ops.core.forgetting import (
 )
 from compute_ops.core.recovery_permissions import ask, refuse_advance
 from compute_ops.core.state.bindings import require_proof
+from compute_ops.core.state.bound_account import require_bound_account
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.operation_effects import Absence
@@ -61,6 +62,7 @@ def forget(
         message = "That resource belongs to a different provider than the account"
         raise StateError(message)
     recovering = refuse_advance(access.root, confirmation)
+    require_bound_account(access.root, proof)
     require_absent(observer, target)
     shown = recorded_lines(access.root, proof, identity, kind)
     lines = shown.lines

@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 
     from compute_ops.core.command_runner import CommandRunner
     from compute_ops.providers.base.verified_account import VerifiedAccount
+    from compute_ops.providers.vast.checked_connection import AccountVerifier
     from compute_ops.providers.vast.http_transport import HttpTransport
 
 
@@ -45,6 +46,7 @@ class Desk:
     prompts: list[str] = field(default_factory=list)
     during: Callable[[], object] | None = None
     sleep: Callable[[float], None] = lambda _: None
+    verifier: AccountVerifier | None = None
 
     def ask(self, prompt: str) -> str:
         """Act as scripted, then reply; having no reply left is the end of input."""
@@ -62,11 +64,11 @@ class Desk:
 
     def host(self) -> ResourceHost:
         """Compose the command's dependencies."""
-        market = Host({}, SetupServices(self.read_key, no_transport))
+        verify = self.verifier or (lambda _: self.proof)
+        market = Host({}, SetupServices(self.read_key, no_transport, verify))
         said = Confirmation(ask=self.ask, input_stream=FakeTerminal())
         clock = count(5000).__next__
-        opener = opening(self.wire)
-        session = ActionHost(market, lambda _: self.proof, opener, said, clock)
+        session = ActionHost(market, opening(self.wire, verify), said, clock)
         return ResourceHost(session, self.run, self.sleep, self.folder)
 
     def invoke(

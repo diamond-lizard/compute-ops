@@ -12,8 +12,9 @@ from compute_ops.api import VastSession
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from compute_ops.api import LocalState, OwnerProof, RetryConfig
+    from compute_ops.api import LocalState, RetryConfig
     from compute_ops.cli.action_session import SessionOpener
+    from compute_ops.providers.vast.checked_connection import AccountVerifier
     from compute_ops.providers.vast.http_transport import HttpTransport
 
 SETTINGS: dict[str, object] = {
@@ -29,14 +30,14 @@ def no_transport() -> Never:
     raise AssertionError(message)
 
 
-def opening(wire: HttpTransport) -> SessionOpener:
+def opening(wire: HttpTransport, verify: AccountVerifier) -> SessionOpener:
     """Return an opener whose sessions talk to ``wire``."""
 
     @contextmanager
     def session(
-        key: str, prove: OwnerProof, local: LocalState, _retry: RetryConfig
+        key: str, local: LocalState, _retry: RetryConfig
     ) -> Iterator[VastSession]:
         client = scripted_client(wire, key)
-        yield VastSession(client, lambda _: prove(key), local)
+        yield VastSession(client, verify, local)
 
     return session

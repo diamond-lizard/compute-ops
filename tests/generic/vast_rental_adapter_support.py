@@ -84,6 +84,7 @@ class Rig:
             instant_waiting(self.clock),
             self.ssh,
             KeygenReader(self.ssh),
+            instance_creation=True,
         )
 
     def rent(self, named: RentalSelection = ASK, change: Change = None) -> RentResult:

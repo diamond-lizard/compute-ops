@@ -23,9 +23,11 @@ backups and other entries are kept. There is no advance consent. Replacing the
 state does not undo provider actions. A backup also restores its saved host
 keys, so use only backups you trust. --resume never installs anything.
 
-A Vast account owner cannot be verified yet, and a Vast volume listing cannot
-show that nothing is missing, so a restoration stays in recovery. A backup of
-another account is refused.
+A Vast volume listing cannot show that nothing is missing, so a restoration
+stays in recovery. A backup of another account than the current state's is
+refused unless your API key proves to belong to it and you confirm the change.
+With no current state, or when it is lost or its account cannot be read, the
+backup's account is not checked before it is installed.
 
 \b
 Exit codes: 0 recovery complete, 1 refused or failed before installation or

@@ -12,6 +12,8 @@ from cli_search_wire import Wire
 
 from compute_ops.cli.marketplace import Host
 from compute_ops.cli.search import search_command
+from compute_ops.core.clock import utc_microseconds
+from compute_ops.providers.vast.account_access import personal_account_verifier
 from compute_ops.providers.vast.setup_provider_probe import SetupServices
 
 if TYPE_CHECKING:
@@ -67,7 +69,8 @@ class World:
         path = self.folder / "config.yml"
         if config is not None:
             path.write_text(json.dumps(config), encoding="utf-8")
-        services = SetupServices(self.read_key, self.transport)
+        verify = personal_account_verifier(utc_microseconds)
+        services = SetupServices(self.read_key, self.transport, verify)
         command = search_command(lambda: Host({}, services))
         with pytest.raises(SystemExit) as stop:
             command.main(["--config-file", str(path), *args], prog_name="search")

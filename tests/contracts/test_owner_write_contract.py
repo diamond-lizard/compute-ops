@@ -35,7 +35,7 @@ def test_forget_without_owner_evidence_preserves_the_installation(
     before = observe(place.bound.root, (1,))
     nobody = replace(place.access, verify=ScriptedOwner((None,)))
     transport = ScriptedTransport([])
-    with pytest.raises(StateError, match="Verify the provider account"):
+    with pytest.raises(StateError, match="could not be shown to belong"):
         forget_record(scripted_client(transport), nobody, kind, 9, agreed())
     assert transport.requests == []
     assert observe(place.bound.root, (1,)) == before
@@ -50,7 +50,7 @@ def test_volume_destroy_requires_fresh_owner_even_with_a_verified_preview(
     before = observe(place.bound.root)
     nobody = replace(place.access, verify=ScriptedOwner((None,)))
     transport = ScriptedTransport([])
-    with pytest.raises(StateError, match="Verify the provider account"):
+    with pytest.raises(StateError, match="could not be shown to belong"):
         destroy_volume_deliberately(
             scripted_client(transport), nobody, 11, preview, place.plan()
         )
