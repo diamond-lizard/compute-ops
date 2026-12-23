@@ -46,11 +46,16 @@ class VastSession:
 
     Treat the handle as opaque: its attributes and constructor are internal
     and may change in any release.
+
+    ``instance_creation`` records whether instance creation has been established
+    as safe to send. While it is False every rental is refused, whatever the
+    owner proof says; ``open_vast_session`` leaves it False.
     """
 
     client: VastClient
     verify: AccountVerifier
     local: LocalState
+    instance_creation: bool = False
 
     @property
     def state(self) -> StateAccess:

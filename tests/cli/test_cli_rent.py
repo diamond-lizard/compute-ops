@@ -48,7 +48,16 @@ def test_nobody_to_ask_shows_the_terms_and_sends_nothing(tmp_path: Path) -> None
     assert machine.creates() == 0
 
 
-def test_the_live_owner_proof_refuses_without_any_request(tmp_path: Path) -> None:
+def test_the_live_composition_refuses_without_any_request(tmp_path: Path) -> None:
+    prove = live_rent_host().actions.prove
+    machine = Machine(tmp_path, prove=prove, instance_creation=False)
+    done = machine.run("vast:77", "--yes")
+    assert done.exit_code == 1
+    assert "instance creation on Vast has not been verified" in done.stderr
+    assert machine.rig.wire.requests == []
+
+
+def test_the_live_owner_proof_alone_still_refuses(tmp_path: Path) -> None:
     machine = Machine(tmp_path, prove=live_rent_host().actions.prove)
     done = machine.run("vast:77", "--yes")
     assert done.exit_code == 1

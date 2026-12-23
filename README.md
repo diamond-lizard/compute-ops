@@ -20,13 +20,14 @@ It refuses, or reports incomplete results, where that proof is needed.
 | `search` | Reads marketplace offers with your API key |
 | `setup-check` | Runs, but exits 1 because the account owner check fails |
 | `status`, `reconcile` | Need existing readable state; without it they exit 1 and make no report. With it they normally exit 3: account resources are not listed |
-| `rent-instance`, `destroy-instance`, `destroy-volume`, `forget`, `adopt`, `record-host-key` | Gated: refused without owner proof |
+| `rent-instance` | Gated: refused because instance creation on Vast is not verified |
+| `destroy-instance`, `destroy-volume`, `forget`, `adopt`, `record-host-key` | Gated: refused without owner proof |
 | `backup-state` | Local only; needs existing state |
 | `migrate-state` | Local only; with no state it exits 0 and creates nothing |
 | `restore-state` | Can install a compatible backup; recovery then stays pending |
 
-The command cannot create new state by renting or adopting, because that also
-needs the proof.
+The command cannot create new state by renting or adopting: renting is refused,
+and adopting needs the proof.
 
 `restore-state --from` needs no live proof for a backup of the same account as
 the current state, subject to its other checks and your confirmation at a
@@ -44,6 +45,8 @@ Other limits:
 - Vast volume creation and attachment are gated. The current adapter cannot
   establish the size and attachment evidence a volume rental needs, and refuses
   it. Searching volume offers is available.
+- Renting is refused from the library too: `rent` raises `SelectionError`. An
+  account proof does not enable it, and no setting does.
 - The library accepts an account proof that you supply (see below). That does
   not establish that rental, destruction or recovery behaves correctly against
   the live Vast service.

@@ -34,7 +34,8 @@ def rent(
 ) -> RentResult:
     """Rent exactly the named quote and wait until it is ready or settled.
 
-    Spends money. Read ``status``: only ``RENTED`` is a ready rental.
+    Spends money. Read ``status``: only ``RENTED`` is a ready rental. Raises
+    ``SelectionError`` while instance creation on Vast is not verified.
     """
     wiring = VastRentalWiring(
         session.client,
@@ -44,6 +45,7 @@ def rent(
         tools.waiting,
         tools.runner,
         tools.reader,
+        session.instance_creation,
     )
     return rent_vast(wiring, session.state, request, askers)
 

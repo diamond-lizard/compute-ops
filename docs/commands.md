@@ -8,7 +8,8 @@ The command line cannot yet verify who owns a Vast account. A user ID read with 
 
 | Command | What happens today |
 | --- | --- |
-| `rent-instance`, `destroy-instance`, `destroy-volume`, `forget`, `adopt`, `record-host-key` | **Refused. They do not work from the command line.** |
+| `rent-instance` | **Refused.** Instance creation on Vast has not been verified, so renting is off here and in the library. |
+| `destroy-instance`, `destroy-volume`, `forget`, `adopt`, `record-host-key` | **Refused. They do not work from the command line.** |
 | `status`, `reconcile` | List and compare no Vast resources. With existing usable state the report is incomplete (typically exit 3). With no state they exit 1 and print no report. |
 | `setup-check` | Runs, but the account owner check fails (exit 1). |
 | `restore-state` | Can install some backups, but cannot complete the recovery that follows. |
