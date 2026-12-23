@@ -18,14 +18,13 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def test_one_confirmation_declares_durability_and_installs(
+def test_one_confirmation_installs(
     tmp_path: Path,
 ) -> None:
     machine = Machine(tmp_path, proof=ACCOUNT)
     backup = plain_backup(tmp_path)
     result = machine.run("--from", str(backup))
     assert (result.exit_code, machine.asked) == (5, 1), result.stdout + result.stderr
-    assert "already survives a crash" in result.stderr
     assert "RECOVERY MODE IS ACTIVE (blocked)" in result.stdout
     assert "- incomplete_inventory: vast volume partial" in result.stdout
     assert len(gate(machine.root)) == 1

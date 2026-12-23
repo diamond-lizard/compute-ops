@@ -10,14 +10,14 @@ import click
 
 from compute_ops.api_interaction import RestoreAnswers
 from compute_ops.api_outcomes import restore_exit
-from compute_ops.cli.durable_ancestor import durable_ancestor
 from compute_ops.cli.restore_access import opened_access
 from compute_ops.cli.restore_assembly import install, resume
-from compute_ops.cli.restore_consent import TerminalAnswers
+from compute_ops.cli.restore_consent import InstallAnswers, TerminalAnswers
 from compute_ops.cli.restore_host import live_host
 from compute_ops.cli.restore_recovery_text import recovery_lines
 from compute_ops.cli.restore_result_text import result_lines
 from compute_ops.cli.restore_settings import restore_settings
+from compute_ops.cli.shown_storage import ShownStorage
 from compute_ops.core.config_errors import ConfigError
 from compute_ops.core.reports.report_text import line_safe
 from compute_ops.core.state.filesystem import native_filesystem
@@ -56,10 +56,10 @@ def _emit(lines: list[str], code: int, answers: TerminalAnswers) -> int:
 def _from(
     host: RestoreHost, access: Access, source: Path, config_file: Path | None
 ) -> int:
-    ancestor = durable_ancestor(access.local.root, native_filesystem())
-    answers = TerminalAnswers(host.confirmation, ancestor)
+    storage = ShownStorage.find(access.local.root, native_filesystem())
+    answers = InstallAnswers(host.confirmation, storage=storage)
     asked = RestoreAnswers(answers, answers, host.pins)
-    found = install(access, source, ancestor, asked, config_file)
+    found = install(access, source, storage.ancestor.path, asked, config_file)
     return _emit(result_lines(found), restore_exit(found), answers)
 
 
