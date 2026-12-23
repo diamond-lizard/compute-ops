@@ -44,17 +44,11 @@ class FakeProvider:
     volumes: tuple[VolumeInfo, ...] = ()
     readable: bool = True
     complete: bool = True
-    instance_state_known: bool = True
 
     def find_by_label(self, label: str) -> LookupResult[InstanceInfo]:
         """Return unique instance evidence only when inventory proves it."""
         issue = _problem(readable=self.readable, complete=self.complete)
-        if issue is not None:
-            return issue
-        found = _by_label(self.instances, label)
-        if isinstance(found, ExactMatch) and not self.instance_state_known:
-            return Inconclusive.INCOMPLETE_INVENTORY
-        return found
+        return _by_label(self.instances, label) if issue is None else issue
 
     def find_volume_by_label(self, label: str) -> LookupResult[VolumeInfo]:
         """Resolve exact names only from complete visible inventory."""

@@ -10,7 +10,7 @@ from compute_ops.core.reports.report_costs import eligible
 from compute_ops.core.reports.report_markdown_costs import COST_HEADS, cost_cells
 from compute_ops.core.reports.report_text import line_safe, plain, safe_row
 from compute_ops.core.state.terms import VolumeTerms
-from compute_ops.providers.base.provider_inventory import VolumeInfo
+from compute_ops.providers.base.provider_inventory import InstanceState, VolumeInfo
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -45,7 +45,13 @@ def _size(row: ReportRow) -> int | None:
 
 def _state(row: ReportRow) -> object:
     info = row.observation
-    return info.state if isinstance(info, VolumeInfo) else info.state.value
+    if isinstance(info, VolumeInfo):
+        return info.state
+    word = info.raw_state
+    foreign = info.state is InstanceState.UNKNOWN and word != info.state.value
+    if foreign and word and not word.isspace():
+        return f"{info.state.value} ({word})"
+    return info.state.value
 
 
 def _table(rows: tuple[ReportRow, ...], costs: Sequence[RowCosts | None]) -> str:

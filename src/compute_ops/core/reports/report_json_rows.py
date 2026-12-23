@@ -50,6 +50,7 @@ def _observed(row: ReportRow, costs: RowCosts | None) -> dict[str, object]:
         held = info.attached_instances
         return {
             "state": info.state,
+            "raw_state": None,
             "size_gb": info.size_gb,
             "attached_instances": None if held is None else list(map(qualified, held)),
             "started_at": None,
@@ -58,6 +59,7 @@ def _observed(row: ReportRow, costs: RowCosts | None) -> dict[str, object]:
     began = None if info.started_at is None else info.started_at.isoformat()
     return {
         "state": info.state.value,
+        "raw_state": info.raw_state,
         "size_gb": None,
         "attached_instances": None,
         "started_at": began,
