@@ -75,7 +75,7 @@ def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
     access, lookup = session.access, session.lookup
     seen = view(root, require_proof(access.verify()), attempt_id)
     attempt, command = seen.attempt, access.tool.command_name
-    require_negative(lookup, attempt.quote.kind, attempt.label, command)
+    require_negative(lookup, attempt, command)
     action, summary = f"release attempt {attempt_id}", describe_release(attempt)
     if not ask(action, summary, confirmation, recovering=recovering):
         raise SettlementDeclinedError
@@ -84,5 +84,5 @@ def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
         if view(owner.root, fresh, attempt_id) != seen:
             message = "The attempt or its installation changed; run it again"
             raise StateError(message)
-        require_negative(lookup, attempt.quote.kind, attempt.label, command)
+        require_negative(lookup, attempt, command)
         release(owner, fresh, attempt, access.clock())

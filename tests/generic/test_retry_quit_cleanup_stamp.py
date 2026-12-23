@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import pytest
+from candidate_support import Candidates
 from destroy_resume_support import KindPort
 from operation_support import update
 from rental_recovery_support import failed, original, tries
@@ -37,7 +38,7 @@ def touch(run: RentalRun) -> None:
 
 
 @dataclass(slots=True)
-class Mutating:
+class Mutating(Candidates):
     """A true negative that first writes real state through the run's writer."""
 
     run: RentalRun

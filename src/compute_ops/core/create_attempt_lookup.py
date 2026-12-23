@@ -5,24 +5,25 @@
 from math import isfinite
 from typing import TYPE_CHECKING
 
+from compute_ops.core.candidate_evidence import CandidateStands
+from compute_ops.core.original_observation import observe_original
 from compute_ops.core.pacing import remaining_delay
 from compute_ops.core.progress import waiting_progress
 from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     ExactMatch,
     Inconclusive,
+    Unlabelled,
 )
-from compute_ops.providers.base.provider_outcomes import ProviderCallError
 
 if TYPE_CHECKING:
-    from compute_ops.core.create_attempt_types import AttemptLookup
+    from compute_ops.core.original_observation import AttemptLookup, Undecided
     from compute_ops.core.progress import Advance
     from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state.resources import Target
     from compute_ops.core.waiting import Waiting
-    from compute_ops.providers.base.provider_observation import LookupResult
 
-type Waited = Target | CompleteNegative | Inconclusive | None
+type Waited = Target | CompleteNegative | Undecided | None
 
 
 def require_bounds(waiting: Waiting) -> None:
@@ -33,32 +34,28 @@ def require_bounds(waiting: Waiting) -> None:
         raise ValueError(message)
 
 
-def _is_original(attempt: Attempt, target: Target) -> bool:
-    """Require the exact provider, kind, full label and any earlier candidate ID."""
-    return (
-        target.identity.provider == attempt.provider
-        and target.kind is attempt.quote.kind
-        and target.label == attempt.label
-        and attempt.candidate_id in (None, target.identity.native_id)
-    )
+def _weight(seen: Undecided) -> int:
+    """Rank how much an undecided answer says about what stands in the way."""
+    if isinstance(seen, Unlabelled):
+        return 2
+    if isinstance(seen, CandidateStands):
+        return 1 if seen.unread else 2
+    return 0
 
 
-def observe_original(attempt: Attempt, lookup: AttemptLookup) -> LookupResult[Target]:
-    """Read once; a match for anything but this attempt proves nothing."""
-    try:
-        found = lookup.observe(attempt.quote.kind, attempt.label)
-    except ProviderCallError:
-        return Inconclusive.FAILED_READ
-    if isinstance(found, ExactMatch) and not _is_original(attempt, found.value):
-        return Inconclusive.AMBIGUOUS_MATCH
-    return found
+def _keep(held: Undecided | None, found: Undecided) -> Undecided:
+    """Prefer an answer that names what stands in the way over a bare failure."""
+    if held is None:
+        return found
+    weight = _weight(found)
+    return found if weight and weight >= _weight(held) else held
 
 
 def _poll(
     attempt: Attempt, lookup: AttemptLookup, waiting: Waiting, bar: Advance
 ) -> Waited:
     """Probe at the interval to one cutoff; an answer at or after it is late."""
-    worst: Inconclusive | None = None
+    worst: Undecided | None = None
     negative, last = False, None
     deadline = (reported := waiting.clock()) + waiting.timeout_seconds
     while (now := waiting.clock()) < deadline:
@@ -75,8 +72,10 @@ def _poll(
             break
         if isinstance(found, ExactMatch):
             return found.value
-        worst = worst or (found if isinstance(found, Inconclusive) else None)
-        negative = negative or isinstance(found, CompleteNegative)
+        if isinstance(found, CompleteNegative):
+            negative = True
+        else:
+            worst = _keep(worst, found)
         bar(now - reported)
         reported = now
     return worst or (CompleteNegative() if negative else None)

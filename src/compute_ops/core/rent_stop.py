@@ -12,7 +12,11 @@ from compute_ops.core.rental_selection_types import SelectionError
 from compute_ops.core.retry_quit import Request as RetryRequest
 from compute_ops.core.retry_quit import retry_or_quit
 from compute_ops.core.retry_quit_choice import unresolved
-from compute_ops.core.settlement_lookup import LiveMatchError, UnverifiedAbsenceError
+from compute_ops.core.settlement_refusals import (
+    CandidateStandsError,
+    LiveMatchError,
+    UnverifiedAbsenceError,
+)
 from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
@@ -24,7 +28,12 @@ if TYPE_CHECKING:
 type Arguments = tuple[StateAccess, RentRequest, RentPorts, Askers]
 
 STOPS: Final = (ConfirmationRequiredError, SelectionError, StateError)
-UNSETTLED: Final = (StateError, LiveMatchError, UnverifiedAbsenceError)
+UNSETTLED: Final = (
+    StateError,
+    CandidateStandsError,
+    LiveMatchError,
+    UnverifiedAbsenceError,
+)
 
 
 def with_prior(status: Status, text: str, prior: Prior) -> RentResult:

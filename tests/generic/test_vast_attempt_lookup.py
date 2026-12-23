@@ -15,6 +15,7 @@ from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     ExactMatch,
     Inconclusive,
+    Unlabelled,
 )
 from compute_ops.providers.vast.create_attempt_lookup import VastAttemptLookup
 
@@ -58,7 +59,7 @@ def test_a_unique_exact_instance_is_reported_as_the_target_observed() -> None:
     [
         (_instances("other"), CompleteNegative()),
         (_instances(LABEL, LABEL), Inconclusive.AMBIGUOUS_MATCH),
-        (_instances(LABEL, None), Inconclusive.LABELS_UNAVAILABLE),
+        (_instances("other", None), Unlabelled(("20",))),
         (refused(403, "scope", "no"), Inconclusive.FAILED_READ),
     ],
 )

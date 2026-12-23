@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core import rental_cleanup_lookup as look
 from compute_ops.core import rental_cleanup_send as out
+from compute_ops.core.candidate_evidence import detail
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import Status
 from compute_ops.core.state.cleanup import recover_rental
@@ -63,7 +64,9 @@ def begin(
     """
     kept, origin = _kept(work, covered=covered), look.unidentified(work)
     if kept is not None and origin is not None and not look.watch(c, origin, found):
-        out.halt(found, kept, Status.UNKNOWN, "was kept; cleanup was not begun")
+        named = detail(found.seen, c.run.proof.provider)
+        why = f"was kept; cleanup was not begun{named}"
+        out.halt(found, kept, Status.UNKNOWN, why)
         return False
     recover(c.run, work.op_id)
     return True

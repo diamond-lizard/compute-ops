@@ -3,6 +3,7 @@
 """Partial Vast inventory must establish neither a match nor an absence."""
 
 import json
+from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -13,8 +14,12 @@ from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     ExactMatch,
     Inconclusive,
+    Unlabelled,
 )
 from compute_ops.providers.vast.verified_inventory import observe_instance_label
+
+if TYPE_CHECKING:
+    from compute_ops.providers.base.provider_observation import LookupResult
 
 
 def page(rows: list[dict[str, object]], count: int, token: str | None = None) -> str:
@@ -61,10 +66,14 @@ def test_partial_inventory_cannot_confirm_even_a_visible_match(last: str) -> Non
     [
         ([], CompleteNegative()),
         ([{"id": 1, "label": "other"}], CompleteNegative()),
-        ([{"id": 1}], Inconclusive.LABELS_UNAVAILABLE),
+        ([{"id": 1}], Unlabelled(("1",))),
+        (
+            [{"id": 1, "label": "other"}, {"id": 2, "label": ""}],
+            Unlabelled(("2",)),
+        ),
         (
             [{"id": 1, "label": "tool"}, {"id": 2, "label": None}],
-            Inconclusive.LABELS_UNAVAILABLE,
+            ExactMatch({"id": 1, "label": "tool"}),
         ),
         (
             [{"id": 1, "label": "tool"}, {"id": 2, "label": "tool"}],
@@ -73,7 +82,7 @@ def test_partial_inventory_cannot_confirm_even_a_visible_match(last: str) -> Non
     ],
 )
 def test_complete_traversal_does_not_imply_visible_or_unique_labels(
-    rows: list[dict[str, object]], expected: CompleteNegative | Inconclusive
+    rows: list[dict[str, object]], expected: LookupResult[dict[str, object]]
 ) -> None:
     transport = ScriptedTransport([ok(page(rows, len(rows)))])
     assert observe_instance_label(scripted_client(transport), "tool") == expected

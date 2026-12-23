@@ -44,7 +44,7 @@ def cleanup_lines(cleanup: CleanupResult) -> list[str]:
 
 
 def _handled(item: Handled) -> list[str]:
-    lines = [f"  {s.kind.value} {s.label}: {s.outcome.value}" for s in item.rechecks]
+    lines = [f"  {s.kind} {s.label}: {s.outcome}{s.named}" for s in item.rechecks]
     lines += [f"  skipped: {item.skipped}"] if item.skipped else []
     if item.pin.outcome is not PinRepair.NONE:
         lines.append(f"  pin {item.pin.outcome.value}: {item.pin.detail}")

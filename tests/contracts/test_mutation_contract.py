@@ -15,7 +15,6 @@ from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.provider_failures import (
     FailureCause,
     ProviderFailure,
-    RejectionCertainty,
     is_retryable,
 )
 from compute_ops.providers.base.provider_observation import ExactMatch
@@ -75,10 +74,7 @@ def _vast_outcome(reply: Reply) -> ResourceId | ProviderFailure:
 @pytest.mark.parametrize(
     ("reply", "expected"),
     [
-        (
-            Reply.OFFER_MISSING,
-            ProviderFailure(FailureCause.OTHER, RejectionCertainty.PROVEN_REJECTED),
-        ),
+        (Reply.OFFER_MISSING, ProviderFailure(FailureCause.OTHER, offer_gone=True)),
         (Reply.RATE_UNKNOWN, ProviderFailure(FailureCause.RATE_LIMIT)),
         (Reply.LOST, ProviderFailure(FailureCause.NETWORK)),
     ],

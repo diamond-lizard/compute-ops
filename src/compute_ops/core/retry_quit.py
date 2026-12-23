@@ -85,6 +85,6 @@ def retry_or_quit(root: Path, resolve: Resolver, request: Request) -> Outcome:
     with settlement_writer(root, request.waiting) as owner:
         fresh = require_proof(access.verify())
         recheck(owner, fresh, ticket, before)
-        require_negative(lookup, attempt.quote.kind, attempt.label, command)
+        require_negative(lookup, attempt, command)
         release_as(owner, Decision(before[1], fresh, access.clock()), attempt, reason)
     return settled(reason, attempt, fresh.account_id)

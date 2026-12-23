@@ -21,8 +21,9 @@ from compute_ops.providers.base.identity import ResourceKind
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from compute_ops.core.create_attempt_types import AttemptLookup, Unresolved
+    from compute_ops.core.create_attempt_types import Unresolved
     from compute_ops.core.destroy_resume_results import Resolved
+    from compute_ops.core.original_observation import AttemptLookup
     from compute_ops.core.rental_run import RentalRun
     from compute_ops.core.state.cleanup_state import Cleanup
 

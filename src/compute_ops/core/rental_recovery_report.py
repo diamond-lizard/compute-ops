@@ -32,6 +32,7 @@ class Seen:
     kind: ResourceKind
     label: str
     outcome: Rechecked
+    named: str = ""
 
 
 @dataclass(frozen=True, slots=True)

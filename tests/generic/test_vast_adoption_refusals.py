@@ -30,7 +30,10 @@ INSTANCE, VOLUME = ResourceKind.INSTANCE, ResourceKind.VOLUME
 GONE = ['{"instances": null}']
 SECOND = {
     "duplicate": ([single(), listing([row(), row(10)], 2)], "several resources"),
-    "hidden": ([single(), listing([row(), row(10, None)], 2)], "without names"),
+    "hidden": (
+        [single(), listing([row(9, "other"), row(10, None)], 2)],
+        "have none: vast:10;",
+    ),
     "absent": ([single(), listing([row(10, "other")], 1)], "contradictory"),
     "gone": (GONE, "not on the account"),
 }

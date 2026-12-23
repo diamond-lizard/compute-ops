@@ -85,11 +85,11 @@ class RentalRun:
         with installation(self.owner.root, self.owner) as tree:
             return record_result(tree.path, tree, stamp, self.proof, result)
 
-    def unclear(self) -> None:
-        """Retain the possible charge after an outcome nobody could establish."""
+    def unclear(self, candidate_id: str | None = None) -> None:
+        """Retain the possible charge, and any candidate, after an unknown outcome."""
         at = self.clock()
         with self.step(at) as db:
-            mark_unclear(db, self.proof, self.attempt.attempt_id, at)
+            mark_unclear(db, self.proof, self.attempt.attempt_id, at, candidate_id)
 
     def finish(self) -> None:
         """Release the execution lock; durable obligations remain."""

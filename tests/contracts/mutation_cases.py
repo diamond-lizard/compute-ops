@@ -10,11 +10,7 @@ from typing import TYPE_CHECKING
 from fake_transport import ScriptedTransport, lost_connection, ok, rate_limited, refused
 
 from compute_ops.providers.base.identity import ResourceId
-from compute_ops.providers.base.provider_failures import (
-    FailureCause,
-    ProviderFailure,
-    RejectionCertainty,
-)
+from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
 
 if TYPE_CHECKING:
@@ -42,9 +38,7 @@ class FakeCreation:
         """Dispatch once; an unreadable receipt is not a negative inventory."""
         self.requests.append(request)
         if self.reply is Reply.OFFER_MISSING:
-            failure = ProviderFailure(
-                FailureCause.OTHER, RejectionCertainty.PROVEN_REJECTED
-            )
+            failure = ProviderFailure(FailureCause.OTHER, offer_gone=True)
             raise ProviderCallError(failure, "the named offer is no longer listed")
         if self.reply is Reply.RATE_UNKNOWN:
             raise ProviderCallError(

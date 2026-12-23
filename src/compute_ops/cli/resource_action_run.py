@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 _REFUSALS = (
     types.StateError,
     types.AdoptionDeclinedError,
+    types.CandidateStandsError,
     types.ConfirmationRequiredError,
     types.DestructionDeclinedError,
     types.FingerprintError,

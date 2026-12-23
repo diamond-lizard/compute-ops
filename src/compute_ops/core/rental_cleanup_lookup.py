@@ -16,22 +16,20 @@ from compute_ops.core.state.operation_write import Decision
 from compute_ops.core.state.pin_slots import inspect_pins
 from compute_ops.core.state.resources import Observation, Provenance, Target
 from compute_ops.core.state.snapshots import local_evidence
+from compute_ops.core.unsaved_create import saving
 from compute_ops.providers.base.provider_observation import ExactMatch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from compute_ops.core.create_attempt_types import AttemptLookup
     from compute_ops.core.destroy_resume_results import Resolved, Result
+    from compute_ops.core.original_observation import AttemptLookup, Undecided
     from compute_ops.core.rental_run import RentalRun
     from compute_ops.core.state.cleanup_origins import Origin
     from compute_ops.core.state.cleanup_state import Cleanup
     from compute_ops.core.state.transactions import Stamp
     from compute_ops.providers.base.identity import ResourceKind
-    from compute_ops.providers.base.provider_observation import (
-        CompleteNegative,
-        Inconclusive,
-    )
+    from compute_ops.providers.base.provider_observation import CompleteNegative
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +48,7 @@ class Findings:
 
     adopted: list[Target] = field(default_factory=list)
     stopped: dict[ResourceKind, Result] = field(default_factory=dict)
-    seen: CompleteNegative | Inconclusive | None = None
+    seen: CompleteNegative | Undecided | None = None
     seen_at: Stamp | None = None
     late: Target | None = None
     retry: ResourceKind | None = None
@@ -90,10 +88,11 @@ def watch(c: Cleaner, origin: Origin, found: Findings, *, commit: bool = True) -
         found.late = seen.value
         return False
     run.owner.activity.require_current(attempt.op_id)
-    pins = inspect_pins(run.owner.root / "active")
-    observation = Observation(seen.value, run.clock(), pins)
-    result = CreationResult(attempt.attempt_id, observation, Provenance.RECOVERED)
-    with installation(run.owner.root, run.owner) as tree:
-        record_result(tree.path, tree, stamp, run.proof, result)
+    with saving(run, attempt, seen.value.identity.native_id):
+        pins = inspect_pins(run.owner.root / "active")
+        observation = Observation(seen.value, run.clock(), pins)
+        result = CreationResult(attempt.attempt_id, observation, Provenance.RECOVERED)
+        with installation(run.owner.root, run.owner) as tree:
+            record_result(tree.path, tree, stamp, run.proof, result)
     found.adopted.append(seen.value)
     return True

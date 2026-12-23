@@ -72,10 +72,7 @@ def record_result(
             return confirm(db, proof, result)
     except PinSlotError, ResourceConflictError:
         with change(path, owner, expected, proof) as db:
-            mark_unclear(db, proof, result.attempt_id, result.observation.at)
-            db.execute(
-                "UPDATE attempt SET candidate_id = ? WHERE attempt_id = ? "
-                "AND candidate_id IS NULL",
-                (result.observation.target.identity.native_id, result.attempt_id),
-            )
+            seen = result.observation
+            native = seen.target.identity.native_id
+            mark_unclear(db, proof, result.attempt_id, seen.at, native)
         raise

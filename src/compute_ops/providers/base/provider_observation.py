@@ -29,7 +29,23 @@ class Inconclusive(StrEnum):
     FAILED_READ = "failed_read"
 
 
-type LookupResult[T] = ExactMatch[T] | CompleteNegative | Inconclusive
+@dataclass(frozen=True, slots=True)
+class Unlabelled:
+    """No instance matched, and these have no label, so one could still be it."""
+
+    ids: tuple[str, ...]
+
+    def describe(self, provider: str) -> str:
+        """Name the unlabelled instances and say what lets the check finish."""
+        names = ", ".join(f"{provider}:{native}" for native in self.ids)
+        return (
+            f"no instance carries the label, but these instances have none: {names}; "
+            f"label or remove them in the {provider.capitalize()} console so that "
+            f"the check can finish"
+        )
+
+
+type LookupResult[T] = ExactMatch[T] | CompleteNegative | Inconclusive | Unlabelled
 
 
 def observe_label[T](
@@ -38,14 +54,20 @@ def observe_label[T](
     label_of: Callable[[T], str | None],
     *,
     complete: bool,
+    unlabelled_id: Callable[[T], str] | None,
 ) -> LookupResult[T]:
-    """Resolve a label only if the observation could rule out competing matches."""
+    """Resolve a label from one observation of an account.
+
+    With ``unlabelled_id``, one exact match stands although other records have no
+    label, and without a match those records are named. With None, any record
+    without a label leaves the whole observation undecided.
+    """
     match: ExactMatch[T] | None = None
-    hidden = False
+    hidden: list[T] = []
     for record in records:
         reported = label_of(record)
         if reported is None:
-            hidden = True
+            hidden.append(record)
             continue
         if reported != label:
             continue
@@ -54,6 +76,8 @@ def observe_label[T](
         match = ExactMatch(record)
     if not complete:
         return Inconclusive.INCOMPLETE_INVENTORY
-    if hidden:
+    if hidden and unlabelled_id is None:
         return Inconclusive.LABELS_UNAVAILABLE
+    if match is None and hidden and unlabelled_id is not None:
+        return Unlabelled(tuple(unlabelled_id(record) for record in hidden))
     return CompleteNegative() if match is None else match

@@ -8,6 +8,7 @@ from itertools import count
 from typing import TYPE_CHECKING
 
 from attempt_support import FRESH, POLICY
+from candidate_support import Candidates
 from fake_terminal import FakeTerminal
 from fake_waiting import FakeClock, instant_waiting
 from operation_support import start, update
@@ -33,7 +34,7 @@ if TYPE_CHECKING:
 
 
 @dataclass(slots=True)
-class FakeLookup:
+class FakeLookup(Candidates):
     """Scripted observations, the last one repeating; records each call."""
 
     answers: list[Observed]

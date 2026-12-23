@@ -29,10 +29,16 @@ class RejectionCertainty(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class ProviderFailure:
-    """Facts classified by the provider; missing proof defaults to uncertainty."""
+    """Facts classified by the provider; missing proof defaults to uncertainty.
+
+    ``offer_gone`` says the reply reported the offer as gone. ``candidate_id`` is
+    the one value kept from a damaged create reply. Neither proves anything.
+    """
 
     cause: FailureCause
     rejection: RejectionCertainty = RejectionCertainty.UNKNOWN
+    offer_gone: bool = False
+    candidate_id: str | None = None
 
 
 def is_retryable(kind: CallKind, failure: ProviderFailure) -> bool:

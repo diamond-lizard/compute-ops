@@ -19,8 +19,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from compute_ops.core.create_attempt_types import AttemptLookup
     from compute_ops.core.destroy_resume_results import Resolved
+    from compute_ops.core.original_observation import AttemptLookup
     from compute_ops.core.state.pin_files import Reader
     from compute_ops.core.state.resources import Target
     from compute_ops.providers.base.provider_observation import LookupResult
