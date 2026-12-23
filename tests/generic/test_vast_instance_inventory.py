@@ -68,7 +68,7 @@ def test_incomplete_or_ambiguous_endpoint_is_not_guessed(
 
 
 @pytest.mark.parametrize(
-    "extra", [{"id": 20}, {"id": True}, {"actual_status": "unfamiliar"}]
+    "extra", [{"id": 20}, {"id": True}, {"id": 0}, {"id": -19}, {"id": "19"}]
 )
 def test_contradictory_or_unreadable_detail_is_not_absence(
     extra: dict[str, object],

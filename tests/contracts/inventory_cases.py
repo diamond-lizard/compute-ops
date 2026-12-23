@@ -29,13 +29,13 @@ def fake_ref(kind: ResourceKind, index: int) -> ResourceId:
     return ResourceId("testcloud", f"{token}_region:{index}")
 
 
-def fake_instance(index: int, label: str | None) -> InstanceInfo:
+def fake_instance(index: int, label: str | None, *, known: bool = True) -> InstanceInfo:
     """Wholly neutral inventory; no Vast response fields are needed."""
     return InstanceInfo(
         ref=fake_ref(ResourceKind.INSTANCE, index),
         label=label,
-        state=InstanceState.RUNNING,
-        raw_state="ONLINE",
+        state=InstanceState.RUNNING if known else InstanceState.UNKNOWN,
+        raw_state="ONLINE" if known else "new-provider-state",
         message=None,
         started_at=None,
         endpoint=None,

@@ -25,9 +25,13 @@ class InstanceState(StrEnum):
     PROVISIONING = "provisioning"
     STARTING = "starting"
     RUNNING = "running"
+    REBOOTING = "rebooting"
     STOPPED = "stopped"
+    FROZEN = "frozen"
+    OFFLINE = "offline"
     FAILED = "failed"
     GONE = "gone"
+    UNKNOWN = "unknown"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

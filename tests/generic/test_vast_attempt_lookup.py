@@ -70,6 +70,15 @@ def test_instance_evidence_that_cannot_decide_is_never_a_match(
     assert set(methods) == {"GET"}
 
 
+def test_an_unlisted_state_does_not_hide_the_attempts_instance() -> None:
+    row = {"id": 19, "label": LABEL, "actual_status": "hibernating"}
+    body = {"instances": [row], "total_instances": 1, "next_token": None}
+    found, methods = _observe(ResourceKind.INSTANCE, [ok(json.dumps(body))])
+    target = Target(ResourceId("vast", "19"), ResourceKind.INSTANCE, LABEL)
+    assert found == ExactMatch(target)
+    assert methods == ["GET"]
+
+
 def test_a_uniquely_named_volume_still_proves_nothing_under_current_evidence() -> None:
     found, methods = _observe(ResourceKind.VOLUME, [_volumes(LABEL)])
     assert found is Inconclusive.INCOMPLETE_INVENTORY

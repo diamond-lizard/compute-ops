@@ -28,13 +28,11 @@ if TYPE_CHECKING:
 def _find(case: InventoryCase, *, vast: bool) -> LookupResult[InstanceInfo]:
     if not vast:
         instances = tuple(
-            fake_instance(index, label) for index, label in enumerate(case.labels)
+            fake_instance(index, label, known=case.state_known)
+            for index, label in enumerate(case.labels)
         )
         fake = FakeProvider(
-            instances=instances,
-            readable=case.readable,
-            complete=case.complete,
-            instance_state_known=case.state_known,
+            instances=instances, readable=case.readable, complete=case.complete
         )
         return fake.find_by_label("wanted")
     transport = instance_pages(case)
@@ -71,10 +69,6 @@ def test_only_the_full_label_on_the_last_page_matches(*, vast: bool) -> None:
             Inconclusive.INCOMPLETE_INVENTORY,
         ),
         (InventoryCase((), complete=False), Inconclusive.INCOMPLETE_INVENTORY),
-        (
-            InventoryCase(("wanted",), state_known=False),
-            Inconclusive.INCOMPLETE_INVENTORY,
-        ),
         (InventoryCase((), readable=False), Inconclusive.FAILED_READ),
     ],
 )
@@ -85,3 +79,14 @@ def test_instance_label_evidence_does_not_collapse_to_absence(
     vast: bool,
 ) -> None:
     assert _find(case, vast=vast) == expected
+
+
+@pytest.mark.parametrize("vast", [False, True], ids=["fake", "vast"])
+def test_an_unfamiliar_state_does_not_hide_the_labelled_instance(*, vast: bool) -> None:
+    result = _find(InventoryCase(("wanted",), state_known=False), vast=vast)
+    assert isinstance(result, ExactMatch)
+    assert result.value.ref == (
+        vast_ref(0) if vast else fake_ref(ResourceKind.INSTANCE, 0)
+    )
+    assert result.value.state is InstanceState.UNKNOWN
+    assert result.value.raw_state == "new-provider-state"
