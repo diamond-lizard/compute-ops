@@ -43,23 +43,39 @@ def current_user_id(client: VastClient) -> int:
 
 
 def _registered_key(record: object, user_id: int) -> str:
+    """Read the key of one row that belongs to the user.
+
+    Vast's live rows name the field ``public_key``; its documentation names it
+    ``key``. A present ``public_key`` is final, even when it cannot be read.
+    """
     owner = whole_number_under(record, "user_id", KEY_DESCRIPTION)
     if owner != user_id:
         raise MalformedResponseError(KEY_DESCRIPTION, "key belongs to another user")
+    live = isinstance(record, Mapping) and "public_key" in record
+    field = "public_key" if live else "key"
     try:
-        return key_material(text_under(record, "key", KEY_DESCRIPTION))
+        return key_material(text_under(record, field, KEY_DESCRIPTION))
     except ValueError:
         raise MalformedResponseError(KEY_DESCRIPTION, "invalid public key") from None
 
 
+def _is_deleted(record: object) -> bool:
+    return isinstance(record, Mapping) and record.get("deleted_at") is not None
+
+
 def registered_keys(client: VastClient, user_id: int) -> tuple[str, ...]:
-    """Return the complete key list or fail; never silently drop malformed rows."""
+    """Return the live keys of a complete list, or fail.
+
+    Every row is validated, so a malformed one is never silently dropped. A row
+    whose ``deleted_at`` is not null is a deleted key and is then left out.
+    """
     reply = client.perform(
         ApiCall(CallKind.READ, "GET", SSH_KEYS_PATH, KEY_DESCRIPTION)
     )
     if not isinstance(reply, list):
         raise MalformedResponseError(KEY_DESCRIPTION, "expected an array of keys")
-    return tuple(_registered_key(record, user_id) for record in reply)
+    checked = ((_registered_key(record, user_id), record) for record in reply)
+    return tuple(key for key, record in checked if not _is_deleted(record))
 
 
 def read_vast_keys(client: VastClient) -> tuple[str, ...]:

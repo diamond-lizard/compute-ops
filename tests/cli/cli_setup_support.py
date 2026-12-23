@@ -51,7 +51,7 @@ class Account:
         if request.url.endswith("/auth/apikeys/"):
             row = {"id": 7, "user_id": 4, "team_id": self.team}
             return ok(json.dumps({"apikeys": [row]}))
-        keys = [{"user_id": 4, "key": PUBLIC}] if self.registered else []
+        keys = [{"user_id": 4, "public_key": PUBLIC}] if self.registered else []
         return ok(json.dumps(keys))
 
 

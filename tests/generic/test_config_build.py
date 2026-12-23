@@ -37,7 +37,7 @@ def test_setup_keeps_viable_provider_checks(
     detail: str,
 ) -> None:
     rows = (
-        [{"user_id": 42, "key": PUBLIC + " provider"}]
+        [{"user_id": 42, "public_key": PUBLIC + " provider"}]
         if registration == "present"
         else []
     )
