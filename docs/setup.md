@@ -1,0 +1,260 @@
+# Setup
+
+Read the [current limits](../README.md#current-limits-read-this-first) first.
+Completing this setup does not lift the gates on the installed command and does
+not make the tool ready for paid operation.
+
+## Requirements
+
+Everything needs Python 3.14.10 or newer. These instructions use `uv`. Other
+prerequisites depend on what you do:
+
+| Operation | Also needs |
+| --- | --- |
+| `init-config` | Nothing more |
+| `search` | A Vast API key in [`pass`](https://www.passwordstore.org/) |
+| `setup-check` | The API key in `pass`, and an SSH key pair |
+| `status`, `reconcile` | The API key in `pass`; `ssh-keygen` to examine saved host keys. `status` also needs `ssh_private_key_path` set |
+| `backup-state`, `migrate-state` | Existing state; `ssh-keygen` if host keys are saved |
+| `restore-state` | A backup or a pending recovery, and a terminal to confirm; `ssh-keygen` for saved host keys. The API key is used if it can be read |
+| Renting through the library | The API key, a registered SSH key pair, `ssh` and `ssh-keygen` |
+| Recording a host key through the library | `ssh-keyscan`, `ssh-keygen` and an interactive answer |
+
+Operations on managed state (anything under `state_dir`) also need:
+
+- Linux.
+- A SQLite linked to Python with the WAL reset fix: 3.44.6 or later within
+  3.44, 3.50.7 or later within 3.50, 3.51.3 or later within 3.51, or 3.53 or
+  later within 3.x.
+- Persistent local storage, available at the same path after a restart, that
+  supports atomic no-replace and exchange renames, directory synchronisation
+  and consistent mount identity.
+
+## Installing and running
+
+The instructions here install from a checkout. Installation outside a checkout
+has not been verified yet.
+
+```sh
+uv sync
+```
+
+There are three ways to start the same command line.
+
+**Installed command.** Installing the package provides `compute-ops`:
+
+```sh
+uv run compute-ops --help
+```
+
+**Module.** With the environment's interpreter:
+
+```sh
+.venv/bin/python -m compute_ops --help
+```
+
+**Checkout wrapper.** `bin/compute-ops` runs the checkout's own `.venv` from any
+directory, directly or through a symlink:
+
+```sh
+ln -s /path/to/checkout/bin/compute-ops ~/.local/bin/compute-ops
+compute-ops --help
+```
+
+Relative arguments are resolved from your current directory. Help shows the
+name you invoked. If `.venv` is missing, the wrapper exits 1 and tells you to
+run `uv sync`.
+
+Later examples write `compute-ops`; use whichever form you chose.
+
+## Configuration
+
+### Which file is read
+
+1. The file named by `--config-file`, given after the command name.
+2. Otherwise `$XDG_CONFIG_HOME/compute-ops/config.yml`, if `XDG_CONFIG_HOME` is
+   an absolute path.
+3. Otherwise `~/.config/compute-ops/config.yml`.
+
+Every command except `init-config` needs the file to exist.
+
+### Creating it
+
+```sh
+compute-ops init-config
+compute-ops init-config --config-file ./trial.yml
+```
+
+The command prints the path it created. It never reads or overwrites an existing
+file. See the [example file](../config.example.yml).
+
+Replace the `CHANGE_ME` values needed by the commands you run. For example:
+
+```yaml
+state_dir: ~/.local/state/compute-ops
+ssh_private_key_path: ~/.ssh/id_ed25519
+gpu_count: 1
+min_gpu_ram_gb: 24
+disk_gb: 64
+image: your-registry/your-image:tag
+new_volume_gb: 100
+mount_path: /workspace
+readiness_timeout_seconds: 600
+mount_timeout_seconds: 120
+charges_lookback_days: 30
+status_check_interval_seconds: 10
+unclear_outcome_wait_seconds: 60
+lock_wait_seconds: 30
+cleanup_destroy_attempts: 3
+cleanup_destroy_wait_seconds: 30
+retry:
+  initial_backoff_seconds: 2
+  max_backoff_seconds: 60
+  max_attempts: 6
+providers:
+  vast:
+    api_key_pass_entry: vast/api-key
+```
+
+Rules:
+
+- Counts, sizes in `disk_gb` and `new_volume_gb`, days, attempts and seconds are
+  positive whole numbers. `min_gpu_ram_gb` is a positive number. Do not quote
+  numbers.
+- `retry.max_backoff_seconds` must not be below
+  `retry.initial_backoff_seconds`.
+- `mount_path` is one canonical absolute path on the instance.
+- Duplicate keys are rejected.
+- `gpu_model` is optional. It only narrows an instance search.
+
+The numbers that `init-config` fills in come from the generated file, not from
+built-in fallbacks. A command that needs a removed key reports it as missing.
+
+### Paths
+
+In the configuration, a leading `~/` in `state_dir` or `ssh_private_key_path`
+is expanded. A relative path is accepted but is resolved from the directory you
+run the command in, so use an absolute or `~/` path. `state_dir` must not
+contain `..`, and creating state is refused if the path leaves its storage
+directory through a link; use the resolved path.
+
+Paths you pass to the library are not taken from this file. Give
+`compute_ops.ansible.extra_vars` a report built with an absolute key path; it
+refuses a relative one, including an unexpanded `~`.
+
+The state directory is read only from `state_dir`. `XDG_STATE_HOME` is used
+by `init-config` alone, to suggest it.
+
+### Flags and required keys
+
+The flags `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--gpu-model`,
+`--new-volume-gb`, `--image` and `--mount-path` override the matching keys on
+the commands that offer them. A configured volume size or mount path never
+creates or attaches a volume by itself.
+
+| Command | Settings |
+| --- | --- |
+| `init-config` | None |
+| `search` | `providers`, `retry`, `gpu_count`, `min_gpu_ram_gb`, `disk_gb`, `gpu_model` (optional) |
+| `search --volume-offers` | `providers`, `retry`, `new_volume_gb` |
+| `setup-check` | Every key in the example except `gpu_model` |
+| `status` | `state_dir`, `providers`, `retry`, `ssh_private_key_path`; `charges_lookback_days` with `--charges` |
+| `reconcile` | `state_dir`, `providers`, `retry` |
+| `backup-state`, `migrate-state` | `state_dir` |
+| `restore-state` | `state_dir`; `providers` and `retry` for provider access |
+
+See [commands](commands.md) for the other commands and all options.
+
+The library does not read this file, except through `check_setup`. You pass
+settings to library calls as arguments.
+
+## Credentials and SSH key
+
+The configuration holds the name of a `pass` entry, never the API key. Do not
+put secrets in the file.
+
+```sh
+pass insert vast/api-key
+```
+
+The key is taken from the first line of the entry, when a command needs it, and
+is sent to the provider. Which Vast key permissions are sufficient has not been
+established; `setup-check` needs at least to search offers and read the
+account's SSH keys.
+
+`ssh_private_key_path` names the private key. Its public half must be next to
+it, with `.pub` added, in OpenSSH format. Register that public key with your
+Vast account yourself; the command does not register it. The private key is not
+sent to the provider. SSH connections run in batch mode and cannot prompt for a
+passphrase.
+
+## Checking the setup
+
+```sh
+compute-ops setup-check
+```
+
+This changes nothing. It checks the settings and the key pair, reads the
+credential, searches the marketplace and reads the registered SSH keys. Each
+line begins with `ok`, `failed` or `not attempted`.
+
+It currently exits 1 even when everything you control is correct, because
+`vast account owner` reports that verification is not supported yet. Read the
+other lines to judge the rest.
+
+A search rents and reserves nothing:
+
+```sh
+compute-ops search --provider vast --gpu-count 1 --min-gpu-ram-gb 24 --disk-gb 64
+compute-ops search --provider vast --volume-offers --new-volume-gb 100
+```
+
+## Permissions and scope
+
+- `init-config` creates the file readable and writable by its owner only (mode
+  0600), and creates a missing configuration directory with mode 0700. Later
+  reads do not check the file's permissions; keep them restrictive.
+- State directories and files must belong to the user running the command and
+  give no access to group or others. Unsafe entries are refused.
+- A state area is bound to one provider account. Use the same `state_dir` for
+  every configuration that uses that account: separate directories share no
+  locks, records or host keys.
+- Backups include saved host keys. Restore only backups you trust. See
+  [state and recovery](state-and-recovery.md).
+
+## Optional Ansible support
+
+Ansible is needed only to run playbooks. No command and no other library
+operation runs one.
+
+```sh
+uv sync --extra ansible
+```
+
+`extra_vars` supplies connection variables only for an instance that the report
+lists as owned and recorded, with a recorded, trusted host key. Otherwise it
+raises `InventoryRefusedError`. The installed command cannot create those
+records today, so this needs library use with your own account proof.
+
+```python
+from pathlib import Path
+
+from compute_ops.ansible import extra_vars, run_playbook
+from compute_ops.api_inputs import KeygenReader, run_command
+from compute_ops.reports import ConnectionSetup, build_report
+from compute_ops.types import ResourceId
+
+setup = ConnectionSetup(key_path, KeygenReader(run_command))
+report = build_report(session, connections=setup)
+instance = ResourceId("vast", native_id)
+status = run_playbook(Path("site.yml"), extra_vars(report, instance))
+```
+
+`session`, `key_path` (an absolute path) and `native_id` are yours to provide.
+
+That check limits what the helper hands over, not what a playbook does. A
+playbook is trusted code that runs with your privileges: it can contact other
+hosts, act on your own machine or override the connection settings. Run only
+playbooks you trust, and put no secrets in extra variables. See the
+[Ansible content guide](../src/compute_ops/ansible/data/README.md) for the
+inventory bridge and the packaged role.
