@@ -6,46 +6,23 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core import rental_recovery_report as report
 from compute_ops.core.rental_cleanup import cleanup_rental
-from compute_ops.core.rental_cleanup_lookup import Cleaner, Findings, read_work, watch
+from compute_ops.core.rental_cleanup_lookup import Cleaner, read_work
+from compute_ops.core.rental_recovery_recheck import recheck_unknown
 from compute_ops.core.rental_repair_pin import PinRepair, Repair, repair_pin
 from compute_ops.core.rental_resource_report import resources
 from compute_ops.core.state.cleanup import recover_rental
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
-from compute_ops.core.state.pin_slots import PinSlotError
 from compute_ops.core.state.readiness import readiness
-from compute_ops.core.state.resource_conflict import ResourceConflictError
-from compute_ops.providers.base.identity import ResourceKind
-from compute_ops.providers.base.provider_observation import CompleteNegative
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from compute_ops.core.create_attempt_types import AttemptLookup
     from compute_ops.core.destroy_resume_results import Resolved
+    from compute_ops.core.original_observation import AttemptLookup
     from compute_ops.core.rental_run import RentalRun
-    from compute_ops.core.state.cleanup_origins import Origin
     from compute_ops.core.state.cleanup_state import Cleanup
     from compute_ops.core.state.pin_files import Reader
-
-
-def _unknown(work: Cleanup) -> tuple[tuple[ResourceKind, Origin], ...]:
-    both = ((ResourceKind.INSTANCE, work.instance), (ResourceKind.VOLUME, work.volume))
-    return tuple((k, o) for k, o in both if o is not None and o.identity is None)
-
-
-def _recheck(c: Cleaner, kind: ResourceKind, origin: Origin) -> report.Seen:
-    """Look the label up once; only a unique exact match is recorded as recovered."""
-    found, outcome = Findings(), report.Rechecked.UNDECIDED
-    try:
-        watch(c, origin, found)
-    except PinSlotError, ResourceConflictError:
-        return report.Seen(kind, origin.label, outcome)
-    if found.adopted:
-        outcome = report.Rechecked.ADOPTED
-    elif isinstance(found.seen, CompleteNegative):
-        outcome = report.Rechecked.ABSENT
-    return report.Seen(kind, origin.label, outcome)
 
 
 def _completed(run: RentalRun, work: Cleanup) -> bool:
@@ -83,7 +60,7 @@ def recover_one(
     seen: tuple[report.Seen, ...] = ()
     if work.policy != "required":
         c = Cleaner(run, lookup, resolved, sleep)
-        seen = tuple(_recheck(c, k, o) for k, o in _unknown(work))
+        seen = recheck_unknown(c, work)
         work = read_work(run)
     origin, pin, done = work.instance, report.NO_REPAIR, False
     known = not work.uncertain if origin is None else origin.identity is not None

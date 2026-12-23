@@ -90,7 +90,9 @@ def find_volume_info(client: VastClient, label: str) -> LookupResult[VolumeInfo]
         return Inconclusive.INCOMPLETE_INVENTORY
     except VastApiError:
         return Inconclusive.FAILED_READ
-    visible = observe_label(volumes, label, lambda volume: volume.label, complete=True)
+    visible = observe_label(
+        volumes, label, lambda v: v.label, complete=True, unlabelled_id=None
+    )
     if isinstance(visible, Inconclusive):
         return visible
     return Inconclusive.INCOMPLETE_INVENTORY

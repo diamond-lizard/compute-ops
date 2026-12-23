@@ -54,7 +54,10 @@ def _report(
     """Describe one original creation, or None once it is proven gone."""
     identity = origin.identity
     if identity is None:
-        text = f"{kind.value} with label {origin.label} was not identified; {BILLING}"
+        text = f"{kind.value} with label {origin.label} was not identified"
+        if origin.candidate is not None:
+            text = f"{text} (unproven candidate {qualified(origin.candidate)})"
+        text = f"{text}; {BILLING}"
         return ResourceReport(
             kind, Holding.UNRESOLVED, origin.label, None, "lookup", text
         )

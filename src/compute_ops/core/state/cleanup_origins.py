@@ -20,13 +20,15 @@ class Origin:
     identity: ResourceId | None
     gone: bool
     exhausted: bool
+    candidate: ResourceId | None = None
 
 
 def origins(db: sqlite3.Connection, op_id: str) -> dict[ResourceKind, Origin]:
     """Return each confirmed or uncertain creation of the operation by kind."""
     rows = db.execute(
         "SELECT a.kind, a.attempt_id, a.label, a.provider, a.result_id, a.gone_at, "
-        "d.outcome FROM attempt a LEFT JOIN deletion d USING (op_id, kind) "
+        "d.outcome, a.candidate_id FROM attempt a "
+        "LEFT JOIN deletion d USING (op_id, kind) "
         "WHERE a.op_id = ? AND a.status IN ('confirmed', 'unconfirmed', 'unclear')",
         (op_id,),
     )
@@ -37,6 +39,7 @@ def origins(db: sqlite3.Connection, op_id: str) -> dict[ResourceKind, Origin]:
             ResourceId(provider, native) if native is not None else None,
             gone is not None,
             outcome == "exhausted",
+            ResourceId(provider, unproven) if unproven is not None else None,
         )
-        for kind, attempt_id, label, provider, native, gone, outcome in rows
+        for kind, attempt_id, label, provider, native, gone, outcome, unproven in rows
     }

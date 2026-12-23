@@ -16,12 +16,10 @@ from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core import rental_cleanup_lookup as look
+    from compute_ops.core.original_observation import Undecided
     from compute_ops.core.state.cleanup_state import Cleanup
     from compute_ops.core.state.resources import Target as Found
-    from compute_ops.providers.base.provider_observation import (
-        CompleteNegative,
-        Inconclusive,
-    )
+    from compute_ops.providers.base.provider_observation import CompleteNegative
 
 SETTLED = {"deleted": Status.DELETED, "gone": Status.GONE}
 
@@ -38,7 +36,7 @@ class CleanupResult:
     ready: bool
     adopted: tuple[Found, ...]
     results: tuple[Result, ...]
-    observation: CompleteNegative | Inconclusive | None
+    observation: CompleteNegative | Undecided | None
     late: Found | None
     ticket: Ticket | None
     lock_held: bool

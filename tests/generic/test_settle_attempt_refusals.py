@@ -14,7 +14,7 @@ from settle_attempt_support import FakeLookup, Operator, access_to, pending, run
 
 from compute_ops.core.confirmation import Confirmation
 from compute_ops.core.settle_attempt import Request, SettlementDeclinedError
-from compute_ops.core.settlement_lookup import LiveMatchError, UnverifiedAbsenceError
+from compute_ops.core.settlement_refusals import LiveMatchError, UnverifiedAbsenceError
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import ResourceId

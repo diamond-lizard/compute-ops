@@ -11,6 +11,7 @@ import click
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.providers.vast.ssh_access import SshKeyUnusableError
 from compute_ops.types import (
+    CandidateStandsError,
     ConfirmationRequiredError,
     FingerprintError,
     LiveMatchError,
@@ -41,6 +42,7 @@ def stops() -> Iterator[None]:
     try:
         yield
     except (
+        CandidateStandsError,
         ConfirmationRequiredError,
         FingerprintError,
         LiveMatchError,

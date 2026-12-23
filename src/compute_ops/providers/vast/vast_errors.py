@@ -24,9 +24,13 @@ def _status_cause(status: int) -> FailureCause:
 
 
 class VastApiError(Exception):
-    """Base class for every failure of a vast.ai call."""
+    """Base class for every failure of a vast.ai call.
+
+    ``new_contract`` is the one value kept from a refused or interrupted reply.
+    """
 
     provider_failure = ProviderFailure(FailureCause.OTHER)
+    new_contract: str | None = None
 
 
 class MissingCredentialError(VastApiError):

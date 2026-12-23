@@ -63,7 +63,6 @@ def test_only_the_full_label_on_the_last_page_matches(*, vast: bool) -> None:
     [
         (InventoryCase(("wanted-extra",)), CompleteNegative()),
         (InventoryCase(("wanted", "wanted")), Inconclusive.AMBIGUOUS_MATCH),
-        (InventoryCase(("wanted", None)), Inconclusive.LABELS_UNAVAILABLE),
         (
             InventoryCase(("wanted", "other"), complete=False),
             Inconclusive.INCOMPLETE_INVENTORY,
@@ -79,6 +78,11 @@ def test_instance_label_evidence_does_not_collapse_to_absence(
     vast: bool,
 ) -> None:
     assert _find(case, vast=vast) == expected
+
+
+@pytest.mark.parametrize("vast", [False, True], ids=["fake", "vast"])
+def test_an_unlabelled_neighbour_does_not_hide_the_match(*, vast: bool) -> None:
+    assert isinstance(_find(InventoryCase(("wanted", None)), vast=vast), ExactMatch)
 
 
 @pytest.mark.parametrize("vast", [False, True], ids=["fake", "vast"])

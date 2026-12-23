@@ -71,14 +71,20 @@ def complete_instance_records(client: VastClient) -> list[Record]:
 
 def _label(record: Record) -> str | None:
     value = record.get("label")
-    return value if isinstance(value, str) else None
+    return value if isinstance(value, str) and value else None
+
+
+def _native(record: Record) -> str:
+    """Name a row whose identifier the traversal already validated."""
+    return str(record["id"])
 
 
 def observe_instance_label(client: VastClient, label: str) -> LookupResult[Record]:
     """Distinguish a unique exact label from a negative, hidden or incomplete read.
 
-    This is current inventory evidence, not proof of account ownership or that
-    an outstanding create will never surface.
+    One exact match stands beside unlabelled instances; without one they are
+    named. This is current inventory evidence, not proof of account ownership or
+    that an outstanding create will never surface.
     """
     try:
         records = complete_instance_records(client)
@@ -86,4 +92,4 @@ def observe_instance_label(client: VastClient, label: str) -> LookupResult[Recor
         return Inconclusive.INCOMPLETE_INVENTORY
     except VastApiError:
         return Inconclusive.FAILED_READ
-    return observe_label(records, label, _label, complete=True)
+    return observe_label(records, label, _label, complete=True, unlabelled_id=_native)

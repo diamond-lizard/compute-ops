@@ -5,6 +5,7 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from candidate_support import Candidates
 from fake_waiting import FakeClock, instant_waiting
 from state_fixtures import viewed
 
@@ -69,7 +70,7 @@ class Sender:
 
 
 @dataclass(slots=True)
-class Lookup:
+class Lookup(Candidates):
     """Answer each read with the next observation, repeating the last."""
 
     script: Sequence[Seen]

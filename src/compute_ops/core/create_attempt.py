@@ -2,6 +2,7 @@
 # Run one live create attempt without ever resending an unclear dispatch.
 """Callable by the future rent coordinator; it owns no storage and no provider."""
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from compute_ops.core.create_attempt_lookup import require_bounds, wait_for_original
@@ -9,6 +10,7 @@ from compute_ops.core.create_attempt_refusal import refuse
 from compute_ops.core.create_attempt_send import send_once
 from compute_ops.core.create_attempt_types import Created, Unresolved
 from compute_ops.core.state.resources import Target
+from compute_ops.core.unsaved_create import saving
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.provider_failures import (
     ProviderFailure,
@@ -17,24 +19,42 @@ from compute_ops.providers.base.provider_failures import (
 
 if TYPE_CHECKING:
     from compute_ops.core.create_attempt_refusal import Recheck
-    from compute_ops.core.create_attempt_types import (
-        AttemptLookup,
-        CreateOutcome,
-        CreateSend,
-    )
+    from compute_ops.core.create_attempt_types import CreateOutcome, CreateSend
+    from compute_ops.core.original_observation import AttemptLookup
     from compute_ops.core.rental_run import RentalRun
+    from compute_ops.core.state.resources import Resource
     from compute_ops.core.waiting import Waiting
 
 
+def _save(run: RentalRun, native_id: str) -> Resource:
+    with saving(run, run.attempt, native_id):
+        return run.confirm(native_id)
+
+
+def _mark_unclear(run: RentalRun, candidate: str | None) -> None:
+    """Keep the charge; a failure to keep a candidate still names it."""
+    if candidate is None:
+        run.unclear()
+        return
+    with saving(run, run.attempt, candidate, "unproven candidate"):
+        run.unclear(candidate)
+
+
 def _after_unclear(
-    run: RentalRun, lookup: AttemptLookup, waiting: Waiting
+    run: RentalRun,
+    lookup: AttemptLookup,
+    waiting: Waiting,
+    failure: ProviderFailure | None,
 ) -> CreateOutcome:
-    """Keep the possible charge durable, then wait for the original label only."""
-    run.unclear()
-    found = wait_for_original(run.attempt, lookup, waiting)
+    """Keep the charge and candidate durable, then wait for the original only."""
+    candidate = None if failure is None else failure.candidate_id
+    _mark_unclear(run, candidate)
+    attempt = replace(run.attempt, candidate_id=candidate)
+    found = wait_for_original(attempt, lookup, waiting)
     if isinstance(found, Target):
-        return Created(run.confirm(found.identity.native_id), by_lookup=True)
-    return Unresolved(found, run.attempt.attempt_id)
+        return Created(_save(run, found.identity.native_id), by_lookup=True)
+    gone = failure is not None and failure.offer_gone
+    return Unresolved(found, attempt.attempt_id, offer_gone=gone)
 
 
 def _once(
@@ -48,11 +68,12 @@ def _once(
     provider = run.attempt.provider
     sent = send_once(run, send)
     if isinstance(sent, ResourceId) and sent.provider == provider:
-        return Created(run.confirm(sent.native_id), by_lookup=False)
+        return Created(_save(run, sent.native_id), by_lookup=False)
     proven = RejectionCertainty.PROVEN_REJECTED
-    if isinstance(sent, ProviderFailure) and sent.rejection is proven:
-        return refuse(run, sent, recheck)
-    return _after_unclear(run, lookup, waiting)
+    failure = sent if isinstance(sent, ProviderFailure) else None
+    if failure is not None and failure.rejection is proven:
+        return refuse(run, failure, recheck)
+    return _after_unclear(run, lookup, waiting, failure)
 
 
 def create_attempt(

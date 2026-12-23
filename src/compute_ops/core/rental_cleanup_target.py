@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from compute_ops.core import rental_cleanup_lookup as look
 from compute_ops.core import rental_cleanup_presence as seen
 from compute_ops.core import rental_cleanup_send as out
+from compute_ops.core.candidate_evidence import detail
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import Status
 from compute_ops.core.state import operation_effects as effects
@@ -39,7 +40,9 @@ def _bound(
         return out.Turn.AGAIN
     if not isinstance(found.seen, CompleteNegative):
         target = Target(check.identity, check.kind)
-        return out.halt(found, target, Status.UNKNOWN, "waits for a readable label")
+        named = detail(found.seen, check.identity.provider)
+        why = f"waits for the instance to be ruled out{named}"
+        return out.halt(found, target, Status.UNKNOWN, why)
     if look.decide(c.run).expected != before.expected:
         message = "Local state changed during the label lookup"
         raise StateError(message)

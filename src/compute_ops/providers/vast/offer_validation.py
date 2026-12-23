@@ -7,6 +7,7 @@ outright when someone outbid it, and an undersized one cannot run the work at
 all, so either would waste the rental it was about to pay for.
 """
 
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -51,8 +52,16 @@ class OfferGoneError(Exception):
 
 
 def is_offer_gone(error: ApiStatusError) -> bool:
-    """Return whether a refusal means the offer itself is no longer available."""
-    return error.status in OFFER_GONE_STATUSES and error.error_code == OFFER_GONE_CODE
+    """Return whether a refusal reports the offer itself as no longer available.
+
+    The code is usually the offer's own; a documented 404 reports a general code
+    and names it in the message instead. Neither form proves that a create had
+    no effect.
+    """
+    if error.error_code == OFFER_GONE_CODE:
+        return error.status in OFFER_GONE_STATUSES
+    named = error.error_code == "invalid_args" and OFFER_GONE_CODE in error.detail
+    return named and error.status == HTTPStatus.NOT_FOUND
 
 
 def check_offer(offer: Offer, requirement: Requirement) -> None:

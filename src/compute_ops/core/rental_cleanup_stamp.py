@@ -4,23 +4,21 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.create_attempt_lookup import observe_original
+from compute_ops.core.original_observation import observe_original
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from compute_ops.core.create_attempt_types import AttemptLookup
+    from compute_ops.core.original_observation import AttemptLookup, Original
     from compute_ops.core.state.attempts import Attempt
-    from compute_ops.core.state.resources import Target
     from compute_ops.core.state.transactions import Stamp
-    from compute_ops.providers.base.provider_observation import LookupResult
 
 
 def observed(
     root: Path, attempt: Attempt, lookup: AttemptLookup
-) -> tuple[LookupResult[Target], Stamp]:
+) -> tuple[Original, Stamp]:
     """Return the one observation with the stamp read before it, still current."""
     before = local_evidence(root).observed
     seen = observe_original(attempt, lookup)

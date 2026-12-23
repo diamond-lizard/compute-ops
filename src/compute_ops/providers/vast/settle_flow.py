@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 from compute_ops.core.settle_attempt import Session, settle_attempt
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.provider_observation import ExactMatch
+from compute_ops.providers.vast.create_attempt_lookup import read_vast_label
 from compute_ops.providers.vast.instance_inventory import find_instance_info
 from compute_ops.providers.vast.volume_inventory import find_volume_info
 
@@ -43,6 +44,12 @@ class VastLookup:
         if kind is ResourceKind.INSTANCE:
             return _identified(find_instance_info(self.client, label))
         return _identified(find_volume_info(self.client, label))
+
+    def read_label(
+        self, kind: ResourceKind, native_id: str
+    ) -> LookupResult[str | None]:
+        """Read one candidate ID; send nothing else."""
+        return read_vast_label(self.client, kind, native_id)
 
 
 def settle_vast_attempt(

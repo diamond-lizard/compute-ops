@@ -6,14 +6,15 @@ from dataclasses import dataclass, replace
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
-from compute_ops.providers.base.provider_failures import RejectionCertainty
 from compute_ops.providers.base.provider_outcomes import DestroyResult
-from compute_ops.providers.vast.offer_validation import OFFER_GONE_CODE
+from compute_ops.providers.vast.offer_validation import is_offer_gone
 from compute_ops.providers.vast.vast_errors import (
     ApiStatusError,
     MalformedResponseError,
+    VastApiError,
 )
 from compute_ops.providers.vast.vast_payloads import field_under, whole_number_under
+from compute_ops.providers.vast.vast_responses import new_contract_in
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.api_call import ApiCall
@@ -37,17 +38,21 @@ def require_success(payload: object, description: str) -> None:
 
 
 def instance_create_id(client: VastClient, call: ApiCall) -> int:
-    """Decode an instance create, retaining only endpoint-specific rejection proof."""
+    """Decode an instance create; no reply to a sent create proves a rejection."""
     try:
         payload = client.perform(call)
-    except ApiStatusError as error:
-        if error.status == HTTPStatus.NOT_FOUND and error.error_code == OFFER_GONE_CODE:
-            error.provider_failure = replace(
-                error.provider_failure,
-                rejection=RejectionCertainty.PROVEN_REJECTED,
-            )
+    except VastApiError as error:
+        gone = isinstance(error, ApiStatusError) and is_offer_gone(error)
+        error.provider_failure = replace(
+            error.provider_failure, offer_gone=gone, candidate_id=error.new_contract
+        )
         raise
-    require_success(payload, call.description)
+    try:
+        require_success(payload, call.description)
+    except MalformedResponseError as error:
+        kept = new_contract_in(payload)
+        error.provider_failure = replace(error.provider_failure, candidate_id=kept)
+        raise
     identifier = whole_number_under(payload, "new_contract", call.description)
     if identifier <= 0:
         raise MalformedResponseError(

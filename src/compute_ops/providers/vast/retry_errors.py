@@ -65,6 +65,7 @@ class AmbiguousOutcomeError(VastApiError):
         self.description = description
         self.failure = failure
         self.provider_failure = failure.provider_failure
+        self.new_contract = failure.new_contract
         message = (
             f"cannot tell whether this succeeded: {description}; "
             f"a {failure.reason} interrupted it: {failure.detail}. {advice}"

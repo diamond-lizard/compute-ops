@@ -12,6 +12,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
+from compute_ops.providers.vast.vast_responses import new_contract_in, parse_json
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.http_types import HttpResponse
@@ -34,6 +35,7 @@ class TransientFailure:
 
     reason: TransientReason
     detail: str
+    new_contract: str | None = None
 
     @property
     def provider_failure(self) -> ProviderFailure:
@@ -54,10 +56,12 @@ def failure_in(response: HttpResponse) -> TransientFailure | None:
         return TransientFailure(
             TransientReason.RATE_LIMIT,
             "vast.ai asked for a slower rate of calls",
+            new_contract_in(parse_json(response.body)),
         )
     if response.status >= FIRST_SERVER_ERROR_STATUS:
         return TransientFailure(
             TransientReason.SERVER_ERROR,
             f"vast.ai answered {response.status}",
+            new_contract_in(parse_json(response.body)),
         )
     return None

@@ -62,7 +62,7 @@ The tool does not encrypt backups. Protect them like the state itself.
 
 When the outcome of a creation or deletion is unknown, the state keeps a record of it instead of guessing. Such a resource may exist and bill.
 
-`forget --attempt` releases an unresolved instance creation after complete listings show no resource with its label; the request may still succeed later and bill. A pending instance deletion is resumed or closed by `destroy-instance`. An API key with restricted permissions can hide resources; if unsure, confirm in the Vast console first. **Volume records cannot be forgotten and volume creation attempts cannot be released,** because Vast volume listings cannot show absence.
+`forget --attempt` releases an unresolved instance creation after complete listings show no resource with its label; the request may still succeed later and bill. No error reply to a sent create proves that nothing was created, including one that says the offer is gone. An instance without a label keeps a lookup that found no match unresolved: label or remove the named instances in the Vast console. A damaged or error reply to a create can leave a candidate instance ID; while that instance exists or cannot be read, the attempt is not released and a new volume of that rental is not deleted. A pending instance deletion is resumed or closed by `destroy-instance`. An API key with restricted permissions can hide resources; if unsure, confirm in the Vast console first. **Volume records cannot be forgotten and volume creation attempts cannot be released,** because Vast volume listings cannot show absence.
 
 Before you `forget` anything:
 

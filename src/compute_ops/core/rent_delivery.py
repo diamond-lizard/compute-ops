@@ -5,6 +5,7 @@
 from functools import partial
 from typing import TYPE_CHECKING
 
+from compute_ops.core import rent_delivery_reasons as said
 from compute_ops.core import rent_delivery_stages as stage
 from compute_ops.core.create_attempt_lookup import require_bounds
 from compute_ops.core.create_attempt_types import Created, Unresolved
@@ -31,7 +32,7 @@ def _stopped(
 ) -> Delivery:
     if isinstance(outcome, Unresolved):
         status = Status[f"UNRESOLVED_{kind.name}"]
-        why = f"the {kind.value} create is unresolved"
+        why = said.unresolved_reason(flow.run.attempt.provider, outcome, kind)
         clean = isinstance(outcome.observation, CompleteNegative)
         if kind is ResourceKind.INSTANCE and clean:
             return abort(flow, status, why, original=outcome)
@@ -61,10 +62,10 @@ def _forward(flow: Flow) -> Delivery:
 def _guarded(flow: Flow) -> Delivery:
     try:
         return _forward(flow)
-    except KeyboardInterrupt:
+    except KeyboardInterrupt as error:
         if flow.cleaning:
             raise
-        return abort(flow, Status.INTERRUPTED, "interrupted by the operator")
+        return abort(flow, Status.INTERRUPTED, said.interrupted_reason(error))
     except stage.CLASSIFIED as error:
         if flow.cleaning:
             raise

@@ -7,6 +7,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.bindings import verify_account
+from compute_ops.core.state.candidates import keep_candidate
 from compute_ops.core.state.recovery import require_normal
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.term_reads import read_terms
@@ -73,16 +74,18 @@ def mark_unclear(
     proof: VerifiedAccount,
     attempt_id: str,
     at: int,
+    candidate_id: str | None = None,
 ) -> None:
     """Retain the possible charge after an ambiguous reply; never retry it."""
     require_normal(db)
     attempt = read_attempt(db, attempt_id)
     authorize(db, proof, attempt.provider)
-    if attempt.status is AttemptStatus.UNCLEAR:
-        return
-    if attempt.status is not AttemptStatus.UNCONFIRMED:
+    if attempt.status not in (AttemptStatus.UNCONFIRMED, AttemptStatus.UNCLEAR):
         message = "Cannot reopen a settled attempt"
         raise StateError(message)
+    keep_candidate(db, attempt_id, candidate_id)
+    if attempt.status is AttemptStatus.UNCLEAR:
+        return
     db.execute(
         "UPDATE attempt SET status = 'unclear', changed_at = ? WHERE attempt_id = ?",
         (checked_integer(at), attempt_id),

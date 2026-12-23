@@ -34,6 +34,18 @@ def decoded_payload(response: HttpResponse, description: str, api_key: str) -> o
     return parsed
 
 
+def new_contract_in(parsed: object) -> str | None:
+    """Return only a positive whole ``new_contract``, never anything beside it.
+
+    A damaged or refused create reply can hold a secret, so nothing else of it
+    is kept. Only an instance create may treat the number as a candidate.
+    """
+    value = parsed.get("new_contract") if isinstance(parsed, Mapping) else None
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        return None
+    return str(value)
+
+
 def refusal(
     response: HttpResponse,
     description: str,
@@ -43,12 +55,14 @@ def refusal(
     parsed = parse_json(response.body)
     code = text_field(parsed, "error")
     detail = message_in(parsed) or response.body.decode("utf-8", errors="replace")
-    return ApiStatusError(
+    error = ApiStatusError(
         description,
         response.status,
         code,
         summarise(detail, api_key),
     )
+    error.new_contract = new_contract_in(parsed)
+    return error
 
 
 def _reject_constant(_value: str) -> None:

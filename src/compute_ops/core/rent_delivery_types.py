@@ -9,12 +9,9 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from compute_ops.core.create_attempt_types import (
-        AttemptLookup,
-        Unidentified,
-        Unresolved,
-    )
+    from compute_ops.core.create_attempt_types import Unidentified, Unresolved
     from compute_ops.core.destroy_resume_results import Resolved
+    from compute_ops.core.original_observation import AttemptLookup
     from compute_ops.core.readiness_deadlines import ReadinessPorts
     from compute_ops.core.rental_cleanup_report import CleanupResult
     from compute_ops.core.rental_resource_report import ResourceReport

@@ -11,7 +11,7 @@ from retry_quit_support import Scene, earned, released, untouched
 from settle_attempt_support import FakeLookup, Operator
 from state_fixtures import viewed
 
-from compute_ops.core.settlement_lookup import LiveMatchError, UnverifiedAbsenceError
+from compute_ops.core.settlement_refusals import LiveMatchError, UnverifiedAbsenceError
 from compute_ops.core.state.attempt_settlement import release
 from compute_ops.core.state.attempts import read_attempt
 from compute_ops.core.state.locks import WriterBusyError, writer

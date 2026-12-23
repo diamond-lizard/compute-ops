@@ -7,16 +7,13 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from compute_ops.core.original_observation import Undecided
     from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state.rejections import RetryWindow
-    from compute_ops.core.state.resources import Resource, Target
-    from compute_ops.providers.base.identity import ResourceId, ResourceKind
+    from compute_ops.core.state.resources import Resource
+    from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_failures import ProviderFailure
-    from compute_ops.providers.base.provider_observation import (
-        CompleteNegative,
-        Inconclusive,
-        LookupResult,
-    )
+    from compute_ops.providers.base.provider_observation import CompleteNegative
 
 
 class Unidentified(StrEnum):
@@ -53,14 +50,6 @@ class CreateSend(Protocol):
         ...
 
 
-class AttemptLookup(Protocol):
-    """Read-only label lookup reporting the target actually observed."""
-
-    def observe(self, kind: ResourceKind, label: str) -> LookupResult[Target]:
-        """Look one exact label up; never create, delete or retry anything."""
-        ...
-
-
 @dataclass(frozen=True, slots=True)
 class Created:
     """The attempt's resource is recorded; ``by_lookup`` if the reply was lost."""
@@ -74,11 +63,13 @@ class Unresolved:
     """The attempt stays durably unclear; None means no lookup ever completed.
 
     ``attempt_id`` names the exact attempt the wait covered, so no later
-    consumer can apply this observation to a different attempt.
+    consumer can apply this observation to a different attempt. ``offer_gone``
+    says the reply reported the offer as gone, which rules nothing out.
     """
 
-    observation: CompleteNegative | Inconclusive | None
+    observation: CompleteNegative | Undecided | None
     attempt_id: str
+    offer_gone: bool = False
 
 
 @dataclass(frozen=True, slots=True)

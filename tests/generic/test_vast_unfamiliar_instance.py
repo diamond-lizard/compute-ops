@@ -14,7 +14,7 @@ from settle_attempt_support import Operator, access_to, pending, status
 from vast_adoption_support import listing, row
 
 from compute_ops.core.settle_attempt import Request
-from compute_ops.core.settlement_lookup import LiveMatchError
+from compute_ops.core.settlement_refusals import LiveMatchError
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.core.state.resources import Target
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
