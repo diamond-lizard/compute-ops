@@ -95,7 +95,8 @@ Use one state directory for one account. Separate directories share no lock, rec
 ## What reports can and cannot tell you
 
 - An incomplete inventory does not show that a resource is absent.
-- Billed charges are read only with `status --charges`, over the last `charges_lookback_days` days. Their coverage is never claimed to be complete.
+- Reports read billed charges only with `status --charges`, over the last `charges_lookback_days` days. Their coverage is never claimed to be complete.
+- `destroy-instance` shows any bandwidth billed so far. If it cannot be read, or Vast reports no usable start time, it says that it is unavailable and why, which does not mean zero, and goes on to the confirmation.
 - A missing amount is unknown, not zero.
 - Estimates use the accepted terms and projections describe future spend. Neither is a charge. A total can be partial.
 - An instance is shown as `provisioning`, `starting`, `running`, `rebooting`, `stopped`, `frozen`, `offline`, `failed` or `unknown`. A state Vast reports as null shows as `provisioning`. A missing or unrecognised state shows as `unknown`, with the provider's own word if it gave one. None of these states prevents `destroy-instance`. `forget` still requires that the instance is no longer listed.

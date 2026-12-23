@@ -87,8 +87,9 @@ Other limits:
 - Search results are quotes. They reserve nothing and prices can change.
 - A failed or interrupted operation may leave something billing. Check the
   provider's console before trying a paid operation again.
-- Billed charges are read only when a report asks for them, and their coverage
-  is never claimed complete. Missing is not zero.
+- Reports read billed charges only when asked; `destroy-instance` also reads
+  billed bandwidth for its warning. Coverage is never claimed complete. Missing
+  is not zero.
 
 ## Getting started
 

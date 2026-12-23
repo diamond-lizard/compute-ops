@@ -32,9 +32,9 @@ BILLED_ANSWER = ok(
     '{"type": "bwd", "amount": 0.512}, {"type": "bwu", "amount": 0.128}, '
     '{"type": "gpu", "amount": 5.0}]},'
     ' {"source": "volume-42", "items": [{"type": "bwd", "amount": 99.0}]}],'
-    ' "next_token": null}'
+    ' "total": 2, "next_token": null}'
 )
-UNBILLED_ANSWER = ok('{"results": [], "next_token": null}')
+UNBILLED_ANSWER = ok('{"results": [], "total": 0, "next_token": null}')
 
 
 def test_vast_ais_own_bandwidth_ledger_is_quoted_beside_the_estimate(
@@ -71,6 +71,8 @@ def test_a_record_publishing_no_rates_keeps_the_original_terms(
     )
     assert "(instance only; volume storage is charged separately)" in preview.detail
     assert "bandwidth at" not in preview.detail
+    assert "billed" not in preview.detail
+    assert "unavailable" not in preview.detail
 
 
 def test_a_price_without_a_start_time_is_shown_without_an_estimate(
@@ -89,7 +91,7 @@ def test_a_billed_half_cent_is_shown_rounded_up(installed_site: Site) -> None:
     place = installed_site
     instance(place)
     row = '{"source": "instance-9", "items": [{"type": "bwd", "amount": 2.675}]}'
-    billed = ok(f'{{"results": [{row}], "next_token": null}}')
+    billed = ok(f'{{"results": [{row}], "total": 1, "next_token": null}}')
     wire = ScriptedTransport([INSTANCE_ANSWER, billed])
     preview = instance_preview_for(scripted_client(wire), place.access, 9, NOW)
     assert "has billed $2.68 downloading and $0.00 uploading" in preview.detail
