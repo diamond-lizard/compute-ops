@@ -8,7 +8,7 @@ See the [README](../README.md), [setup](setup.md) and [commands](commands.md). T
 
 It must be on persistent local storage, available at the same path after every restart. The program does not check this. Providing it, including the source of any bind mount, is up to you.
 
-Today the command line cannot create new state by renting or adopting. State exists only if it was created through the library with your own owner proof, or restored from a backup.
+Today the command line cannot create new state by renting or adopting. State exists only if it was created through the library with your own owner proof, or restored from a backup. With no state, `status` and `reconcile` exit 1 and print no report.
 
 ## Storage questions
 
@@ -73,8 +73,10 @@ The commands that settle these records need a verified owner and are refused tod
 | Message or situation | What to do |
 | --- | --- |
 | `State directory ... is busy` | Wait for the other command, then retry |
+| `Cannot guard ...` or `Cannot lock ...` | Do not assume another command holds a lock. Check access to the state directory, keep its contents as they are and read the rest of the message |
 | `Interrupted publication at ...` | Keep the directory untouched. No command of this command line repairs it |
 | Missing or lost installation | Check that `state_dir` is right and the storage is mounted before considering a restore |
+| `status` or `reconcile` exits 1 with no report | Read the message. With no state at `state_dir` this is expected; use the Vast console |
 | Report exits 3 | Treat the report as incomplete, and use the Vast console |
 
 `compute-ops status`, `reconcile` and `setup-check` are read-only. `backup-state` writes only a new backup, creating `backups/` if needed.
@@ -86,6 +88,8 @@ The commands that settle these records need a verified owner and are refused tod
 `restore-state` takes exactly one of `--from PATH` or `--resume`, once. It reads only `state_dir` and provider access from the configuration, and changes nothing at a provider.
 
 `--from` installs a backup after you confirm at a terminal. It replaces only the active state; backups and other entries are kept. It does not undo anything done at the provider. Further questions can follow: about state that could not be read, a change of account, or discarding an incomplete recovery.
+
+**With no existing state, the account owner is not checked before the backup is installed.** Verify independently that it is the backup you intend and that it belongs to the intended account. Restoring is not a way to set up state that is ready for renting: recovery stays pending and new rentals are blocked.
 
 ```sh
 compute-ops restore-state --from /srv/backups/compute-ops-example

@@ -19,9 +19,10 @@ It refuses, or reports incomplete results, where that proof is needed.
 | `init-config` | Creates a configuration file |
 | `search` | Reads marketplace offers with your API key |
 | `setup-check` | Runs, but exits 1 because the account owner check fails |
-| `status`, `reconcile` | Account resources are not listed; the report is incomplete (exit 3) |
+| `status`, `reconcile` | Need existing readable state; without it they exit 1 and make no report. With it they normally exit 3: account resources are not listed |
 | `rent-instance`, `destroy-instance`, `destroy-volume`, `forget`, `adopt`, `record-host-key` | Gated: refused without owner proof |
-| `backup-state`, `migrate-state` | Local only; act on state that already exists |
+| `backup-state` | Local only; needs existing state |
+| `migrate-state` | Local only; with no state it exits 0 and creates nothing |
 | `restore-state` | Can install a compatible backup; recovery then stays pending |
 
 The command cannot create new state by renting or adopting, because that also
@@ -29,7 +30,9 @@ needs the proof.
 
 `restore-state --from` needs no live proof for a backup of the same account as
 the current state, subject to its other checks and your confirmation at a
-terminal. A backup of a different account is refused. A refusal before
+terminal. A backup of a different account is refused. **With no current state,
+the backup's account is not checked.** Confirm yourself that the backup comes
+from a trusted source and belongs to the account you intend. A refusal before
 installation exits 1. Once installed, recovery remains pending (exit 5).
 
 **Do not rely on this command to find or stop charges.** Use the provider's

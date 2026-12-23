@@ -14,9 +14,10 @@ prerequisites depend on what you do:
 | `init-config` | Nothing more |
 | `search` | A Vast API key in [`pass`](https://www.passwordstore.org/) |
 | `setup-check` | The API key in `pass`, and an SSH key pair |
-| `status`, `reconcile` | The API key in `pass`; `ssh-keygen` to examine saved host keys. `status` also needs `ssh_private_key_path` set |
-| `backup-state`, `migrate-state` | Existing state; `ssh-keygen` if host keys are saved |
-| `restore-state` | A backup or a pending recovery, and a terminal to confirm; `ssh-keygen` for saved host keys. The API key is used if it can be read |
+| `status`, `reconcile` | Existing readable state and the API key in `pass`; `ssh-keygen` to examine saved host keys. `status` also needs `ssh_private_key_path` set |
+| `backup-state` | Existing state; `ssh-keygen` if host keys are saved |
+| `migrate-state` | Nothing more when there is no state; `ssh-keygen` if an upgrade has saved host keys to back up |
+| `restore-state` | A backup and a terminal for `--from`, or pending recovery for `--resume`; `ssh-keygen` for saved host keys. The API key is read if possible |
 | Renting through the library | The API key, a registered SSH key pair, `ssh` and `ssh-keygen` |
 | Recording a host key through the library | `ssh-keyscan`, `ssh-keygen` and an interactive answer |
 
@@ -178,15 +179,20 @@ pass insert vast/api-key
 ```
 
 The key is taken from the first line of the entry, when a command needs it, and
-is sent to the provider. Which Vast key permissions are sufficient has not been
+is sent to the provider by commands that contact it. `status` and `reconcile`
+read the key but currently do not contact the provider, because the account
+owner cannot be proven. Which Vast key permissions are sufficient has not been
 established; `setup-check` needs at least to search offers and read the
 account's SSH keys.
 
 `ssh_private_key_path` names the private key. Its public half must be next to
 it, with `.pub` added, in OpenSSH format. Register that public key with your
 Vast account yourself; the command does not register it. The private key is not
-sent to the provider. SSH connections run in batch mode and cannot prompt for a
-passphrase.
+sent to the provider.
+
+The private key must be usable non-interactively, without a passphrase. SSH
+connections run in batch mode with `IdentityAgent=none`, so nothing prompts and
+`ssh-agent` is not consulted. `setup-check` does not verify this.
 
 ## Checking the setup
 
@@ -208,6 +214,10 @@ A search rents and reserves nothing:
 compute-ops search --provider vast --gpu-count 1 --min-gpu-ram-gb 24 --disk-gb 64
 compute-ops search --provider vast --volume-offers --new-volume-gb 100
 ```
+
+`status` and `reconcile` are not setup checks. They need existing readable
+state: without it they exit 1 and make no report. With it they currently exit 3
+in the normal case, because the account owner cannot be proven.
 
 ## Permissions and scope
 

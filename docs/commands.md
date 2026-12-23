@@ -9,7 +9,7 @@ The command line cannot yet verify who owns a Vast account. A user ID read with 
 | Command | What happens today |
 | --- | --- |
 | `rent-instance`, `destroy-instance`, `destroy-volume`, `forget`, `adopt`, `record-host-key` | **Refused. They do not work from the command line.** |
-| `status`, `reconcile` | Run, but do not list or compare Vast resources. The report is incomplete (exit 3). |
+| `status`, `reconcile` | List and compare no Vast resources. With existing usable state the report is incomplete (typically exit 3). With no state they exit 1 and print no report. |
 | `setup-check` | Runs, but the account owner check fails (exit 1). |
 | `restore-state` | Can install some backups, but cannot complete the recovery that follows. |
 | `init-config`, `search`, `backup-state`, `migrate-state` | Do not need the owner to be verified. |
@@ -58,6 +58,8 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 
 For commands that can change things, exit 1 does not prove that nothing changed. Read the message.
 
+`status` and `reconcile` need existing state. With none at `state_dir` they exit 1 and print no report.
+
 Results go to standard output. Errors, warnings and questions go to standard error. `setup-check` prints all its check lines to standard output, including failed ones. With `--json`, `status`, `reconcile` and `search` print JSON. `restore-state` prints its outcome to standard output for exit 0 and 5, otherwise to standard error. Ctrl-C exits 1 without a traceback; `rent-instance` and the destroy commands also say what may still exist.
 
 ## Consent
@@ -72,6 +74,8 @@ A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines
 ## Locks
 
 One process at a time may change a state directory. A command that finds it busy normally stops at once; wait for the other command and retry. The exception is releasing an unresolved creation after you have answered the question for it, in `forget --attempt` or during `rent-instance`: that waits up to `lock_wait_seconds`. Both commands are refused today. Do not delete files in the state directory to clear a busy message.
+
+A `Cannot guard` or `Cannot lock` message does not necessarily mean another command is running. It can also mean a problem with access to the state directory or with its contents.
 
 Use one state directory for one account. Separate directories share no lock, records or pinned keys.
 
@@ -93,7 +97,7 @@ Use one state directory for one account. Separate directories share no lock, rec
 
 ## Examples that rent nothing
 
-These do not rent, destroy or change anything at the provider. `search`, `setup-check`, `status` and `reconcile` read your API key from `pass` and contact the provider.
+These do not rent, destroy or change anything at the provider. `search` and `setup-check` read your API key from `pass` and contact the provider. `status` and `reconcile` also read the key, but because the account owner cannot be verified they refuse to list resources without contacting the provider.
 
 ```sh
 compute-ops --help
@@ -110,6 +114,6 @@ Search filters are `vast.machine_id=N` (both modes), `vast.verified=true|false`,
 ## Safe troubleshooting
 
 1. Run `compute-ops setup-check` and read every line. The owner check is expected to fail; the others are still meaningful.
-2. Run `compute-ops status`. Exit 3 is expected while the owner cannot be verified.
+2. Run `compute-ops status`. With existing usable state, expect an incomplete report (typically exit 3) while the owner cannot be verified. With no state, it exits 1 and prints no report.
 3. Look at running resources and charges in the Vast console.
 4. Keep the state directory as it is. Do not edit or delete files in it.
