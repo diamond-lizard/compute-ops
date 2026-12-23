@@ -29,12 +29,19 @@ if TYPE_CHECKING:
 type RunningWork = Callable[[ResourceId], tuple[str, ...]]
 """Name the work on one live instance that destroying it would interrupt."""
 
+type NewBudget = Callable[[], DeleteBudget]
+"""Supply the budget for a deletion that is not already pending."""
+
 
 @dataclass(frozen=True, slots=True)
 class DestroyPolicy:
-    """Delete tries, how to wait, and what running work to warn about."""
+    """Delete tries, how to wait, and what running work to warn about.
 
-    budget: DeleteBudget
+    ``budget`` applies to a new deletion only; a pending one keeps its own. A
+    callable is asked only when the preview shows no pending deletion.
+    """
+
+    budget: DeleteBudget | NewBudget
     running_work: RunningWork | None = None
     sleep: Callable[[float], None] = time.sleep
 
@@ -62,6 +69,15 @@ def _preview(
         raise TargetGoneError(target) from None
 
 
+def _new_budget(
+    policy: DestroyPolicy, preview: DestructionPreview
+) -> DeleteBudget | None:
+    """Return the budget for a new deletion, or None to resume the pending one."""
+    if preview.read is not None and preview.read.pending_deletion:
+        return None
+    return policy.budget() if callable(policy.budget) else policy.budget
+
+
 def destroy(
     session: VastSession,
     target: Target,
@@ -76,6 +92,6 @@ def destroy(
     """
     access = session.state
     preview = _preview(session, access, target, policy.running_work)
-    plan = Plan(confirmation, policy.budget, policy.sleep)
+    plan = Plan(confirmation, _new_budget(policy, preview), policy.sleep)
     port = VastDeletionPort(session.client)
     destroy_previewed(port, access, target, preview, plan)

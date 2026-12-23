@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+# Imported by compute_ops.cli.resource_action_destroy to describe each outcome.
+"""Say what was destroyed, what may still bill and the next command to run."""
+
+from typing import TYPE_CHECKING
+
+import click
+
+from compute_ops.core.reports.report_text import line_safe
+from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
+from compute_ops.lifecycle import destroy
+from compute_ops.types import (
+    PresenceUnknownError,
+    RefusedError,
+    ResourceKind,
+    StateError,
+    TargetGoneError,
+    VastApiError,
+)
+
+if TYPE_CHECKING:
+    from compute_ops.api import VastSession
+    from compute_ops.api_interaction import Confirmation
+    from compute_ops.lifecycle import DestroyPolicy
+    from compute_ops.types import Target
+
+
+def destroyed(target: Target, command: str) -> str:
+    """Return the success report with the follow-up for charges and volumes."""
+    lines = [f"Destroyed {target.kind.value} {target.qualified}."]
+    if target.kind is ResourceKind.INSTANCE:
+        lines.append(f"Volumes are retained; list them with `{command} status --all`.")
+    lines.append(f"Check charges with `{command} status --all --charges`.")
+    return "\n".join(lines)
+
+
+def _gone(gone: TargetGoneError, command: str) -> str:
+    target = gone.target
+    stale = f"`{command} forget --{target.kind.value} {target.qualified}`"
+    state = "its pending deletion is now closed" if gone.closed else "nothing changed"
+    return (
+        f"{target.kind.value} {target.qualified} is already gone from the account; "
+        f"nothing was sent and {state}. Discard a stale record with {stale}."
+    )
+
+
+def _survivor(target: Target, command: str) -> str:
+    repeat = f"`{command} destroy-{target.kind.value} {target.qualified}`"
+    return (
+        f"{target.kind.value} {target.qualified} is not confirmed destroyed; it "
+        f"may still exist and be billing. Check `{command} status --all`, then "
+        f"run {repeat} if it remains."
+    )
+
+
+def destroy_reporting(
+    session: VastSession,
+    target: Target,
+    consent: Confirmation,
+    policy: DestroyPolicy,
+) -> None:
+    """Destroy once agreed; a failure or interrupt names what may survive."""
+    command = DEFAULT_TOOL_IDENTITY.command_name
+    try:
+        destroy(session, target, consent, policy)
+    except TargetGoneError as gone:
+        raise click.ClickException(_gone(gone, command)) from None
+    except (PresenceUnknownError, RefusedError, StateError, VastApiError) as error:
+        message = f"{line_safe(error)}. {_survivor(target, command)}"
+        raise click.ClickException(message) from None
+    except KeyboardInterrupt as interrupted:
+        stopped = f"destroy-{target.kind.value} was interrupted."
+        interrupted.add_note(f"{stopped} {_survivor(target, command)}")
+        raise

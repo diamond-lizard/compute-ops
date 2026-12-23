@@ -51,11 +51,17 @@ def _warning(count: int, root: str) -> str:
     )
 
 
+def warn_unrecorded(report: Report, sink: Callable[[str], None]) -> None:
+    """Tell ``sink`` once when tool-labelled live resources lack a local record."""
+    unrecorded = sum(1 for row in report.resources if row.owned and not row.recorded)
+    if unrecorded:
+        sink(_warning(unrecorded, str(report.root)))
+
+
 def render_report(report: Report, options: RenderOptions) -> RenderedReport:
     """Render the report; warn once, off-output, about unrecorded live resources."""
-    unrecorded = sum(1 for row in report.resources if row.owned and not row.recorded)
-    if unrecorded and options.diagnostics is not None:
-        options.diagnostics(_warning(unrecorded, str(report.root)))
+    if options.diagnostics is not None:
+        warn_unrecorded(report, options.diagnostics)
     mode = options.mode
     window = report.charge_window
     clock = options.now if window is None else window.end

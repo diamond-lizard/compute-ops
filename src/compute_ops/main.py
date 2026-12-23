@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+# The one command group behind the installed script and `python -m compute_ops`.
+"""Name each command in a table and import it only when it is dispatched."""
+
+import click
+
+from compute_ops.cli.commands import COMMANDS
+
+_PROGRAM_VARIABLE = "COMPUTE_OPS_PROGRAM_NAME"
+
+
+class RootGroup(click.Group):
+    """A group that imports a subcommand on dispatch and stops quietly on Ctrl-C."""
+
+    def __init__(self, commands: dict[str, tuple[str, str]]) -> None:
+        """Register each ``name: ("module:attribute", summary)`` without importing."""
+        super().__init__(
+            help="Rent, track and tear down GPU instances and volumes.",
+            commands=[
+                click.Command(name, short_help=summary)
+                for name, (_, summary) in commands.items()
+            ],
+        )
+        self._targets = {name: target for name, (target, _) in commands.items()}
+
+    def get_command(self, ctx: click.Context, cmd_name: str) -> click.Command | None:
+        """Import the named command; leave an unknown name unknown."""
+        target = self._targets.get(cmd_name)
+        if target is None:
+            return super().get_command(ctx, cmd_name)
+        module, _, attribute = target.partition(":")
+        loaded = __import__(module, fromlist=[attribute])
+        command: click.Command = getattr(loaded, attribute)
+        return command
+
+    def format_commands(
+        self, ctx: click.Context, formatter: click.HelpFormatter
+    ) -> None:
+        """List the registered summaries so that root help imports no command."""
+        rows = [
+            (name, self.commands[name].get_short_help_str(formatter.width))
+            for name in self.list_commands(ctx)
+        ]
+        with formatter.section("Commands"):
+            formatter.write_dl(rows)
+
+    def invoke(self, ctx: click.Context) -> object:
+        """Exit 1 on interruption, still printing notices attached to it."""
+        try:
+            return super().invoke(ctx)
+        except KeyboardInterrupt as interrupted:
+            _report_interrupt(interrupted)
+            raise click.exceptions.Exit(1) from None
+
+
+def _report_interrupt(interrupted: KeyboardInterrupt) -> None:
+    """Keep operation-specific recovery notices without a generic abort."""
+    for notice in getattr(interrupted, "__notes__", ()):
+        click.echo(notice, err=True)
+
+
+cli = RootGroup(COMMANDS)
+
+
+def main() -> None:
+    """Run the root group under the name the operator invoked."""
+    import os  # noqa: PLC0415
+
+    cli.main(prog_name=os.environ.get(_PROGRAM_VARIABLE) or None)

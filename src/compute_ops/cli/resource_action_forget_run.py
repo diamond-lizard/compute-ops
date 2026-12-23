@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+# Imported by compute_ops.cli.resource_action_forget once arguments are parsed.
+"""Forget a proven-absent resource, or release an attempt from its own provider."""
+
+from typing import TYPE_CHECKING, cast
+
+import click
+
+from compute_ops.api_interaction import Waiting
+from compute_ops.cli.resource_action_run import loaded, opened, reported, settings
+from compute_ops.config.local_inputs import local_state_dir
+from compute_ops.config.state_selection import StateOperation
+from compute_ops.core.state.attempt_settlement import stored_provider
+from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
+from compute_ops.lifecycle import forget, settle_attempt
+from compute_ops.types import ResourceId, ResourceKind, Target
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from compute_ops.cli.resource_action_host import ResourceHost
+
+LOCK_POLL_SECONDS = 1.0
+"""Pause between tries for the state lock after the operator has answered."""
+
+
+def forget_resource(
+    host: Callable[[], ResourceHost] | None,
+    kind: str,
+    ref: tuple[str, str],
+    config_file: Path | None,
+) -> None:
+    """Forget the records of one resource the account shows to be absent."""
+    target = Target(ResourceId(*ref), ResourceKind(kind))
+    with reported():
+        machine, inputs = loaded(host, config_file)
+        found = settings(inputs, StateOperation(f"forget-{kind}"), ref[0])
+        with opened(machine, found, ref[0]) as session:
+            lines = forget(session, target, machine.session.confirmation)
+    click.echo(f"Forgot what was recorded about {kind} {target.qualified}:")
+    for line in lines:
+        click.echo(f"  - {line}")
+
+
+def forget_attempt(
+    host: Callable[[], ResourceHost] | None,
+    attempt_id: str,
+    config_file: Path | None,
+) -> None:
+    """Release one attempt through the provider its stored record names."""
+    with reported():
+        machine, inputs = loaded(host, config_file)
+        provider = stored_provider(local_state_dir(inputs), attempt_id)
+        if provider != "vast":
+            message = "The stored attempt names an unsupported provider"
+            raise click.ClickException(message)
+        found = settings(inputs, StateOperation.FORGET_ATTEMPT, provider)
+        wait = cast("int", found.lock_wait_seconds)
+        waiting = Waiting(wait, LOCK_POLL_SECONDS, sleep=machine.sleep)
+        with opened(machine, found, provider) as session:
+            consent = machine.session.confirmation
+            settle_attempt(session, attempt_id, consent, waiting)
+    command = DEFAULT_TOOL_IDENTITY.command_name
+    click.echo(
+        f"Released attempt {attempt_id}. Nothing was destroyed, and its request "
+        f"may still succeed later and bill; check `{command} status --all`."
+    )

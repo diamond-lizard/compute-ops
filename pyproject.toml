@@ -11,6 +11,9 @@ dependencies = [
     "tqdm>=4.70.0",
 ]
 
+[project.scripts]
+compute-ops = "compute_ops.main:main"
+
 [project.optional-dependencies]
 ansible = [
     "ansible-core>=2.22.1",
