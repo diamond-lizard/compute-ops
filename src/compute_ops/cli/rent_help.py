@@ -16,9 +16,10 @@ it never acknowledges outstanding charges or chooses to retry an unresolved
 create, which are asked at a terminal.
 
 Where the state directory holds no state yet, a terminal question first asks to
-create it for the proven Vast account and to declare that the named directory
-above it survives a crash. --yes does not answer it. Without a proven account
-owner nothing is created.
+create it for the proven Vast account and shows where it will be stored, which
+must be persistent local storage at the same path after restarts. It also asks
+you to declare a parent entry durable only when the boundary cannot be verified.
+--yes never answers it. Without a proven account owner nothing is created.
 
 \b
 Exit codes: 0 the instance is ready, 1 refused, failed or not ready,
