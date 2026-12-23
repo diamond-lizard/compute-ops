@@ -12,6 +12,7 @@ from compute_ops.core.recovery_permissions import (
     require_answer,
 )
 from compute_ops.core.state.bindings import require_proof
+from compute_ops.core.state.bound_account import require_bound_account
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.pin_first import record_first
 from compute_ops.core.state.pin_first_preview import FirstPlan, preview_first
@@ -49,6 +50,7 @@ def record_host_key(
     if request.instance.provider != proof.provider:
         message = "The instance belongs to another provider than the account"
         raise StateError(message)
+    require_bound_account(root, proof)
     endpoint = port.endpoint(request.instance, proof)
     label = f"{endpoint[0]}:{endpoint[1]}"
     wanted = Wanted(request.instance, label, request.expected, request.replaces)

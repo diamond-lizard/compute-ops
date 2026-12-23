@@ -11,7 +11,7 @@ from compute_ops.providers.base.marketplace import Marketplace
 from compute_ops.providers.base.provider_failures import FailureCause
 from compute_ops.providers.base.provider_filters import Requirement
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
-from compute_ops.providers.base.verified_account import VerifiedAccount
+from compute_ops.providers.base.verified_account import UNPROVEN_KEY, VerifiedAccount
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -53,7 +53,7 @@ def _owner(provider: SetupProvider) -> CheckResult:
             return passed(name, "inventory owner verified")
         reason = "owner evidence names a different provider"
     elif evidence.cause is FailureCause.OWNER_PROOF_UNAVAILABLE:
-        reason = "inventory owner verification is not supported yet"
+        reason = UNPROVEN_KEY
     else:
         reason = f"owner verification failed: {evidence.cause.value}"
     return failed(name, reason)

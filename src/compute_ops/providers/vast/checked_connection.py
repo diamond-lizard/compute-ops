@@ -20,6 +20,7 @@ from compute_ops.core.checked_pin import confirm_unchanged, verified_pin
 from compute_ops.core.known_host_record import exact_record
 from compute_ops.core.private_pin import private_known_hosts
 from compute_ops.core.unverified_pin import UnverifiedPinError
+from compute_ops.providers.base.verified_account import UNPROVEN_KEY
 from compute_ops.providers.vast.checked_target import fresh_target
 
 if TYPE_CHECKING:
@@ -59,8 +60,7 @@ def _proven(
     installation_id = current_installation(access.pins.root)
     proof = access.verify(access.client)
     if proof is None:
-        message = "The provider account could not be verified"
-        raise UnverifiedPinError(message)
+        raise UnverifiedPinError(UNPROVEN_KEY)
     lookup = replace(access.pins, proof=proof)
     target = fresh_target(access.client, access.private_key_path, instance, proof)
     evidence = verified_pin(lookup, target, installation_id)

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.destroy_recovery_preview import REPEAT_HERE, progress_lines
+from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 
 if TYPE_CHECKING:
     from compute_ops.core.preview_local import Recorded
@@ -19,8 +20,8 @@ RunningWork = Callable[[int], tuple[str, ...]]
 UNCLAIMED = "(not recorded in this state area)"
 
 CLOSES_PENDING = (
-    "vast.ai no longer lists it; agreeing closes the deletion left pending "
-    "for it, and nothing is sent"
+    "it is not listed for this API key; agreeing closes the deletion left "
+    f"pending for it, and nothing is sent. {RESTRICTED_KEY_WARNING}"
 )
 
 RESUMES_LATER = (

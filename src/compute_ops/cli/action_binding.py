@@ -14,6 +14,7 @@ from compute_ops.core.reports.report_text import line_safe
 from compute_ops.core.state.filesystem import native_filesystem
 from compute_ops.core.state.schema import StateError
 from compute_ops.maintenance import DurableStorage, bind_state
+from compute_ops.providers.base.verified_account import UNPROVEN_KEY
 
 if TYPE_CHECKING:
     from compute_ops.api import VastSession
@@ -79,7 +80,7 @@ def bind_absent_state(session: VastSession, confirmation: Confirmation) -> None:
         return
     proof = state.verify()
     if proof is None or proof.provider != "vast":
-        message = "The Vast account owner cannot be proven; no state was created"
+        message = f"{UNPROVEN_KEY}; no state was created"
         raise StateError(message)
     storage = ShownStorage.find(state.root, native_filesystem())
     ancestor = storage.ancestor.path

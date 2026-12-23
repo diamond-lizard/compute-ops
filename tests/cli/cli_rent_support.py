@@ -12,7 +12,7 @@ from cli_rent_wire import RentWire, unused_transport
 from click.testing import CliRunner
 from fake_terminal import FakeTerminal, unexpected_prompt
 from fake_waiting import instant_waiting
-from vast_rental_adapter_support import Rig
+from vast_rental_adapter_support import Owner, Rig
 
 from compute_ops.api import VastSession
 from compute_ops.api_interaction import Confirmation, Terminal, Waiting
@@ -30,7 +30,8 @@ if TYPE_CHECKING:
 
     from click.testing import Result
 
-    from compute_ops.api import LocalState, OwnerProof, RetryConfig
+    from compute_ops.api import LocalState, RetryConfig
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
 @dataclass
@@ -42,7 +43,7 @@ class Machine:
     rig: Rig = field(init=False)
     wire: RentWire = field(default_factory=RentWire)
     entries: list[str] = field(default_factory=list)
-    prove: OwnerProof | None = None
+    prove: Callable[[str], VerifiedAccount | None] | None = None
     instance_creation: bool = True
 
     def __post_init__(self) -> None:
@@ -58,9 +59,10 @@ class Machine:
         return "not-a-real-key"
 
     def session(
-        self, key: str, prove: OwnerProof, local: LocalState, _retry: RetryConfig
+        self, key: str, local: LocalState, _retry: RetryConfig
     ) -> AbstractContextManager[VastSession]:
-        """Borrow the rig's scripted client under the host's owner proof."""
+        """Borrow the rig's scripted client under this machine's account proof."""
+        prove = self.prove or (lambda _: self.rig.owner.account)
         client, on = self.rig.client, self.instance_creation
         return nullcontext(VastSession(client, lambda _: prove(key), local, on))
 
@@ -74,9 +76,8 @@ class Machine:
         stream = None if self.answer is None else FakeTerminal()
         said = Confirmation(ask=self.answer or unexpected_prompt, input_stream=stream)
         other = Terminal(unexpected_prompt, None, FakeTerminal())
-        market = Host({}, SetupServices(self.read_key, unused_transport))
-        prove = self.prove or (lambda _: self.rig.owner.account)
-        actions = ActionHost(market, prove, self.session, said, self.rig.access.clock)
+        market = Host({}, SetupServices(self.read_key, unused_transport, Owner(None)))
+        actions = ActionHost(market, self.session, said, self.rig.access.clock)
         return RentHost(actions, other, other, self.rig.ssh, self.pace)
 
     def run(self, *args: str, **changed: object) -> Result:

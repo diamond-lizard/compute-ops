@@ -46,7 +46,7 @@ def test_an_unverifiable_account_stops_before_the_provider_is_read(
     held = cloned_pin
     access, transport = provider(held, verifier=ScriptedVerifier(None))
     runner = RecordingRunner()
-    with pytest.raises(UnverifiedPinError, match="could not be verified"):
+    with pytest.raises(UnverifiedPinError, match="could not be shown to belong"):
         run_checked(access, held.identity, "uptime", runner)
     assert runner.commands == []
     assert transport.requests == []

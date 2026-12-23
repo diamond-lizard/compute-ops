@@ -22,6 +22,9 @@ advance with --yes. While a restoration recovery is pending --yes is refused.
 A deletion left pending keeps its original budget; a new one uses
 cleanup_destroy_attempts and cleanup_destroy_wait_seconds. {other}
 
+An API key with restricted permissions can hide resources; if unsure, confirm
+in the Vast console first, before taking "not listed" to mean destroyed.
+
 \b
 Exit codes: 0 destroyed, 1 refused, declined or unconfirmed, 2 invalid usage.
 """

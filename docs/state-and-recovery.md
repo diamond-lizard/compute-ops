@@ -1,6 +1,6 @@
 # State and recovery
 
-See the [README](../README.md), [setup](setup.md) and [commands](commands.md). The command line cannot yet verify a Vast account owner, which limits what you can do here; see [commands](commands.md#read-this-first).
+See the [README](../README.md), [setup](setup.md) and [commands](commands.md). Read [the account check](../README.md#the-account-check) first: it applies to most of what follows.
 
 ## The state directory
 
@@ -8,7 +8,7 @@ See the [README](../README.md), [setup](setup.md) and [commands](commands.md). T
 
 It must be on persistent local storage, available at the same path after every restart. The program does not check this. Providing it, including the source of any bind mount, is up to you.
 
-Today the command line cannot create new state by renting or adopting. State exists only if it was created through the library with your own owner proof, or restored from a backup. With no state, `status` and `reconcile` exit 1 and print no report.
+Renting is refused, so from the command line new state is created by `adopt`, after a question, or restored from a backup. With no state, `status` and `reconcile` exit 1 and print no report.
 
 ## Storage questions
 
@@ -50,9 +50,9 @@ The tool does not encrypt backups. Protect them like the state itself.
 
 - A pin is carried over only if it matches the recorded key and nothing marks it as discrepant. Others are left out, with a warning.
 - A carried pin stays marked as carried: the restored installation never confirmed it. It is not turned into an ordinary pin by the restore.
-- Reports are designed to show a carried pin separately, with its saved address, only for a recorded instance of a verified account and only while the file still matches exactly. The command line cannot verify the account today, so it shows none.
+- Reports are designed to show a carried pin separately, with its saved address, only for a recorded instance of a verified account and only while the file still matches exactly. An unverified account is shown none.
 
-`record-host-key` is designed to pin only a key that matches a fingerprint you obtained independently of this tool. It is refused today.
+`record-host-key` is designed to pin only a key that matches a fingerprint you obtained independently of this tool.
 
 ## Migration
 
@@ -62,10 +62,12 @@ The tool does not encrypt backups. Protect them like the state itself.
 
 When the outcome of a creation or deletion is unknown, the state keeps a record of it instead of guessing. Such a resource may exist and bill.
 
-The commands that settle these records need a verified owner and are refused today. Until then:
+`forget --attempt` releases an unresolved instance creation after complete listings show no resource with its label; the request may still succeed later and bill. A pending instance deletion is resumed or closed by `destroy-instance`. An API key with restricted permissions can hide resources; if unsure, confirm in the Vast console first. **Volume records cannot be forgotten and volume creation attempts cannot be released,** because Vast volume listings cannot show absence.
 
-1. Check the account in the Vast console, and stop unwanted spending there.
-2. Keep the state directory and its backups. Do not edit or delete records.
+Before you `forget` anything:
+
+1. Check the account in the Vast console, and stop unwanted spending there. A restricted API key can hide resources, so confirm there if unsure.
+2. Keep the state directory and its backups. Do not edit records by hand.
 3. Remember that changing something in the console does not update local records.
 
 ## Troubleshooting without changing state
@@ -83,13 +85,13 @@ The commands that settle these records need a verified owner and are refused tod
 
 ## Restoring
 
-**Warning: a restore is not a way to get back to normal today.** The restored state enters recovery, the command line cannot currently complete recovery for Vast, and new rentals are blocked while it is pending. Do not restore to try something out. If the current state can still be backed up, back it up first.
+**Warning: a restore is not a way to get back to normal today.** The restored state enters recovery, which cannot currently be completed for Vast because volume listings are incomplete. New rentals stay blocked while recovery is pending. Do not restore to try something out. If the current state can still be backed up, back it up first.
 
 `restore-state` takes exactly one of `--from PATH` or `--resume`, once. It reads only `state_dir` and provider access from the configuration, and changes nothing at a provider.
 
 `--from` installs a backup after you confirm at a terminal. It replaces only the active state; backups and other entries are kept. It does not undo anything done at the provider. Further questions can follow: about state that could not be read, a change of account, or discarding an incomplete recovery.
 
-**With no existing state, the account owner is not checked before the backup is installed.** Verify independently that it is the backup you intend and that it belongs to the intended account. Restoring is not a way to set up state that is ready for renting: recovery stays pending and new rentals are blocked.
+**The backup's account is not checked before installation when there is no existing state, or when the current state is lost or its account cannot be read.** Verify independently that it is the backup you intend and that it belongs to the intended account. Recovery stays pending afterwards and compares the backup's account with your API key.
 
 ```sh
 compute-ops restore-state --from /srv/backups/compute-ops-example
@@ -97,7 +99,7 @@ compute-ops restore-state --from /srv/backups/compute-ops-example
 
 A restore is refused, among other reasons, when:
 
-- the backup belongs to a different account than the current state, because the owner cannot be verified;
+- the backup belongs to a different account than the current state, and the configured API key does not prove to belong to that account;
 - it would forget an unresolved creation or an uncertain volume deletion;
 - the backup is unsafe or incompatible, or the state directory is busy.
 
@@ -112,7 +114,7 @@ A restore is refused, among other reasons, when:
 
 Read the output and act on what it reports.
 
-- **Recovery is active (exit 5).** The backup is installed; do not install it again. Advance consent is not accepted for destroying while it is pending. Commands the output suggests, such as `forget`, are refused today.
+- **Recovery is active (exit 5).** The backup is installed; do not install it again. Advance consent is not accepted for destroying while it is pending. `forget` needs an answer at a terminal meanwhile, and volume records cannot be forgotten.
 - **Installation is uncertain.** Do not assume the old state is still in place. Keep the whole state directory and inspect the path the message names. The message also suggests `--resume`; that only reassesses a pending recovery and does not finish or repair an installation. If an interrupted publication is reported, stop and keep the directory as it is.
 - **A superseded tree was not removed.** Leave that tree in place.
 

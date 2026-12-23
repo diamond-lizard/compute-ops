@@ -64,7 +64,7 @@ def adopt(
 def forget(
     session: VastSession, target: Target, confirmation: Confirmation
 ) -> list[str]:
-    """Discard the record of a resource proven absent, and return what went."""
+    """Discard the record of a resource not listed, and return what went."""
     port = VastDeletionPort(session.client)
     return forget_vanished(port, session.state, target, confirmation)
 

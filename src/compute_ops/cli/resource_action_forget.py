@@ -25,7 +25,9 @@ _HELP = """Discard one local record that the account no longer backs.
 Give exactly one selector. A resource is forgotten only when a complete listing
 shows it absent. An attempt is released only when no resource carries its
 label; its request may still succeed later and bill. Nothing is destroyed.
-Confirmation is asked at a terminal; there is no --yes.
+Confirmation is asked at a terminal; there is no --yes. An API key with
+restricted permissions can hide resources, so a resource can look absent while
+it still bills: if unsure, confirm in the Vast console first.
 
 \b
 Exit codes: 0 forgotten, 1 refused, declined or unverifiable, 2 invalid usage.

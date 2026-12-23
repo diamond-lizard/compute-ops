@@ -48,6 +48,8 @@ def test_json_search_uses_flags_over_config_and_sends_every_filter(
     assert quote["extras"]["vast"]["machine_id"] == 20
     assert quote["ineligible_reason"] is None
     assert (world.entries, world.opened, world.closed) == ([ENTRY], 1, 1)
+    urls = [sent.url for sent in world.wire.requests]
+    assert not [url for url in urls if "/users/" in url or "/auth/" in url]
 
 
 def test_text_listing_shows_provider_fields_and_why_a_quote_is_ineligible(

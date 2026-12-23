@@ -53,7 +53,7 @@ def _session(
         reason = "could not read the configured credential"
         return _refused(FailureCause.AUTH, reason)
     try:
-        opened = host.open_session(key, host.verify, local, access.retry)
+        opened = host.open_session(key, local, access.retry)
         return stack.enter_context(opened)
     except OSError:
         reason = "could not open a connection to the provider"

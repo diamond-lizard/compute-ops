@@ -16,6 +16,7 @@ from compute_ops.core.recovery_permissions import (
     require_answer,
 )
 from compute_ops.core.state.bindings import require_proof
+from compute_ops.core.state.bound_account import require_bound_account
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.schema import StateError
 
@@ -38,6 +39,7 @@ def adopt(adoption: Adoption, request: AdoptRequest) -> AdoptionResult:
     if not request.identity.provider == port.provider == proof.provider:
         message = f"{request.qualified} is not on the verified account's provider"
         raise StateError(message)
+    require_bound_account(root, proof)
     evidence = observe(port, request)
     local = read_local(root, proof, evidence.target, prefix)
     summary = describe(request, evidence, local, access.tool.command_name)

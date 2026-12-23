@@ -4,6 +4,15 @@ from dataclasses import dataclass
 
 from compute_ops.providers.base.identity import nonempty_text
 
+UNPROVEN_KEY = (
+    "The API key could not be shown to belong to a personal account; "
+    "team keys are not supported"
+)
+RESTRICTED_KEY_WARNING = (
+    "An API key with restricted permissions can hide resources; "
+    "if unsure, confirm in the provider console first."
+)
+
 
 @dataclass(frozen=True, slots=True)
 class VerifiedAccount:

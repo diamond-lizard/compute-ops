@@ -14,7 +14,7 @@ from click.testing import CliRunner
 
 from compute_ops.cli.marketplace import Host
 from compute_ops.cli.report import reconcile_command, status_command
-from compute_ops.cli.report_host import ReportHost, live_report_host
+from compute_ops.cli.report_host import ReportHost
 from compute_ops.cli.report_sources import opened_scopes
 from compute_ops.core.command_runner import run_command
 from compute_ops.providers.vast.setup_provider_probe import SetupServices
@@ -24,22 +24,25 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from click.testing import Result
+    from ownership_wire import Owned
 
     from compute_ops.cli.report_scope_ports import ScopeOpener
     from compute_ops.core.credential_errors import CredentialError
     from compute_ops.providers.base.verified_account import VerifiedAccount
+    from compute_ops.providers.vast.checked_connection import AccountVerifier
     from compute_ops.providers.vast.vast_client import VastClient
 
 
 @dataclass
 class Machine:
-    """One operator machine; ``proof`` None keeps the live, unproven owner."""
+    """One operator machine; ``proof`` None vouches for nobody."""
 
     folder: Path
     root: Path
     proof: VerifiedAccount | None = None
-    wire: Listings = field(default_factory=Listings)
+    wire: Listings | Owned = field(default_factory=Listings)
     scopes: ScopeOpener = opened_scopes
+    verifier: AccountVerifier | None = None
     key_error: CredentialError | None = None
     transport_error: OSError | None = None
     entries: list[str] = field(default_factory=list)
@@ -53,7 +56,7 @@ class Machine:
         return "not-a-real-key"
 
     @contextmanager
-    def transport(self) -> Iterator[Listings]:
+    def transport(self) -> Iterator[Listings | Owned]:
         """Fail on request, otherwise count released transports."""
         if self.transport_error is not None:
             raise self.transport_error
@@ -68,8 +71,8 @@ class Machine:
 
     def host(self) -> ReportHost:
         """Compose the command's dependencies."""
-        services = SetupServices(self.read_key, self.transport)
-        verify = live_report_host().verify if self.proof is None else self.verify
+        verify = self.verifier or self.verify
+        services = SetupServices(self.read_key, self.transport, verify)
         now = datetime(2026, 1, 1, tzinfo=UTC)
         market = Host({}, services)
         return ReportHost(market, verify, run_command, lambda: now, self.scopes)

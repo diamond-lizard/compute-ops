@@ -18,8 +18,8 @@ _HELP = """Check the configuration, SSH key and every configured provider.
 All problems are reported together and nothing is changed. Exit 1 means at
 least one check failed or could not be attempted.
 
-Verifying a Vast account owner is not supported yet, so that check currently
-fails; read the other lines to judge the rest of the setup.
+The account owner check passes only for a personal Vast account; team keys are
+refused.
 """
 
 

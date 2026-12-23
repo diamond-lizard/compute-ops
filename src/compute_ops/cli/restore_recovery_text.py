@@ -61,7 +61,7 @@ def finding_lines(findings: tuple[Finding, ...]) -> list[str]:
 
 def command_lines(commands: tuple[tuple[str, ...], ...]) -> list[str]:
     """Quote suggested commands so that they can be copied."""
-    return [f"Record confirmed absent: {shlex.join(command)}" for command in commands]
+    return [f"Record not listed: {shlex.join(command)}" for command in commands]
 
 
 def _pending(found: RecoveryPending) -> list[str]:

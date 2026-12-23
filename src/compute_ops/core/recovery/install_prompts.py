@@ -18,7 +18,9 @@ RESTORE_TEXT: Final = (
 UNCERTAINTY_TEXT: Final = (
     "The outgoing state could not be fully read. Evidence, and any recovery "
     "progress in it, may be permanently lost, and the provider inventory may "
-    "not yet show billable resources that are still running."
+    "not yet show billable resources that are still running. An account that "
+    "cannot be read is not compared with the backup's, so confirm that the "
+    "backup belongs to the account you intend."
 )
 ACCOUNT_TEXT: Final = (
     "Replacement removes the local management records only. Resources and "

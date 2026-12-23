@@ -14,6 +14,8 @@ instance is never swept away with it.
 
 from typing import TYPE_CHECKING
 
+from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -52,5 +54,6 @@ def describe(qualified: str, recorded: Sequence[str]) -> str:
     return (
         f"Forgetting {qualified} removes:\n{listing}\n"
         "reconcile stops reporting them; if a cache lived on such a volume, "
-        "the next rental on that machine starts cold."
+        "the next rental on that machine starts cold.\n"
+        f"{RESTRICTED_KEY_WARNING}"
     )

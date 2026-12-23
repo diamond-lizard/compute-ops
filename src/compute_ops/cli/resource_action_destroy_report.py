@@ -9,6 +9,7 @@ import click
 from compute_ops.core.reports.report_text import line_safe
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.lifecycle import destroy
+from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 from compute_ops.types import (
     PresenceUnknownError,
     RefusedError,
@@ -39,8 +40,9 @@ def _gone(gone: TargetGoneError, command: str) -> str:
     stale = f"`{command} forget --{target.kind.value} {target.qualified}`"
     state = "its pending deletion is now closed" if gone.closed else "nothing changed"
     return (
-        f"{target.kind.value} {target.qualified} is already gone from the account; "
-        f"nothing was sent and {state}. Discard a stale record with {stale}."
+        f"{target.kind.value} {target.qualified} is not listed for this API key; "
+        f"nothing was sent and {state}. Discard a stale record with {stale}. "
+        f"{RESTRICTED_KEY_WARNING}"
     )
 
 

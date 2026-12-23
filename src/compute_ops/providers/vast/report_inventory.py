@@ -12,13 +12,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.reports.inventory_types import InventoryBatch, InventorySource
-from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
+from compute_ops.providers.vast.account_access import checked_access
 from compute_ops.providers.vast.instance_inventory import list_instance_info
 from compute_ops.providers.vast.vast_errors import VastApiError
 from compute_ops.providers.vast.volume_inventory import list_volume_info
 
 if TYPE_CHECKING:
+    from compute_ops.providers.base.provider_failures import ProviderFailure
     from compute_ops.providers.base.provider_inventory import InstanceInfo, VolumeInfo
     from compute_ops.providers.base.verified_account import VerifiedAccount
     from compute_ops.providers.vast.checked_connection import AccountVerifier
@@ -42,13 +43,7 @@ class _Reads:
 
     def check_access(self) -> VerifiedAccount | ProviderFailure:
         """Ask the injected verifier through this very client; no default proof."""
-        try:
-            proof = self.verify(self.client)
-        except VastApiError as error:
-            return error.provider_failure
-        if proof is None:
-            return ProviderFailure(FailureCause.OWNER_PROOF_UNAVAILABLE)
-        return proof
+        return checked_access(self.client, self.verify)
 
     def list_instances(self) -> InventoryBatch[InstanceInfo]:
         """Return rows only after the complete, duplicate-free traversal."""

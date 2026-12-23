@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.recovery_permissions import ask, recovery_pending, require_answer
 from compute_ops.core.settlement_lookup import require_negative
+from compute_ops.core.settlement_prompt import describe_release
 from compute_ops.core.state.attempt_settlement import release, stored_provider, view
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.schema import StateError
@@ -19,7 +20,6 @@ if TYPE_CHECKING:
 
     from compute_ops.core.confirmation import Confirmation
     from compute_ops.core.settlement_lookup import Lookup
-    from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state_access import StateAccess
     from compute_ops.core.waiting import Waiting
 
@@ -54,16 +54,6 @@ class Session:
 type Resolver = Callable[[str], Session | None]
 
 
-def _describe(attempt: Attempt) -> str:
-    """Say what releasing means, including the risk that remains."""
-    kind = attempt.quote.kind.value
-    return (
-        f"Release {attempt.status.value} {kind} attempt {attempt.attempt_id} "
-        f"(label {attempt.label}). {attempt.provider} lists no such {kind} now, "
-        f"but its request may still succeed later and bill. Nothing is destroyed."
-    )
-
-
 def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
     """Release one unresolved attempt after a fresh, locked, complete negative.
 
@@ -86,7 +76,7 @@ def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
     seen = view(root, require_proof(access.verify()), attempt_id)
     attempt, command = seen.attempt, access.tool.command_name
     require_negative(lookup, attempt.quote.kind, attempt.label, command)
-    action, summary = f"release attempt {attempt_id}", _describe(attempt)
+    action, summary = f"release attempt {attempt_id}", describe_release(attempt)
     if not ask(action, summary, confirmation, recovering=recovering):
         raise SettlementDeclinedError
     with settlement_writer(root, request.waiting) as owner:

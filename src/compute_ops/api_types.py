@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 # Imported through compute_ops.api: hold what one provider session works over.
-"""Define the local state location, the owner proof and the session handle."""
+"""Define the local state location and the session handle."""
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -14,18 +13,8 @@ if TYPE_CHECKING:
 
     from compute_ops.core.state_access import Clock
     from compute_ops.core.tool_identity import ToolIdentity
-    from compute_ops.providers.base.verified_account import VerifiedAccount
     from compute_ops.providers.vast.checked_connection import AccountVerifier
     from compute_ops.providers.vast.vast_client import VastClient
-
-type OwnerProof = Callable[[str], VerifiedAccount | None]
-"""Prove who owns the account behind the given API key, or return None.
-
-The library cannot establish inventory ownership by itself, so the caller
-supplies that evidence. It is asked with the very key the session sends, and
-may be asked again while the state writer lock is held. Return None whenever
-the owner cannot be established; the operation then refuses.
-"""
 
 
 @dataclass(frozen=True, slots=True)

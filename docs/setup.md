@@ -1,8 +1,8 @@
 # Setup
 
 Read the [current limits](../README.md#current-limits-read-this-first) first.
-Completing this setup does not lift the gates on the installed command and does
-not make the tool ready for paid operation.
+Completing this setup does not enable renting and does not make the tool ready
+for paid operation.
 
 ## Requirements
 
@@ -17,9 +17,10 @@ prerequisites depend on what you do:
 | `status`, `reconcile` | Existing readable state and the API key in `pass`; `ssh-keygen` to examine saved host keys. `status` also needs `ssh_private_key_path` set |
 | `backup-state` | Existing state; `ssh-keygen` if host keys are saved |
 | `migrate-state` | Nothing more when there is no state; `ssh-keygen` if an upgrade has saved host keys to back up |
+| `destroy-instance`, `destroy-volume`, `adopt`, `forget` | The API key, and a terminal unless advance consent applies; `forget` and `adopt` always need a terminal |
+| `record-host-key` | Existing state, the API key, `ssh-keyscan`, `ssh-keygen` and a terminal |
 | `restore-state` | A backup and a terminal for `--from`, or pending recovery for `--resume`; `ssh-keygen` for saved host keys. The API key is read if possible |
-| Renting through the library | The API key, a registered SSH key pair, `ssh` and `ssh-keygen` |
-| Recording a host key through the library | `ssh-keyscan`, `ssh-keygen` and an interactive answer |
+| Renting | Not available |
 
 Operations on managed state (anything under `state_dir`) also need:
 
@@ -163,6 +164,8 @@ creates or attaches a volume by itself.
 | `reconcile` | `state_dir`, `providers`, `retry` |
 | `backup-state`, `migrate-state` | `state_dir` |
 | `restore-state` | `state_dir`; `providers` and `retry` for provider access |
+| `destroy-instance`, `destroy-volume` | `state_dir`, `providers`, `retry`; `cleanup_destroy_attempts` and `cleanup_destroy_wait_seconds` for a new deletion |
+| `adopt`, `record-host-key`, `forget` | `state_dir`, `providers`, `retry`; `lock_wait_seconds` for `forget --attempt` |
 
 See [commands](commands.md) for the other commands and all options.
 
@@ -179,11 +182,14 @@ pass insert vast/api-key
 ```
 
 The key is taken from the first line of the entry, when a command needs it, and
-is sent to the provider by commands that contact it. `status` and `reconcile`
-read the key but currently do not contact the provider, because the account
-owner cannot be proven. Which Vast key permissions are sufficient has not been
-established; `setup-check` needs at least to search offers and read the
-account's SSH keys.
+is sent to the provider by commands that contact it. Only personal accounts are
+supported; team keys are refused. They are recognised by the team ID Vast
+reports, so a key for which Vast reports none is treated as personal. The key
+needs `user_read` and `instance_read` without constraints, reading charges may
+also need `billing_read`, and destroying probably also needs a write permission
+(not established). A constrained key cannot be detected and may hide resources.
+See
+[the account check](../README.md#the-account-check).
 
 `ssh_private_key_path` names the private key. Its public half must be next to
 it, with `.pub` added, in OpenSSH format. Register that public key with your
@@ -201,12 +207,12 @@ compute-ops setup-check
 ```
 
 This changes nothing. It checks the settings and the key pair, reads the
-credential, searches the marketplace and reads the registered SSH keys. Each
+credential, checks which account the key belongs to, searches the marketplace and
+reads the registered SSH keys. Each
 line begins with `ok`, `failed` or `not attempted`.
 
-It currently exits 1 even when everything you control is correct, because
-`vast account owner` reports that verification is not supported yet. Read the
-other lines to judge the rest.
+It exits 0 when every line is `ok`. `vast account owner` fails for a team key,
+and names the cause when a read fails.
 
 A search rents and reserves nothing:
 
@@ -216,8 +222,8 @@ compute-ops search --provider vast --volume-offers --new-volume-gb 100
 ```
 
 `status` and `reconcile` are not setup checks. They need existing readable
-state: without it they exit 1 and make no report. With it they currently exit 3
-in the normal case, because the account owner cannot be proven.
+state: without it they exit 1 and make no report. With it they normally exit 3,
+because volume listings are incomplete.
 
 ## Permissions and scope
 
@@ -243,8 +249,8 @@ uv sync --extra ansible
 
 `extra_vars` supplies connection variables only for an instance that the report
 lists as owned and recorded, with a recorded, trusted host key. Otherwise it
-raises `InventoryRefusedError`. The installed command cannot create those
-records today, so this needs library use with your own account proof.
+raises `InventoryRefusedError`. `adopt` followed by `record-host-key` creates
+those records for an existing instance.
 
 ```python
 from pathlib import Path

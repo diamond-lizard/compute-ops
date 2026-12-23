@@ -3,7 +3,8 @@
 """Prove that the API key in use belongs to one personal Vast account.
 
 Only replies which positively establish this yield an account. Rows of the key
-listing may carry key material, so none of their content is kept or quoted.
+listing may carry key material, so none of their content is kept or quoted, and
+a refusal of that listing is reported by its status alone.
 """
 
 from collections.abc import Mapping
@@ -14,7 +15,10 @@ from compute_ops.providers.base.verified_account import VerifiedAccount
 from compute_ops.providers.vast.account_evidence import current_user
 from compute_ops.providers.vast.api_call import ApiCall
 from compute_ops.providers.vast.settle_flow import PROVIDER
-from compute_ops.providers.vast.vast_errors import MalformedResponseError
+from compute_ops.providers.vast.vast_errors import (
+    ApiStatusError,
+    MalformedResponseError,
+)
 from compute_ops.providers.vast.vast_payloads import field_under
 
 if TYPE_CHECKING:
@@ -31,10 +35,19 @@ def _integer(value: object) -> bool:
     return type(value) is int
 
 
+def _listing(client: VastClient) -> object:
+    """Read the key listing; a refusal keeps nothing the server wrote."""
+    try:
+        return client.perform(ApiCall(CallKind.READ, "GET", KEYS_PATH, DESCRIPTION))
+    except ApiStatusError as refusal:
+        status = refusal.status
+    # Raised after the handler so that no context holds the original refusal.
+    raise ApiStatusError(DESCRIPTION, status, None, "")
+
+
 def _key_rows(client: VastClient) -> list[object]:
     """Read the API key listing, or fail when the answer holds no array."""
-    reply = client.perform(ApiCall(CallKind.READ, "GET", KEYS_PATH, DESCRIPTION))
-    rows = field_under(reply, "apikeys", DESCRIPTION)
+    rows = field_under(_listing(client), "apikeys", DESCRIPTION)
     if not isinstance(rows, list):
         raise MalformedResponseError(DESCRIPTION, "'apikeys' is not an array")
     return rows

@@ -27,8 +27,8 @@ Nothing is changed. Exit 0 means the report is complete, even with issues;
 exit 3 means an inventory, or requested billing, is incomplete.
 Exit 1 means no report could be made.
 
-A Vast account owner cannot be verified yet, so its resources are not listed
-and the report is incomplete.
+Vast resources are listed only for a proven personal account. Volume listings
+are incomplete, so the report normally exits 3.
 """
 _RECONCILE_HELP = """Report where local records and provider inventories differ.
 
@@ -36,8 +36,8 @@ Nothing is repaired. Exit 0 means no issues, 4 means issues were found and
 3 means an inventory is incomplete, which takes precedence. Exit 1 means no
 report could be made.
 
-A Vast account owner cannot be verified yet, so its resources are not compared
-and the report is incomplete.
+Vast resources are compared only for a proven personal account. Volume
+listings are incomplete, so the report normally exits 3.
 """
 
 
@@ -67,7 +67,7 @@ def _invoke(
 
 
 def status_command(host: Callable[[], ReportHost] | None = None) -> click.Command:
-    """Build `status`; ``host`` supplies providers, owner proof and the clock."""
+    """Build `status`; ``host`` supplies providers, account proof and the clock."""
     params: list[click.Parameter] = [
         click.Option(
             ["--all", "show_all"], is_flag=True, help="List other resources too."
@@ -80,7 +80,7 @@ def status_command(host: Callable[[], ReportHost] | None = None) -> click.Comman
 
 
 def reconcile_command(host: Callable[[], ReportHost] | None = None) -> click.Command:
-    """Build `reconcile`; ``host`` supplies providers, owner proof and the clock."""
+    """Build `reconcile`; ``host`` supplies providers, account proof, clock."""
     callback = partial(_invoke, host, "reconcile")
     return click.Command(
         "reconcile", params=_shared(), callback=callback, help=_RECONCILE_HELP

@@ -14,6 +14,8 @@ from fake_transport import ok
 
 from compute_ops.cli.marketplace import Host
 from compute_ops.cli.setup_check import setup_check_command
+from compute_ops.core.clock import utc_microseconds
+from compute_ops.providers.vast.account_access import personal_account_verifier
 from compute_ops.providers.vast.setup_provider_probe import SetupServices
 
 if TYPE_CHECKING:
@@ -32,11 +34,12 @@ class Account:
 
     requests: list[HttpRequest]
     registered: bool
+    team: int | None
 
-    def __init__(self, *, registered: bool = True) -> None:
+    def __init__(self, *, registered: bool = True, team: int | None = None) -> None:
         """Start with no request seen and, by default, the key registered."""
         self.requests = []
-        self.registered = registered
+        self.registered, self.team = registered, team
 
     def send(self, request: HttpRequest) -> HttpResponse:
         """Answer the marketplace, user and key reads."""
@@ -44,7 +47,10 @@ class Account:
         if request.url.endswith(BUNDLES[1]):
             return ok(json.dumps({"offers": [OFFER]}))
         if request.url.endswith("/users/current/"):
-            return ok('{"id": 4}')
+            return ok('{"id": 4, "key_id": 7}')
+        if request.url.endswith("/auth/apikeys/"):
+            row = {"id": 7, "user_id": 4, "team_id": self.team}
+            return ok(json.dumps({"apikeys": [row]}))
         keys = [{"user_id": 4, "key": PUBLIC}] if self.registered else []
         return ok(json.dumps(keys))
 
@@ -60,7 +66,8 @@ def run(
     def transport() -> Iterator[Account]:
         yield account
 
-    services = SetupServices(read_key, transport)
+    verify = personal_account_verifier(utc_microseconds)
+    services = SetupServices(read_key, transport, verify)
     command = setup_check_command(lambda: Host({}, services))
     return CliRunner().invoke(command, ["--config-file", str(path)])
 

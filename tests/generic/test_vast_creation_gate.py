@@ -42,5 +42,5 @@ def test_a_proven_owner_cannot_rent_through_the_library(
 def test_the_public_opener_leaves_creation_off(tmp_path: Path) -> None:
     local = LocalState(tmp_path / "state", count(1).__next__)
     retry = RetryConfig(1, 1, 1)
-    with open_vast_session("not-a-real-key", lambda _: None, local, retry) as session:
+    with open_vast_session("not-a-real-key", local, retry) as session:
         assert session.instance_creation is False
