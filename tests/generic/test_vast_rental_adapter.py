@@ -24,7 +24,8 @@ if TYPE_CHECKING:
 
 LOST = NetworkFailureError("PUT", "https://console.vast.ai/api/v0/asks/77/", "reset")
 SHAPE = {"image": "img", "disk": 64, "runtype": "ssh"}
-SHAPE |= {"onstart": "touch /root/.no_auto_tmux"}
+SHAPE |= {"onstart": "touch /root/.no_auto_tmux", "target_state": "running"}
+SHAPE |= {"cancel_unavail": True}
 
 
 def bump(rig: Rig) -> None:
@@ -46,6 +47,7 @@ def test_a_no_volume_rental_is_ready_after_one_exact_create(tmp_path: Path) -> N
     body = json.loads(create.body or b"{}")
     label = body.pop("label")
     assert body == SHAPE
+    assert body["cancel_unavail"] is True
     assert label.startswith("compute_ops_")
     assert done.instance.target == Target(
         ResourceId("vast", str(NEW)), ResourceKind.INSTANCE, label

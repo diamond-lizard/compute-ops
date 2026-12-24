@@ -56,12 +56,16 @@ def _vast_outcome(reply: Reply) -> ResourceId | ProviderFailure:
         result = error.provider_failure
     (sent,) = transport.requests
     assert (sent.method, sent.url.rsplit("/api/", 1)[1]) == ("PUT", "v0/asks/2/")
-    assert json.loads(sent.body or b"{}") == {
+    body = json.loads(sent.body or b"{}")
+    assert body["cancel_unavail"] is True
+    assert body == {
         "image": "image",
         "disk": 64,
         "label": "tool_xyz",
         "runtype": "ssh",
         "onstart": "touch /root/.no_auto_tmux",
+        "target_state": "running",
+        "cancel_unavail": True,
     }
     if reply is Reply.LOST:
         observed = find_instance_info(client, request.attempt_label)
