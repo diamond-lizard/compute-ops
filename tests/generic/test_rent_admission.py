@@ -64,7 +64,7 @@ def run(talk: Talk, *, advance: bool = False) -> RentResult:
         raise AssertionError
 
     wait, ready = instant_waiting(FakeClock()), ports_for(World(), never)
-    args = (never, never, scene.lookup, wait, lambda _: ready, ready.boot.reader)
+    args = (never, never, scene.lookup, wait, lambda *_: ready, ready.boot.reader)
     delivery = DeliveryPorts(*args, never, never)
     ports = RentPorts(scene.preflight(), delivery, never)
     said = Confirmation(advance, partial(ask, "consent"), None, FakeTerminal())

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Record that startup reads have shown the instance this rental created.
-"""The first read that returns the instance counts, with or without an endpoint."""
+"""The first read that returns the instance counts; each passes on its terms."""
 
 from dataclasses import dataclass
 from functools import partial
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from compute_ops.core.rental_run import RentalRun
+    from compute_ops.core.reported_terms import Report, ReportedTerms
     from compute_ops.core.state.resources import Resource
     from compute_ops.core.waiting import Waiting
     from compute_ops.providers.base.identity import ResourceId
@@ -30,6 +31,9 @@ class Sight(Protocol):
     def __call__(self) -> None:
         """Record that a read returned the instance."""
 
+    def report(self, reported: ReportedTerms, /) -> None:
+        """Pass on the terms that read reported; never raises."""
+
 
 # Wait for an instance's endpoint; the sight is told of each read returning it.
 type Locate = Callable[[Resource, Sight, Waiting], SshTarget]
@@ -41,6 +45,7 @@ class _FirstSight:
 
     run: RentalRun
     instance: ResourceId
+    report: Report
     recorded: bool = False
 
     def __call__(self) -> None:
@@ -54,10 +59,10 @@ class _FirstSight:
 
 
 def sighting(
-    run: RentalRun, locate: Locate, resource: Resource
+    run: RentalRun, locate: Locate, resource: Resource, report: Report
 ) -> Callable[[Waiting], SshTarget]:
     """Bind the endpoint wait to this run, so that its reads are recorded."""
     identity = resource.target.identity
     with installation(run.owner.root) as tree, snapshot(tree) as db:
         seen = unseen_instance(db, identity, ResourceKind.INSTANCE) is None
-    return partial(locate, resource, _FirstSight(run, identity, seen))
+    return partial(locate, resource, _FirstSight(run, identity, report, seen))

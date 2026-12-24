@@ -12,6 +12,7 @@ from readiness_support import (
     account_reports,
     narrated,
 )
+from unheeded_support import unheeded
 
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.providers.vast.readiness import wait_until_ready
@@ -22,9 +23,7 @@ def test_a_dead_looking_state_is_waited_out_to_its_bound() -> None:
     transport = ScriptedSsh([unreachable()])
     with pytest.raises(InstanceNeverReadyError, match="Connection refused"):
         wait_until_ready(
-            account("offline"),
-            access_to(transport),
-            instant_waiting(clock),
+            account("offline"), access_to(transport), instant_waiting(clock), unheeded
         )
     assert clock.slept, "the wait must run its course rather than quit early"
     assert len(clock.slept) == 6
@@ -42,6 +41,7 @@ def test_every_changed_report_is_narrated_exactly_once() -> None:
             ),
             access_to(transport),
             narrated(clock, terminal, 30.0),
+            unheeded,
         )
     drawn = terminal.getvalue()
     assert "[00:00 / 00:30] creating > 5c32499a: Pulling fs layer" in drawn
@@ -57,6 +57,7 @@ def test_an_unchanged_report_prints_no_new_line() -> None:
             account("running", answers=3),
             access_to(transport),
             narrated(clock, terminal, 30.0),
+            unheeded,
         )
     assert terminal.getvalue().count("running >") == 1
     assert "no change" not in terminal.getvalue()
@@ -70,6 +71,7 @@ def test_narration_pairs_the_state_with_its_diary_line() -> None:
             account_reports(("offline", "5c32499a: Pulling fs layer")),
             access_to(transport),
             narrated(clock, terminal, 10.0),
+            unheeded,
         )
     assert "[00:00 / 00:10] offline > 5c32499a: Pulling fs layer" in terminal.getvalue()
 
@@ -82,6 +84,7 @@ def test_a_stale_report_heartbeats_after_a_minute() -> None:
             account("running", answers=7),
             access_to(transport),
             narrated(clock, terminal, 70.0),
+            unheeded,
         )
     drawn = terminal.getvalue()
     assert drawn.count("running >") == 1

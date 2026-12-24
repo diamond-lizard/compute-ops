@@ -7,7 +7,7 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 from compute_ops.core.create_attempt import create_attempt
-from compute_ops.core.rent_delivery_types import InstanceOrder, VolumeOrder
+from compute_ops.core.rent_orders import InstanceOrder, VolumeOrder
 from compute_ops.core.rental_selection import select_rental
 from compute_ops.core.rental_selection_capacity import Confirmed
 from compute_ops.core.rental_selection_types import Refusal, SelectionError, refuse

@@ -12,6 +12,7 @@ from fake_waiting import FakeClock, instant_waiting
 from port_support import at
 from rental_charge_support import exhaust
 from test_unseen_startup import Hiding
+from unheeded_support import unheeded
 from vast_rental_adapter_support import Rig
 from vast_rental_wire_support import NEW, RUNNING
 
@@ -31,7 +32,8 @@ def read(wire: Hiding) -> SshTarget:
     wire.record = dict(RUNNING)
     ref, client = ResourceId("vast", str(NEW)), scripted_client(wire)
     waiting = instant_waiting(FakeClock())
-    return seen_target(client, Path("/keys/vast"), ref, lambda: PROOF, waiting)
+    key = Path("/keys/vast")
+    return seen_target(client, key, ref, lambda: PROOF, waiting, report=unheeded)
 
 
 def test_a_listed_instance_is_read_again_after_a_missed_read() -> None:

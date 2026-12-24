@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from state_fixtures import Bound
 
     from compute_ops.core import rent_delivery_types as made
+    from compute_ops.core import rent_orders
     from compute_ops.core.rental_selection_types import PreparedRental, RentalSelection
     from compute_ops.core.state_access import StateAccess
     from compute_ops.providers.base.identity import ResourceId
@@ -52,8 +53,8 @@ class Site(FakeVolumes):
     volumes: list[Answer] = field(default_factory=lambda: [VOLUME])
     instances: list[Answer] = field(default_factory=lambda: [INSTANCE])
     attached: tuple[ResourceId, ...] = ()
-    volume_orders: list[made.VolumeOrder] = field(default_factory=list)
-    instance_orders: list[made.InstanceOrder] = field(default_factory=list)
+    volume_orders: list[rent_orders.VolumeOrder] = field(default_factory=list)
+    instance_orders: list[rent_orders.InstanceOrder] = field(default_factory=list)
     lookup: Lookup = field(default_factory=lambda: Lookup([CompleteNegative()]))
     world: World = field(default_factory=World)
     clock: FakeClock = field(default_factory=FakeClock)
@@ -86,7 +87,7 @@ def ports_of(site: Site) -> made.DeliveryPorts:
         partial(_send, site.instance_orders, site.instances),
         site.lookup,
         instant_waiting(site.clock),
-        lambda _created: ready,
+        lambda _created, _report: ready,
         ready.boot.reader,
         located,
         lambda proof: Resolved(site.port, proof) if site.port else None,

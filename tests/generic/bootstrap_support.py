@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from fake_waiting import FakeClock, instant_waiting
 from readiness_support import account
+from unheeded_support import unheeded
 
 from compute_ops.core.openssh_transport import OpenSshTransport
 from compute_ops.core.readiness_deadlines import Deadline
@@ -86,7 +87,7 @@ def bootstrap_terms(
         return OpenSshTransport(path, fake, trust=trust)
 
     def startup(access: Access, waiting: Waiting) -> None:
-        wait_until_ready(client, access, waiting)
+        wait_until_ready(client, access, waiting, unheeded)
 
     ports = BootstrapPorts(transport_for, startup, KeygenReader(fake))
     waiting = instant_waiting(clock)

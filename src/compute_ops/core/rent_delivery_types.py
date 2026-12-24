@@ -1,55 +1,33 @@
 #!/usr/bin/env python3
 # Name what delivering one accepted rental exchanges with its provider and caller.
-"""Provider-neutral ports, orders and the typed result of a delivery."""
+"""Provider-neutral ports and the typed result of a delivery."""
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
+
+from compute_ops.core.terms_check import warn_on_stderr
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from compute_ops.core.create_attempt_types import Unidentified, Unresolved
+    from compute_ops.core.create_attempt_types import Unresolved
     from compute_ops.core.destroy_resume_results import Resolved
     from compute_ops.core.original_observation import AttemptLookup
     from compute_ops.core.readiness_deadlines import ReadinessPorts
+    from compute_ops.core.rent_orders import InstanceOrder, Sender, VolumeOrder
     from compute_ops.core.rental_cleanup_report import CleanupResult
     from compute_ops.core.rental_resource_report import ResourceReport
-    from compute_ops.core.rental_selection_types import PreparedRental
     from compute_ops.core.rental_sighting import Locate
-    from compute_ops.core.state.attempts import Attempt
+    from compute_ops.core.reported_terms import Report
     from compute_ops.core.state.pin_files import Reader
     from compute_ops.core.state.readiness import Readiness
     from compute_ops.core.state.resources import Resource
+    from compute_ops.core.terms_comparison import TermsComparison
     from compute_ops.core.waiting import Waiting
-    from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_failures import ProviderFailure
     from compute_ops.providers.base.verified_account import VerifiedAccount
-
-
-@dataclass(frozen=True, slots=True)
-class VolumeOrder:
-    """What the volume sender needs: the durable attempt and the accepted plan."""
-
-    attempt: Attempt
-    plan: PreparedRental
-
-
-@dataclass(frozen=True, slots=True)
-class InstanceOrder:
-    """Durable attempt, exact current plan, image and the attached volume read back."""
-
-    attempt: Attempt
-    plan: PreparedRental
-    image: str
-    volume: ResourceId | None
-
-
-class Sender[Order](Protocol):
-    """Send one create; a provider failure raises ProviderCallError."""
-
-    def __call__(self, order: Order, /) -> ResourceId | Unidentified:
-        """Return the exact created ID, or say the reply carried none."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,17 +36,19 @@ class DeliveryPorts:
 
     The one rate wait is ``waiting.interval_seconds`` slept on ``waiting.sleep``.
     ``readiness`` is per instance; ``reader`` serves pin repair; ``target`` is timed
-    and reports every read that returns the instance.
+    and reports every read that returns the instance. Both pass on the terms each
+    read reports; ``warn`` shows a difference from the accepted ones at once.
     """
 
     send_volume: Sender[VolumeOrder]
     send_instance: Sender[InstanceOrder]
     lookup: AttemptLookup
     waiting: Waiting
-    readiness: Callable[[Resource], ReadinessPorts]
+    readiness: Callable[[Resource, Report], ReadinessPorts]
     reader: Reader
     target: Locate
     session: Callable[[VerifiedAccount], Resolved | None]
+    warn: Callable[[str], None] = warn_on_stderr
 
 
 class Status(StrEnum):
@@ -95,3 +75,13 @@ class Delivery:
     failure: ProviderFailure | None = None
     cleanup: CleanupResult | None = None
     resources: tuple[ResourceReport, ...] = ()
+    compared: TermsComparison | None = None  # set once an instance was created
+
+    def terms_lines(self) -> list[str]:
+        """Word the accepted-terms comparison, offering destroy unless it is gone."""
+        if self.compared is None:
+            return []
+        there = self.status is Status.READY or any(
+            r.kind is ResourceKind.INSTANCE for r in self.resources
+        )
+        return self.compared.lines(destroyable=there)

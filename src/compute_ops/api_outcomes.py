@@ -33,6 +33,7 @@ from compute_ops.core.state.adoption_lookup import Disposition as AdoptionDispos
 from compute_ops.core.state.readiness import Readiness
 from compute_ops.core.state.resources import Provenance, Resource
 from compute_ops.core.state.resources import Target as ResourceTarget
+from compute_ops.core.terms_comparison import TermsComparison
 from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
 
 __all__ = [
@@ -68,6 +69,7 @@ __all__ = [
     "Restored",
     "RetryDisposition",
     "RetryOutcome",
+    "TermsComparison",
     "Unresolved",
     "restore_exit",
 ]

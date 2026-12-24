@@ -13,6 +13,7 @@ from rental_fixtures import running
 from state_fixtures import bind
 from test_rental_readiness import ATTACHED
 from test_unseen_startup import Hiding
+from unheeded_support import unheeded
 from vast_rental_wire_support import RUNNING
 
 from compute_ops.core.rental_readiness import ready_rental
@@ -37,7 +38,7 @@ def mounted(tmp_path: Path, wire: Hiding, world: World) -> Readiness:
         base = ports_for(world, lambda: target)
         key, reader = target.private_key_path, base.boot.reader
         reach = Reach(runtime, key, base.waiting, world.fake, reader)
-        ports = replace(base, resolve=reach.ports(instance).resolve)
+        ports = replace(base, resolve=reach.ports(instance, unheeded).resolve)
         return ready_rental(run_of(run), instance, lambda _: target, ports)
 
 

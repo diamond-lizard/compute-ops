@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from destroy_support import Site
 
+    from compute_ops.core.reported_terms import ReportedTerms
     from compute_ops.core.state.resources import Resource
 
 
@@ -31,6 +32,9 @@ class Sighted:
     def __call__(self) -> None:
         """Count one read that returned the instance."""
         self.reads += 1
+
+    def report(self, _reported: ReportedTerms) -> None:
+        """Ignore the terms; nothing here compares them."""
 
 
 def seen(place: Site, found: Resource, at: int = 7) -> None:
