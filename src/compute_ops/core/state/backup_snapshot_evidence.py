@@ -67,7 +67,7 @@ def capture(db: sqlite3.Connection) -> SnapshotEvidence:
         db.execute("PRAGMA user_version").fetchone()[0],
     )
     if header != (APPLICATION_ID, SCHEMA_VERSION):
-        message = "Backup supports only the current state schema; migrate first"
+        message = "Backup supports only the current state schema"
         raise StateError(message)
     names = (name for name, _ in SELECTS)
     tables = tuple(zip(names, logical.tables, strict=True))

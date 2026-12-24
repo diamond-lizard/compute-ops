@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.recovery.preflight_gap_types import GapReason
-from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -45,9 +44,9 @@ def scope_lines(preview: InstallPreview) -> list[str]:
 def _gap(gap: InspectionGap) -> str:
     if gap.reason is GapReason.OLDER_SCHEMA:
         return (
-            f"Cannot read the state at {gap.path}: it has an older schema. Run "
-            f"'{DEFAULT_TOOL_IDENTITY.command_name} migrate-state' with the same "
-            "config first, so that the restore can check what it would lose"
+            f"Cannot read the state at {gap.path}: it has an older schema, which this "
+            "release cannot read or upgrade, so the restore cannot check what it "
+            "would lose. Check the provider's console first"
         )
     subject = "" if gap.subject is None else f" ({gap.subject})"
     return f"Cannot read {gap.section.value} at {gap.path}: {gap.reason.value}{subject}"

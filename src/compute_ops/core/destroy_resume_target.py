@@ -76,7 +76,7 @@ def resume_one(
     error: Exception | None = None
     try:
         resume(owner, tries.decision(), intent.op_id)
-        spend(tries, intent, check, closing=False)
+        spend(tries, intent, check)
     except expected as raised:
         error = raised
     finally:

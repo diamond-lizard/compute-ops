@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Run on the host with: pytest tests/cli/test_cli_rent_warning.py
-"""An unrecorded labelled resource is named before renting and blocks nothing."""
+"""An unrecorded labelled resource is warned about; a stray instance also stops."""
 
 from typing import TYPE_CHECKING
 
@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 UNRECORDED = {**RUNNING, "id": 5, "label": f"compute_ops_{'a' * 32}"}
+FOREIGN = {**UNRECORDED, "label": "someone_else"}
 
 
 def machine_with_stray(folder: Path) -> Machine:
@@ -24,23 +25,25 @@ def machine_with_stray(folder: Path) -> Machine:
 
 
 @pytest.mark.parametrize("volumes", [[], "unreadable"], ids=["complete", "partial"])
-def test_a_stray_instance_is_warned_about_once_and_the_rental_proceeds(
+def test_a_stray_instance_is_warned_about_once_and_stops_the_rental(
     tmp_path: Path, volumes: object
 ) -> None:
     machine = machine_with_stray(tmp_path)
     machine.wire.volumes = answer({"volumes": volumes})
     done = machine.run("vast:77", "--yes")
-    assert done.exit_code == 0, done.stderr
+    assert done.exit_code == 1, done.stderr
     warning = f"no local record in state directory {machine.rig.access.root}"
     assert done.stderr.count(warning) == 1
     assert warning not in done.stdout
-    assert machine.creates() == 1
+    assert "destroy-instance vast:5" in done.stderr
+    assert machine.creates() == 0
 
 
 def test_state_changing_during_the_check_does_not_stop_the_rental(
     tmp_path: Path,
 ) -> None:
     machine = machine_with_stray(tmp_path)
+    machine.wire.record = dict(FOREIGN)
     rig = machine.rig
 
     def bump() -> None:

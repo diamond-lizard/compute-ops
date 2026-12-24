@@ -13,7 +13,7 @@ from compute_ops.providers.vast.vast_errors import (
     MalformedResponseError,
     VastApiError,
 )
-from compute_ops.providers.vast.vast_payloads import field_under, whole_number_under
+from compute_ops.providers.vast.vast_payloads import field_under
 from compute_ops.providers.vast.vast_responses import new_contract_in
 
 if TYPE_CHECKING:
@@ -37,28 +37,46 @@ def require_success(payload: object, description: str) -> None:
         )
 
 
+def _wordless(error: VastApiError) -> VastApiError:
+    """Keep the facts of a failed create and none of the words of its reply."""
+    gone = False
+    if isinstance(error, ApiStatusError):
+        gone = is_offer_gone(error)
+        bare: VastApiError = ApiStatusError(error.description, error.status, None, "")
+    else:
+        bare = error
+    bare.provider_failure = replace(
+        error.provider_failure, offer_gone=gone, candidate_id=error.new_contract
+    )
+    return bare
+
+
 def instance_create_id(client: VastClient, call: ApiCall) -> int:
-    """Decode an instance create; no reply to a sent create proves a rejection."""
+    """Decode an instance create; no reply to a sent create proves a rejection.
+
+    A reply can hold a secret, so a failure is raised outside the handler of
+    the error that quoted it: nothing of it stays as cause or context.
+    """
     try:
         payload = client.perform(call)
     except VastApiError as error:
-        gone = isinstance(error, ApiStatusError) and is_offer_gone(error)
-        error.provider_failure = replace(
-            error.provider_failure, offer_gone=gone, candidate_id=error.new_contract
-        )
-        raise
+        failed = _wordless(error)
+    else:
+        return _created(payload, call.description)
+    raise failed
+
+
+def _created(payload: object, description: str) -> int:
+    """Return the new ID of an affirmed create, which is a positive whole number."""
+    kept = new_contract_in(payload)
     try:
-        require_success(payload, call.description)
+        require_success(payload, description)
     except MalformedResponseError as error:
-        kept = new_contract_in(payload)
         error.provider_failure = replace(error.provider_failure, candidate_id=kept)
         raise
-    identifier = whole_number_under(payload, "new_contract", call.description)
-    if identifier <= 0:
-        raise MalformedResponseError(
-            call.description, "invalid new instance identifier"
-        )
-    return identifier
+    if kept is None:
+        raise MalformedResponseError(description, "invalid new instance identifier")
+    return int(kept)
 
 
 def delete_once(client: VastClient, call: ApiCall) -> DeleteResponse:

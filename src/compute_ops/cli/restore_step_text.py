@@ -17,8 +17,10 @@ def _instance_step(target: str | None) -> list[str]:
             f"a restoration recovery, {_NAME} adopt --instance {target} keeps it."
         ),
         (
-            "  If it is not listed: keep the record. A restore that loses it stays "
-            "refused, and a pending recovery stays blocked."
+            "  If it is not listed: a restore that loses its record stays refused, "
+            "and a pending recovery stays blocked until it is seen or you discard "
+            f"the record with {_NAME} forget --instance {target}, which does not "
+            "prove that the instance is gone."
         ),
     ]
 

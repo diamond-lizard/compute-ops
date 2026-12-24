@@ -73,8 +73,11 @@ def test_an_unlisted_unseen_instance_is_sent_to_and_keeps_its_volume(
 
 def test_an_unknown_read_sends_nothing(tmp_path: Path) -> None:
     port = KindPort([Presence.UNKNOWN])
-    fail(tmp_path, port)
+    done = fail(tmp_path, port)
     assert port.sends == []
+    for phrase in ("could not be read", "never shown instance vast:4242 (label "):
+        assert phrase in done.detail
+    assert "accepted " in done.detail
 
 
 def test_an_unlisted_seen_instance_is_sent_to_before_it_counts_as_gone(

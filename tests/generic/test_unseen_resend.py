@@ -7,22 +7,16 @@ from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import INSTANCE, POLICY
-from destroy_resume_support import KindPort
-from forget_support import agreed
 from port_script_support import Before
-from port_support import at
 from rent_delivery_support import Site, plan_of, ports_of
 from rental_recovery_support import resumed
-from shown_support import shown
 from sighting_support import unseen
 from state_fixtures import viewed
 from test_rent_delivery import go
 from test_unseen_cleanup import DISK, MACHINE, Hidden, never_ready
 
 from compute_ops.core.deletion_port import Sent
-from compute_ops.core.destroy_gone import TargetGoneError
 from compute_ops.core.destroy_resume_results import Resolved
-from compute_ops.core.destroy_run import Plan, destroy
 from compute_ops.core.rental_charge_review import Request, assess
 from compute_ops.core.rental_cleanup import cleanup_rental
 from compute_ops.core.state.delete_evidence import Reply
@@ -79,14 +73,3 @@ def test_the_charge_assessment_leaves_an_unsent_delete_open(tmp_path: Path) -> N
     with writer(place.access.root) as owner:
         assess(owner, request)
     assert (deletions(place), port.sends) == (PENDING, [])
-
-
-def test_closing_it_by_hand_really_closes_it_without_a_send(tmp_path: Path) -> None:
-    place = interrupted(tmp_path, sighted=True)
-    preview = replace(shown(place, vast_id=4242), absent=True)
-    port = KindPort([Presence.ABSENT])
-    plan = Plan(agreed(), None, nap)
-    with pytest.raises(TargetGoneError):
-        destroy(port, place.access, at("4242"), preview, plan)
-    assert port.sends == []
-    assert deletions(place) == (("instance", "4242", "gone"),)

@@ -58,7 +58,7 @@ def retain_match(
     target = live.target
     if attempt.status in (AttemptStatus.UNCONFIRMED, AttemptStatus.UNCLEAR):
         source = resources.Provenance.RESTORED
-        return persist_result(db, attempt.attempt_id, live, source)
+        return persist_result(db, attempt, live, source)
     prior = resources.recorded(db, target.identity, target.kind)
     if (
         attempt.status is not AttemptStatus.CONFIRMED

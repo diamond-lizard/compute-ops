@@ -65,7 +65,8 @@ def destroy(
     raises ``AcknowledgedError`` unless one omits the instance.
     Evidence that is unknown sends nothing and changes nothing. An unseen
     instance is sent to even when unlisted, and raises ``UnseenPendingError``
-    unless a read shows it.
+    unless a read shows it. A failed rental's instance whose delete was never
+    answered is likewise sent to when it was shown as unlisted.
     """
     seen = require_read(preview)
     if (seen.identity, seen.kind) != (target.identity, target.kind):

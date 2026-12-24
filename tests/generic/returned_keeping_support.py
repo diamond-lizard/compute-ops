@@ -15,6 +15,7 @@ from returned_adoption_checks import rows
 from returned_adoption_support import delete_asked
 from state_fixtures import viewed
 
+from compute_ops.core.state.attempts import mark_unclear
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.release_evidence import ReleaseReason, Settlement
 from compute_ops.core.state.resources import recorded
@@ -39,13 +40,15 @@ def keep_as(
     return run(place, port, named(ResourceKind.INSTANCE, native), ask)
 
 
-def released_with_volume(place: Site) -> str:
+def released_with_volume(place: Site, candidate: str | None = None) -> str:
     """Release an unclear instance attempt whose rental's volume "11" exists."""
     with running(place.bound, FRESH) as ex:
         ex.confirm("11")
         ex.dispatch_instance()
         ex.unclear()
         sent = ex.attempt
+        with ex.step() as db:
+            mark_unclear(db, place.bound.account, sent.attempt_id, ex.now, candidate)
         kind, label = sent.quote.kind, sent.label
         answer = Settlement(
             sent.attempt_id,

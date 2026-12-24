@@ -2,8 +2,6 @@
 # Record and read back sightings of instances in a disposable installation.
 """Sightings go through the production write under the real writer."""
 
-import sqlite3
-from contextlib import closing
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -15,6 +13,7 @@ from compute_ops.core.state.sightings import record_sighting
 from compute_ops.core.state.unseen_instances import unseen_instances
 
 if TYPE_CHECKING:
+    import sqlite3
     from pathlib import Path
 
     from destroy_support import Site
@@ -73,11 +72,3 @@ def sightings(root: Path) -> list[tuple[int, str]]:
 def seen_ids(root: Path) -> list[str]:
     """Return the instance IDs with a current sighting."""
     return [native for _, native in sightings(root)]
-
-
-def downgrade(path: Path) -> None:
-    """Turn a closed current database into a version 1 database, keeping its rows."""
-    with closing(sqlite3.connect(path, autocommit=True)) as db:
-        db.execute("DROP TABLE instance_sighting")
-        db.execute("DROP TABLE history_instance_sighting")
-        db.execute("PRAGMA user_version = 1")

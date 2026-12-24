@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     ("update", "guidance"),
     [
         ({"format_version": 2, "future_field": [1]}, "newer release"),
-        ({"format_version": 0}, "migrate-state"),
+        ({"format_version": 0}, "the release that made it"),
     ],
 )
 def test_refusal_keeps_the_versions_guidance_and_path(

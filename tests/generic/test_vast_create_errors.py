@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 NAMED = "no_such_ask Instance type by id 7 is not available."
 CODED = b'{"error": "no_such_ask", "msg": "SECRET-WIRE-TEXT"}'
 WORDED = b'{"error": "invalid_args", "msg": "no_such_ask SECRET-WIRE-TEXT"}'
-GONE = [HttpResponse(404, CODED), HttpResponse(410, CODED), HttpResponse(404, WORDED)]
+GONE = [HttpResponse(s, body) for s in (404, 410) for body in (CODED, WORDED)]
 
 
 @pytest.mark.parametrize(
@@ -46,6 +46,7 @@ GONE = [HttpResponse(404, CODED), HttpResponse(410, CODED), HttpResponse(404, WO
         (404, "no_such_ask", "cannot create", FailureCause.OTHER, True),
         (410, "no_such_ask", "cannot create", FailureCause.OTHER, True),
         (404, "invalid_args", NAMED, FailureCause.OTHER, True),
+        (410, "invalid_args", NAMED, FailureCause.OTHER, True),
         (400, "invalid_args", NAMED, FailureCause.OTHER, False),
         (404, "invalid_args", "bad image", FailureCause.OTHER, False),
         (404, "wrong_route", NAMED, FailureCause.OTHER, False),
@@ -64,7 +65,7 @@ def test_no_error_reply_to_a_sent_create_proves_a_rejection(
     assert len(transport.requests) == 1
 
 
-@pytest.mark.parametrize("reply", GONE, ids=["404", "410", "documented"])
+@pytest.mark.parametrize("reply", GONE, ids=["404", "404-worded", "410", "410-worded"])
 def test_a_gone_offer_is_unresolved_and_leaks_no_wire_text(
     tmp_path: Path, reply: HttpResponse
 ) -> None:

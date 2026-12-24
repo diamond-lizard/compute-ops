@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.destroy_resume import resume_interrupted
+from compute_ops.core.release_advice import release_advice
 from compute_ops.core.rent_report import Prior, blockers
 from compute_ops.core.rent_returned import check_returned
 from compute_ops.core.rent_stop import refused, with_prior
@@ -74,8 +75,8 @@ def prepare(
     proof = verified_account(access.root, check, name)
     unseen = look_for_unseen(owner, access, ports.resolve)
     prior = earlier(owner, access, ports)
-    stops = unseen_stops(unseen, pending_unseen(owner.root))
-    found = [*blockers(prior), *stops]
+    stops = unseen_stops(unseen, pending_unseen(owner.root), access.tool)
+    found = [*blockers(prior), *release_advice(access, prior), *stops]
     try:
         returned = check_returned(access, ports.listing, proof)
         if found := [*found, *returned.stops]:

@@ -59,6 +59,9 @@ ATTEMPT_SCHEMA: Final = (
         label TEXT NOT NULL,
         released_at INTEGER NOT NULL CHECK (released_at >= 0),
         reason TEXT NOT NULL CHECK (reason IN ('quit', 'retry', 'settlement')),
+        candidate_id TEXT CHECK (candidate_id <> ''),
         UNIQUE (provider, kind, label)
     ) STRICT""",
+    """CREATE INDEX released_candidate
+        ON attempt_release(provider, kind, candidate_id)""",
 )

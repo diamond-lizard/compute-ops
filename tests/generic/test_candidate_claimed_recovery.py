@@ -4,6 +4,7 @@
 
 from typing import TYPE_CHECKING
 
+import pytest
 from candidate_claim_support import owner_of_77, pending_with_77
 from candidate_release_support import NONE
 from create_attempt_support import Lookup, Sender, exact, waiting
@@ -14,7 +15,6 @@ from retry_quit_support import Scene, released
 from settle_attempt_support import FakeLookup, Operator
 from state_fixtures import viewed
 
-from compute_ops.core.candidate_evidence import CandidateStands
 from compute_ops.core.create_attempt import create_attempt
 from compute_ops.core.create_attempt_types import Unresolved
 from compute_ops.core.deletion_port import Sent
@@ -34,18 +34,16 @@ if TYPE_CHECKING:
     from state_fixtures import Bound
 
 
-def test_an_exact_match_is_still_weighed_against_a_claimed_candidate(
-    installed_site: Site,
+@pytest.mark.parametrize("native", ["77", "99"])
+def test_a_claimed_candidate_does_not_hold_back_an_exact_match(
+    installed_site: Site, native: str
 ) -> None:
     owner_of_77(installed_site)
     attempt = pending_with_77(installed_site.bound.root)
-    lookup = Lookup([exact("77")])
+    lookup = Lookup([exact(native)])
     found = observe_original(attempt, lookup)
     assert isinstance(found, ExactMatch)
-    assert found.value.identity == ResourceId("vast", "77")
-    other = observe_original(attempt, Lookup([exact("99")]))
-    assert isinstance(other, CandidateStands)
-    assert other.contradicted
+    assert found.value.identity == ResourceId("vast", native)
     assert lookup.reads == []
 
 

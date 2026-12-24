@@ -5,12 +5,13 @@
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
+from compute_ops.core.exit_text import current_rate, destroy_text, exits
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.labels import parse_label
 from compute_ops.core.state.returned_history import Past
-from compute_ops.providers.base.provider_rates import PublishedRate
 
 if TYPE_CHECKING:
+    from compute_ops.core.state.obstacle_types import Obstacle
     from compute_ops.core.state.returned_value import Returned
     from compute_ops.core.tool_identity import ToolIdentity
     from compute_ops.providers.base.provider_rates import ObservedRate
@@ -22,11 +23,15 @@ _HISTORY: Final = {
     Past.REMOVED: "this state removed its record, as deleted or forgotten",
     Past.RELEASED: "this state released the rental attempt with its label",
 }
+_CANDIDATE: Final = (
+    "this ID was only the unproven candidate of a rental attempt which this state "
+    "released"
+)
 
 
 def _history(item: Returned) -> str:
     """Say what was recorded, about which instance, when and where."""
-    text = _HISTORY[item.past]
+    text = _CANDIDATE if item.candidate else _HISTORY[item.past]
     if item.past_id not in (None, item.instance.native_id):
         text = (
             f"its label belongs to instance {item.instance.provider}:{item.past_id}, "
@@ -41,40 +46,45 @@ def _history(item: Returned) -> str:
 
 
 def _charges(item: Returned, current: ObservedRate) -> str:
-    now, accepted = "unknown", "unknown"
-    if isinstance(current, PublishedRate):
-        now = f"{current.amount} {current.currency}/{current.unit}"
+    accepted = "unknown"
     if (rate := item.accepted) is not None:
         accepted = f"{rate.amount} {rate.currency}/{rate.unit}"
-    return f"current rate {now}, accepted rate {accepted}"
+    return f"{current_rate(current)}, accepted rate {accepted}"
 
 
-def ways_out(item: Returned, tool: ToolIdentity) -> str:
+def ways_out(
+    item: Returned, tool: ToolIdentity, obstacle: Obstacle | None = None
+) -> str:
     """Give the exact commands which destroy the instance or deliberately keep it.
 
-    Only a complete tool label of this identity can be kept as it is.
+    Only a complete tool label of this identity can be kept as it is, and keeping
+    is not offered as a next step while adoption would refuse it.
     """
-    command, target = tool.command_name, qualified(item.instance)
-    keep = f"'{command} adopt --instance {target}'"
-    prefix = tool.label_prefix
-    if item.label is None or parse_label(prefix, item.label) is None:
-        wanted = item.expected
-        known = wanted is not None and parse_label(prefix, wanted) is not None
-        named = f" {wanted}" if known else ""
-        keep = (
-            f"restore its tool label{named} in the provider's console and then run "
-            f"{keep} (without that label it cannot be kept)"
-        )
-    else:
-        keep = f"keep it with {keep}"
-    return f"Destroy it with '{command} destroy-instance {target}', or {keep}."
+    target, prefix = qualified(item.instance), tool.label_prefix
+    complete = item.label is not None and parse_label(prefix, item.label) is not None
+    if obstacle is not None or complete:
+        return exits(tool, target, obstacle)
+    wanted = item.expected
+    known = wanted is not None and parse_label(prefix, wanted) is not None
+    named = f" {wanted}" if known else ""
+    keep = (
+        f"restore its tool label{named} in the provider's console and then run "
+        f"'{tool.command_name} adopt --instance {target}' "
+        "(without that label it cannot be kept)"
+    )
+    return f"{destroy_text(tool, target)}, or {keep}."
 
 
-def describe_returned(item: Returned, current: ObservedRate, tool: ToolIdentity) -> str:
+def describe_returned(
+    item: Returned,
+    current: ObservedRate,
+    tool: ToolIdentity,
+    obstacle: Obstacle | None = None,
+) -> str:
     """Name the instance, its history, what it may cost and the two ways out."""
     label = "no label" if item.label is None else f"label {item.label}"
     return (
         f"Instance {qualified(item.instance)} ({label}) is listed again, although "
         f"{_history(item)}. It may be billing: {_charges(item, current)}. This "
-        f"instance is not deleted automatically. {ways_out(item, tool)}"
+        f"instance is not deleted automatically. {ways_out(item, tool, obstacle)}"
     )

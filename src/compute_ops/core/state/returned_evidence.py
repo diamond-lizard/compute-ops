@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 # Imported by returned instance detection: what state knows of one listed instance.
-"""A record, a released label, a pin reservation or a confirmed attempt's label."""
+"""A record, a release by label or candidate ID, a pin slot or an attempt's label."""
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.state.release_evidence import released_label
 from compute_ops.core.state.resources import recorded
 from compute_ops.core.state.returned_attempts import labelled, resulted
 from compute_ops.core.state.returned_history import (
@@ -13,7 +12,7 @@ from compute_ops.core.state.returned_history import (
     ending,
     record_gone,
 )
-from compute_ops.core.state.returned_labelled import gone_labelled
+from compute_ops.core.state.returned_labelled import gone_labelled, released_here
 from compute_ops.core.state.returned_value import build
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
@@ -67,29 +66,27 @@ def _made(
 def of_unrecorded(
     db: sqlite3.Connection, ref: ResourceId, label: str | None
 ) -> Returned | None:
-    """Judge a listed instance without a record by its released label, ID or label."""
+    """Judge a listed instance without a record by releases, then by ID or label."""
     provider, listed = ref.provider, (ref, label)
-    if label and (release := released_label(db, provider, _INSTANCE, label)):
-        freed = (Past.RELEASED, release.released_at)
-        return build(db, listed, freed, None, (release.attempt_id, label))
     once = db.execute(_SLOT, (provider, ref.native_id)).fetchone() is not None
+    if (freed := released_here(db, ref, label, once=once)) is not None:
+        return freed
     made = _made(db, ref, label, once=once)
     if made is None and not once:
         if label and (gone := gone_labelled(db, ref, label)) is not None:
             return gone
         # A destruction of an instance never recorded here is found by its ID only
         # until archived: history has no index for that and is never scanned.
-        ended = destroyed_here(db, provider, ref.native_id)
-        if ended is None:
+        if (ended := destroyed_here(db, provider, ref.native_id)) is None:
             return None
         return build(db, listed, ended, ref.native_id, (None, None))
     native = ref.native_id if once or made is None else made.native_id
     attempt_id = None if made is None else made.attempt_id
-    past: tuple[Past, int | None]
+    past: tuple[Past, int | None]  # None: its own instance is recorded and present
     if (record := _own_record(db, provider, made)) is None:
         past = ending(db, provider, native, made)
     elif (at := record_gone(db, record)) is not None:
         past = (Past.GONE, at)
     else:
-        return None  # its own instance is recorded and present
+        return None
     return build(db, listed, past, native, (attempt_id, None))

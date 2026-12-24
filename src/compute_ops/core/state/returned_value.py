@@ -40,6 +40,7 @@ class Returned:
     archived: bool = False
     accepted: Rate | None = None
     expected: str | None = None
+    candidate: bool = False  # the ID was only a released attempt's unproven one
 
 
 def build(

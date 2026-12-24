@@ -58,3 +58,5 @@ def history_schema(catalog: tuple[str, ...]) -> Iterator[str]:
     yield "CREATE INDEX archived_volume_ref ON history_attempt(volume_ref)"
     yield "CREATE INDEX archived_provider ON history_operation(provider)"
     yield "CREATE INDEX archived_volume ON history_instance_terms(fresh_attempt_id)"
+    # Whether an archived attempt is confirmed with an ID is asked directly.
+    yield "CREATE INDEX archived_result ON history_attempt(provider, kind, result_id)"

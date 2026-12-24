@@ -17,6 +17,7 @@ from compute_ops.core.state.resources import (
     insert_resource,
 )
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unresolved_links import unresolved_for
 from compute_ops.core.state.values import require_enum
 from compute_ops.providers.base.identity import ResourceKind
 
@@ -44,7 +45,10 @@ class CreationResult:
             attempt.provider != key.provider
             or attempt.quote.kind is not target.kind
             or target.label != attempt.label
-            or attempt.candidate_id not in (None, key.native_id)
+            or (
+                attempt.candidate_id not in (None, key.native_id)
+                and not attempt.candidate_claimed
+            )
             or self.provenance not in (Provenance.RENTAL, Provenance.RECOVERED)
         ):
             message = "Creation evidence conflicts with the original attempt"
@@ -61,12 +65,7 @@ def adopt_manual(
     target = observation.target
     authorize(db, proof, target.identity.provider)
     require_complete_label(target.label, prefix)
-    conflict = db.execute(
-        "SELECT 1 FROM attempt WHERE provider = ? AND kind = ? "
-        "AND status IN ('unconfirmed', 'unclear') AND (label = ? OR candidate_id = ?)",
-        (proof.provider, target.kind.value, target.label, target.identity.native_id),
-    ).fetchone()
-    if conflict:
+    if unresolved_for(db, target.identity, target.kind, target.label):
         message = "Resolve the linked attempt before manual adoption"
         raise StateError(message)
     saved = insert_resource(db, observation, Provenance.MANUAL, None)

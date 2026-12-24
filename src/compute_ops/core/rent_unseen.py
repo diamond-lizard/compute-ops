@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import Target
+from compute_ops.core.exit_text import unseen_exits
 from compute_ops.core.state.bindings import account_id
 from compute_ops.core.state.database import change, snapshot
 from compute_ops.core.state.deletion_types import Presence
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state.unseen_instances import UnseenInstance
     from compute_ops.core.state_access import StateAccess
+    from compute_ops.core.tool_identity import ToolIdentity
 
 
 def pending_unseen(root: Path) -> tuple[UnseenInstance, ...]:
@@ -66,13 +68,16 @@ def look_for_unseen(
 
 
 def unseen_stops(
-    before: Iterable[UnseenInstance], after: tuple[UnseenInstance, ...]
+    before: Iterable[UnseenInstance],
+    after: tuple[UnseenInstance, ...],
+    tool: ToolIdentity,
 ) -> list[str]:
     """Say why unseen instances stop this rental: still pending, or just seen."""
     pending = {item.attempt_id for item in after}
     lines = [
         f"The provider has never shown {item}; it may exist and be billing. "
-        "Nothing is rented while it is pending; check the provider's console"
+        "Nothing is rented while it is pending; check the provider's console. "
+        f"{unseen_exits(tool, item.instance)}"
         for item in after
     ]
     lines += [

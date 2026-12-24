@@ -13,6 +13,7 @@ from compute_ops.core.state.installation import installation
 from compute_ops.core.state.recovery import pending_recovery
 from compute_ops.core.state.resources import recorded
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.send_first import sends_first
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.core.state.term_reads import accepted_terms
 from compute_ops.core.state.transactions import stamp
@@ -54,8 +55,18 @@ def read_under(
         unseen = concerning(db, identity, kind)
         volume = kind is ResourceKind.VOLUME
         linked = attached_records(db, identity) if volume else ()
+        owed = sends_first(db, identity, kind)
         return Recorded(
-            stamp(db), label, quote, *where, current, progress, unseen, acked, linked
+            stamp(db),
+            label,
+            quote,
+            *where,
+            recovery=current,
+            progress=progress,
+            unseen=unseen,
+            acknowledged=acked,
+            attached=linked,
+            sends_first=owed,
         )
 
 

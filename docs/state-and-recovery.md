@@ -56,9 +56,9 @@ The tool does not encrypt backups. Protect them like the state itself.
 
 ## Migration
 
-`compute-ops migrate-state` reads only `state_dir` and contacts no provider. State written by an earlier release with schema version 1 must be upgraded to version 2; until then other commands refuse it, `status` and `reconcile` included. The command shows the change and where the backup will go, asks at a terminal, takes a verified backup and only then upgrades. If the upgrade fails, the state stays at version 1. With no state, or with current state, it changes nothing. A newer schema version is refused; use the newer release.
+`compute-ops migrate-state` upgrades local state to a newer schema after a verified backup. It reads only `state_dir` and contacts no provider. This release has no upgrade to apply. With no state, or with current state, it reports that and changes nothing.
 
-The upgrade adds a record of which rented instances are [seen](#seen-instances). It marks an instance as seen only where the old records show that Vast had returned it. Every other instance created from this state counts as never seen, even if it has long been in use or gone.
+State with an older schema is refused and left unchanged; use the release that wrote it. Other commands that use the state, `status`, `reconcile` and `backup-state` included, refuse it too. State with a newer schema is also refused unchanged; use a newer release.
 
 ## Deleting an instance
 
@@ -66,7 +66,7 @@ Vast acknowledging a delete does not show that the instance is gone. After an ac
 
 No further delete is sent after an acknowledgement, also not after an interruption. If the instance is still listed after the last read, the command says so and exits 1; it may be billing. If no read could be completed, it says that the instance's existence is unknown. In both cases the record is kept and a failed rental keeps its new volume.
 
-- The check before a rental reads the list again. An instance that is absent is recorded as deleted. One that is still listed, or cannot be read, is shown as an outstanding charge that you must acknowledge. If a failed rental's instance is found absent here and it had a new volume, that run stops and asks you to run the rental again, which deletes the volume.
+- The check before a rental reads the list again. An instance that is absent is recorded as deleted. One that is still listed, or cannot be read, is shown as an outstanding charge that you must acknowledge. If a failed rental's instance is found absent here and it had a new volume, that run stops and asks you to run the rental again, which deletes the volume. An instance found only by the rental's label (the old ID is gone, or the attempt was released) can have such an unconfirmed delete too: while it is listed, the new volume is kept and is shown with the outstanding charges.
 - `destroy-instance` looks again too, and takes the complete list over a single read that shows nothing. If the instance is absent, it asks you to confirm, records it as deleted and sends nothing; this needs no `cleanup_destroy_attempts` or `cleanup_destroy_wait_seconds`. If it is still listed, it asks you to confirm a new delete with a new set of tries. If the list cannot be read, it changes nothing.
 - `status` and `reconcile` report the deletion as acknowledged: the issue's `stage` is `delete_acknowledged` and its `remaining` is empty (`null` in JSON), because no further try will be made. This differs from a deletion whose tries are used up.
 
@@ -86,7 +86,7 @@ While an instance is unseen, nothing Vast reports settles it: not a missing read
 - **Its own volume is kept.** `destroy-volume` refuses the new volume of a rental while that rental's instance is pending, also after a restore. It warns before its question if any other volume, or one left by a forgotten instance, was attached to an instance that was never seen.
 - **`status` and `reconcile`** name an unlisted unseen instance as never shown and possibly billing, not as a stale record.
 
-A failed rental's instance that was seen and is no longer visible also gets a delete before its absence counts. It is sent again if a run stopped before any reply to it was recorded.
+A failed rental's instance that was seen and is no longer visible also gets a delete before its absence counts. It is sent again if a run stopped before any reply to it was recorded. `destroy-instance` does the same while Vast does not list that instance: its question says so and that agreeing sends the delete.
 
 ### Forgetting an unseen instance
 
@@ -96,7 +96,7 @@ It needs an answer at a terminal and a complete listing without the instance, bo
 
 ## Returned instances
 
-An instance recorded as gone, deleted, forgotten or released can appear in Vast's list again. It may be billing, so a new rental stops and names it (see [returned instances](commands.md#returned-instances) for what is checked). Destroy it with `destroy-instance`, or keep it on purpose:
+An instance recorded as gone, deleted, forgotten or released can appear in Vast's list again. It may be billing, so a new rental stops and names it (see [returned instances](commands.md#returned-instances) for what is checked). A rental also stops for [any instance with this tool's label and no record](commands.md#instances-without-a-record), such as one whose record a restore or lost state removed. Destroy it with `destroy-instance`, or keep it on purpose:
 
 ```sh
 compute-ops adopt --instance vast:12345
@@ -114,7 +114,7 @@ A healthy recorded instance needs no adoption and is refused.
 
 When the outcome of a creation or deletion is unknown, the state keeps a record of it instead of guessing. Such a resource may exist and bill.
 
-`forget --rental-attempt` releases an unresolved rental attempt after complete listings show no resource with its label; the request may still succeed later and bill. Releasing destroys nothing at that moment, but if the rental created its own new volume, a later rental may delete that volume automatically; the question names it. No error reply to a sent create proves that nothing was created, including one that says the offer is gone. An instance without a label keeps a lookup that found no match unresolved: label or remove the named instances in the Vast console. A damaged or error reply to a create can leave a candidate instance ID: a number saved with the rental attempt but not proven to be this rental's instance. While that instance exists or cannot be read, the rental attempt is not released and a new volume of that rental is not deleted. The number stops counting, without a question, once another rental attempt on record, current or archived, is confirmed with that same instance ID. Otherwise, if the instance shows a different label, shows no label or cannot be read, `forget --rental-attempt` at a terminal can dismiss it. Check the Vast console first: answering yes says that the instance does not belong to this rental, and if that is wrong, an instance that is not tracked may keep billing. Dismissing needs a complete listing without the rental attempt's label, both before the question and after it, in which no instance other than the candidate lacks a label. It releases the rental attempt, keeps the number on record and keeps a new volume of that rental, showing the command that deletes it. If an earlier delete request for that volume may still take effect, it says so. An instance that shows the rental attempt's own label cannot be dismissed, and `rent-instance` never offers to dismiss one. A pending instance deletion is resumed or closed by `destroy-instance`. An API key with restricted permissions can hide resources; if unsure, confirm in the Vast console first. **Volume records cannot be forgotten and volume creation attempts cannot be released,** because Vast volume listings cannot show absence.
+`forget --rental-attempt` releases an unresolved rental attempt after complete listings show no resource with its label; the request may still succeed later and bill. Releasing destroys nothing at that moment, but if the rental created its own new volume, a later rental may delete that volume automatically; the question names it. No error reply to a sent create proves that nothing was created, including one that says the offer is gone. An instance without a label keeps a lookup that found no match unresolved: label or remove the named instances in the Vast console. A damaged or error reply to a create can leave a candidate instance ID: a number saved with the rental attempt but not proven to be this rental's instance. While that instance exists or cannot be read, the rental attempt is not released and a new volume of that rental is not deleted. The number stops counting, without a question, once another rental attempt on record, current or archived, is confirmed with that same instance ID. Otherwise, if the instance shows a different label, shows no label or cannot be read, `forget --rental-attempt` at a terminal can dismiss it. Check the Vast console first: answering yes says that the instance does not belong to this rental, and if that is wrong, an instance that is not tracked may keep billing. Dismissing needs a complete listing without the rental attempt's label, both before the question and after it, in which no instance other than the candidate lacks a label. It releases the rental attempt, keeps the number on record and keeps a new volume of that rental, showing the command that deletes it. If an earlier delete request for that volume may still take effect, it says so. An instance that shows the rental attempt's own label cannot be dismissed, and `rent-instance` never offers to dismiss one. Releasing a rental attempt whose candidate you did not dismiss, with `forget`, `retry` or `quit`, keeps the number with the release. If Vast later lists that instance, whatever its label, it counts as [returned](#returned-instances) and stops rentals, unless another rental attempt on record is confirmed with that ID. A dismissed candidate does not stop rentals by its number. A pending instance deletion is resumed or closed by `destroy-instance`. An API key with restricted permissions can hide resources; if unsure, confirm in the Vast console first. **Volume records cannot be forgotten and volume creation attempts cannot be released,** because Vast volume listings cannot show absence.
 
 Before you `forget` anything:
 
@@ -159,9 +159,9 @@ A restore is refused, among other reasons, when:
 
 ### Older backups
 
-A backup of schema version 1, taken before an upgrade or by an earlier release, cannot be restored by this release and is never upgraded in place. To use it, restore it with the release that made it, or another one that reads version 1, finish recovery there as far as it allows, then install this release and run `compute-ops migrate-state` with the same config. The backup that `migrate-state` takes is such a backup.
+A backup with an older schema version cannot be restored by this release and is never converted. The refusal names its version and the supported one. To use it, restore it with the release that wrote it, or another one that reads its version. A backup with a newer schema version needs a newer release.
 
-An earlier release cannot read upgraded state. Restoring over it there cannot check which unresolved creations or unseen instances would be lost, and asks you to accept that. Check the Vast console first. In the same way, run `migrate-state` before restoring over state that has not been upgraded yet.
+Restoring over state with an older schema cannot check which unresolved creations or unseen instances would be lost, and asks you to accept that. Check the Vast console first.
 
 | Exit | Meaning |
 | --- | --- |
@@ -176,7 +176,7 @@ Read the output and act on what it reports.
 
 - **An unseen instance blocks recovery.** The message names its ID and label. It may still be billing, so check the Vast console.
   - If Vast lists it, keep it with `adopt --instance` or remove it with `destroy-instance`.
-  - If Vast does not list it, recovery stays blocked while it is pending. `destroy-instance` can still send its delete. `forget --instance` ends the protection without proving that the instance is gone.
+  - If Vast does not list it, recovery stays blocked while it is pending. `destroy-instance` can still send its delete. `forget --instance` clears the blocker, but does not prove that the instance is gone.
 - **Recovery is active (exit 5).** The backup is installed; do not install it again. Advance consent is not accepted for destroying while it is pending. `forget` needs an answer at a terminal meanwhile, and volume records cannot be forgotten.
 - **Installation is uncertain.** Do not assume the old state is still in place. Keep the whole state directory and inspect the path the message names. The message also suggests `--resume`; that only reassesses a pending recovery and does not finish or repair an installation. If an interrupted publication is reported, stop and keep the directory as it is.
 - **A superseded tree was not removed.** Leave that tree in place.

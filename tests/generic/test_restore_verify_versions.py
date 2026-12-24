@@ -39,18 +39,25 @@ def test_newer_format_with_unknown_fields_is_incompatible_not_invalid(
     assert "newer release" in str(error)
 
 
-def test_older_format_points_at_a_compatible_release_and_migrate_state(
+def test_older_format_points_at_a_compatible_release(
     tmp_path: Path,
 ) -> None:
     fx = make(tmp_path)
     _document(fx, format_version=0)
     error = _refused(fx)
     assert (error.detected, error.supported) == (0, 1)
-    assert "migrate-state" in str(error)
+    assert "the release that made it or another compatible release" in str(error)
+    assert "migrate-state" not in str(error)
 
 
 @pytest.mark.parametrize(
-    ("field", "value"), [("schema_version", 3), ("application_id", 7)]
+    ("field", "value"),
+    [
+        ("schema_version", 1),
+        ("schema_version", 2),
+        ("schema_version", 4),
+        ("application_id", 7),
+    ],
 )
 def test_manifest_schema_and_application_mismatch_are_incompatible(
     tmp_path: Path, field: str, value: int

@@ -40,12 +40,11 @@ def close_marker(
     gone = outcome is DeleteOutcome.GONE
     db.execute(
         "UPDATE deletion SET outcome = CASE WHEN ? = 'deleted' AND (retired_at "
-        "IS NOT NULL OR outcome NOT IN ('pending', ?, ?)) THEN outcome ELSE ? END, "
+        "IS NOT NULL OR outcome NOT IN ('pending', ?)) THEN outcome ELSE ? END, "
         "changed_at = ?, resolved_at = ? WHERE delete_id = ?",
         (
             outcome.value,
             "exhausted" if acked else "pending",
-            "gone" if acked else "pending",
             outcome.value,
             at,
             None if gone else at,

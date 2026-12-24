@@ -9,7 +9,7 @@ from compute_ops.core.destroy_gone import UnseenPendingError
 from compute_ops.core.destroy_verify import confirm_gone
 from compute_ops.core.state.delete_evidence import Reply
 from compute_ops.core.state.deletion_types import DeleteOutcome, Presence
-from compute_ops.core.state.operation_effects import Absence, Recheck
+from compute_ops.core.state.operation_effects import Recheck
 from compute_ops.core.state.operation_handoff import settle
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.send_first import absence_settles
@@ -45,15 +45,7 @@ def _ended(hidden: UnseenInstance | None, otherwise: Exception) -> Exception:
     return UnseenPendingError(hidden, acknowledged=False)
 
 
-def _closed(tries: Tries, intent: Deletion, check: TargetCheck) -> None:
-    """Close a vanished target without a send."""
-    recheck(tries, intent, check)
-    if tries.fresh(intent.delete_id).outcome is DeleteOutcome.PENDING:
-        # Held back for a send, but the operator was shown a close without one.
-        settle(tries.owner, tries.decision(), Absence(check))
-
-
-def spend(tries: Tries, intent: Deletion, check: TargetCheck, *, closing: bool) -> None:
+def spend(tries: Tries, intent: Deletion, check: TargetCheck) -> None:
     """Spend tries until the target is settled, refused or the budget is gone.
 
     After any dispatch that did not settle the target, every further try waits
@@ -61,9 +53,9 @@ def spend(tries: Tries, intent: Deletion, check: TargetCheck, *, closing: bool) 
     acknowledged instance delete ends the sends: only a later listing without
     the instance settles it, else ``AcknowledgedError``. An unseen instance is
     sent to although unlisted, and ends in ``UnseenPendingError``:
-    at once on an acknowledgement, else when its tries are spent. So is a failed
-    rental's instance whose delete was never answered, unless ``closing``: the
-    operator was shown that its pending deletion closes without a send.
+    at once on an acknowledgement, else when its tries are spent. A failed
+    rental's instance whose delete was never answered is also sent to before
+    its absence may close the deletion.
     """
     root, target = tries.owner.root, tries.target
     failure: Exception | None = None
@@ -76,9 +68,9 @@ def spend(tries: Tries, intent: Deletion, check: TargetCheck, *, closing: bool) 
         if retrying:
             tries.sleep(intent.budget.wait_s)
             check = tries.refreshed(check)
-        absent = check.presence is Presence.ABSENT and tries.unseen() is None
-        if absent and (closing or absence_settles(root, target.identity, target.kind)):
-            _closed(tries, intent, check)
+        absent = check.presence is Presence.ABSENT
+        if absent and absence_settles(root, target.identity, target.kind):
+            recheck(tries, intent, check)
             return
         if intent.in_flight:
             recheck(tries, intent, check)

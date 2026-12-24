@@ -43,10 +43,12 @@ def release_attempt(
     if reason is not ReleaseReason.SETTLEMENT:
         require_normal(db)
         require_choice(db, attempt)
+    # A disowned or otherwise owned candidate is not evidence about this rental.
+    disowned = evidence.dismissed or attempt.candidate_claimed
     db.execute(
         "INSERT INTO attempt_release "
-        "(attempt_id, provider, kind, label, released_at, reason) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
+        "(attempt_id, provider, kind, label, released_at, reason, candidate_id) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
         (
             attempt.attempt_id,
             proof.provider,
@@ -54,6 +56,7 @@ def release_attempt(
             attempt.label,
             checked_integer(at),
             reason.value,
+            None if disowned else attempt.candidate_id,
         ),
     )
     db.execute(

@@ -91,7 +91,7 @@ def assess(owner: WriterLock, req: Request) -> Assessment:
             return Assessment(scope, items, others, req.access)
         batch = watch.observe_facts(req.resolve, local, fresh, req.prices)
         _same(local_evidence(root).observed, local.observed)
+        batch = judged(owner.root, batch, req.resolve)
         require_not_resumable(batch)
-        batch = judged(owner.root, batch)
         seen.update((item.fact.key, item) for item in batch)
         _settle_gone(owner, req, batch)

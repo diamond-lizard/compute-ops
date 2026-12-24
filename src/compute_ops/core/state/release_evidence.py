@@ -79,3 +79,4 @@ class Settlement:
     label: str
     negative: bool
     decision: ReleaseReason | None
+    dismissed: bool = False  # the operator disowned the candidate

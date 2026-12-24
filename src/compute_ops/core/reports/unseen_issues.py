@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-# Imported with the absence issues: name each unlisted unseen instance.
+# Imported with the absence issues and the report: name each unlisted unseen instance.
 """Never a stale record: it was never shown, so nothing says it is gone."""
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from compute_ops.core.exit_text import unseen_exits
 from compute_ops.core.reports.issues import Issue, IssueType
 from compute_ops.core.reports.resource_keys import key_of
 from compute_ops.providers.base.identity import ResourceKind
@@ -13,6 +15,14 @@ if TYPE_CHECKING:
 
     from compute_ops.core.reports.resource_keys import Key
     from compute_ops.core.state.unseen_instances import UnseenInstance
+    from compute_ops.core.tool_identity import ToolIdentity
+
+
+def with_exits(issue: Issue, tool: ToolIdentity) -> Issue:
+    """Add to an unseen instance's issue the commands which can end its state."""
+    if issue.type is not IssueType.UNSEEN_INSTANCE or issue.ref is None:
+        return issue
+    return replace(issue, action=f"{issue.action}. {unseen_exits(tool, issue.ref)}")
 
 
 def never_shown(

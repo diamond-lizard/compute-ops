@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     import sqlite3
 
 APPLICATION_ID: Final = 0x434F5053
-SCHEMA_VERSION: Final = 2
+SCHEMA_VERSION: Final = 3
 MAX_INTEGER: Final = (1 << 63) - 1
 
 _OPERATIONAL: Final = (
@@ -48,9 +48,6 @@ _OPERATIONAL: Final = (
 _CATALOG: Final = (*_OPERATIONAL, *history_schema(_OPERATIONAL))
 _EXPECTED: Final = frozenset(_CATALOG)
 TABLES: Final = tuple(s.split()[2] for s in _CATALOG if s.startswith("CREATE TABLE "))
-# What version 2 added, live and archived. The rest is the version 1 catalog.
-SIGHTING_STATEMENTS: Final = tuple(s for s in _CATALOG if "instance_sighting" in s)
-V1_CATALOG: Final = _EXPECTED.difference(SIGHTING_STATEMENTS)
 
 
 class StateError(Exception):
@@ -58,7 +55,7 @@ class StateError(Exception):
 
 
 class OlderSchemaError(StateError):
-    """The state has an older schema, which only an explicit migration changes."""
+    """The state has an older schema, which this release cannot upgrade."""
 
 
 def create_schema(db: sqlite3.Connection) -> None:
@@ -80,8 +77,8 @@ def verify_schema(db: sqlite3.Connection) -> None:
         raise StateError(message)
     if version < SCHEMA_VERSION:
         message = (
-            f"Older state schema {version} < {SCHEMA_VERSION}; "
-            "run compute-ops migrate-state with the same config"
+            f"Older state schema {version}; this release supports {SCHEMA_VERSION} "
+            "and cannot upgrade it, use the release that wrote it"
         )
         raise OlderSchemaError(message)
     sql = "SELECT sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'"

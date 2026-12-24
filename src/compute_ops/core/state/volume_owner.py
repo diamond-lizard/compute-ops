@@ -24,6 +24,20 @@ _MADE_FOR: Final = (
 )
 
 
+_UNRECORDED_ACKED: Final = (
+    "SELECT 1 FROM deletion d JOIN delete_try t USING (delete_id) "
+    "WHERE d.provider = ? AND d.kind = 'instance' AND d.resolved_at IS NULL "
+    "AND t.reason_code = 'deleted' AND NOT EXISTS (SELECT 1 FROM resource s "
+    "WHERE s.provider = d.provider AND s.kind = d.kind "
+    "AND s.native_id = d.native_id)"
+)
+
+
+def unrecorded_acknowledged(db: sqlite3.Connection, provider: str) -> bool:
+    """Say whether an acknowledged delete of an instance not on record waits."""
+    return db.execute(_UNRECORDED_ACKED, (provider,)).fetchone() is not None
+
+
 class MadeFor(NamedTuple):
     """The rental's instance, its label and whether cleanup is still unsettled.
 

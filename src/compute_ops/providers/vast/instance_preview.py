@@ -52,18 +52,21 @@ def instance_preview_for(
 ) -> DestructionPreview:
     """Return what destroying one instance means, priced where possible.
 
-    An identifier the account does not list is refused here outright, before
-    anything is shown or asked, unless a deletion is pending or acknowledged for
-    it: the preview then offers to close that, which sends nothing. After an
-    acknowledgement only a complete listing says it is gone; a listed row is
-    previewed as live. A record for any other identifier is refused.
+    An unlisted instance which was never shown, or whose failed rental still
+    owes a delete, is previewed from its record, and agreeing sends the delete.
+    Any other identifier the account does not list is refused here outright,
+    before anything is shown or asked, unless a deletion is pending or
+    acknowledged for it: the preview then offers to close that, which sends
+    nothing. After an acknowledgement only a complete listing says it is gone; a
+    listed row is previewed as live. A record for any other identifier is
+    refused.
     """
     seen = read_recorded(access, ResourceKind.INSTANCE, native_text(instance_vast_id))
     record = get_instance(client, instance_vast_id)
     if record is None and seen.acknowledged and not seen.unseen:
         record = listed(client, instance_vast_id)
     if record is None:
-        if seen.unseen:
+        if seen.sends_first:
             require_unchanged(access, seen)
             return unlisted(seen, instance_vast_id)
         if not (seen.pending_deletion or seen.acknowledged):
