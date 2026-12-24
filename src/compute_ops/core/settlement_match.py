@@ -53,7 +53,9 @@ def weigh_candidate(
         read = replace(read, problem="is listed with no label, but could not be read")
     # A volume listing never proves absence, so no volume candidate is dismissed.
     volume = kind is ResourceKind.VOLUME
-    dismiss = "" if volume else f"{command} forget --attempt {attempt.attempt_id}"
+    dismiss = (
+        "" if volume else f"{command} forget --rental-attempt {attempt.attempt_id}"
+    )
     named = detail(found, attempt.provider)
     refusal = CandidateStandsError(read, label, named, dismiss)
     complete = alone or isinstance(found, CompleteNegative)

@@ -65,5 +65,5 @@ def test_a_volume_candidate_is_never_offered_for_dismissal(tmp_path: Path) -> No
     at.script([Inconclusive.FAILED_READ])
     with pytest.raises(CandidateStandsError) as caught:
         at.forget()
-    assert "forget --attempt" not in str(caught.value)
+    assert "forget --rental-attempt" not in str(caught.value)
     assert (at.operator.asked, at.status()) == (0, AttemptStatus.UNCLEAR)

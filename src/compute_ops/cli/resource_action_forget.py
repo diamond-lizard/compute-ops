@@ -23,11 +23,12 @@ if TYPE_CHECKING:
 _HELP = """Discard one local record that the account no longer backs.
 
 Give exactly one selector. A resource is forgotten only when a complete listing
-shows it absent. An attempt is released only when no resource carries its
-label; its request may still succeed later and bill. Nothing is destroyed then,
-but a later rental may automatically delete the new volume of that attempt's
-rental. --attempt may ask you to dismiss a saved instance ID; a wrong answer can
-leave an untracked instance billing.
+shows it absent. A rental attempt is a request to rent an instance whose outcome
+is unknown, named by the 32-character ID that compute-ops printed. It is released
+only when no resource carries its label; its request may still succeed later and
+bill. Nothing is destroyed then, but a later rental may automatically delete the
+new volume made for that rental attempt. --rental-attempt may ask you to dismiss
+a saved instance ID; a wrong answer can leave an untracked instance billing.
 Forgetting an instance the provider has never shown proves nothing about it:
 check the Vast console first, as it may still exist and bill.
 Confirmation is asked at a terminal; there is no --yes. An API key with
@@ -44,11 +45,11 @@ def _invoke(
     /,
     instance: tuple[tuple[str, str], ...],
     volume: tuple[tuple[str, str], ...],
-    attempt: tuple[str, ...],
+    rental_attempt: tuple[str, ...],
     config_file: Path | None,
 ) -> None:
     given: dict[str, tuple[tuple[str, str] | str, ...]]
-    given = {"instance": instance, "volume": volume, "attempt": attempt}
+    given = {"instance": instance, "volume": volume, "rental-attempt": rental_attempt}
     kind, value = selected(given)
     # Parsing and --help must not pay for, or depend on, the library.
     from compute_ops.cli.resource_action_forget_run import (  # noqa: PLC0415
@@ -67,7 +68,7 @@ def forget_command(host: Callable[[], ResourceHost] | None = None) -> click.Comm
     params: list[click.Parameter] = [
         click.Option(["--instance"], type=VastTarget(), multiple=True),
         click.Option(["--volume"], type=VastTarget(), multiple=True),
-        click.Option(["--attempt"], type=AttemptId(), multiple=True),
+        click.Option(["--rental-attempt"], type=AttemptId(), multiple=True),
         config_option(),
     ]
     return click.Command(

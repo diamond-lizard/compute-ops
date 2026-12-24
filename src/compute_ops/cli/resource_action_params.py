@@ -36,7 +36,9 @@ class AttemptId(click.ParamType[str]):
     ) -> str:
         """Return the ID unchanged, or fail as a usage error."""
         if not _ATTEMPT.fullmatch(value):
-            self.fail("expected a 32-character hexadecimal attempt ID", param, ctx)
+            self.fail(
+                "expected a 32-character hexadecimal rental attempt ID", param, ctx
+            )
         return value
 
 

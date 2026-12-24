@@ -10,7 +10,7 @@ Commands that depend on your Vast account first check that the API key belongs t
 | --- | --- |
 | `rent-instance` | **Refused.** Instance creation on Vast has not been verified, so renting is off here and in the library. |
 | `destroy-instance`, `destroy-volume`, `record-host-key` | Work. |
-| `adopt`, `forget` | Work for instances and, for `forget`, instance creation attempts. **Volume records cannot be adopted or forgotten,** and volume creation attempts cannot be released. |
+| `adopt`, `forget` | Work for instances and, for `forget`, rental attempts. **Volume records cannot be adopted or forgotten,** and volume creation attempts cannot be released. |
 | `status`, `reconcile` | List and compare instances. Normally exit 3, because volume listings are incomplete. With no state they exit 1 and print no report. |
 | `setup-check` | Checks that the account can be proven, among other things. |
 | `restore-state` | Can install a backup, but cannot complete the recovery that follows. |
@@ -43,7 +43,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | `rent-instance` | `QUOTE`, `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--image`, `--volume`, `--create-volume`, `--new-volume-gb`, `--volume-offer`, `--mount-path`, `--yes` | The instance is ready (refused today) | 0, 1, 2 |
 | `destroy-instance` | `ID`, `--yes` | The instance was destroyed; volumes are kept | 0, 1, 2 |
 | `destroy-volume` | `ID`, `--yes` | The volume and its data were destroyed | 0, 1, 2 |
-| `forget` | exactly one of `--instance ID`, `--volume ID`, `--attempt ATTEMPT` | A local record was discarded; nothing was destroyed (volume records and volume creation attempts are refused) | 0, 1, 2 |
+| `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT` | A local record was discarded; nothing was destroyed (volume records and volume creation attempts are refused) | 0, 1, 2 |
 | `adopt` | exactly one of `--instance ID`, `--volume ID` | An existing tool-labelled resource was recorded (volumes are refused) | 0, 1, 2 |
 | `record-host-key` | `ID` | An independently verified SSH host key was pinned | 0, 1, 2 |
 
@@ -78,7 +78,7 @@ A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines
 
 ## Locks
 
-One process at a time may change a state directory. A command that finds it busy normally stops at once; wait for the other command and retry. The exception is releasing an unresolved creation after you have answered the question for it, in `forget --attempt` or during `rent-instance`: that waits up to `lock_wait_seconds`. `rent-instance` is refused today. Do not delete files in the state directory to clear a busy message.
+One process at a time may change a state directory. A command that finds it busy normally stops at once; wait for the other command and retry. The exception is releasing an unresolved rental attempt after you have answered the question for it, in `forget --rental-attempt` or during `rent-instance`: that waits up to `lock_wait_seconds`. `rent-instance` is refused today. Do not delete files in the state directory to clear a busy message.
 
 A `Cannot guard` or `Cannot lock` message does not necessarily mean another command is running. It can also mean a problem with access to the state directory or with its contents.
 
@@ -88,7 +88,7 @@ Use one state directory for one account. Separate directories share no lock, rec
 
 - Provider resources bill according to the provider's terms whether or not this tool knows about them.
 - Destroying an instance does not destroy a volume.
-- `forget` removes local records only. A forgotten creation request may still succeed later and bill. Releasing an attempt destroys nothing then, but a later rental may automatically delete that rental's new volume. `forget --attempt` can also ask you to dismiss a saved instance ID that is not proven to be the rental's; a wrong answer can leave an untracked instance billing (see [state and recovery](state-and-recovery.md#unresolved-evidence)).
+- `forget` removes local records only. A forgotten creation request may still succeed later and bill. Releasing a rental attempt destroys nothing then, but a later rental may automatically delete that rental's new volume. `forget --rental-attempt` can also ask you to dismiss a saved instance ID that is not proven to be the rental's; a wrong answer can leave an untracked instance billing (see [state and recovery](state-and-recovery.md#unresolved-evidence)).
 - `restore-state` and `backup-state` change nothing at the provider.
 - A search result reserves nothing, and its price may differ later.
 - A rental spends money. A failed or interrupted one can leave resources running.

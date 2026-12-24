@@ -52,7 +52,7 @@ def test_an_attempt_is_released_through_its_stored_provider(tmp_path: Path) -> N
     bound, attempt = pending(tmp_path)
     wire = ScriptedTransport([EMPTY, EMPTY])
     at = Desk(tmp_path, bound.root, wire, ACCOUNT, ["yes"])
-    done = at.invoke(forget_command, "--attempt", attempt.attempt_id)
+    done = at.invoke(forget_command, "--rental-attempt", attempt.attempt_id)
     assert done.exit_code == 0, done.stderr
     assert "may still succeed later and bill" in done.stdout
     assert status(bound.root, attempt.attempt_id) is AttemptStatus.RELEASED
@@ -64,6 +64,6 @@ def test_an_unknown_attempt_reads_no_credential(
     wire = ScriptedTransport([])
     proof = installed_site.bound.account
     at = Desk(tmp_path, installed_site.access.root, wire, proof)
-    done = at.invoke(forget_command, "--attempt", "0" * 32)
+    done = at.invoke(forget_command, "--rental-attempt", "0" * 32)
     assert done.exit_code == 1
     assert at.entries == []

@@ -40,7 +40,7 @@ def test_a_yes_at_the_terminal_dismisses_and_releases(
     bound, attempt = with_candidate(tmp_path)
     wire = ScriptedTransport([listing, read, listing, read])
     at = Desk(tmp_path, bound.root, wire, ACCOUNT, ["yes"])
-    done = at.invoke(forget_command, "--attempt", attempt.attempt_id)
+    done = at.invoke(forget_command, "--rental-attempt", attempt.attempt_id)
     assert done.exit_code == 0, done.stderr
     assert known in done.stderr
     assert "does not belong to this rental" in done.stderr
@@ -53,7 +53,7 @@ def test_without_a_yes_nothing_is_released(tmp_path: Path, replies: list[str]) -
     bound, attempt = with_candidate(tmp_path)
     wire = ScriptedTransport([EMPTY, FOREIGN])
     at = Desk(tmp_path, bound.root, wire, ACCOUNT, list(replies))
-    done = at.invoke(forget_command, "--attempt", attempt.attempt_id)
+    done = at.invoke(forget_command, "--rental-attempt", attempt.attempt_id)
     assert done.exit_code != 0
     assert len(at.prompts) == 1
     assert status(bound.root, attempt.attempt_id) is AttemptStatus.UNCLEAR

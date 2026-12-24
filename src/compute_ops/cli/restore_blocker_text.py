@@ -28,8 +28,8 @@ def _create(lost: LostCreate) -> str:
     if attempt.status is AttemptStatus.CONFIRMED:
         return (
             f"Instance {attempt.provider}:{attempt.result_id} on account {account}, "
-            f"label {attempt.label}, attempt {attempt.attempt_id}, was never seen "
-            f"since it was created and may still be billing; it {how} the backup"
+            f"label {attempt.label}, rental attempt {attempt.attempt_id}, was never "
+            f"seen since it was created and may still be billing; it {how} the backup"
         )
     return (
         f"Unresolved {attempt.quote.kind.value} creation {attempt.attempt_id} "
@@ -47,8 +47,8 @@ def _lost(found: Comparison) -> Iterator[str]:
         for item in unreadable:
             confirmed = item.status is AttemptStatus.CONFIRMED
             # A backup's unreadable confirmed attempt may well have been seen.
-            instance = "unseen instance" if side == "current state" else "instance"
-            what = instance if confirmed else "unresolved"
+            rental = "unseen rental" if side == "current state" else "rental"
+            what = rental if confirmed else "unresolved"
             yield (
                 f"Unreadable {what} attempt {item.attempt_id} in the {side}, "
                 f"label {item.label or '-'}"
@@ -75,7 +75,7 @@ def _instance_step(target: str | None) -> list[str]:
 
 def _step(step: Step) -> list[str]:
     if step.kind is StepKind.SETTLE_ATTEMPT:
-        return [f"Next: {_NAME} forget --attempt {step.argument}"]
+        return [f"Next: {_NAME} forget --rental-attempt {step.argument}"]
     if step.kind is StepKind.RESOLVE_INSTANCE:
         return _instance_step(step.argument)
     if step.kind is StepKind.RESOLVE_VOLUME:

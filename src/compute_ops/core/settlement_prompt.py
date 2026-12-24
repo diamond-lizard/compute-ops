@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.state.dismissal import fresh_volume
+from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 
 if TYPE_CHECKING:
@@ -51,7 +52,7 @@ def describe_dismissal(
     name = f"{stands.kind.value} {qualified(stands.candidate)}"
     linked = "" if kept is None else f"{kept}.\n"
     return (
-        f"Release {attempt.status.value} {kind} attempt {attempt.attempt_id} "
+        f"Release {attempt.status.value} rental attempt {attempt.attempt_id} "
         f"(label {attempt.label}) and dismiss its {stands.describe()}.\n"
         f"Check the {provider} console for {name} before agreeing. Answering yes "
         f"means that {name} does not belong to this rental. If that is wrong, an "
@@ -73,8 +74,10 @@ def describe_release(attempt: Attempt, volume: ResourceId | None) -> str:
             "Nothing is destroyed now, but a later rental may automatically delete "
             f"this rental's new volume {qualified(volume)}."
         )
+    instance = attempt.quote.kind is ResourceKind.INSTANCE
+    named = "rental attempt" if instance else f"{kind} creation attempt"
     return (
-        f"Release {attempt.status.value} {kind} attempt {attempt.attempt_id} "
+        f"Release {attempt.status.value} {named} {attempt.attempt_id} "
         f"(label {attempt.label}). {attempt.provider} lists no such {kind} now, "
         f"but its request may still succeed later and bill. {destroyed} "
         f"{RESTRICTED_KEY_WARNING}"

@@ -78,7 +78,7 @@ def describe_unseen(
         "Check the provider's console before agreeing. Not listed proves nothing: "
         "the instance may still exist and be billing, and forgetting it lets new "
         f"rentals start.\nForgetting it removes:\n{listing}\n"
-        "Its attempt, ID and label stay on record. Nothing is destroyed.\n"
+        "Its rental attempt, ID and label stay on record. Nothing is destroyed.\n"
         f"{linked}{RESTRICTED_KEY_WARNING}"
     )
 

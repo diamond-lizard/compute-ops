@@ -37,13 +37,13 @@ def test_the_same_id_live_under_another_account_is_never_destroyed(
     assert tree_state(place.access.root) == before
 
 
-@pytest.mark.parametrize("args", [("--instance", "vast:9"), ("--attempt",)])
+@pytest.mark.parametrize("args", [("--instance", "vast:9"), ("--rental-attempt",)])
 def test_a_foreign_empty_inventory_forgets_nothing(
     tmp_path: Path, args: tuple[str, ...]
 ) -> None:
     place = owned_site(tmp_path)
-    if args == ("--attempt",):
-        args = ("--attempt", unclear(place))
+    if args == ("--rental-attempt",):
+        args = ("--rental-attempt", unclear(place))
     else:
         instance(place)
     at, wire = desk(tmp_path, place.access.root, EMPTY, EMPTY, account=99)

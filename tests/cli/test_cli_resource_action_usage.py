@@ -38,8 +38,9 @@ ATTEMPT = "0" * 32
         (forget_command, ["vast:9"]),
         (forget_command, ["--instance", "vast:9", "--instance", "vast:9"]),
         (forget_command, ["--instance", "vast:9", "--volume", "vast:9"]),
-        (forget_command, ["--attempt", "abc"]),
-        (forget_command, ["--attempt", ATTEMPT, "--yes"]),
+        (forget_command, ["--rental-attempt", "abc"]),
+        (forget_command, ["--rental-attempt", ATTEMPT, "--yes"]),
+        (forget_command, ["--attempt", ATTEMPT]),
         (adopt_command, []),
         (adopt_command, ["--instance", "vast:9", "--volume", "vast:11"]),
         (adopt_command, ["--instance", "vast:9", "--yes"]),
@@ -53,3 +54,9 @@ def test_usage_errors_touch_nothing(
 ) -> None:
     done = CliRunner().invoke(build(unused), args)
     assert done.exit_code == 2, done.output
+
+
+def test_a_wrong_selector_count_names_each_selector() -> None:
+    done = CliRunner().invoke(forget_command(unused), [])
+    assert done.exit_code == 2, done.output
+    assert "--instance, --volume, --rental-attempt" in done.stderr

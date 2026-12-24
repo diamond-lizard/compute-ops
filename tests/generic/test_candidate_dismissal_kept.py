@@ -90,5 +90,5 @@ def test_the_retry_question_names_the_command_and_dismisses_nothing(
     scene = Scene(installed_bound, ticket, FakeLookup([NONE], held=[held]), asked)
     with pytest.raises(CandidateStandsError) as caught:
         scene.decide()
-    assert f"forget --attempt {ticket.attempt_id}" in str(caught.value)
+    assert f"forget --rental-attempt {ticket.attempt_id}" in str(caught.value)
     assert (asked.asked, untouched(installed_bound, ticket)) == (1, True)
