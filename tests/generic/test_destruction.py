@@ -5,7 +5,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_answers import DELETED, LIVE, deletes
+from destroy_answers import DELETED, EMPTY, LIVE, deletes
 from destroy_ledger import recorded
 from destroy_records import instance
 from fake_client import scripted_client
@@ -35,7 +35,7 @@ def test_advance_consent_still_shows_work_at_risk(installed_site: Site) -> None:
     instance(place)
     output = io.StringIO()
     preview = shown(place, work=("batch-7",))
-    transport = ScriptedTransport([LIVE, DELETED])
+    transport = ScriptedTransport([LIVE, DELETED, EMPTY])
     destroy_instance_deliberately(
         scripted_client(transport),
         place.access,

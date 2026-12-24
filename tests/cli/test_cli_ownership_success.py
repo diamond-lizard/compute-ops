@@ -33,12 +33,12 @@ def test_state_bound_with_one_key_accepts_a_rotated_key(tmp_path: Path) -> None:
     proven = partial(verifier(), scripted_client(first, "first-key"))
     place = site_from_bound(bind(parent, proven))
     instance(place)
-    at, wire = desk(tmp_path, place.access.root, LIVE, LIVE, DELETED)
+    at, wire = desk(tmp_path, place.access.root, LIVE, LIVE, DELETED, EMPTY)
     wire.key_id = 8
     done = at.invoke(DESTROY, "vast:9", "--yes")
     assert done.exit_code == 0, done.stderr
     assert "Destroyed instance vast:9." in done.stdout
-    assert [sent.method for sent in wire.others] == ["GET", "GET", "DELETE"]
+    assert [sent.method for sent in wire.others] == ["GET", "GET", "DELETE", "GET"]
     assert recorded(place) == ()
 
 

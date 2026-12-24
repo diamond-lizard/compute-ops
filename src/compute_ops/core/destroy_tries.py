@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from compute_ops.core.deletion_port import DeletionPort, Sent, Target
+    from compute_ops.core.progress_preference import ProgressPreference
     from compute_ops.core.state.deletion_types import DeleteBudget
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state.unseen_instances import UnseenInstance
@@ -40,6 +41,7 @@ class Tries:
     target: Target
     budget: DeleteBudget | None
     sleep: Callable[[float], None]
+    progress: ProgressPreference | None = None
 
     def decision(self) -> Decision:
         """Take the latest stamp, since every earlier step moved it."""

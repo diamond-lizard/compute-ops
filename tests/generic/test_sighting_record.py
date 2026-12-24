@@ -24,7 +24,6 @@ from state_support import ACCOUNT
 from compute_ops.core.state.backup import backup_state
 from compute_ops.core.state.backup_snapshot_files import NAME
 from compute_ops.core.state.database import snapshot
-from compute_ops.core.state.delete_evidence import Reply
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.removal import pending_disposal, retire_slot
 from compute_ops.core.state.resources import Provenance
@@ -83,7 +82,7 @@ def test_archiving_moves_the_sighting_with_its_attempt(tmp_path: Path) -> None:
     ledger, op_id = interrupted(run)
     for target in (LIVE, DISK):
         intent = cleanup(ledger, op_id, target)
-        ledger.reply(ledger.charge(intent, target), Reply.DELETED)
+        ledger.deleted(ledger.charge(intent, target), target)
     with snapshot(run.path) as db:
         disposal = pending_disposal(db, LIVE.identity)
         kept = stored(db)

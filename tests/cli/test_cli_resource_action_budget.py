@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 from cli_resource_action_destroy_support import DESTROY, desk, sent
-from destroy_answers import BUSY, DELETED, LIVE
+from destroy_answers import BUSY, DELETED, EMPTY, LIVE
 from destroy_ledger import deletions
 from destroy_records import instance
 
@@ -42,7 +42,7 @@ def test_a_pending_deletion_resumes_without_budget_settings(
     installed_site: Site, tmp_path: Path
 ) -> None:
     left_pending(installed_site, tmp_path)
-    at = desk(installed_site, tmp_path, LIVE, LIVE, DELETED)
+    at = desk(installed_site, tmp_path, LIVE, LIVE, DELETED, EMPTY)
     done = at.invoke(DESTROY, "vast:9", "--yes", without=BUDGET)
     assert done.exit_code == 0, done.stderr
     assert deletions(installed_site) == (("instance", "9", "deleted"),)
@@ -52,7 +52,7 @@ def test_a_deletion_that_ends_during_the_question_is_not_replaced(
     installed_site: Site, tmp_path: Path
 ) -> None:
     left_pending(installed_site, tmp_path)
-    rival = desk(installed_site, tmp_path, LIVE, LIVE, DELETED)
+    rival = desk(installed_site, tmp_path, LIVE, LIVE, DELETED, EMPTY)
     at = desk(installed_site, tmp_path, LIVE)
     at.replies = ["yes"]
     at.during = lambda: rival.invoke(DESTROY, "vast:9", "--yes")

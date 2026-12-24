@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_answers import DELETED, LISTED, LIVE, NOW, deletes
+from destroy_answers import DELETED, EMPTY, LISTED, LIVE, NOW, deletes
 from destroy_ledger import deletions
 from destroy_recovery_support import asked, restore, restored_site
 from destroy_support import destroy_instance, destroy_volume, site
@@ -59,7 +59,7 @@ def test_a_preview_read_under_recovery_binds_an_interactive_destroy(
 ) -> None:
     place, _ = restored_site(tmp_path)
     preview = shown_instance(place)
-    transport = ScriptedTransport([LIVE, DELETED])
+    transport = ScriptedTransport([LIVE, DELETED, EMPTY])
     destroy_instance(place, transport, asked(place), preview=preview)
     assert deletes(transport.requests) == ["/api/v0/instances/9/"]
     assert deletions(place) == (("instance", "9", "deleted"),)

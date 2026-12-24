@@ -84,7 +84,7 @@ def test_volume_deletion_preserves_equal_id_instance(tmp_path: Path) -> None:
         assert recorded(db, LIVE.identity, LIVE.kind) is not None
         assert pending_pin(db, run.target.slot) == run.pending
     instance = ledger.authorize(LIVE)
-    ledger.reply(ledger.charge(instance, LIVE), Reply.DELETED)
+    ledger.deleted(ledger.charge(instance, LIVE), LIVE)
     with snapshot(run.path) as db:
         assert pending_pin(db, run.target.slot) is None
         assert pending_disposal(db, LIVE.identity) is not None

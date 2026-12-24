@@ -18,7 +18,6 @@ from state_support import ACCOUNT
 
 from compute_ops.core.state.backup_snapshot_evidence import capture
 from compute_ops.core.state.connections import connection
-from compute_ops.core.state.delete_evidence import Reply
 from compute_ops.core.state.migration_atomic import migrate_atomic
 from compute_ops.core.state.removal import pending_disposal, retire_slot
 from compute_ops.core.state.schema import StateError
@@ -59,7 +58,7 @@ def test_evidence_in_archived_rows_is_copied_beside_them(tmp_path: Path) -> None
     ledger, op_id = interrupted(run)
     for target in (LIVE, DISK):
         intent = cleanup(ledger, op_id, target)
-        ledger.reply(ledger.charge(intent, target), Reply.DELETED)
+        ledger.deleted(ledger.charge(intent, target), target)
     with connection(run.path) as db, atomic(db, write=False):
         disposal = pending_disposal(db, LIVE.identity)
     assert disposal is not None

@@ -4,7 +4,7 @@
 
 from typing import TYPE_CHECKING
 
-from destroy_ledger import deletions, recorded, try_outcomes
+from destroy_ledger import deletions, recorded, try_outcomes, try_replies
 from destroy_records import pinned_instance
 from destroy_resume_support import INSTANCE, VOLUME, KindPort, resume, strand
 from pin_support import slot_file
@@ -30,10 +30,12 @@ def test_a_live_target_finishes_within_its_original_budget_and_wait(
     port = KindPort([Presence.LIVE], [lost, Sent(Reply.DELETED)])
     (done,) = resume(place, port)
     assert done.status is Status.DELETED
-    assert place.naps.waits == [7.0]
-    assert try_outcomes(place) == ("uncertain", "uncertain", "confirmed")
+    assert place.naps.waits == [7.0, 7.0]
+    assert try_outcomes(place) == ("uncertain", "uncertain", "uncertain")
+    assert try_replies(place) == ("interrupted", "unknown", "deleted")
     assert deletions(place) == (("instance", "9", "deleted"),)
-    assert [call[0] for call in port.calls] == ["inventory", "send", "look", "send"]
+    looks = ["inventory", "send", "look", "send", "inventory"]
+    assert [call[0] for call in port.calls] == looks
 
 
 def test_an_absent_target_is_settled_as_stale_and_keeps_its_record_and_pin(

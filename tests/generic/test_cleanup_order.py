@@ -45,7 +45,7 @@ def test_instance_before_fresh_volume_with_independent_budgets(tmp_path: Path) -
     resumed = cleanup(ledger, op_id, LIVE)
     assert resumed.delete_id == first.delete_id
     assert resumed.remaining == 1
-    ledger.reply(ledger.charge(resumed, LIVE), Reply.DELETED)
+    ledger.deleted(ledger.charge(resumed, LIVE), LIVE)
     with snapshot(ledger.path) as db:
         assert recorded(db, LIVE.identity, LIVE.kind) is None
         assert cleanup_state(db, op_id).first is DISK.kind
@@ -62,7 +62,7 @@ def test_preexisting_attachment_never_confers_volume_authority(tmp_path: Path) -
     mount = replace(MOUNT, existing=DISK.identity)
     ledger, op_id = interrupted(startup(tmp_path, replace(POLICY, attachment=mount)))
     intent = cleanup(ledger, op_id, LIVE)
-    ledger.reply(ledger.charge(intent, LIVE), Reply.DELETED)
+    ledger.deleted(ledger.charge(intent, LIVE), LIVE)
     with pytest.raises(StateError, match="eligible"):
         cleanup(ledger, op_id, DISK)
     with snapshot(ledger.path) as db:

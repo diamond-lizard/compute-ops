@@ -10,6 +10,7 @@ from destroy_answers import LISTED
 from destroy_support import destroy_volume
 from destroy_transports import Crashing
 from forget_support import agreed
+from port_script_support import Unlisted
 from resource_fixtures import adopted
 
 from compute_ops.core.deletion_port import Sent, Target
@@ -25,16 +26,26 @@ if TYPE_CHECKING:
 
 @dataclass(slots=True)
 class Port:
-    """Answer observations and sends from a script, remembering every call."""
+    """Answer observations and sends from a script, remembering every call.
+
+    An acknowledgement ends a standing LIVE; scripted listings are never replaced.
+    """
 
     seen: list[Presence]
     replies: list[Sent | Exception] = field(default_factory=list)
     looked: list[tuple[str, bool]] = field(default_factory=list)
     sent: list[Target] = field(default_factory=list)
+    gone: Unlisted = field(default_factory=Unlisted)
+
+    def __post_init__(self) -> None:
+        """Note whether several answers were queued."""
+        self.gone.queued = len(self.seen) > 1
 
     def observe(self, target: Target, *, inventory: bool = False) -> Presence:
         """Return the next scripted presence, the last one repeating."""
         self.looked.append((target.identity.native_id, inventory))
+        if inventory and self.gone.hides(target, self.seen[0]):
+            return Presence.ABSENT
         return self.seen.pop(0) if len(self.seen) > 1 else self.seen[0]
 
     def send(self, target: Target) -> Sent:
@@ -43,7 +54,7 @@ class Port:
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
-        return reply
+        return self.gone.after(target, reply)
 
 
 def at(native: str = "9", kind: ResourceKind = ResourceKind.INSTANCE) -> Target:

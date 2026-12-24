@@ -11,6 +11,7 @@ from compute_ops.providers.vast.verified_inventory import complete_instance_reco
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.vast_client import VastClient
+    from compute_ops.providers.vast.vast_payloads import Record
 
 
 def not_shown(client: VastClient, vast_id: int) -> str:
@@ -18,6 +19,15 @@ def not_shown(client: VastClient, vast_id: int) -> str:
     if instance_inventory(client, vast_id) is Presence.ABSENT:
         raise InstanceAbsentError(vast_id)
     return "the provider did not show it"
+
+
+def listed_record(client: VastClient, vast_id: int) -> Record | None:
+    """Return the instance's row, or None only where a complete listing omits it.
+
+    A listing that cannot be read raises the failure it met.
+    """
+    records = complete_instance_records(client)
+    return next((row for row in records if row.get("id") == vast_id), None)
 
 
 def instance_inventory(client: VastClient, vast_id: int) -> Presence:

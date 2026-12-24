@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
     from compute_ops.core.destroy_resume_results import Resolved
     from compute_ops.core.original_observation import AttemptLookup
+    from compute_ops.core.progress_preference import ProgressPreference
     from compute_ops.core.state.pin_files import Reader
     from compute_ops.core.state.resources import Target
     from compute_ops.providers.base.provider_observation import LookupResult
@@ -41,6 +42,7 @@ class Ports:
     resolve: Callable[[str], Adapter | None]
     reader: Reader
     sleep: Callable[[float], None]
+    progress: ProgressPreference | None = None
 
 
 def trusted(root: Path, ports: Ports, provider: str) -> Adapter | None:
@@ -71,9 +73,7 @@ def late_arrivals(
 ) -> tuple[tuple[Late, ...], int]:
     """Look up every released label once, exactly; report what exists now.
 
-    Nothing is changed, deleted or adopted. Every label is read, so older
-    releases are never starved; the count is of labels that could not be read
-    conclusively (no trusted provider, a failed read or an unclear answer).
+    Nothing changes; the count is of labels not read conclusively.
     """
     with installation(root) as tree, snapshot(tree) as db:
         keys = released_keys(db)

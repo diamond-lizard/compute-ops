@@ -5,51 +5,17 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.attempts import authorize
+from compute_ops.core.state.delete_markers import close_marker
 from compute_ops.core.state.deletion_types import DeleteOutcome, Presence, TargetCheck
 from compute_ops.core.state.removal import remove_record
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unlisted_sends import awaits_absence
 from compute_ops.core.state.unseen_settlement import record_outcome, require_forgotten
 from compute_ops.core.state.values import checked_integer
 
 if TYPE_CHECKING:
-    import sqlite3
-
     from compute_ops.core.state.operation_ids import Coverage
     from compute_ops.providers.base.verified_account import VerifiedAccount
-
-
-def _close_marker(
-    db: sqlite3.Connection,
-    delete_id: str,
-    op_id: str,
-    outcome: DeleteOutcome,
-    at: int,
-) -> None:
-    """Settle every earlier uncertain effect, retaining the original try outcomes."""
-    db.execute(
-        "UPDATE delete_try SET outcome = 'uncertain', reason_code = 'interrupted', "
-        "observed_at = ? WHERE delete_id = ? AND outcome = 'in_flight'",
-        (at, delete_id),
-    )
-    db.execute(
-        "UPDATE delete_try SET effect_resolved_at = ? "
-        "WHERE delete_id = ? AND effect_resolved_at IS NULL",
-        (at, delete_id),
-    )
-    gone = outcome is DeleteOutcome.GONE
-    db.execute(
-        "UPDATE deletion SET outcome = CASE WHEN ? = 'deleted' AND "
-        "(retired_at IS NOT NULL OR outcome <> 'pending') THEN outcome ELSE ? END, "
-        "changed_at = ?, resolved_at = ? WHERE delete_id = ?",
-        (outcome.value, outcome.value, at, None if gone else at, delete_id),
-    )
-    disposition = "successful" if outcome is DeleteOutcome.DELETED else "failed"
-    db.execute(
-        "UPDATE operation SET disposition = ?, stage = 'completion', "
-        "changed_at = ?, ended_at = ? WHERE op_id = ? AND purpose = 'destruction' "
-        "AND disposition = 'open'",
-        (disposition, at, at, op_id),
-    )
 
 
 def settle_target(
@@ -74,7 +40,7 @@ def settle_target(
     ).fetchall()
     for delete_id, op_id, prior in markers:
         if prior != outcome.value:
-            _close_marker(db, delete_id, op_id, outcome, at)
+            close_marker(db, delete_id, op_id, outcome, at)
     record_outcome(scope, proof, target, unseen, at)
     if outcome is not DeleteOutcome.GONE:
         remove_record(db, target)
@@ -88,8 +54,14 @@ def observe_absence(
     *,
     forget_confirmed: bool = False,
 ) -> None:
-    """Retain disappeared targets until a separately confirmed, rechecked forget."""
+    """Retain disappeared targets until a separately confirmed, rechecked forget.
+
+    An acknowledged instance delete makes the absence a deletion, not a
+    disappearance.
+    """
     outcome = DeleteOutcome.GONE
+    if awaits_absence(scope.db, check):
+        outcome = DeleteOutcome.DELETED
     if forget_confirmed is True:
         outcome = DeleteOutcome.FORGOTTEN
     settle_target(scope, proof, check, outcome, at)

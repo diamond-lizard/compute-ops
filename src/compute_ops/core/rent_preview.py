@@ -45,7 +45,8 @@ def validate(access: StateAccess, ports: Preflight, request: RentRequest) -> Non
 
 def earlier(owner: WriterLock, access: StateAccess, ports: Preflight) -> Prior:
     """Resume ordinary deletions, then recheck earlier rentals, under the writer."""
-    deletions = resume_interrupted(owner, access, ports.resolve, ports.sleep)
+    shown = ports.recovery.progress
+    deletions = resume_interrupted(owner, access, ports.resolve, ports.sleep, shown)
     return Prior(deletions, recover_rentals(owner, access, ports.recovery))
 
 

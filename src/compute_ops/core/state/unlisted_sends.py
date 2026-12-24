@@ -8,6 +8,7 @@ from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.send_first import note_listed, sends_first
 from compute_ops.core.state.unseen_instances import unseen_instance, unseen_instances
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
@@ -15,6 +16,13 @@ if TYPE_CHECKING:
     from compute_ops.core.state.deletion_types import TargetCheck
     from compute_ops.core.state.deletions import Deletion
     from compute_ops.providers.base.identity import ResourceId
+
+# An unresolved instance deletion which the provider acknowledged.
+_AWAITED = (
+    "SELECT 1 FROM deletion d JOIN delete_try t USING (delete_id) "
+    "WHERE d.provider = ? AND d.kind = ? AND d.native_id = ? "
+    "AND d.resolved_at IS NULL AND t.reason_code = 'deleted'"
+)
 
 
 def may_send(db: sqlite3.Connection, check: TargetCheck) -> bool:
@@ -62,3 +70,10 @@ def acknowledged(db: sqlite3.Connection, delete_id: str) -> bool:
         (delete_id,),
     ).fetchone()
     return row is not None
+
+
+def awaits_absence(db: sqlite3.Connection, check: TargetCheck) -> bool:
+    """Say whether an acknowledged instance delete waits for a listing without it."""
+    if check.kind is not ResourceKind.INSTANCE:
+        return False
+    return db.execute(_AWAITED, check.key).fetchone() is not None

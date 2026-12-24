@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_ledger import deletions, try_outcomes
+from destroy_ledger import deletions, try_outcomes, try_replies
 from destroy_resume_support import KindPort, resume, strand
 from port_support import at
 
@@ -31,7 +31,8 @@ def test_a_try_lost_after_the_send_is_reconciled_then_recharged_once(
     (done,) = resume(place, port)
     assert (first.sends, port.sends) == ([("instance", "9")], [("instance", "9")])
     assert done.status is Status.DELETED
-    assert try_outcomes(place) == ("uncertain", "confirmed")
+    assert try_outcomes(place) == ("uncertain", "uncertain")
+    assert try_replies(place) == ("interrupted", "deleted")
 
 
 def test_a_try_consumed_before_dispatch_is_never_refunded_or_replayed(
@@ -66,7 +67,8 @@ def test_an_interrupt_between_targets_leaves_the_rest_for_a_later_resume(
     place = installed_site
     strand(place, at("9"))
     strand(place, at("10"))
-    port = KindPort([Presence.LIVE, KeyboardInterrupt()], [DELETED])
+    stop = KeyboardInterrupt()
+    port = KindPort([Presence.LIVE, Presence.ABSENT, stop], [DELETED])
     with pytest.raises(KeyboardInterrupt):
         resume(place, port)
     assert sorted(deletions(place)) == [

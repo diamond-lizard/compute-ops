@@ -4,8 +4,8 @@
 
 from typing import TYPE_CHECKING
 
-from destroy_answers import DELETED, LISTED, LIVE
-from destroy_ledger import deletions, recorded, try_outcomes
+from destroy_answers import DELETED, EMPTY, LISTED, LIVE
+from destroy_ledger import deletions, recorded, try_outcomes, try_replies
 from destroy_records import instance
 from destroy_support import destroy_instance, destroy_volume, site
 from fake_transport import ScriptedTransport
@@ -32,7 +32,7 @@ LEGACY = {"instances.json", "volumes.json", "attempts.json", "host-keys.json"}
 def test_a_fresh_writer_sees_the_settled_state_and_no_held_lock(tmp_path: Path) -> None:
     place = site(tmp_path)
     instance(place)
-    destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
+    destroy_instance(place, ScriptedTransport([LIVE, DELETED, EMPTY]))
     root = place.bound.root
     with writer(root) as owner:
         stamp = local_evidence(owner.root).observed
@@ -40,7 +40,8 @@ def test_a_fresh_writer_sees_the_settled_state_and_no_held_lock(tmp_path: Path) 
             assert recorded_all(db) == ()
     assert stamp.revision > place.bound.first.revision
     assert deletions(place) == (("instance", "9", "deleted"),)
-    assert try_outcomes(place) == ("confirmed",)
+    assert try_outcomes(place) == ("uncertain",)
+    assert try_replies(place) == ("deleted",)
     for item in observe(root).operations:
         assert item.liveness is not Liveness.ACTIVE
         assert not busy(root, item.work.outcome.op_id)
@@ -50,7 +51,7 @@ def test_only_the_exact_kind_and_number_is_settled(installed_site: Site) -> None
     place = installed_site
     adopted(place.bound, "9", ResourceKind.VOLUME)
     instance(place)
-    destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
+    destroy_instance(place, ScriptedTransport([LIVE, DELETED, EMPTY]))
     assert recorded(place) == (("volume", "9"),)
 
 
@@ -68,7 +69,7 @@ def test_deleting_a_volume_leaves_an_instance_with_the_same_number(
 def test_no_legacy_file_is_emitted_by_destroying_or_reopening(tmp_path: Path) -> None:
     place = site(tmp_path)
     instance(place)
-    destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
+    destroy_instance(place, ScriptedTransport([LIVE, DELETED, EMPTY]))
     root = place.bound.root
     for _ in range(2):
         assert not list(root.rglob("*.json"))

@@ -16,6 +16,7 @@ from compute_ops.core.state.cleanup_intent import authorize_cleanup
 from compute_ops.core.state.confirmation import confirm
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.delete_evidence import DeleteReport, Reply
+from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.deletions import Deletion, deletion
 from compute_ops.core.state.dispatch import record_dispatch
 from compute_ops.core.state.installation import installation
@@ -28,11 +29,14 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def exhausted(root: Path) -> Deletion:
-    """Stop with a terminal failed rental whose cleanup can still reopen."""
+def exhausted(root: Path, reply: Reply = Reply.REFUSED, limit: int = 1) -> Deletion:
+    """Stop with a terminal failed rental whose cleanup can still reopen.
+
+    Its instance delete ends on ``reply``: spent tries, or an acknowledgement.
+    """
     install(root)
     with writer(root) as owner:
-        volume = start(owner, replace(FRESH, cleanup_limit=1))
+        volume = start(owner, replace(FRESH, cleanup_limit=limit))
         op_id = volume.op_id
         with update(owner) as db:
             confirm(db, ACCOUNT, identified(volume, DISK.identity.native_id, 2))
@@ -48,7 +52,7 @@ def exhausted(root: Path) -> Deletion:
             intent = authorize_cleanup(db, ACCOUNT, op_id, LIVE, 6)
         charged = debit(owner, decision(owner, 7), intent, LIVE)
         assert busy(root, op_id)
-        settle(owner, decision(owner, 8), Receipt(charged, DeleteReport(Reply.REFUSED)))
+        settle(owner, decision(owner, 8), Receipt(charged, DeleteReport(reply)))
         assert not busy(root, op_id)
     return intent
 
@@ -57,7 +61,8 @@ def explicit(owner: WriterLock) -> tuple[Deletion, Receipt]:
     """Return one charged explicit operation and a confirmed reply."""
     intent = destroy(owner)
     charged = debit(owner, decision(owner, 11), intent, LIVE)
-    return intent, Receipt(charged, DeleteReport(Reply.DELETED))
+    gone = replace(LIVE, presence=Presence.ABSENT)
+    return intent, Receipt(charged, DeleteReport(Reply.NOT_FOUND, gone))
 
 
 def check_outcome(root: Path, old: Deletion, key: str, *, committed: bool) -> None:

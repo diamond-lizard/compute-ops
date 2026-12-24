@@ -92,5 +92,8 @@ def present(
         if found is not None:
             yield found
         request = asked.get(key)
-        if request is not None and request.outcome is DeleteOutcome.EXHAUSTED:
+        if request is None or request.outcome is not DeleteOutcome.EXHAUSTED:
+            continue
+        # A settled acknowledgement says nothing about spent tries.
+        if not (request.acknowledged and request.resolved_at is not None):
             yield failed(request)

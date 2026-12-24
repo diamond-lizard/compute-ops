@@ -7,7 +7,7 @@ from decimal import Decimal
 from functools import partial
 from typing import TYPE_CHECKING
 
-from destroy_answers import DELETED, LIVE, deletes
+from destroy_answers import DELETED, EMPTY, LIVE, deletes
 from destroy_binding_support import other_volume, refused, replaced
 from destroy_ledger import deletions, recorded
 from destroy_records import fresh_rental, instance
@@ -39,7 +39,7 @@ def test_a_new_revision_with_the_same_facts_still_proceeds(tmp_path: Path) -> No
     place = site(tmp_path)
     instance(place)
     plan = asked(place, during=lambda: other_volume(place))
-    transport = ScriptedTransport([LIVE, DELETED])
+    transport = ScriptedTransport([LIVE, DELETED, EMPTY])
     destroy_instance(place, transport, plan, preview=shown(place))
     assert deletes(transport.requests) == ["/api/v0/instances/9/"]
     assert deletions(place) == (("instance", "9", "deleted"),)

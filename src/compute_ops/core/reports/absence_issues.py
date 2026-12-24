@@ -4,6 +4,7 @@
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.reports.destroy_issues import ACKNOWLEDGED, awaited
 from compute_ops.core.reports.inventory_results import Coverage
 from compute_ops.core.reports.issues import Issue, IssueType
 from compute_ops.core.reports.resource_keys import key_of, kinds
@@ -24,6 +25,10 @@ if TYPE_CHECKING:
 type Surveyed = set[tuple[str, ResourceKind]]
 ADVICE = "Confirm at the provider that it is gone, then resolve its stale record."
 MARKED = "A destruction was requested; the record does not prove a delete was sent."
+DELETED = (
+    "The provider acknowledged the deletion and no longer lists the instance; "
+    "destroy-instance records it as deleted and sends nothing."
+)
 
 
 def _supports_absence(provider: ProviderInventory, result: Listing) -> bool:
@@ -46,6 +51,7 @@ def _issue(item: Resource, request: Deletion | None) -> Issue:
     named = IssueType.UNEXPECTED_DISAPPEARANCE
     if request is not None:
         named = IssueType.GONE_AFTER_DESTROY
+    acked = request is not None and awaited(request)
     return Issue(
         named,
         provider=target.identity.provider,
@@ -55,7 +61,8 @@ def _issue(item: Resource, request: Deletion | None) -> Issue:
         operation_id=None if request is None else request.op_id,
         delete_id=None if request is None else request.delete_id,
         at=None if request is None else request.authorized_at,
-        action=ADVICE if request is None else MARKED,
+        stage=ACKNOWLEDGED if acked else None,
+        action=ADVICE if request is None else DELETED if acked else MARKED,
     )
 
 
@@ -72,6 +79,13 @@ def disappearances(
     pending = evidence.inventory.facts.unseen_instances
     yield from never_shown(pending, live)
     unseen = {key_of(i.instance, ResourceKind.INSTANCE) for i in pending}
+    # Any unresolved acknowledgement counts, as it does when the state settles.
+    awaiting = {
+        key_of(d.identity, d.kind): d
+        for work in evidence.operations
+        for d in work.work.deletions
+        if awaited(d)
+    }
     for item in evidence.inventory.resources:
         target = item.target
         key = key_of(target.identity, target.kind)
@@ -80,4 +94,4 @@ def disappearances(
         if not any(
             work.deleting(target.identity, target.kind) for work in evidence.operations
         ):
-            yield _issue(item, asked.get(key))
+            yield _issue(item, awaiting.get(key, asked.get(key)))

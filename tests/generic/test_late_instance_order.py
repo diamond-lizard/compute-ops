@@ -20,7 +20,6 @@ from compute_ops.core.state.completion import (
 )
 from compute_ops.core.state.confirmation import record_result
 from compute_ops.core.state.database import snapshot
-from compute_ops.core.state.delete_evidence import Reply
 from compute_ops.core.state.delete_resolution import observe_absence
 from compute_ops.core.state.deletion_types import DeleteOutcome, Presence
 from compute_ops.core.state.resources import Provenance
@@ -42,7 +41,7 @@ def test_late_instance_blocks_new_volume_consent_until_removed(tmp_path: Path) -
         ledger.authorize(DISK)
     assert observed(ledger.path) == before
     instance = cleanup(ledger, sent.op_id, LIVE)
-    ledger.reply(ledger.charge(instance, LIVE), Reply.DELETED)
+    ledger.deleted(ledger.charge(instance, LIVE), LIVE)
     with pytest.raises(StateError, match="eligible"):
         cleanup(ledger, sent.op_id, DISK)
     explicit = ledger.authorize(DISK, 1)

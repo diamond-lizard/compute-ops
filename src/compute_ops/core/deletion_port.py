@@ -5,10 +5,9 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from compute_ops.core.state.delete_evidence import Reply
-from compute_ops.core.state.deletion_types import Presence, TargetCheck
-
 if TYPE_CHECKING:
+    from compute_ops.core.state.delete_evidence import Reply
+    from compute_ops.core.state.deletion_types import Presence, TargetCheck
     from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 
@@ -32,12 +31,6 @@ class Sent:
     reply: Reply
     error: Exception | None = None
     listing: TargetCheck | None = None
-
-    @property
-    def confirmed(self) -> bool:
-        """Return whether the target is proven gone, by reply or by listing."""
-        absent = self.listing is not None and self.listing.presence is Presence.ABSENT
-        return self.reply is Reply.DELETED or absent
 
 
 class PresenceUnknownError(Exception):

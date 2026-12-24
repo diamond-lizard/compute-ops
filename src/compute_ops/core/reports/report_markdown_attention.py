@@ -56,10 +56,11 @@ def _issue(issue: Issue, tool: ToolIdentity) -> str:
     lines = [f"- **{issue.type.value}**: {shown}"]
     argv = issue_command(issue, tool)
     stale = issue.type is IssueType.GONE_AFTER_DESTROY
+    discards = argv is not None and "forget" in argv
     if issue.action is not None:
         lines.append(f"  - {line_safe(issue.action)}")
     if argv is not None:
-        lines.append(f"  - {STALE if stale else 'Command:'} {code(join(argv))}")
+        lines.append(f"  - {STALE if discards else 'Command:'} {code(join(argv))}")
     if stale:
         lines.append(f"  - {RESTRICTED_KEY_WARNING}")
     return "\n".join(lines)

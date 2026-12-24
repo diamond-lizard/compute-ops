@@ -12,6 +12,7 @@ from compute_ops.core.state import operation_effects as effects
 from compute_ops.core.state.delete_evidence import DeleteReport, Reply
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.operation_handoff import debit, settle
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core.state.deletions import Deletion
@@ -23,6 +24,7 @@ class Turn(Enum):
 
     AGAIN = "again"
     STOP = "stop"
+    ACKNOWLEDGED = "acknowledged"
 
 
 def presence(c: look.Cleaner, target: Target, *, listed: bool = False) -> TargetCheck:
@@ -61,7 +63,8 @@ def send(
 
     A not-found reply counts only with this run's own complete listing; a
     listing attached by the port is never evidence. A refusal stops, in-use
-    goes on within the recorded budget, and a lost reply stays in flight.
+    goes on within the recorded budget, and a lost reply stays in flight. An
+    acknowledged instance delete is returned for its listing to confirm.
     """
     run, target = c.run, Target(intent.identity, intent.kind)
     spent = debit(run.owner, choice, intent, check)
@@ -82,4 +85,6 @@ def send(
         return halt(found, target, Status.REFUSED, "was refused deletion")
     if sent.reply is Reply.DELETED:
         found.retry = None
+        if intent.kind is ResourceKind.INSTANCE:
+            return Turn.ACKNOWLEDGED
     return Turn.AGAIN

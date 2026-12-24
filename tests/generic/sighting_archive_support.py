@@ -4,7 +4,7 @@
 
 from typing import TYPE_CHECKING
 
-from destroy_answers import DELETED, LIVE
+from destroy_answers import DELETED, EMPTY, LIVE
 from destroy_records import instance
 from destroy_support import destroy_instance, site
 from fake_transport import ScriptedTransport
@@ -62,7 +62,7 @@ def _history_deletion(parent: Path) -> Site:
     """Destroy an instance after a live read, then archive the operations."""
     place = site(parent)
     instance(place, unseen=True)
-    destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
+    destroy_instance(place, ScriptedTransport([LIVE, DELETED, EMPTY]))
     return _archive(place)
 
 

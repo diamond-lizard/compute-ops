@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 from destroy_ledger import deletions
-from destroy_resume_support import Before, KindPort, resume
+from destroy_resume_support import KindPort, resume
+from port_script_support import Before
 from sighting_support import seen_ids, unseen
 from test_unseen_settlement import GOAL, MISSED, SEND, hidden
 

@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+# Imported by the cleanup report: name one target's ledger state.
+"""A delete acknowledged but not confirmed is never worded as spent tries."""
+
+from typing import TYPE_CHECKING
+
+from compute_ops.core.deletion_port import Target
+from compute_ops.core.destroy_resume_results import BILLING, Result, Status, what
+from compute_ops.providers.base.identity import ResourceKind
+
+if TYPE_CHECKING:
+    from compute_ops.core.state.cleanup_origins import Origin
+    from compute_ops.providers.base.identity import ResourceId
+
+SETTLED = {"deleted": Status.DELETED, "gone": Status.GONE}
+
+
+def kept_volume(
+    machine: Origin | None, kind: ResourceKind, volume: ResourceId
+) -> str | None:
+    """Say a fresh volume is kept while its acknowledged instance is unconfirmed."""
+    if kind is not ResourceKind.VOLUME or machine is None or machine.identity is None:
+        return None
+    if machine.gone or not machine.acknowledged:
+        return None
+    disk = Target(volume, kind).qualified
+    server = Target(machine.identity, ResourceKind.INSTANCE).qualified
+    why = f"instance {server} is not known to be gone"
+    return f"volume {disk} is kept: {why}; {BILLING}"
+
+
+def describe(
+    target: Target, state: str, reply: str | None, *, again: str | None = None
+) -> Result:
+    """Name a target's ledger state, with the last reply when it was not deleted.
+
+    ``again`` is given for an acknowledged, unconfirmed delete: the command
+    which sends a new one.
+    """
+    if state in SETTLED:
+        return Result(target, SETTLED[state], f"{what(target)} is {state}")
+    if again is not None:
+        text = (
+            f"the deletion of {what(target)} was acknowledged, but no listing has "
+            f"confirmed it; {BILLING}. It is not deleted again automatically; to "
+            f"send a new delete, run '{again}'"
+        )
+        return Result(target, Status.ACKNOWLEDGED, text)
+    last = f"; last reply {reply}" if reply else ""
+    if state == "exhausted":
+        text = f"no tries remain for {what(target)}{last}; {BILLING}"
+        return Result(target, Status.EXHAUSTED, text)
+    text = f"{what(target)} is not confirmed gone{last}; {BILLING}"
+    return Result(target, Status.UNKNOWN, text)

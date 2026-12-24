@@ -57,7 +57,7 @@ def _attend(
         return gone
     decision = Decision(local_evidence(owner.root).observed, proof, access.clock())
     resume(owner, decision, op_id)
-    run = RentalRun(owner, proof, access.clock, attempt)
+    run = RentalRun(owner, proof, access.clock, attempt, access.tool, ports.progress)
     try:
         if _current(owner.root, op_id) is None:
             return gone

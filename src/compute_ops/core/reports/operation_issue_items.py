@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
+from compute_ops.core.reports.destroy_issues import ACKNOWLEDGED, awaited
 from compute_ops.core.reports.issues import Issue, IssueType
 from compute_ops.providers.base.identity import ResourceId
 
@@ -31,19 +32,33 @@ def creation(attempt: Attempt, stage: str) -> Issue:
     )
 
 
-def destruction(item: Deletion, stage: str) -> Issue:
+def destruction(item: Deletion, stage: str, *, unseen: bool = False) -> Issue:
     """Report a delete whose effect cannot be established, never a refusal."""
+    name = qualified(item.identity)
+    action = (
+        f"Deletion of {name} may have taken effect; "
+        "verify it at the provider before authorizing another try"
+    )
+    acked = awaited(item)
+    if acked:
+        settles = "no listing has confirmed it"
+        if unseen:
+            settles = (
+                "has never shown the instance, so it stays pending until it is "
+                "seen or deliberately forgotten"
+            )
+        action = (
+            f"The provider acknowledged deleting {name}, but {settles}; it may "
+            "still be billing. Nothing is sent again automatically"
+        )
     return Issue(
         IssueType.DESTROY_UNCERTAIN,
         provider=item.identity.provider,
         kind=item.kind,
         ref=item.identity,
         operation_id=item.op_id,
-        stage=stage,
-        remaining=item.remaining,
+        stage=ACKNOWLEDGED if acked else stage,
+        remaining=None if acked else item.remaining,
         delete_id=item.delete_id,
-        action=(
-            f"Deletion of {qualified(item.identity)} may have taken effect; "
-            "verify it at the provider before authorizing another try"
-        ),
+        action=action,
     )

@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_answers import DELETED, GONE, LIVE, deletes
+from destroy_answers import DELETED, EMPTY, GONE, LIVE, deletes
 from destroy_records import instance, pinned_instance
 from destroy_support import destroy_instance, site
 from fake_transport import ScriptedTransport, lost_connection
@@ -37,7 +37,7 @@ def test_the_pin_file_is_gone_and_its_slot_retired_after_a_destruction(
     place = installed_site
     pinned_instance(place)
     assert slot_file(place.bound.root).exists()
-    transport = ScriptedTransport([LIVE, DELETED])
+    transport = ScriptedTransport([LIVE, DELETED, EMPTY])
     destroy_instance(place, transport)
     assert deletes(transport.requests) == ["/api/v0/instances/9/"]
     assert not slot_file(place.bound.root).exists()
@@ -74,6 +74,6 @@ def test_an_unproven_destruction_keeps_the_pin_with_its_record(
 def test_an_instance_without_a_pin_destroys_without_one(installed_site: Site) -> None:
     place = installed_site
     instance(place)
-    destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
+    destroy_instance(place, ScriptedTransport([LIVE, DELETED, EMPTY]))
     assert not slot_file(place.bound.root).exists()
     assert slot_state(place) is SlotState.RETIRED

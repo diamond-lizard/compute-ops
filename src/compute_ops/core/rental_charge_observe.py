@@ -10,7 +10,6 @@ from compute_ops.core.destroy_resume_results import what
 from compute_ops.core.destroy_resume_target import look
 from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.exposure import Exposure
-from compute_ops.core.state.outstanding import Obligation
 from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
@@ -77,15 +76,6 @@ def observe_facts(
             goal = Target(fact.identity, fact.kind)
             seen.append(Seen(fact, *_read(port, goal, prices), port.proof))
     return tuple(seen)
-
-
-def require_not_resumable(seen: tuple[Seen, ...]) -> None:
-    """Refuse a live target with a pending deletion; recovery owns it."""
-    for item in seen:
-        if item.presence is Presence.LIVE and item.fact.obligation is Obligation.RESUME:
-            target = Target(item.fact.identity, item.fact.kind)
-            message = f"Resume the pending deletion of live {what(target)} first"
-            raise StateError(message)
 
 
 def exposure(item: Seen) -> Exposure:

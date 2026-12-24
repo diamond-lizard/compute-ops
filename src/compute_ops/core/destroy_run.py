@@ -6,15 +6,16 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.destroy_binding import CROSSED, require_bound, require_read
+from compute_ops.core.destroy_delete import delete
 from compute_ops.core.destroy_disposal import dispose_pin
-from compute_ops.core.destroy_gone import TargetGoneError, is_gone, known
-from compute_ops.core.destroy_recovery import start
-from compute_ops.core.destroy_spend import spend
+from compute_ops.core.destroy_gone import TargetGoneError, is_gone
+from compute_ops.core.destroy_recheck import closes_acknowledged, looked
 from compute_ops.core.destroy_tries import Tries
 from compute_ops.core.destruction import require_agreement
 from compute_ops.core.state.bindings import require_proof
-from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.locks import writer
+from compute_ops.core.state.operation_effects import Absence
+from compute_ops.core.state.operation_handoff import settle
 from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
@@ -45,8 +46,11 @@ def destroy(
     target: Target,
     preview: DestructionPreview,
     plan: Plan,
-) -> None:
+) -> bool:
     """Destroy one target, disposing of its pin file first and again after.
+
+    Return True where this run sent nothing because the instance of an earlier
+    acknowledged delete was already gone.
 
     Nothing is sent unless the preview was read for exactly this target and
     account, confirmed, verified under the writer and still listed, and the
@@ -54,7 +58,10 @@ def destroy(
     from. Under a pending recovery it must be interactive, is refused before
     anything is shown if given in advance, and must match the preview's reading.
     A target shown as gone has its pending deletion closed, only on evidence
-    from a complete listing, without any send, and is then reported gone.
+    from a complete listing, without any send, and is then reported gone, except
+    one whose delete was acknowledged, which is settled as deleted.
+    An acknowledged instance delete is otherwise followed by listing reads and
+    raises ``AcknowledgedError`` unless one omits the instance.
     Evidence that is unknown sends nothing and changes nothing. An unseen
     instance is sent to even when unlisted, and raises ``UnseenPendingError``
     unless a read shows it.
@@ -66,22 +73,22 @@ def destroy(
     with writer(access.root) as owner:
         proof = require_proof(access.verify())
         require_bound(access.root, proof, target, preview)
-        check = known(target, port.observe(target, inventory=preview.absent))
-        if preview.unlisted and check.presence is Presence.ABSENT:
-            check = known(target, port.observe(target, inventory=True))
+        unsure = preview.unlisted or seen.acknowledged
+        check = looked(port, target, preview, unsure=unsure)
+        closing = closes_acknowledged(preview, check)
         try:
-            gone = is_gone(target, preview, check)
+            gone = not closing and is_gone(target, preview, check)
         except TargetGoneError:
             # A missing exact read can reach here; only finish a disposal begun earlier.
             dispose_pin(owner, proof, target.identity, target.kind, access.clock())
             raise
         dispose_pin(owner, proof, target.identity, target.kind, access.clock())
         tries = Tries(port, access, owner, proof, target, plan.budget, plan.sleep)
-        intent, check = start(tries, check, preview.recovery, plan.confirmation)
-        try:
-            spend(tries, intent, check, closing=preview.absent)
-        finally:
-            tries.release(intent.op_id)
+        if closing:
+            settle(owner, tries.decision(), Absence(check))
+        else:
+            delete(tries, check, preview, plan.confirmation)
         dispose_pin(owner, proof, target.identity, target.kind, access.clock())
         if gone:
             raise TargetGoneError(target, closed=True)
+        return closing

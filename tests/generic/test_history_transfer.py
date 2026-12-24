@@ -14,7 +14,6 @@ from startup_support import startup
 from state_support import ACCOUNT, observed
 
 from compute_ops.core.state.database import snapshot, verify_integrity
-from compute_ops.core.state.delete_evidence import Reply
 from compute_ops.core.state.history import archived_at
 from compute_ops.core.state.history_eligibility import candidates
 from compute_ops.core.state.removal import pending_disposal, retire_slot
@@ -58,7 +57,7 @@ def test_linked_terms_readiness_and_cleanup_move_together(tmp_path: Path) -> Non
     ledger, op_id = interrupted(run)
     for target in (LIVE, DISK):
         intent = cleanup(ledger, op_id, target)
-        ledger.reply(ledger.charge(intent, target), Reply.DELETED)
+        ledger.deleted(ledger.charge(intent, target), target)
     with snapshot(run.path) as db:
         assert not candidates(db)
         disposal = pending_disposal(db, LIVE.identity)

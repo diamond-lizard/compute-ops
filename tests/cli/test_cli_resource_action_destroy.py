@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 from cli_resource_action_destroy_support import DESTROY, desk, sent
-from destroy_answers import DELETED, LIVE
+from destroy_answers import DELETED, EMPTY, LIVE
 from destroy_ledger import deletions, recorded
 from destroy_records import instance
 from destroy_recovery_support import restore
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 def test_advance_consent_destroys_once(installed_site: Site, tmp_path: Path) -> None:
     instance(installed_site)
-    at = desk(installed_site, tmp_path, LIVE, LIVE, DELETED)
+    at = desk(installed_site, tmp_path, LIVE, LIVE, DELETED, EMPTY)
     done = at.invoke(DESTROY, "vast:9", "--yes")
     assert done.exit_code == 0, done.stderr
     assert "Destroyed instance vast:9." in done.stdout

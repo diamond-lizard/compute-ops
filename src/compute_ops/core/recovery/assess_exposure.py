@@ -36,10 +36,13 @@ def _live(
         spent = any(i.outcome is DeleteOutcome.EXHAUSTED for i, _ in old)
         retired = any(i.retired_at is not None for i, _ in old)
         ended = "retired" if retired else DeleteOutcome.GONE.value
+        detail = "exhausted" if spent else ended
+        if any(i.acknowledged for i, _ in old):
+            detail = "delete_acknowledged"
         yield replace(
             base,
             code=Code.SURVIVING_TARGET,
-            detail="exhausted" if spent else ended,
+            detail=detail,
             may_take_effect=any(risk for _, risk in old),
         )
     elif returned:

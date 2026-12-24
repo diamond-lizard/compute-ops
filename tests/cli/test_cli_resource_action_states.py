@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from cli_resource_action_destroy_support import DESTROY, desk, sent
 from cli_resource_action_support import Desk
-from destroy_answers import DELETED
+from destroy_answers import DELETED, EMPTY
 from destroy_ledger import recorded
 from destroy_records import instance
 from fake_transport import ScriptedTransport, ok
@@ -36,7 +36,7 @@ def test_an_instance_is_destroyed_once_agreed_whatever_its_state(
     instance(installed_site)
     row = {"id": 9, "ssh_host": "proxy", "ssh_port": 100, **state}
     live = ok(json.dumps({"instances": row}))
-    at = desk(installed_site, tmp_path, live, live, DELETED)
+    at = desk(installed_site, tmp_path, live, live, DELETED, EMPTY)
     at.replies = ["yes"]
     done = at.invoke(DESTROY, "vast:9")
     assert done.exit_code == 0, done.stderr

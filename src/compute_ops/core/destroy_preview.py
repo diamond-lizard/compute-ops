@@ -24,6 +24,12 @@ CLOSES_PENDING = (
     f"pending for it, and nothing is sent. {RESTRICTED_KEY_WARNING}"
 )
 
+CLOSES_ACKNOWLEDGED = (
+    "the provider acknowledged an earlier delete and no longer lists it for this "
+    "API key; agreeing records it as deleted, and nothing is sent. "
+    f"{RESTRICTED_KEY_WARNING}"
+)
+
 RESUMES_LATER = (
     "A later rental resumes this deletion automatically, without asking again, "
     "if this run is cut short before it finishes."
@@ -41,6 +47,8 @@ class DestructionPreview:
     target when it was shown, so that agreeing only closes the pending
     deletion recorded for it and sends nothing. ``unlisted`` says the target is
     an unseen instance which was not listed: agreeing sends its delete anyway.
+    ``acknowledged`` says an absent target's delete was acknowledged earlier:
+    agreeing records it as deleted.
     """
 
     what: str
@@ -50,6 +58,7 @@ class DestructionPreview:
     read: Recorded | None = None
     absent: bool = False
     unlisted: bool = False
+    acknowledged: bool = False
 
     @property
     def recovery(self) -> Stamp | None:
@@ -75,5 +84,7 @@ def describe_preview(preview: DestructionPreview) -> str:
     lines.extend(
         f"  Work that may be interrupted: {item}" for item in preview.work_in_progress
     )
-    lines.append(f"  {RESUMES_LATER if preview.recovery is None else REPEAT_HERE}")
+    if not preview.acknowledged:
+        later = RESUMES_LATER if preview.recovery is None else REPEAT_HERE
+        lines.append(f"  {later}")
     return "\n".join(lines)

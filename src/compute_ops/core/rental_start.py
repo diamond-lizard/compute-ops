@@ -62,7 +62,7 @@ def begin_locked_rental[T](  # noqa: PLR0913
     if not isinstance(started, Attempt):
         message = "Expected a rental attempt"
         raise StateError(message)
-    run = RentalRun(owner, proof, access.clock, started)
+    run = RentalRun(owner, proof, access.clock, started, access.tool)
     run.grant.arm(started.attempt_id)
     try:
         yield run, checked

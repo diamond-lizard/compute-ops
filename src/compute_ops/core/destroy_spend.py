@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # Spend a recorded deletion budget one charged send at a time until it is settled.
-"""Stop on a refusal, on the target's absence, or when no try is left."""
+"""Stop on a refusal, an acknowledgement, absence, or when no try is left."""
 
 from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import RefusedError
 from compute_ops.core.destroy_gone import UnseenPendingError
+from compute_ops.core.destroy_verify import confirm_gone
 from compute_ops.core.state.delete_evidence import Reply
 from compute_ops.core.state.deletion_types import DeleteOutcome, Presence
 from compute_ops.core.state.operation_effects import Absence, Recheck
@@ -56,8 +57,10 @@ def spend(tries: Tries, intent: Deletion, check: TargetCheck, *, closing: bool) 
     """Spend tries until the target is settled, refused or the budget is gone.
 
     After any dispatch that did not settle the target, every further try waits
-    and looks again first, whether or not the provider gave a reason. An unseen
-    instance is sent to although unlisted, and ends in ``UnseenPendingError``:
+    and looks again first, whether or not the provider gave a reason. An
+    acknowledged instance delete ends the sends: only a later listing without
+    the instance settles it, else ``AcknowledgedError``. An unseen instance is
+    sent to although unlisted, and ends in ``UnseenPendingError``:
     at once on an acknowledgement, else when its tries are spent. So is a failed
     rental's instance whose delete was never answered, unless ``closing``: the
     operator was shown that its pending deletion closes without a send.
@@ -84,7 +87,11 @@ def spend(tries: Tries, intent: Deletion, check: TargetCheck, *, closing: bool) 
         hidden = tries.unseen()
         if hidden and sent.reply is Reply.DELETED:
             raise UnseenPendingError(hidden, acknowledged=True)
-        if sent.confirmed and not hidden:
+        after = tries.fresh(intent.delete_id)
+        if after.outcome is DeleteOutcome.DELETED:
+            return
+        if sent.reply is Reply.DELETED:
+            confirm_gone(tries, after)
             return
         failure = unsettled(tries, sent)
         retrying = True

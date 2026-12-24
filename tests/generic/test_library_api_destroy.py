@@ -6,7 +6,7 @@ import io
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_answers import DELETED, GONE, LIVE, deletes
+from destroy_answers import DELETED, EMPTY, GONE, LIVE, deletes
 from destroy_ledger import deletions, recorded
 from destroy_records import instance
 from fake_terminal import FakeTerminal
@@ -63,10 +63,10 @@ def test_a_declined_destroy_shows_the_running_work_and_changes_nothing(
 
 def test_an_agreed_destroy_sends_one_delete(installed_site: Site) -> None:
     instance(installed_site)
-    session, wire = session_at(installed_site, LIVE, LIVE, DELETED)
+    session, wire = session_at(installed_site, LIVE, LIVE, DELETED, EMPTY)
     destroy(session, NINE, answering("yes"), watching([]))
     assert deletes(wire.requests) == ["/api/v0/instances/9/"]
-    assert [request.method for request in wire.requests] == ["GET", "GET", "DELETE"]
+    assert [r.method for r in wire.requests] == ["GET", "GET", "DELETE", "GET"]
     assert recorded(installed_site) == ()
 
 

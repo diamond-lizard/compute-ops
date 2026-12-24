@@ -53,7 +53,7 @@ def test_late_instance_preempts_an_existing_disk_marker(tmp_path: Path) -> None:
     with pytest.raises(StateError, match="eligible"):
         ledger.charge(ledger.read(disk), rechecked(ledger, sent))
     instance = cleanup(ledger, sent.op_id, LIVE)
-    ledger.reply(ledger.charge(instance, LIVE), Reply.DELETED)
+    ledger.deleted(ledger.charge(instance, LIVE), LIVE)
     resumed = cleanup(ledger, sent.op_id, DISK)
     assert resumed.delete_id == disk.delete_id
     assert resumed.remaining == 2
@@ -78,6 +78,6 @@ def test_volume_success_does_not_settle_the_instance_attempt(tmp_path: Path) -> 
     late = replace(result, provenance=Provenance.RECOVERED)
     record_result(ledger.path, ledger.owner, observed(ledger.path), ACCOUNT, late)
     instance = cleanup(ledger, sent.op_id, LIVE)
-    ledger.reply(ledger.charge(instance, LIVE), Reply.DELETED)
+    ledger.deleted(ledger.charge(instance, LIVE), LIVE)
     with pytest.raises(StateError, match="eligible"):
         cleanup(ledger, sent.op_id, DISK)

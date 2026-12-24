@@ -28,7 +28,11 @@ UNSEEN: Final = _NEVER_SHOWN + _KEPT + _OLDEST
 ONE_UNSEEN: Final = _NEVER_SHOWN + _KEPT + "AND provider = ? AND result_id = ?"
 _ORIGIN_COLUMNS: Final = (
     "SELECT a.kind, a.attempt_id, a.label, a.provider, a.result_id, a.gone_at, "
-    "d.outcome, a.candidate_id, a.kind = 'instance' AND a.status = 'confirmed' "
+    "d.outcome, a.kind = 'instance' AND EXISTS (SELECT 1 FROM deletion AS x "
+    "JOIN delete_try AS t USING (delete_id) WHERE x.provider = a.provider "
+    "AND x.kind = a.kind AND x.native_id = a.result_id "
+    "AND x.resolved_at IS NULL AND t.reason_code = 'deleted'), "
+    "a.candidate_id, a.kind = 'instance' AND a.status = 'confirmed' "
     "AND a.gone_at IS NULL AND NOT "
 )
 _ORIGIN_ROWS: Final = (

@@ -5,6 +5,7 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from compute_ops.core import rental_cleanup_confirm as after
 from compute_ops.core import rental_cleanup_lookup as look
 from compute_ops.core import rental_cleanup_presence as seen
 from compute_ops.core import rental_cleanup_send as out
@@ -68,15 +69,14 @@ def _try(
         return out.Turn.AGAIN
     if intent.in_flight:
         return out.record(c, effects.Recheck(intent.delete_id, check))
-    return out.send(c, intent, check, choice, found)
+    return after.send(c, intent, check, choice, found)
 
 
 def attempt(c: look.Cleaner, work: Cleanup, found: look.Findings) -> out.Turn:
     """Spend at most one try on the next target in cleanup order, or stop.
 
-    An interrupted try is reconciled first and never waits. One pause precedes
-    the next charged send, after which presence and the pending deletion are
-    read again, so the label lookup and the charge follow the pause.
+    An interrupted try never waits. One pause precedes the next charged send;
+    presence, the pending deletion, label lookup and charge all follow it.
     """
     kind = work.first
     origin = work.instance if kind is ResourceKind.INSTANCE else work.volume

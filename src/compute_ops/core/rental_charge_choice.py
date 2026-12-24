@@ -40,6 +40,8 @@ def _line(item: Seen, command: str) -> str:
     price = f"{_rate('current', item.rate)}, {_rate('accepted', fact.accepted)}"
     label = "" if fact.label is None else f" (label {fact.label})"
     last = f"deletion {fact.outcome or 'not recorded'}"
+    if fact.outcome == "exhausted" and fact.reason == "deleted":
+        last = "deletion acknowledged, not confirmed by a listing, not sent again"
     last += f", last reply {fact.reason}" if fact.reason else ""
     steps = f"check it, or destroy it deliberately: {destroy_command(target, command)}"
     return f"  {what(target)}{label}: {last}; {price}\n    {steps}"
@@ -85,10 +87,7 @@ def acknowledge(
 def confirm(
     found: Assessment, shown: ExposureScope, acknowledged: ExposureScope | None
 ) -> ExposureReview | None:
-    """Refuse any difference from what was shown, even with nothing outstanding.
-
-    Elapsed time alone changes nothing; None means nothing is outstanding.
-    """
+    """Refuse any difference from what was shown; None means nothing outstanding."""
     if found.scope != shown or acknowledged not in (None, shown):
         raise StateError(STALE)
     if not found.items:

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from adoption_fixtures import Operator, named, run
 from adoption_support import FakePort
-from destroy_answers import DELETED, LIVE
+from destroy_answers import DELETED, EMPTY, LIVE
 from destroy_records import instance
 from destroy_recovery_support import restore
 from destroy_support import destroy_instance, site
@@ -38,7 +38,7 @@ def _destroyed(parent: Path) -> Site:
     """Delete an instance after a live read."""
     place = site(parent)
     instance(place, unseen=True)
-    destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
+    destroy_instance(place, ScriptedTransport([LIVE, DELETED, EMPTY]))
     return place
 
 

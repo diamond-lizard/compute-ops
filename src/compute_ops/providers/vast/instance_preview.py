@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import PresenceUnknownError, Target
 from compute_ops.core.destroy_preview import (
-    CLOSES_PENDING,
     UNCLAIMED,
     DestructionPreview,
     RunningWork,
@@ -21,7 +20,7 @@ from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.vast.instance_preview_costs import detail
 from compute_ops.providers.vast.instance_start import started_at
 from compute_ops.providers.vast.instance_states import absent_for_destroy
-from compute_ops.providers.vast.unlisted_preview import unlisted
+from compute_ops.providers.vast.unlisted_preview import closing, listed, unlisted
 from compute_ops.providers.vast.vast_charges import bandwidth_charges
 from compute_ops.providers.vast.vast_errors import VastApiError
 from compute_ops.providers.vast.vast_instances import get_instance
@@ -54,26 +53,23 @@ def instance_preview_for(
     """Return what destroying one instance means, priced where possible.
 
     An identifier the account does not list is refused here outright, before
-    anything is shown or asked, unless a deletion is still pending for it: the
-    preview then offers to close that deletion, which sends nothing. A record
-    for any other identifier is refused before anything is derived from it.
+    anything is shown or asked, unless a deletion is pending or acknowledged for
+    it: the preview then offers to close that, which sends nothing. After an
+    acknowledgement only a complete listing says it is gone; a listed row is
+    previewed as live. A record for any other identifier is refused.
     """
     seen = read_recorded(access, ResourceKind.INSTANCE, native_text(instance_vast_id))
     record = get_instance(client, instance_vast_id)
+    if record is None and seen.acknowledged and not seen.unseen:
+        record = listed(client, instance_vast_id)
     if record is None:
         if seen.unseen:
             require_unchanged(access, seen)
             return unlisted(seen, instance_vast_id)
-        if not seen.pending_deletion:
+        if not (seen.pending_deletion or seen.acknowledged):
             raise absent_for_destroy(instance_vast_id, access.tool.command_name)
         require_unchanged(access, seen)
-        return DestructionPreview(
-            what=f"instance {instance_vast_id}",
-            label=UNCLAIMED if seen.label is None else seen.label,
-            detail=CLOSES_PENDING,
-            read=seen,
-            absent=True,
-        )
+        return closing(seen, instance_vast_id)
     _require_requested(record, instance_vast_id)
     work = () if running_work is None else running_work(instance_vast_id)
     started = started_at(record)

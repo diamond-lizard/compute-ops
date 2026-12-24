@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import pytest
+from port_script_support import Before, Unlisted
 from resource_fixtures import adopted
 from shown_support import shown
 
@@ -26,25 +27,25 @@ if TYPE_CHECKING:
 INSTANCE, VOLUME = ResourceKind.INSTANCE, ResourceKind.VOLUME
 
 
-@dataclass(frozen=True, slots=True)
-class Before:
-    """A crash that happens before the request leaves the process."""
-
-    error: BaseException
-
-
 @dataclass(slots=True)
 class KindPort:
-    """Script observations and sends, remembering each call with its kind."""
+    """Script observations and sends; an acknowledged instance leaves listings."""
 
     seen: list[Presence | BaseException]
     replies: list[Sent | BaseException | Before] = field(default_factory=list)
     calls: list[tuple[str, str, str]] = field(default_factory=list)
+    gone: Unlisted = field(default_factory=Unlisted)
+
+    def __post_init__(self) -> None:
+        """Note whether several answers were queued."""
+        self.gone.queued = len(self.seen) > 1
 
     def observe(self, target: Target, *, inventory: bool = False) -> Presence:
         """Return the next scripted presence, the last one repeating."""
         what = "inventory" if inventory else "look"
         self.calls.append((what, target.kind.value, target.identity.native_id))
+        if inventory and self.gone.hides(target, self.seen[0]):
+            return Presence.ABSENT
         item = self.seen.pop(0) if len(self.seen) > 1 else self.seen[0]
         if isinstance(item, BaseException):
             raise item
@@ -58,7 +59,7 @@ class KindPort:
         self.calls.append(("send", target.kind.value, target.identity.native_id))
         if isinstance(reply, BaseException):
             raise reply
-        return reply
+        return self.gone.after(target, reply)
 
     @property
     def sends(self) -> list[tuple[str, str]]:

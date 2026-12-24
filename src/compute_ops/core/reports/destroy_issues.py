@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # Index destruction requests and classify the ones that ran out of tries.
-"""Only an exhausted request on a still-listed target is a failed destruction."""
+"""Only an ended request on a still-listed target is a failed destruction."""
 
 from typing import TYPE_CHECKING
 
 from compute_ops.core.reports.issues import Issue, IssueType
 from compute_ops.core.reports.resource_keys import key_of
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core.reports.resource_keys import Key
@@ -13,6 +14,18 @@ if TYPE_CHECKING:
     from compute_ops.core.state.snapshots import ReportEvidence
 
 FAILED = "Destruction tries are exhausted and it is live; it may still accrue charges."
+LISTED = (
+    "The provider acknowledged this deletion, but the instance is still listed and "
+    "may be billing. Nothing is sent again automatically."
+)
+# The ``stage`` of an issue about an acknowledged, unconfirmed instance delete.
+ACKNOWLEDGED = "delete_acknowledged"
+
+
+def awaited(item: Deletion) -> bool:
+    """Say whether this is an acknowledged instance delete still unconfirmed."""
+    unresolved = item.resolved_at is None
+    return item.kind is ResourceKind.INSTANCE and item.acknowledged and unresolved
 
 
 def requests(evidence: ReportEvidence) -> dict[Key, Deletion]:
@@ -25,7 +38,8 @@ def requests(evidence: ReportEvidence) -> dict[Key, Deletion]:
 
 
 def failed(item: Deletion) -> Issue:
-    """Describe an exhausted request whose target is confirmed live."""
+    """Describe an ended request whose target is confirmed live."""
+    acked = awaited(item)
     return Issue(
         IssueType.DESTROY_FAILED,
         provider=item.identity.provider,
@@ -33,7 +47,9 @@ def failed(item: Deletion) -> Issue:
         ref=item.identity,
         operation_id=item.op_id,
         delete_id=item.delete_id,
-        remaining=item.remaining,
+        # Tries left after an acknowledgement can never be used.
+        remaining=None if acked else item.remaining,
         at=item.authorized_at,
-        action=FAILED,
+        stage=ACKNOWLEDGED if acked else None,
+        action=LISTED if acked else FAILED,
     )
