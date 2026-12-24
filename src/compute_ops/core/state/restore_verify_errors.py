@@ -17,7 +17,8 @@ def _advice(what: str, detected: int, supported: int) -> str:
     if detected < supported:
         return (
             "restore it with the release that made it or another compatible "
-            "release, finish recovery, then run migrate-state"
+            "release, finish recovery there, then upgrade and run "
+            "'compute-ops migrate-state' with the same config"
         )
     return "restore it with a compatible newer release"
 

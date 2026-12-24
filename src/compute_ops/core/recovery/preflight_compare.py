@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Compare outgoing and incoming evidence; pure, no state or provider access.
-"""Unresolved creates and volume-delete exclusions must survive replacement."""
+"""Unresolved and unseen creates and delete exclusions must survive replacement."""
 
 from typing import TYPE_CHECKING
 

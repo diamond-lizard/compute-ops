@@ -30,7 +30,7 @@ def test_first_installation_is_bound_and_exclusive(tmp_path: Path) -> None:
     assert observed(path) == first
     with database.snapshot(path) as db:
         database.verify_integrity(db)
-        assert db.execute("PRAGMA user_version").fetchone() == (1,)
+        assert db.execute("PRAGMA user_version").fetchone() == (2,)
         primary = db.execute("SELECT primary_provider FROM installation").fetchone()
         assert primary == (ACCOUNT.provider,)
 
@@ -52,7 +52,8 @@ def test_ddl_failure_rolls_back_header_and_schema(tmp_path: Path) -> None:
     [
         ("PRAGMA application_id = 42", "Not a provisioning database"),
         ("PRAGMA user_version = 0", "Older"),
-        ("PRAGMA user_version = 2", "Newer"),
+        ("PRAGMA user_version = 1", "Older state schema 1 < 2.*migrate-state"),
+        ("PRAGMA user_version = 3", "Newer state schema 3 > 2; use newer software"),
         ("DROP TABLE installation", "catalog"),
         ("ALTER TABLE binding ADD COLUMN unexpected TEXT", "catalog"),
         ("PRAGMA journal_mode = DELETE", "WAL required"),

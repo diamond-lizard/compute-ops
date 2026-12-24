@@ -13,7 +13,7 @@ from compute_ops.core.recovery.preflight_gap_types import (
     InspectionGap,
 )
 from compute_ops.core.recovery.preflight_types import Exposure
-from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.schema import OlderSchemaError, StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -24,6 +24,8 @@ _ID: Final = re.compile(r"[0-9a-f]{32}")
 
 def reason_of(error: BaseException) -> GapReason:
     """Separate a missing file from an unreadable one and from rejected content."""
+    if isinstance(error, OlderSchemaError):
+        return GapReason.OLDER_SCHEMA
     cause = error.__cause__
     if isinstance(error, FileNotFoundError) or isinstance(cause, FileNotFoundError):
         return GapReason.MISSING

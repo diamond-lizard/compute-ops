@@ -35,7 +35,7 @@ class VolumeLink:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CreateExposure:
-    """One unresolved creation with the account it was sent to."""
+    """One unresolved or unseen creation with the account it was sent to."""
 
     account: str
     attempt: Attempt
@@ -44,7 +44,7 @@ class CreateExposure:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UnreadableCreate:
-    """A known unresolved attempt whose terms or link could not be read.
+    """A known unresolved or unseen attempt whose terms or link could not be read.
 
     Other fields are None if even the attempt row failed; it never matches by ID.
     """
@@ -55,6 +55,7 @@ class UnreadableCreate:
     label: str | None
     status: AttemptStatus | None
     reason: GapReason
+    result_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

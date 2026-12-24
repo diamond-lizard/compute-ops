@@ -9,6 +9,7 @@ from compute_ops.core.state.attempts import read_attempt
 from compute_ops.core.state.recovery_progress import Action, Resolution, repair
 from compute_ops.core.state.retention_match import retain_match
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.sightings import record_sighting
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -90,4 +91,6 @@ def retain(
         if result.rowcount != 1:
             message = "No eligible historical rental for retention"
             raise StateError(message)
-        return retain_match(db, attempt, live)
+        kept = retain_match(db, attempt, live)
+        record_sighting(db, live.target.identity, live.target.kind, live.at)
+        return kept

@@ -50,7 +50,7 @@ def test_older_format_points_at_a_compatible_release_and_migrate_state(
 
 
 @pytest.mark.parametrize(
-    ("field", "value"), [("schema_version", 2), ("application_id", 7)]
+    ("field", "value"), [("schema_version", 3), ("application_id", 7)]
 )
 def test_manifest_schema_and_application_mismatch_are_incompatible(
     tmp_path: Path, field: str, value: int
@@ -60,7 +60,7 @@ def test_manifest_schema_and_application_mismatch_are_incompatible(
     assert _refused(fx).detected == value
 
 
-@pytest.mark.parametrize(("offset", "value"), [(60, 0), (60, 2), (68, 7)])
+@pytest.mark.parametrize(("offset", "value"), [(60, 0), (60, 1), (68, 7)])
 def test_database_header_contradicting_the_manifest_is_an_evidence_mismatch(
     tmp_path: Path, offset: int, value: int
 ) -> None:

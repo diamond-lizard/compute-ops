@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 from adoption_fixtures import unresolved
-from destroy_records import instance
 from destroy_recovery_support import restore
 from destroy_support import site
+from sighting_support import seen_instance
 from state_fixtures import viewed
 from state_support import ACCOUNT
 
@@ -58,9 +58,9 @@ def restored_unresolved(parent: Path, kind: ResourceKind) -> tuple[Site, Attempt
 
 
 def restored_incomplete(parent: Path) -> tuple[Site, Resource]:
-    """Record a confirmed instance with no readiness, then restore a copy."""
+    """Record a seen instance with no readiness, then restore a copy."""
     place = site(parent)
-    found = instance(place)
+    found = seen_instance(place)
     restore(place)
     return place, found
 

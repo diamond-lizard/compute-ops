@@ -16,6 +16,7 @@ from compute_ops.core.state.migration_preview import (
 )
 from compute_ops.core.state.migration_source import MigrationRequest
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.sighting_migration import SIGHTING_CHANGES, SIGHTING_STEP
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -52,8 +53,9 @@ def migrate_state(
     *,
     media: BackupMedia | None = None,
 ) -> MigrationResult:
-    """Inspect local state; no production upgrade is registered for schema v1."""
-    return _migrate(root, confirm, reader, media or BackupMedia(), None)
+    """Inspect local state and, once confirmed, upgrade schema version 1."""
+    upgrade = Recipe(SIGHTING_STEP, SIGHTING_CHANGES)
+    return _migrate(root, confirm, reader, media or BackupMedia(), upgrade)
 
 
 def _migrate(

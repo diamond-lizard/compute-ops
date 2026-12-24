@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Build a synthetic version 2 state beside the real version 1 catalog for tests.
-"""Production stays at version 1; only this helper admits the extra table."""
+# Build a synthetic next version beside the real current catalog for tests.
+"""Production stops at its current version; only this helper admits the extra table."""
 
 import sqlite3
 from contextlib import closing
@@ -11,13 +11,18 @@ from compute_ops.core.state.database import verify_integrity
 from compute_ops.core.state.publication_queries import SELECTS
 from compute_ops.core.state.publication_seal import inventory
 from compute_ops.core.state.report_evidence import accounts
-from compute_ops.core.state.schema import _EXPECTED, APPLICATION_ID, StateError
+from compute_ops.core.state.schema import (
+    _EXPECTED,
+    APPLICATION_ID,
+    SCHEMA_VERSION,
+    StateError,
+)
 from compute_ops.core.state.transactions import stamp
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-VERSION = 2
+VERSION = SCHEMA_VERSION + 1
 EXTRA = "extra"
 EXTRA_DDL = "CREATE TABLE extra (id INTEGER PRIMARY KEY, note TEXT NOT NULL)"
 _CATALOG = "SELECT sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'"
@@ -33,7 +38,7 @@ def _live(root: Path) -> sqlite3.Connection:
 
 
 def upgrade(root: Path, note: str = "one") -> None:
-    """Turn the closed version 1 state into the synthetic version 2 shape."""
+    """Turn the closed current state into the synthetic next shape."""
     with closing(_live(root)) as db:
         db.execute(EXTRA_DDL)
         db.execute("INSERT INTO extra (note) VALUES (?)", (note,))
@@ -41,20 +46,20 @@ def upgrade(root: Path, note: str = "one") -> None:
 
 
 def add_row(root: Path, note: str) -> None:
-    """Change the closed version 2 state without touching the installation row."""
+    """Change the closed synthetic state without touching the installation row."""
     with closing(_live(root)) as db:
         db.execute("INSERT INTO extra (note) VALUES (?)", (note,))
 
 
 def evidence_v2(db: sqlite3.Connection) -> SnapshotEvidence:
-    """Admit exactly the synthetic version 2 catalog and describe all its rows."""
+    """Admit exactly the synthetic catalog and describe all its rows."""
     header = (
         db.execute("PRAGMA application_id").fetchone()[0],
         db.execute("PRAGMA user_version").fetchone()[0],
     )
     catalog = {row[0] for row in db.execute(_CATALOG)}
     if header != (APPLICATION_ID, VERSION) or catalog != _EXPECTED | {EXTRA_DDL}:
-        message = "Not the admitted synthetic version 2 state"
+        message = "Not the admitted synthetic state"
         raise StateError(message)
     current = stamp(db)
     verify_integrity(db)

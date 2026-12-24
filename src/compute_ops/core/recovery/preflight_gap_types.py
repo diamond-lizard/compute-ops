@@ -32,6 +32,7 @@ class GapReason(StrEnum):
     MISSING = "missing"
     UNREADABLE = "unreadable"
     INVALID = "invalid"
+    OLDER_SCHEMA = "older_schema"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

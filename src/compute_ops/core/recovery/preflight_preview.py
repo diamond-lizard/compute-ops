@@ -3,12 +3,11 @@
 """Preview data: paths, snapshot identity, charges and safe next steps."""
 
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from compute_ops.core.instance_names import qualified
 from compute_ops.core.recovery.preflight_account_preview import account_previews
 from compute_ops.core.recovery.preflight_charges import Charge, possible_charges
+from compute_ops.core.recovery.preflight_steps import Step, next_steps
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -16,22 +15,6 @@ if TYPE_CHECKING:
     from compute_ops.core.recovery.preflight_account_preview import AccountPreview
     from compute_ops.core.recovery.preflight_comparison import Comparison
     from compute_ops.core.recovery.preflight_types import Exposure
-
-
-class StepKind(StrEnum):
-    """Resolutions that never release uncertainty by restoring."""
-
-    SETTLE_ATTEMPT = "settle_attempt"
-    RESOLVE_VOLUME = "resolve_volume"
-    PRESERVING_SNAPSHOT = "preserving_snapshot"
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Step:
-    """One recovery step; argument is the local attempt ID or qualified volume."""
-
-    kind: StepKind
-    argument: str | None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -55,25 +38,6 @@ class Preview:
     steps: tuple[Step, ...]
 
 
-def _steps(found: Comparison) -> tuple[Step, ...]:
-    """Name each exact attempt or volume, then the preserving-snapshot option."""
-    steps = [
-        Step(kind=StepKind.SETTLE_ATTEMPT, argument=c.old.attempt.attempt_id)
-        for c in found.lost_creates
-    ]
-    steps += [
-        Step(kind=StepKind.SETTLE_ATTEMPT, argument=u.attempt_id)
-        for u in found.lost_unreadable
-    ]
-    steps += [
-        Step(kind=StepKind.RESOLVE_VOLUME, argument=qualified(d.old.identity))
-        for d in found.lost_deletes
-    ]
-    if found.blocked:
-        steps.append(Step(kind=StepKind.PRESERVING_SNAPSHOT, argument=None))
-    return tuple(steps)
-
-
 def preview(
     found: Comparison,
     outgoing: Exposure,
@@ -88,5 +52,5 @@ def preview(
         comparison=found,
         charges=charges,
         accounts=account_previews(found.transitions, outgoing),
-        steps=_steps(found),
+        steps=next_steps(found),
     )

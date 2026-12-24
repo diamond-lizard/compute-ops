@@ -34,15 +34,15 @@ def pending(
     reading: Reading | None = None,
 ) -> RecoveryPending:
     """Keep the last typed findings beside the exact resume command."""
-    findings = () if reading is None else reading.findings
+    held, shown = ((), ()) if reading is None else (reading.blockers, reading.findings)
     return RecoveryPending(
         stop=stop,
         reason=reason,
         next_step=resume_command(ports.tool, ports.config_file),
         recovery=recovery,
-        blockers=() if reading is None else reading.blockers,
-        findings=findings,
-        forget_commands=forget_commands(findings, ports.tool, ports.config_file),
+        blockers=held,
+        findings=shown,
+        forget_commands=forget_commands(held + shown, ports.tool, ports.config_file),
     )
 
 

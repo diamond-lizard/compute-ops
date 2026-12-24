@@ -14,7 +14,9 @@ if TYPE_CHECKING:
 
     from compute_ops.core.recovery.preflight_gap_types import GapReason
 
-_PLAIN: Final = "SELECT provider, kind, label, status FROM attempt WHERE attempt_id = ?"
+_PLAIN: Final = (
+    "SELECT provider, kind, label, status, result_id FROM attempt WHERE attempt_id = ?"
+)
 
 
 def unreadable(
@@ -30,6 +32,7 @@ def unreadable(
             label=nonempty_text(row[2], "label"),
             status=AttemptStatus(row[3]),
             reason=reason,
+            result_id=row[4] if isinstance(row[4], str) and row[4] else None,
         )
     except READ_ERRORS:
         return UnreadableCreate(

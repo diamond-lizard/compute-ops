@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
+from compute_ops.core.recovery.preflight_gap_types import GapReason
+from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -40,13 +42,20 @@ def scope_lines(preview: InstallPreview) -> list[str]:
     ]
 
 
+def _gap(gap: InspectionGap) -> str:
+    if gap.reason is GapReason.OLDER_SCHEMA:
+        return (
+            f"Cannot read the state at {gap.path}: it has an older schema. Run "
+            f"'{DEFAULT_TOOL_IDENTITY.command_name} migrate-state' with the same "
+            "config first, so that the restore can check what it would lose"
+        )
+    subject = "" if gap.subject is None else f" ({gap.subject})"
+    return f"Cannot read {gap.section.value} at {gap.path}: {gap.reason.value}{subject}"
+
+
 def gap_lines(gaps: tuple[InspectionGap, ...]) -> list[str]:
     """Name each unread part and why it could not be read."""
-    return [
-        f"Cannot read {gap.section.value} at {gap.path}: {gap.reason.value}"
-        + ("" if gap.subject is None else f" ({gap.subject})")
-        for gap in gaps
-    ]
+    return [_gap(gap) for gap in gaps]
 
 
 def _accounts(preview: InstallPreview) -> Iterator[str]:

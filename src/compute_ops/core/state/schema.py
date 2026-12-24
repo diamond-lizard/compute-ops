@@ -13,13 +13,14 @@ from compute_ops.core.state.pin_schema import PIN_SCHEMA
 from compute_ops.core.state.recovery_schema import RECOVERY_SCHEMA
 from compute_ops.core.state.rental_schema import RENTAL_SCHEMA
 from compute_ops.core.state.resource_schema import RESOURCE_SCHEMA
+from compute_ops.core.state.sighting_schema import SIGHTING_SCHEMA
 from compute_ops.core.state.term_schema import TERM_SCHEMA
 
 if TYPE_CHECKING:
     import sqlite3
 
 APPLICATION_ID: Final = 0x434F5053
-SCHEMA_VERSION: Final = 1
+SCHEMA_VERSION: Final = 2
 MAX_INTEGER: Final = (1 << 63) - 1
 
 _OPERATIONAL: Final = (
@@ -29,6 +30,7 @@ _OPERATIONAL: Final = (
     *ATTEMPT_SCHEMA,
     *TERM_SCHEMA,
     *RESOURCE_SCHEMA,
+    *SIGHTING_SCHEMA,
     *PIN_SCHEMA,
     *DELETION_SCHEMA,
     *RECOVERY_SCHEMA,
@@ -46,10 +48,17 @@ _OPERATIONAL: Final = (
 _CATALOG: Final = (*_OPERATIONAL, *history_schema(_OPERATIONAL))
 _EXPECTED: Final = frozenset(_CATALOG)
 TABLES: Final = tuple(s.split()[2] for s in _CATALOG if s.startswith("CREATE TABLE "))
+# What version 2 added, live and archived. The rest is the version 1 catalog.
+SIGHTING_STATEMENTS: Final = tuple(s for s in _CATALOG if "instance_sighting" in s)
+V1_CATALOG: Final = _EXPECTED.difference(SIGHTING_STATEMENTS)
 
 
 class StateError(Exception):
     """State cannot be used safely for the requested operation."""
+
+
+class OlderSchemaError(StateError):
+    """The state has an older schema, which only an explicit migration changes."""
 
 
 def create_schema(db: sqlite3.Connection) -> None:
@@ -74,7 +83,7 @@ def verify_schema(db: sqlite3.Connection) -> None:
             f"Older state schema {version} < {SCHEMA_VERSION}; "
             "run compute-ops migrate-state with the same config"
         )
-        raise StateError(message)
+        raise OlderSchemaError(message)
     sql = "SELECT sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'"
     rows = db.execute(sql)
     if {row[0] for row in rows} != _EXPECTED:

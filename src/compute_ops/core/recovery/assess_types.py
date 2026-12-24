@@ -21,6 +21,7 @@ class Code(StrEnum):
     PROVIDER_FAULT = "provider_fault"
     INCOMPLETE_INVENTORY = "incomplete_inventory"
     UNRESOLVED_CREATION = "unresolved_creation"
+    UNSEEN_INSTANCE = "unseen_instance"
     ACTIVE_OPERATION = "active_operation"
     UNKNOWN_OPERATION = "unknown_operation"
     UNFINISHED_OPERATION = "unfinished_operation"

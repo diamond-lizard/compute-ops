@@ -9,6 +9,7 @@ from compute_ops.core.state.rental import MountLevel
 from compute_ops.core.state.retired_volumes import retired_fresh_volumes
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.unresolved_attempts import unresolved
+from compute_ops.core.state.unseen_instances import unseen_instances
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
@@ -30,6 +31,17 @@ def readiness_gaps(db: sqlite3.Connection, attempt_id: str) -> tuple[str, ...]:
     return tuple(name for name, missing in gaps if missing)
 
 
+def _require_seen(db: sqlite3.Connection) -> None:
+    """Name each created instance which no provider read has shown."""
+    named = "; ".join(
+        f"instance {u.instance.provider}:{u.instance.native_id} (label {u.label})"
+        for u in unseen_instances(db)
+    )
+    if named:
+        message = f"Never seen since creation and may still be billing: {named}"
+        raise StateError(message)
+
+
 def require_settled(db: sqlite3.Connection) -> None:
     """Reject incomplete operations, including newly interrupted recovery work."""
     pending = db.execute(
@@ -45,6 +57,7 @@ def require_settled(db: sqlite3.Connection) -> None:
     if pending or unresolved(db):
         message = "Unfinished work or unresolved creation blocks recovery"
         raise StateError(message)
+    _require_seen(db)
     rows = db.execute(
         "SELECT a.attempt_id FROM attempt a JOIN rental r USING (op_id) "
         "WHERE a.kind = 'instance' AND a.status = 'confirmed' AND a.gone_at IS NULL "

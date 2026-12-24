@@ -12,16 +12,14 @@ from compute_ops.core.readiness_deadlines import Deadline, ReadinessPorts
 from compute_ops.core.readiness_terms import BootstrapPorts
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.core.unverified_pin import UnverifiedPinError
-from compute_ops.providers.base.provider_outcomes import ProviderCallError
 from compute_ops.providers.vast.checked_target import fresh_target
-from compute_ops.providers.vast.instance_states import InstanceAbsentError
+from compute_ops.providers.vast.classified_reads import classified
 from compute_ops.providers.vast.readiness import wait_until_ready
 from compute_ops.providers.vast.rental_adapter_startup import (
     Unproven,
     pending_target,
     wait_for_target,
 )
-from compute_ops.providers.vast.vast_errors import VastApiError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -37,18 +35,6 @@ if TYPE_CHECKING:
     from compute_ops.providers.vast.rental_adapter_runtime import Runtime
 
 
-def _classified[T](read: Callable[[], T]) -> T:
-    """Turn expected provider read failures into errors cleanup understands."""
-    try:
-        return read()
-    except VastApiError as error:
-        message = "the provider could not be read for readiness"
-        raise ProviderCallError(error.provider_failure, message) from None
-    except InstanceAbsentError:
-        message = "the provider no longer lists the instance"
-        raise UnverifiedPinError(message) from None
-
-
 @dataclass(frozen=True, slots=True)
 class Reach:
     """How one rental's instances are reached: a runner, a key and a pin reader."""
@@ -62,14 +48,18 @@ class Reach:
     def target(self, resource: Resource) -> SshTarget:
         """Read the exact instance now, on the freshly verified bound account."""
         run, ref = self.runtime, resource.target.identity
-        return _classified(lambda: fresh_target(run.client, self.key, ref, run.fresh()))
+        return classified(lambda: fresh_target(run.client, self.key, ref, run.fresh()))
 
-    def pending(self, resource: Resource, waiting: Waiting) -> SshTarget:
-        """Wait inside ``waiting`` for the exact instance to report its endpoint."""
+    def pending(
+        self, resource: Resource, seen: Callable[[], None], waiting: Waiting
+    ) -> SshTarget:
+        """Wait for the instance's endpoint, calling ``seen`` once a read has it."""
         rt, ref, key = self.runtime, resource.target.identity, self.key
 
         def look() -> SshTarget | None:
-            return _classified(lambda: pending_target(rt.client, key, ref, rt.fresh()))
+            return classified(
+                lambda: pending_target(rt.client, key, ref, rt.fresh(), seen)
+            )
 
         return wait_for_target(look, ref, waiting)
 
@@ -84,7 +74,7 @@ class Reach:
             raise InstanceNeverReadyError(access.instance, stage.seconds, detail)
         quiet = replace(waiting, progress=ProgressPreference(wanted=False))
         wait = replace(quiet, timeout_seconds=left)
-        _classified(lambda: wait_until_ready(self.runtime.client, access, wait))
+        classified(lambda: wait_until_ready(self.runtime.client, access, wait))
 
     def ports(self, resource: Resource) -> ReadinessPorts:
         """Return the readiness ports bound to this created instance alone."""

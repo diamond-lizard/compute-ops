@@ -46,15 +46,20 @@ class Unproven:
 
 
 def pending_target(
-    client: VastClient, key: Path, instance: ResourceId, proof: VerifiedAccount
+    client: VastClient,
+    key: Path,
+    instance: ResourceId,
+    proof: VerifiedAccount,
+    seen: Callable[[], None],
 ) -> SshTarget | None:
     """Return the endpoint, or None while the exact record has no host or port.
 
-    The record must be this instance's, read for the proven account. A field
-    that is present must be a literal, as ``fresh_target`` requires (a text port
-    is refused); any other flaw is refused at once.
+    The record must be this instance's, read for the proven account; ``seen`` is
+    called once it is. A field that is present must be a literal, as
+    ``fresh_target`` requires (a text port is refused); any other flaw is refused.
     """
     record = exact_record(client, instance, proof)
+    seen()
     host, port = record.get("ssh_host"), record.get("ssh_port")
     if host is not None and port is not None:
         return literal_target(key, instance, record)

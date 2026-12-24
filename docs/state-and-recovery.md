@@ -56,7 +56,17 @@ The tool does not encrypt backups. Protect them like the state itself.
 
 ## Migration
 
-`compute-ops migrate-state` reads only `state_dir` and contacts no provider. This release has no upgrade step: it reports absent or current state, and refuses any other schema version without changing it.
+`compute-ops migrate-state` reads only `state_dir` and contacts no provider. State written by an earlier release with schema version 1 must be upgraded to version 2; until then other commands refuse it, `status` and `reconcile` included. The command shows the change and where the backup will go, asks at a terminal, takes a verified backup and only then upgrades. If the upgrade fails, the state stays at version 1. With no state, or with current state, it changes nothing. A newer schema version is refused; use the newer release.
+
+The upgrade adds a record of which rented instances are [seen](#seen-instances). It marks an instance as seen only where the old records show that Vast had returned it. Every other instance created from this state counts as never seen, even if it has long been in use or gone.
+
+## Seen instances
+
+An instance created from this state is *unseen* until a read of the account, made after the create request was sent, returns its ID. The reply to the create request does not count. An unseen instance may exist and bill. Instances you adopted by hand are not affected.
+
+`destroy-instance` on a listed instance records it as seen, and so do `record-host-key`, and `adopt --instance` when it retains a restored instance. `status` and `reconcile` record nothing and do not yet mark unseen instances.
+
+`forget --instance` removes the record of an instance that is not listed. For an unseen instance this ends the protection described here; it does not prove that the instance is gone, and it may still be billing.
 
 ## Unresolved evidence
 
@@ -101,7 +111,14 @@ A restore is refused, among other reasons, when:
 
 - the backup belongs to a different account than the current state, and the configured API key does not prove to belong to that account;
 - it would forget an unresolved creation or an uncertain volume deletion;
+- it would lose an unseen instance, or change its ID, label or volume link. A backup taken before the sighting of an instance is accepted if it holds the same record, and the restored state then treats the instance as unseen again;
 - the backup is unsafe or incompatible, or the state directory is busy.
+
+### Older backups
+
+A backup of schema version 1, taken before an upgrade or by an earlier release, cannot be restored by this release and is never upgraded in place. To use it, restore it with the release that made it, or another one that reads version 1, finish recovery there as far as it allows, then install this release and run `compute-ops migrate-state` with the same config. The backup that `migrate-state` takes is such a backup.
+
+An earlier release cannot read upgraded state. Restoring over it there cannot check which unresolved creations or unseen instances would be lost, and asks you to accept that. Check the Vast console first. In the same way, run `migrate-state` before restoring over state that has not been upgraded yet.
 
 | Exit | Meaning |
 | --- | --- |
@@ -114,6 +131,9 @@ A restore is refused, among other reasons, when:
 
 Read the output and act on what it reports.
 
+- **An unseen instance blocks recovery.** The message names its ID and label. It may still be billing, so check the Vast console.
+  - If Vast lists it, keep it with `adopt --instance` or remove it with `destroy-instance`.
+  - If Vast does not list it, keep the record. Recovery stays blocked. `forget --instance` would end this protection, and does not prove that the instance is gone.
 - **Recovery is active (exit 5).** The backup is installed; do not install it again. Advance consent is not accepted for destroying while it is pending. `forget` needs an answer at a terminal meanwhile, and volume records cannot be forgotten.
 - **Installation is uncertain.** Do not assume the old state is still in place. Keep the whole state directory and inspect the path the message names. The message also suggests `--resume`; that only reassesses a pending recovery and does not finish or repair an installation. If an interrupted publication is reported, stop and keep the directory as it is.
 - **A superseded tree was not removed.** Leave that tree in place.

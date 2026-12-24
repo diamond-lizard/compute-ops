@@ -27,11 +27,12 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class CreationResult:
-    """An accepted create reply or a verified unique match for an original attempt."""
+    """A create reply or a unique match; ``looked_up`` marks a match read after it."""
 
     attempt_id: str
     observation: Observation
     provenance: Provenance
+    looked_up: bool = False
 
     def check(self, attempt: Attempt) -> None:
         """Reject mismatched identity, kind, label or earlier candidate evidence."""

@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from compute_ops.core.rental_cleanup_report import CleanupResult
     from compute_ops.core.rental_resource_report import ResourceReport
     from compute_ops.core.rental_selection_types import PreparedRental
+    from compute_ops.core.rental_sighting import Locate
     from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state.pin_files import Reader
     from compute_ops.core.state.readiness import Readiness
@@ -23,7 +24,6 @@ if TYPE_CHECKING:
     from compute_ops.core.waiting import Waiting
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_failures import ProviderFailure
-    from compute_ops.providers.base.ssh_target import SshTarget
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
@@ -57,7 +57,8 @@ class DeliveryPorts:
     """Typed provider callables; ``session`` returns None to leave cleanup undone.
 
     The one rate wait is ``waiting.interval_seconds`` slept on ``waiting.sleep``.
-    ``readiness`` is per instance; ``reader`` serves pin repair; ``target`` is timed.
+    ``readiness`` is per instance; ``reader`` serves pin repair; ``target`` is timed
+    and reports every read that returns the instance.
     """
 
     send_volume: Sender[VolumeOrder]
@@ -66,7 +67,7 @@ class DeliveryPorts:
     waiting: Waiting
     readiness: Callable[[Resource], ReadinessPorts]
     reader: Reader
-    target: Callable[[Resource, Waiting], SshTarget]
+    target: Locate
     session: Callable[[VerifiedAccount], Resolved | None]
 
 

@@ -19,6 +19,7 @@ from compute_ops.core.recovery.assess_issues import (
     issue_findings,
 )
 from compute_ops.core.recovery.assess_types import ACKNOWLEDGEABLE
+from compute_ops.core.recovery.assess_unseen import unseen_findings
 from compute_ops.core.reports.operation_issues import operation_issues
 from compute_ops.core.reports.resource_issues import resource_issues
 from compute_ops.core.reports.resource_keys import key_of
@@ -80,6 +81,7 @@ def classify(snapshot: Installed) -> Classification:
     found = chain(
         coverage_findings(snapshot),
         history_findings(evidence),
+        unseen_findings(evidence),
         readiness_findings(evidence),
         exposure_findings(snapshot, observed),
         claim_findings(evidence, observed),

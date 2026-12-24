@@ -9,6 +9,7 @@ from compute_ops.core.state.recovery_checks import gone_records
 from compute_ops.core.state.recovery_progress import Action
 from compute_ops.core.state.retention_view import Retained, retained
 from compute_ops.core.state.retired_volumes import retired_fresh_volumes
+from compute_ops.core.state.unseen_instances import UnseenInstance, unseen_instances
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
@@ -34,7 +35,8 @@ class RecoveryFacts:
     """Retention, resolutions and unsettled resource facts from one snapshot.
 
     ``gone`` names records observed gone; ``pending_pins`` names instances whose
-    pin file change was started and never settled.
+    pin file change was started and never settled; ``unseen_instances`` holds
+    created instances which no provider read has shown yet.
     """
 
     retained: tuple[Retained, ...] = ()
@@ -42,6 +44,7 @@ class RecoveryFacts:
     retired_volumes: frozenset[ResourceId] = frozenset()
     gone: frozenset[tuple[ResourceId, ResourceKind]] = frozenset()
     pending_pins: tuple[ResourceId, ...] = ()
+    unseen_instances: tuple[UnseenInstance, ...] = ()
 
 
 def resolutions(db: sqlite3.Connection) -> tuple[Resolved, ...]:
@@ -74,4 +77,5 @@ def recovery_facts(db: sqlite3.Connection) -> RecoveryFacts:
         retired_fresh_volumes(db),
         gone_records(db),
         pending_pins(db),
+        unseen_instances(db),
     )

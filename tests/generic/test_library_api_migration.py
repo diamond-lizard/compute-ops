@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check the supported migration call on absent, current and newer state.
-"""State is real and local; no upgrade is registered, so nothing may change."""
+"""State is real and local; absent, current and newer state is never changed."""
 
 from typing import TYPE_CHECKING
 

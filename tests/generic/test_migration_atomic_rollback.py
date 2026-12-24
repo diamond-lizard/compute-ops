@@ -8,7 +8,7 @@ import pytest
 from migration_atomic_support import adding_extra, committed, migrate, previewed, seeded
 
 from compute_ops.core.state.backup_snapshot_evidence import capture
-from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.schema import SCHEMA_VERSION, StateError
 
 if TYPE_CHECKING:
     import sqlite3
@@ -65,7 +65,7 @@ def _savepoint(db: sqlite3.Connection) -> None:
     ("transform", "message"),
     [
         (_orphan, "Broken state references"),
-        (_wrong_table, "admitted synthetic version 2"),
+        (_wrong_table, "admitted synthetic state"),
         (_half_done, "Migration step failed"),
         (_rebinds, "identity, bindings or revision"),
         (_bumps_itself, "changed during the transaction"),
@@ -82,7 +82,7 @@ def test_failed_step_leaves_the_source_and_history_unchanged(
         migrate(ledger, transform)
     after = committed(ledger, capture)
     assert after == before
-    assert after.schema_version == 1
+    assert after.schema_version == SCHEMA_VERSION
 
 
 def test_failed_step_does_not_block_a_later_clean_run(tmp_path: Path) -> None:
@@ -91,5 +91,5 @@ def test_failed_step_does_not_block_a_later_clean_run(tmp_path: Path) -> None:
     with pytest.raises(StateError, match="Migration step failed"):
         migrate(ledger, _commits)
     target = migrate(ledger, confirmed=before)
-    assert target.schema_version == 2
+    assert target.schema_version == SCHEMA_VERSION + 1
     assert target.stamp.revision == before.stamp.revision + 1

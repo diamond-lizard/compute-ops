@@ -21,6 +21,7 @@ from compute_ops.core.state.operation_ids import (
 from compute_ops.core.state.operation_state import check_stamp, require_resumable
 from compute_ops.core.state.operation_write import Decision, write
 from compute_ops.core.state.recovery_progress import Action
+from compute_ops.core.state.sightings import record_sighting
 
 if TYPE_CHECKING:
     from compute_ops.core.state.attempts import Attempt
@@ -74,7 +75,10 @@ def _insert(
 ) -> Attempt | Deletion:
     proof, at = decision.proof, decision.at
     if isinstance(request, Consent):
-        return authorize_delete(slot, proof, request, at)
+        intent = authorize_delete(slot, proof, request, at)
+        # Authorised only against a live read of exactly this target.
+        record_sighting(slot.db, intent.identity, intent.kind, at)
+        return intent
     return start_rental(slot, proof, request.policy, request.request, at)
 
 
