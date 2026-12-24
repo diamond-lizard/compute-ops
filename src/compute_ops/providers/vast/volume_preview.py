@@ -47,6 +47,12 @@ def volume_preview_for(
             f"\n  Warning: it was attached to {item}, which the provider has never "
             "shown. That instance may still exist and be using it"
         )
+    unshown = {item.instance.native_id for item in seen.unseen}
+    for native in (n for n in seen.attached if n not in unshown):
+        detail += (
+            f"\n  Warning: a rental attached it to instance {seen.identity.provider}:"
+            f"{native}, which has a record here. That instance may be using it"
+        )
     return DestructionPreview(
         what=f"volume {volume_vast_id}",
         label=UNCLAIMED if seen.label is None else seen.label,

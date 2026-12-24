@@ -76,7 +76,7 @@ This applies to instances. Vast volume lists cannot show that a volume is gone, 
 
 An instance created from this state is *unseen* until a read of the account, made after the create request was sent, returns its ID. The reply to the create request does not count. An unseen instance may exist and bill. Instances you adopted by hand are not affected.
 
-A read that returns the instance records it as seen: startup, the check before a rental, `destroy-instance` on a listed instance, `record-host-key`, and `adopt --instance` when it retains a restored instance. `status` and `reconcile` record nothing.
+A read that returns the instance records it as seen: startup, the check before a rental, `destroy-instance` on a listed instance, `record-host-key`, and `adopt --instance`. `status` and `reconcile` record nothing.
 
 While an instance is unseen, nothing Vast reports settles it: not a missing read, a listing without it, a not-found reply or an acknowledged delete. No time limit ends this.
 
@@ -92,7 +92,23 @@ A failed rental's instance that was seen and is no longer visible also gets a de
 
 `forget --instance` is the only other way to end the pending state. Check the Vast console first: forgetting does not prove the instance is gone, and it may still be billing.
 
-It needs an answer at a terminal and a complete listing without the instance, both before the question and after it. It removes the local record and host key and lets new rentals start. The rental attempt, instance ID and label stay on record, but restoring an older backup can drop the record of a forgotten instance. No volume is deleted, and automatic cleanup of that rental ends. For a volume the rental created, the command to delete it is shown; a volume you already had is only named.
+It needs an answer at a terminal and a complete listing without the instance, both before the question and after it. It removes the local record and host key and lets new rentals start. The rental attempt, instance ID and label stay on record, and a restore is refused if the backup does not hold them (see [Restoring](#restoring)). No volume is deleted, and automatic cleanup of that rental ends. For a volume the rental created, the command to delete it is shown; a volume you already had is only named.
+
+## Returned instances
+
+An instance recorded as gone, deleted, forgotten or released can appear in Vast's list again. It may be billing, so a new rental stops and names it (see [returned instances](commands.md#returned-instances) for what is checked). Destroy it with `destroy-instance`, or keep it on purpose:
+
+```sh
+compute-ops adopt --instance vast:12345
+```
+
+It works with or without a remaining record, and needs the instance to carry its complete tool label. Before asking, it says what was recorded about the instance, that keeping it lets rentals start again and that it keeps billing. Afterwards the instance has a manual record and no longer stops rentals. Earlier rental attempts and deletions stay on record. No earlier host key is trusted for it: run `record-host-key` with an independently obtained fingerprint before connecting. If it is later destroyed, or recorded as gone, and then listed again, it stops rentals again.
+
+Keeping also keeps what its rental created. Automatic cleanup of that rental ends, so no later rental sends a delete for its new volume. The question and the result name the volume, which keeps billing, with the `destroy-volume` command for it. An unfinished `destroy-volume` of it is cancelled, and the question says so first; if a request was already sent or may have been, it can still take effect, and a later rental asks you to acknowledge that volume. `destroy-volume` starts a new deletion. `forget` cancels no such command. If another ID with the same label is still recorded as gone, that record is removed; if the old ID is listed again it stops rentals.
+
+Adoption is refused while a deletion of the instance is pending; finishing it with `destroy-instance` destroys the instance. It is also refused, with nothing changed, if a saved host-key file cannot be disposed of; the message names the entry. A failure after the first write says what is already done. The instance then still stops rentals, and running the command again finishes it. If only disposing the host key of a replaced record with the same label fails, the instance is already recorded: finish with `compute-ops forget --instance vast:OLD`, naming the ID the message gives.
+
+A healthy recorded instance needs no adoption and is refused.
 
 ## Unresolved evidence
 
@@ -138,6 +154,7 @@ A restore is refused, among other reasons, when:
 - the backup belongs to a different account than the current state, and the configured API key does not prove to belong to that account;
 - it would forget an unresolved creation or an uncertain volume deletion;
 - it would lose an unseen instance, or change its ID, label or volume link. A backup taken before the sighting of an instance is accepted if it holds the same record, and the restored state then treats the instance as unseen again;
+- it would lose a [forgotten](#forgetting-an-unseen-instance) instance that was never seen. The backup must hold that rental attempt with its ID and label: still recorded, already forgotten or recorded as gone, also after archiving. The message names the instance and says that it was forgotten. If Vast lists it, `adopt --instance` or `destroy-instance` records it as seen, after which it no longer limits which backup can be restored. If Vast does not list it, this state accepts only a backup that holds the attempt. Current state that has an older schema, is damaged or is lost cannot be compared, and can be replaced after a separate acknowledgement;
 - the backup is unsafe or incompatible, or the state directory is busy.
 
 ### Older backups

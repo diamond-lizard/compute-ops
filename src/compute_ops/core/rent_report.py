@@ -62,7 +62,7 @@ def prior_lines(prior: Prior) -> list[str]:
     lines += [
         f"Released {late.kind.value} label {late.label} (attempt "
         f"{late.release.attempt_id}, {late.release.reason.value}) now exists as "
-        f"{qualified(late.found)}; it was not adopted"
+        f"{qualified(late.found)}; this run did not adopt it"
         for late in prior.recovery.late
     ]
     if n := prior.recovery.unchecked:
@@ -82,10 +82,10 @@ def blockers(prior: Prior) -> list[str]:
     return found
 
 
-def preview_text(prepared: PreparedRental, prior: Prior) -> str:
-    """Show the exact terms, the cleanup warning and what earlier work found."""
-    terms = [f"  {line}" for line in describe(prepared)]
-    return "\n".join(["About to rent:", *terms, f"  {CLEANUP}", *prior_lines(prior)])
+def preview_text(prepared: PreparedRental, prior: Prior, *notes: str) -> str:
+    """Show the exact terms, cleanup warning, earlier work and other warnings."""
+    lines = ["About to rent:", *(f"  {line}" for line in describe(prepared))]
+    return "\n".join([*lines, f"  {CLEANUP}", *prior_lines(prior), *notes])
 
 
 def failure_text(delivery: Delivery) -> str:

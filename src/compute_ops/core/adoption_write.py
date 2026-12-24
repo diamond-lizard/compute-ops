@@ -1,56 +1,30 @@
 #!/usr/bin/env python3
 # Record one agreed target in a single guarded transaction, under the writer.
-"""A manual record, or a retention; both audited in recovery, neither lifting it."""
+"""Gone records and pin slots end first; the agreed path then records the target."""
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.state.adoption_lookup import Disposition
-from compute_ops.core.state.connections import connection
-from compute_ops.core.state.creation_result import adopt_manual
-from compute_ops.core.state.installation import installation
-from compute_ops.core.state.operation_write import Decision, write
+from compute_ops.core.adoption_clear import (
+    affected,
+    dispose_replaced,
+    end_earlier,
+    finish_disposals,
+)
+from compute_ops.core.adoption_persist import is_new_record, persist
+from compute_ops.core.adoption_stopped import stopped
+from compute_ops.core.state.operation_write import Decision
+from compute_ops.core.state.pin_disposable import require_disposable
 from compute_ops.core.state.pin_slots import inspect_pins
-from compute_ops.core.state.recovery_progress import Action, Resolution
 from compute_ops.core.state.resources import Observation
-from compute_ops.core.state.retention import Retention, retain
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core.adoption_state import Local
     from compute_ops.core.adoption_types import Evidence
-    from compute_ops.core.state.installation import Installation
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state.resources import Resource
     from compute_ops.providers.base.verified_account import VerifiedAccount
-
-
-def _manual(
-    tree: Installation, decision: Decision, live: Observation, local: Local, prefix: str
-) -> Resource:
-    """Adopt directly; during recovery the write carries the adoption audit."""
-    target = live.target
-    audit = Resolution(
-        action=Action.ADOPT,
-        kind=target.kind,
-        native_id=target.identity.native_id,
-        at=decision.at,
-    )
-    with write(tree, decision, audit if local.recovery else None) as db:
-        return adopt_manual(db, decision.proof, live, prefix)
-
-
-def _retention(
-    tree: Installation, decision: Decision, live: Observation, local: Local
-) -> Resource:
-    """Settle only the one historical attempt the operator was shown."""
-    attempt_id = local.candidate.attempt_id
-    if attempt_id is None:
-        message = "A retention names the historical attempt it settles"
-        raise StateError(message)
-    chosen = Retention(attempt_id, live.target, (live,), confirmed=True)
-    with connection(tree.path, tree) as db:
-        return retain(db, decision.expected, decision.proof, chosen)
 
 
 def record(
@@ -60,15 +34,31 @@ def record(
     prefix: str,
     at: int,
 ) -> Resource:
-    """Persist the path the operator agreed to, from freshly inspected pins."""
+    """Persist the path the operator agreed to, from freshly inspected pins.
+
+    A new record of an instance is refused with nothing changed if a pin file
+    cannot be disposed of. Otherwise gone records and automatic cleanup end
+    first; a later failure says so, and adopting again finishes.
+    """
     evidence, local = agreed
     target = evidence.target
-    pins = None
-    if target.kind is ResourceKind.INSTANCE:
-        pins = inspect_pins(owner.root / "active")
-    live = Observation(target, at, pins)
+    instance = target.kind is ResourceKind.INSTANCE
     decision = Decision(local.stamp, proof, at)
-    with installation(owner.root, owner) as tree:
-        if local.candidate.disposition is Disposition.MANUAL:
-            return _manual(tree, decision, live, local, prefix)
-        return _retention(tree, decision, live, local)
+    new = is_new_record(local)
+    committed = False
+    if instance and new:
+        require_disposable(owner, affected(target, local))
+        committed = end_earlier(owner, decision, target, local)
+    try:
+        if instance and new:
+            decision = finish_disposals(owner, decision, target)
+        pins = inspect_pins(owner.root / "active") if instance else None
+        live = Observation(target, at, pins)
+        saved = persist(owner, decision, live, local, prefix)
+    except (StateError, OSError) as error:
+        if not committed:
+            raise
+        raise StateError(stopped(owner.root, target, local, error)) from error
+    if instance and new:
+        dispose_replaced(owner, decision, target, local)
+    return saved

@@ -17,6 +17,7 @@ from compute_ops.core.state.operation_steps import finish
 from compute_ops.core.state.operation_write import Decision
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.core.state.unseen_instances import unseen_instance
+from compute_ops.core.volume_instance import require_free
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -42,6 +43,8 @@ class Tries:
     budget: DeleteBudget | None
     sleep: Callable[[float], None]
     progress: ProgressPreference | None = None
+    # A resumed deletion guards a fresh volume even once its cleanup is settled.
+    resumed: bool = False
 
     def decision(self) -> Decision:
         """Take the latest stamp, since every earlier step moved it."""
@@ -79,6 +82,9 @@ class Tries:
 
     def attempt(self, intent: Deletion, check: TargetCheck) -> Sent:
         """Charge one try, send once, then settle exactly what came back."""
+        if self.resumed or intent.spent:  # A first explicit try was checked before.
+            root, only = self.owner.root, not self.resumed
+            require_free(root, self.port, self.target, unsettled_only=only)
         spent = debit(self.owner, self.decision(), intent, check)
         sent = self.port.send(self.target)
         if sent.reply is Reply.NOT_FOUND:

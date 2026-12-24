@@ -16,6 +16,7 @@ from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.operations import resume
 from compute_ops.core.state.resumable_deletes import belongs, ordering
+from compute_ops.core.volume_instance import VolumeKeptError
 
 if TYPE_CHECKING:
     from compute_ops.core.destroy_resume_results import Resolved
@@ -57,9 +58,20 @@ def resume_one(
     check = TargetCheck(intent.identity, intent.kind, presence)
     port, proof = resolved.port, resolved.proof
     budget = intent.budget
-    tries = Tries(port, access, owner, proof, target, budget, pace.sleep, pace.progress)
+    tries = Tries(
+        port,
+        access,
+        owner,
+        proof,
+        target,
+        budget,
+        pace.sleep,
+        pace.progress,
+        resumed=True,
+    )
     pending = (UnseenPendingError, AcknowledgedError)
-    local = (BudgetSpentError, PresenceUnknownError, RefusedError, *pending)
+    held_back = (VolumeKeptError, *pending)
+    local = (BudgetSpentError, PresenceUnknownError, RefusedError, *held_back)
     expected: tuple[type[Exception], ...] = (*local, *resolved.refusals)
     error: Exception | None = None
     try:
@@ -69,6 +81,8 @@ def resume_one(
         error = raised
     finally:
         tries.release(intent.op_id)
+    if isinstance(error, VolumeKeptError):
+        return Result(target, Status.BLOCKED, f"{error}; {BILLING}")
     if isinstance(error, AcknowledgedError):
         return Result(target, error.status, str(error))
     if isinstance(error, UnseenPendingError):

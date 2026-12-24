@@ -15,6 +15,7 @@ from rental_charge_support import exhaust
 from rental_later_recovery_support import Port, lines
 from rental_selection_market_support import Market, selection_ports
 from rental_selection_terms_support import ASK
+from returned_listing_support import Listing
 
 from compute_ops.core.destroy_resume_results import Resolved
 from compute_ops.core.rent_preview import prepare
@@ -60,6 +61,7 @@ class Scene:
     port: KindPort = field(default_factory=lambda: KindPort([Presence.UNKNOWN]))
     lookup: Lookup = field(default_factory=lambda: Lookup([CompleteNegative()]))
     price: Decimal = Decimal("0.5")
+    listing: Listing = field(default_factory=Listing)
 
     def preflight(self) -> Preflight:
         """Wire every pre-spend boundary to this scene's fakes."""
@@ -68,7 +70,8 @@ class Scene:
         resolve = {"vast": Resolved(self.port, self.account)}.get
         selection = selection_ports(self.market, self.volumes)
         prices = lambda _: Rate(self.price, "USD", "hour")  # noqa: E731
-        return Preflight(selection, resolve, recovery, prices, lambda _: None)
+        sleep = lambda _: None  # noqa: E731
+        return Preflight(selection, resolve, recovery, self.listing, prices, sleep)
 
 
 def reopened(bound: Bound, answer: object = None) -> Scene:

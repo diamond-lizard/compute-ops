@@ -17,6 +17,7 @@ from compute_ops.providers.vast.rental_adapter_market import Market
 from compute_ops.providers.vast.rental_adapter_readiness import Reach
 from compute_ops.providers.vast.rental_adapter_resolver import resolved
 from compute_ops.providers.vast.rental_adapter_runtime import PROVIDER, Runtime
+from compute_ops.providers.vast.report_inventory import report_inventory
 from compute_ops.providers.vast.settle_flow import VastLookup
 
 if TYPE_CHECKING:
@@ -65,6 +66,7 @@ def rental_ports(
         Market(client).selection(run, wiring.read_key),
         lambda provider: resolved(run, provider),
         Ports(adapter, reader, waiting.sleep, waiting.progress),
+        report_inventory(client, wiring.verify).list_instances,
         None,
         waiting.sleep,
     )

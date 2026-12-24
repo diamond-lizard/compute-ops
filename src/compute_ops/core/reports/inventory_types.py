@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 type ChargeReader = Callable[[ResourceId, ResourceKind, ChargeWindow], ChargeLedger]
+type InstanceListing = Callable[[], InventoryBatch[InstanceInfo]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +35,6 @@ class InventorySource:
 
     name: str
     check_access: Callable[[], VerifiedAccount | ProviderFailure]
-    list_instances: Callable[[], InventoryBatch[InstanceInfo]]
+    list_instances: InstanceListing
     list_volumes: Callable[[], InventoryBatch[VolumeInfo]] | None = None
     read_charges: ChargeReader | None = None

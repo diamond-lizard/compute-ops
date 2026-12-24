@@ -40,10 +40,13 @@ class Recorded:
     unseen: tuple[UnseenInstance, ...] = ()
     # An acknowledged instance delete which no listing has yet confirmed.
     acknowledged: bool = False
+    # Recorded instances which a rental attached this volume to.
+    attached: tuple[str, ...] = ()
 
     def facts(self) -> tuple[str | None, Quote | None, Progress | None, object]:
         """Return what a preview showed, apart from where it was read."""
-        return self.label, self.quote, self.progress, (self.unseen, self.acknowledged)
+        seen = (self.unseen, self.acknowledged, self.attached)
+        return self.label, self.quote, self.progress, seen
 
     @property
     def pending_deletion(self) -> bool:

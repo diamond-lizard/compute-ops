@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from compute_ops.core.adoption_decision import Agreed, require_unchanged
 from compute_ops.core.adoption_observe import observe
 from compute_ops.core.adoption_preview import describe
-from compute_ops.core.adoption_state import read_local
+from compute_ops.core.adoption_state import read_local, read_volumes
 from compute_ops.core.adoption_types import AdoptionDeclinedError, AdoptionResult
 from compute_ops.core.adoption_write import record
 from compute_ops.core.recovery_permissions import (
@@ -25,12 +25,16 @@ if TYPE_CHECKING:
 
 
 def adopt(adoption: Adoption, request: AdoptRequest) -> AdoptionResult:
-    """Record the named target, or refuse with nothing recorded or changed.
+    """Record the named target, or refuse.
 
     Advance consent is never accepted, and a missing answer is refused before the
     account is verified or anything is read. The provider is only read before the
     prompt, with no lock held, and again under the writer once it is answered, when
     everything must still be as shown. Recovery stays pending until resumed.
+
+    A refusal up to that point changes nothing. Keeping an instance this state
+    knew takes several writes; a failure after the first names what is done, and
+    adopting again finishes it.
     """
     access, port, confirmation = adoption.access, adoption.port, adoption.confirmation
     root, prefix = access.root, access.tool.label_prefix
@@ -60,7 +64,13 @@ def adopt(adoption: Adoption, request: AdoptRequest) -> AdoptionResult:
         now = read_local(root, fresh, again.target, prefix)
         require_unchanged(Agreed(evidence, local), again, now)
         saved = record(owner, fresh, (again, now), prefix, access.clock())
-    found = now.candidate
+        found = now.candidate
+        volumes = read_volumes(root, again.target) if found.volumes else ()
     return AdoptionResult(
-        found.disposition, saved, again.exposure, found.gaps, now.recovery is not None
+        found.disposition,
+        saved,
+        again.exposure,
+        found.gaps,
+        now.recovery is not None,
+        volumes,
     )

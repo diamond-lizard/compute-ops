@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import pytest
-from port_script_support import Before, Unlisted
+from port_script_support import Before, Surveys, Unlisted
 from resource_fixtures import adopted
 from shown_support import shown
 
@@ -28,7 +28,7 @@ INSTANCE, VOLUME = ResourceKind.INSTANCE, ResourceKind.VOLUME
 
 
 @dataclass(slots=True)
-class KindPort:
+class KindPort(Surveys):
     """Script observations and sends; an acknowledged instance leaves listings."""
 
     seen: list[Presence | BaseException]

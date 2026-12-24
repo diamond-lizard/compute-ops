@@ -38,7 +38,8 @@ def _once(args: Arguments, consent: Confirmation) -> RentResult:
     scope = acknowledge(askers.charges, seen.assessment, access.tool.command_name)
     if seen.assessment.items and scope is None:
         return with_prior(Status.CHARGES, MISSING, seen.prior)
-    ref, text = seen.prepared.request.instance, preview_text(seen.prepared, seen.prior)
+    ref = seen.prepared.request.instance
+    text = preview_text(seen.prepared, seen.prior, *seen.notes)
     try:
         said = confirmed(f"rent instance {ref.provider}:{ref.native_id}", text, consent)
     except ConfirmationRequiredError as error:

@@ -51,6 +51,8 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 
 ## Exit codes and output
 
+`rent-instance`, `status` and `reconcile` watch for [returned instances](#returned-instances).
+
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
@@ -102,6 +104,19 @@ Use one state directory for one account. Separate directories share no lock, rec
 - A missing amount is unknown, not zero.
 - Estimates use the accepted terms and projections describe future spend. Neither is a charge. A total can be partial.
 - An instance is shown as `provisioning`, `starting`, `running`, `rebooting`, `stopped`, `frozen`, `offline`, `failed` or `unknown`. A state Vast reports as null shows as `provisioning`. A missing or unrecognised state shows as `unknown`, with the provider's own word if it gave one. None of these states prevents `destroy-instance`. `forget` still requires that the instance is no longer listed.
+
+## Returned instances
+
+An instance recorded as gone, deleted or forgotten, or whose rental attempt was released, can appear in the provider's list again and bill. The list is compared by instance ID and by the exact label. An instance with a current record that does not say it is gone is not one, and neither is one whose acknowledged delete is still being confirmed.
+
+- `rent-instance` reads the complete instance list before it asks you, and again before anything is created. It stops if such an instance is listed, or if the list cannot be read completely, also when unfinished earlier work stops the run. It names the instance, what was recorded, and its current and accepted rate (`unknown` when not established, which does not mean zero). The returned instance is not deleted automatically. Unfinished earlier work, which runs first in the same command, may still delete other resources.
+- A volume that a rental created for an instance is not deleted by that rental's cleanup, or by resuming an interrupted `destroy-volume`, while the instance or its label is listed or the list cannot be read completely. `destroy-volume` itself refuses in the same cases until that rental's cleanup is settled.
+- If rental attempts were released, it also shows the IDs of listed instances without a label before it asks, because one of them could be theirs. That alone does not stop the rental.
+- `status` and `reconcile` report a `returned_instance` issue from the same list, and nothing from a list that is incomplete. A released attempt that turned up keeps its `late_resource` issue, which says that it blocks rentals.
+
+Rentals stay blocked until you destroy the instance with `destroy-instance ID`, or deliberately keep it with `adopt --instance ID`. Keeping it needs its complete tool label; if the label was changed or removed, restore it in the provider's console first.
+
+An instance which never had a record here, and was destroyed here, is recognised only until that destruction is archived.
 
 ## Examples that rent nothing
 

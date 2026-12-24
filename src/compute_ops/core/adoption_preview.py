@@ -5,7 +5,9 @@
 from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.adoption_charges import accepted, current
+from compute_ops.core.adoption_kept_preview import kept_lines
 from compute_ops.core.state.adoption_lookup import Disposition
+from compute_ops.core.state.returned_history import Past
 
 if TYPE_CHECKING:
     from compute_ops.core.adoption_state import Local
@@ -15,6 +17,7 @@ _HEADS: Final = {
     Disposition.MANUAL: "Adopt",
     Disposition.RESTORED_ATTEMPT: "Retain, from a restored unresolved attempt,",
     Disposition.RETAINED_INSTANCE: "Retain the recorded, incompletely ready",
+    Disposition.RETURNED: "Keep the returned",
 }
 _EFFECTS: Final = {
     Disposition.MANUAL: "This establishes current management, not historical creation.",
@@ -25,6 +28,18 @@ _EFFECTS: Final = {
     Disposition.RETAINED_INSTANCE: (
         "Its usability is unverified, and the old failed-rental cleanup will not run."
     ),
+    Disposition.RETURNED: (
+        "Its record becomes a manual one; earlier attempts and deletions stay."
+    ),
+}
+
+
+_PAST: Final = {
+    Past.GONE: "was recorded as gone",
+    Past.DELETED: "was recorded as deleted",
+    Past.FORGOTTEN: "was recorded as forgotten",
+    Past.REMOVED: "was recorded here before and its record has since been removed",
+    Past.RELEASED: "had its rental attempt released",
 }
 
 
@@ -46,6 +61,14 @@ def describe(
         "  Nothing at the provider is created, changed, relabelled or deleted;",
         "  no readiness, host-key trust or cleanup authority is gained.",
     ]
+    if found.past is not None:
+        lines += [
+            f"  This instance {_PAST[found.past]} and is listed again.",
+            "  Keeping it lets rentals start again, and it keeps billing.",
+            "  No earlier host key is trusted for it: any stored one is discarded,",
+            f"  so verify it anew with `{command} record-host-key` before connecting.",
+        ]
+    lines += kept_lines(found, request.identity.provider, command)
     if found.attempt_id is not None:
         lines.append(f"  Historical attempt: {found.attempt_id}")
     if local.recovery is not None:

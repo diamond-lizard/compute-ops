@@ -23,6 +23,7 @@ from compute_ops.core.reports.report_rows import (
 )
 from compute_ops.core.reports.report_terms import with_terms
 from compute_ops.core.reports.resource_issues import resource_issues
+from compute_ops.core.reports.returned_issues import returned_issues
 from compute_ops.core.state.operation_probe import probe
 from compute_ops.core.state.snapshots import observe
 
@@ -72,12 +73,16 @@ def build_report(  # noqa: PLR0913
     if any(row.resource is not None for row in rows):
         evidence.require_current(observe(root, probe_lock=probe_lock))
     others = (foreign_rows(p, r, show_all=show_all) for p, r in grouped)
+    found_issues = (
+        *resource_issues(found, tool.label_prefix),
+        *operation_issues(evidence),
+    )
     return RecoveryReport(
         root,
         rows,
         tuple(item for item in others if item is not None),
         active_operations(evidence),
-        (*resource_issues(found, tool.label_prefix), *operation_issues(evidence)),
+        returned_issues(root, found, found_issues, tool),
         provider_errors(found, missing),
         coverage,
         None if charges is None else charges.window,

@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from compute_ops.core.rental_recovery_ports import Ports as RecoveryPorts
     from compute_ops.core.rental_selection_ports import SelectionPorts
     from compute_ops.core.rental_selection_types import RentalSelection
+    from compute_ops.core.reports.inventory_types import InstanceListing
     from compute_ops.core.retry_quit_choice import Outcome, Terminal
     from compute_ops.core.settle_attempt import Resolver as SessionResolver
     from compute_ops.core.waiting import Waiting
@@ -48,11 +49,12 @@ class Askers:
 
 @dataclass(frozen=True, slots=True)
 class Preflight:
-    """The boundaries needed before any spend; no provider mutation is among them."""
+    """What is needed before any spend; ``listing`` reads every instance."""
 
     selection: SelectionPorts
     resolve: Resolver
     recovery: RecoveryPorts
+    listing: InstanceListing
     prices: Reader | None = None
     sleep: Callable[[float], None] = time.sleep
 

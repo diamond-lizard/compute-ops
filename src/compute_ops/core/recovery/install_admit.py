@@ -36,6 +36,7 @@ class Admitted:
     incoming: Exposure
     resolved: Path
     identity: tuple[int, int]
+    ended: frozenset[str] = frozenset()
 
 
 def _named(source: Path) -> tuple[Path, tuple[int, int]]:

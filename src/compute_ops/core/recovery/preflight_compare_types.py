@@ -26,19 +26,22 @@ class Field(StrEnum):
     DISCOVERY = "discovery"
     STATUS = "status"
     VOLUME_LINK = "volume_link"
+    RECORD = "record"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LostCreate:
-    """An outgoing unresolved or unseen create the snapshot does not preserve.
+    """An outgoing unresolved or never seen create the snapshot does not preserve.
 
     found is None if no incoming attempt has the same local ID; else it is the
-    conflicting one and differs lists every disagreeing field.
+    conflicting one and differs lists every disagreeing field. forgotten marks
+    a never seen instance whose record the operator had already forgotten.
     """
 
     old: CreateExposure
     found: CreateExposure | None
     differs: tuple[Field, ...]
+    forgotten: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

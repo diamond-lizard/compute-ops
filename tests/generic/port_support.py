@@ -10,7 +10,7 @@ from destroy_answers import LISTED
 from destroy_support import destroy_volume
 from destroy_transports import Crashing
 from forget_support import agreed
-from port_script_support import Unlisted
+from port_script_support import Surveys, Unlisted
 from resource_fixtures import adopted
 
 from compute_ops.core.deletion_port import Sent, Target
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 
 @dataclass(slots=True)
-class Port:
+class Port(Surveys):
     """Answer observations and sends from a script, remembering every call.
 
     An acknowledgement ends a standing LIVE; scripted listings are never replaced.

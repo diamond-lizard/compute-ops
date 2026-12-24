@@ -12,6 +12,7 @@ from compute_ops.core.state import operation_effects as effects
 from compute_ops.core.state.delete_evidence import DeleteReport, Reply
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.operation_handoff import debit, settle
+from compute_ops.core.volume_instance import kept_for
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -52,6 +53,14 @@ def record(c: look.Cleaner, effect: effects.Effect) -> Turn:
     return Turn.AGAIN
 
 
+def held(c: look.Cleaner, target: Target, found: look.Findings) -> Turn | None:
+    """Stop on a fresh volume whose instance may exist, after one listing."""
+    root, port = c.run.owner.root, c.resolved.port
+    if why := kept_for(root, port, target, unsettled_only=False):
+        return halt(found, target, Status.BLOCKED, f"was kept, nothing sent: {why}")
+    return None
+
+
 def send(
     c: look.Cleaner,
     intent: Deletion,
@@ -67,6 +76,8 @@ def send(
     acknowledged instance delete is returned for its listing to confirm.
     """
     run, target = c.run, Target(intent.identity, intent.kind)
+    if (kept := held(c, target, found)) is not None:
+        return kept
     spent = debit(run.owner, choice, intent, check)
     found.retry = intent.kind
     try:
@@ -76,11 +87,8 @@ def send(
     listing = None
     if sent.reply is Reply.NOT_FOUND:
         listing = presence(c, target, listed=True)
-    settle(
-        run.owner,
-        look.decide(run),
-        effects.Receipt(spent, DeleteReport(sent.reply, listing)),
-    )
+    receipt = effects.Receipt(spent, DeleteReport(sent.reply, listing))
+    settle(run.owner, look.decide(run), receipt)
     if sent.reply is Reply.REFUSED:
         return halt(found, target, Status.REFUSED, "was refused deletion")
     if sent.reply is Reply.DELETED:

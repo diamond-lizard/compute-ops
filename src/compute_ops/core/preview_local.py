@@ -18,13 +18,13 @@ from compute_ops.core.state.term_reads import accepted_terms
 from compute_ops.core.state.transactions import stamp
 from compute_ops.core.state.unlisted_sends import awaits_absence
 from compute_ops.core.state.unseen_instances import concerning
-from compute_ops.providers.base.identity import ResourceId
+from compute_ops.core.state.volume_links import attached_records
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.state_access import StateAccess
-    from compute_ops.providers.base.identity import ResourceKind
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
@@ -52,8 +52,10 @@ def read_under(
         progress, acked = read_progress(db, probe), awaits_absence(db, probe)
         where = (identity, kind, proof.account_id)
         unseen = concerning(db, identity, kind)
+        volume = kind is ResourceKind.VOLUME
+        linked = attached_records(db, identity) if volume else ()
         return Recorded(
-            stamp(db), label, quote, *where, current, progress, unseen, acked
+            stamp(db), label, quote, *where, current, progress, unseen, acked, linked
         )
 
 

@@ -42,6 +42,11 @@ class World:
         self.reads.append((key, inventory))
         return Presence.LIVE if key in self.live else Presence.ABSENT
 
+    def survey(self, instance: Target | None, label: str) -> Presence:  # noqa: ARG002
+        """List the instance exactly while the account holds it."""
+        held = instance is not None and ("instance", instance.identity.native_id)
+        return Presence.LIVE if held in self.live else Presence.ABSENT
+
     def send(self, target: Target) -> Sent:
         """Take one request; a kill lands before it leaves or after it acted."""
         key = (target.kind.value, target.identity.native_id)

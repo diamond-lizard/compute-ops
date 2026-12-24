@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from attempt_support import INSTANCE as QUOTE
 from attempt_support import POLICY
 from destroy_resume_support import INSTANCE, VOLUME, KindPort, resume, strand
+from port_script_support import Surveys
 from port_support import at
 from state_fixtures import committed
 
@@ -34,8 +35,7 @@ def resolving(
     place: Site, port: DeletionPort, proof: VerifiedAccount | None = None
 ) -> Resolver:
     """Resolve the one provider with a proof; expected failures are the port's."""
-    found = Resolved(port, proof or place.bound.account, (RuntimeError,))
-    return {"vast": found}.get
+    return {"vast": Resolved(port, proof or place.bound.account, (RuntimeError,))}.get
 
 
 def request(place: Site, resolve: Resolver, prices: Reader | None = None) -> Request:
@@ -76,7 +76,7 @@ def scene(place: Site, prices: Reader | None = None) -> Assessment:
 
 
 @dataclass(slots=True)
-class Racing:
+class Racing(Surveys):
     """A port whose first read lands a local write, as a concurrent process would."""
 
     inner: KindPort

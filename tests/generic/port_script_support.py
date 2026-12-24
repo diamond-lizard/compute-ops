@@ -13,6 +13,16 @@ if TYPE_CHECKING:
     from compute_ops.core.deletion_port import Sent, Target
 
 
+class Surveys:
+    """A scripted port whose complete listing shows no instance."""
+
+    __slots__ = ()
+
+    def survey(self, instance: Target | None, label: str) -> Presence:  # noqa: ARG002
+        """Answer a complete listing with neither the ID nor the label."""
+        return Presence.ABSENT
+
+
 @dataclass(frozen=True, slots=True)
 class Before:
     """A crash that happens before the request leaves the process."""

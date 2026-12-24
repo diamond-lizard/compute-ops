@@ -13,6 +13,7 @@ from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.provider_observation import ExactMatch
 from compute_ops.providers.base.provider_outcomes import DestroyResult
 from compute_ops.providers.vast.forget_absence import instance_inventory
+from compute_ops.providers.vast.instance_survey import survey_instance
 from compute_ops.providers.vast.retry_errors import AmbiguousOutcomeError
 from compute_ops.providers.vast.vast_errors import (
     ApiStatusError,
@@ -77,6 +78,11 @@ class VastDeletionPort:
         if inventory:
             return instance_inventory(self.client, number)
         return instance_presence(self.client, number)
+
+    def survey(self, instance: Target | None, label: str) -> Presence:
+        """Look for this instance's ID or label in one complete listing."""
+        ref = None if instance is None else instance.identity
+        return survey_instance(self.client, ref, label)
 
     def send(self, target: Target) -> Sent:
         """Send one destruction exactly once, never resending after any answer."""

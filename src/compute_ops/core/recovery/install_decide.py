@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.recovery.install_admit import admit
 from compute_ops.core.recovery.install_consent import ask
+from compute_ops.core.recovery.install_ended import with_ended
 from compute_ops.core.recovery.install_kinds import Phase, RefusalKind
 from compute_ops.core.recovery.install_preview import build_preview
 from compute_ops.core.recovery.install_root import root_kind
@@ -42,6 +43,8 @@ def decide(request: RestoreInput, storage: Storage, ports: InstallPorts) -> Deci
     with refusing(RefusalKind.UNSAFE_ROOT, request.root):
         seen = preview_outgoing(request.root, storage, root_kind(request.root))
     found = compare(seen.outgoing.exposure, admitted.incoming)
+    admitted = with_ended(request, admitted, found)
+    found = compare(seen.outgoing.exposure, admitted.incoming, admitted.ended)
     shown = build_preview(seen.root, admitted, seen, found)
     if found.blocked:
         raise refused(RefusalKind.BLOCKED, BLOCKED, request.root, shown)

@@ -10,9 +10,9 @@ from compute_ops.core.instance_names import qualified
 from compute_ops.core.state.attempts import AttemptStatus
 
 if TYPE_CHECKING:
+    from compute_ops.core.recovery.preflight_compare_types import LostCreate
     from compute_ops.core.recovery.preflight_comparison import Comparison
     from compute_ops.core.recovery.preflight_types import UnreadableCreate
-    from compute_ops.core.state.attempts import Attempt
 
 
 class StepKind(StrEnum):
@@ -20,6 +20,7 @@ class StepKind(StrEnum):
 
     SETTLE_ATTEMPT = "settle_attempt"
     RESOLVE_INSTANCE = "resolve_instance"
+    RESOLVE_FORGOTTEN = "resolve_forgotten"
     RESOLVE_VOLUME = "resolve_volume"
     PRESERVING_SNAPSHOT = "preserving_snapshot"
 
@@ -32,12 +33,14 @@ class Step:
     argument: str | None
 
 
-def _create_step(attempt: Attempt) -> Step:
-    """Settle an unresolved attempt; a confirmed one here is an unseen instance."""
+def _create_step(lost: LostCreate) -> Step:
+    """Settle an unresolved attempt; a confirmed one here was never seen."""
+    attempt = lost.old.attempt
     if attempt.status is not AttemptStatus.CONFIRMED:
         return Step(kind=StepKind.SETTLE_ATTEMPT, argument=attempt.attempt_id)
     target = f"{attempt.provider}:{attempt.result_id}"
-    return Step(kind=StepKind.RESOLVE_INSTANCE, argument=target)
+    kind = StepKind.RESOLVE_FORGOTTEN if lost.forgotten else StepKind.RESOLVE_INSTANCE
+    return Step(kind=kind, argument=target)
 
 
 def _unreadable_step(item: UnreadableCreate) -> Step | None:
@@ -56,7 +59,7 @@ def next_steps(found: Comparison) -> tuple[Step, ...]:
     No snapshot satisfies an unreadable attempt of the current state, so none is
     suggested while that is all that blocks.
     """
-    steps = [_create_step(c.old.attempt) for c in found.lost_creates]
+    steps = [_create_step(c) for c in found.lost_creates]
     unreadable = map(_unreadable_step, found.lost_unreadable)
     steps += [step for step in unreadable if step is not None]
     steps += [
