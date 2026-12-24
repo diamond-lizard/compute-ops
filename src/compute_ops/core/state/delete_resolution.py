@@ -5,10 +5,10 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.attempts import authorize
-from compute_ops.core.state.cleanup import record_disappearance
 from compute_ops.core.state.deletion_types import DeleteOutcome, Presence, TargetCheck
 from compute_ops.core.state.removal import remove_record
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unseen_settlement import record_outcome, require_forgotten
 from compute_ops.core.state.values import checked_integer
 
 if TYPE_CHECKING:
@@ -66,6 +66,7 @@ def settle_target(
         message = "Only verified absence permits local settlement"
         raise StateError(message)
     checked_integer(at)
+    unseen = require_forgotten(db, target, outcome)
     markers = db.execute(
         "SELECT delete_id, op_id, outcome FROM deletion WHERE provider = ? "
         "AND kind = ? AND native_id = ? AND resolved_at IS NULL",
@@ -74,7 +75,7 @@ def settle_target(
     for delete_id, op_id, prior in markers:
         if prior != outcome.value:
             _close_marker(db, delete_id, op_id, outcome, at)
-    record_disappearance(scope, proof, target, at)
+    record_outcome(scope, proof, target, unseen, at)
     if outcome is not DeleteOutcome.GONE:
         remove_record(db, target)
 

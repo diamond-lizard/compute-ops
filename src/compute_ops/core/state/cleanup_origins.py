@@ -5,6 +5,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.state.unseen_queries import ORIGINS
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
@@ -21,17 +22,13 @@ class Origin:
     gone: bool
     exhausted: bool
     candidate: ResourceId | None = None
+    # An instance whose record an operator forgot; nothing proves it gone.
+    forgotten: bool = False
 
 
 def origins(db: sqlite3.Connection, op_id: str) -> dict[ResourceKind, Origin]:
     """Return each confirmed or uncertain creation of the operation by kind."""
-    rows = db.execute(
-        "SELECT a.kind, a.attempt_id, a.label, a.provider, a.result_id, a.gone_at, "
-        "d.outcome, a.candidate_id FROM attempt a "
-        "LEFT JOIN deletion d USING (op_id, kind) "
-        "WHERE a.op_id = ? AND a.status IN ('confirmed', 'unconfirmed', 'unclear')",
-        (op_id,),
-    )
+    rows = db.execute(ORIGINS, (op_id,))
     return {
         ResourceKind(kind): Origin(
             attempt_id,
@@ -40,6 +37,17 @@ def origins(db: sqlite3.Connection, op_id: str) -> dict[ResourceKind, Origin]:
             gone is not None,
             outcome == "exhausted",
             ResourceId(provider, unproven) if unproven is not None else None,
+            bool(forgotten),
         )
-        for kind, attempt_id, label, provider, native, gone, outcome, unproven in rows
+        for (
+            kind,
+            attempt_id,
+            label,
+            provider,
+            native,
+            gone,
+            outcome,
+            unproven,
+            forgotten,
+        ) in rows
     }

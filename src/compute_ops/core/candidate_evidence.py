@@ -34,8 +34,8 @@ class CandidateStands:
     """A candidate that stops both a release and a complete negative.
 
     ``labelled`` says a read showed it live with the attempt's exact label,
-    ``contradicted`` that another resource carries that label, and ``unread``
-    that the candidate was not read at all.
+    ``contradicted`` that another resource carries that label, ``unread`` that
+    the candidate was not read at all and ``unreadable`` that its read failed.
     """
 
     kind: ResourceKind
@@ -44,6 +44,7 @@ class CandidateStands:
     labelled: bool = False
     contradicted: bool = False
     unread: bool = False
+    unreadable: bool = False
 
     def describe(self) -> str:
         """Name the candidate and its label state, never the label it reports."""
@@ -76,16 +77,16 @@ def read_candidate(
         seen = Inconclusive.FAILED_READ
     if isinstance(seen, CompleteNegative):
         return seen
-    labelled = False
+    labelled = unreadable = False
     if not isinstance(seen, ExactMatch):
-        problem = "could not be read, so its label is unknown"
+        problem, unreadable = "could not be read, so its label is unknown", True
     elif seen.value is None:
         problem = "is live with no label"
     elif seen.value != label:
         problem = "is live with a different label"
     else:
         problem, labelled = "is live with this attempt's label", True
-    return CandidateStands(kind, candidate, problem, labelled)
+    return CandidateStands(kind, candidate, problem, labelled, unreadable=unreadable)
 
 
 def detail(seen: object, provider: str) -> str:

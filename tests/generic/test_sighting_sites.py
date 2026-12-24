@@ -52,7 +52,7 @@ def test_automatic_cleanup_records_its_live_read(installed_bound: Bound) -> None
 
 def test_an_explicit_destroy_records_its_live_read(tmp_path: Path) -> None:
     place = site(tmp_path)
-    instance(place)
+    instance(place, unseen=True)
     destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
     assert seen_ids(place.bound.root) == ["9"]
 
@@ -65,7 +65,7 @@ def test_a_pinned_endpoint_counts(tmp_path: Path) -> None:
 
 def test_retaining_a_live_match_in_recovery_counts(tmp_path: Path) -> None:
     place = site(tmp_path)
-    found = instance(place)
+    found = instance(place, unseen=True)
     restore(place)
     assert seen_ids(place.bound.root) == []
     port = FakePort({(ResourceKind.INSTANCE, "9"): found.target.label})

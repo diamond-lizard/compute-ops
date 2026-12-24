@@ -23,6 +23,7 @@ class Sim:
     used: dict[str, int] = field(default_factory=lambda: {"instance": 0, "volume": 0})
     known: bool = False
     begun: bool = False
+    owed: bool = False  # a run died on an instance delete, so no reply is on record
     vsend: int = 0
 
 
@@ -37,6 +38,7 @@ def hit(s: Sim, key: Key) -> str:
     kind = key[0]
     s.used[kind] += 1
     kill = s.kills.pop(0) if s.kills else ""
+    s.owed = bool(kill) if kind == "instance" else s.owed
     if kill == "before":
         return "kill"
     s.sends.append(key)
@@ -58,7 +60,7 @@ def volume_step(s: Sim) -> str:
 def step(s: Sim) -> str:
     """Pick the next move: instance first, then only a rental's own volume."""
     inst = ("instance", s.case.inst or "")
-    if s.known and inst in s.live:
+    if s.known and (inst in s.live or (s.owed and s.used["instance"] < 3)):
         return hit(s, inst) if s.used["instance"] < 3 else "idle"
     if s.case.policy != "fresh" or VOLUME not in s.live:
         return "idle"

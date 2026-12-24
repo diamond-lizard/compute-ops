@@ -23,6 +23,7 @@ class IssueType(StrEnum):
     INCOMPLETE_READINESS = "incomplete_readiness"
     INTERRUPTED_OPERATION = "interrupted_operation"
     ORPHANED_HOST_KEY = "orphaned_host_key"
+    UNSEEN_INSTANCE = "unseen_instance"
 
 
 @dataclass(frozen=True, slots=True)

@@ -6,11 +6,13 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from compute_ops.core.confirmation import show
 from compute_ops.core.recovery_permissions import ask, recovery_pending, require_answer
-from compute_ops.core.settlement_lookup import require_negative
-from compute_ops.core.settlement_prompt import describe_release
+from compute_ops.core.settlement_lookup import weigh_release
+from compute_ops.core.settlement_prompt import question
 from compute_ops.core.state.attempt_settlement import release, stored_provider, view
 from compute_ops.core.state.bindings import require_proof
+from compute_ops.core.state.dismissal import release_dismissed
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.settlement_lock import settlement_writer
 
@@ -75,8 +77,9 @@ def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
     access, lookup = session.access, session.lookup
     seen = view(root, require_proof(access.verify()), attempt_id)
     attempt, command = seen.attempt, access.tool.command_name
-    require_negative(lookup, attempt, command)
-    action, summary = f"release attempt {attempt_id}", describe_release(attempt)
+    held = weigh_release(lookup, attempt, command)
+    summary, kept = question(root, attempt, held, command)
+    action = f"release attempt {attempt_id}"
     if not ask(action, summary, confirmation, recovering=recovering):
         raise SettlementDeclinedError
     with settlement_writer(root, request.waiting) as owner:
@@ -84,5 +87,13 @@ def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
         if view(owner.root, fresh, attempt_id) != seen:
             message = "The attempt or its installation changed; run it again"
             raise StateError(message)
-        require_negative(lookup, attempt, command)
-        release(owner, fresh, attempt, access.clock())
+        now = weigh_release(lookup, attempt, command)
+        # The answer covers exactly the candidate state that was shown, or none.
+        if now is not None and (held is None or now.stands != held.stands):
+            raise now
+        if held is None:
+            release(owner, fresh, attempt, access.clock())
+            return
+        release_dismissed(owner, fresh, attempt, access.clock())
+    if kept is not None:
+        show(kept, confirmation.output)

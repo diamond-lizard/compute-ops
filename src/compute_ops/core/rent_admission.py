@@ -5,8 +5,9 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.rent_preview import charge_request
+from compute_ops.core.rent_terms import charge_request
 from compute_ops.core.rent_types import RentResult, Status
+from compute_ops.core.rent_unseen import pending_unseen, unseen_stops
 from compute_ops.core.rental_charge_choice import UnacknowledgedError, confirm
 from compute_ops.core.rental_charge_review import assess
 from compute_ops.core.rental_selection import select_rental
@@ -55,6 +56,8 @@ def admit(  # noqa: PLR0913
     a settled absence, a new exposure or a moved rate all refuse.
     """
     owner.require_root(access.root)
+    if stops := unseen_stops((), pending_unseen(owner.root)):
+        return RentResult(Status.BLOCKED, "\n".join(stops))
     original = seen.prepared
     if local_evidence(owner.root).observed != original.observed:
         return _stale("local state changed since the preview")

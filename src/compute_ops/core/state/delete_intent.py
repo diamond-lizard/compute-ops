@@ -7,15 +7,16 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.state.attempts import authorize
 from compute_ops.core.state.cleanup_gate import require_instance_gone
-from compute_ops.core.state.deletion_types import DeleteBudget, Presence, TargetCheck
 from compute_ops.core.state.deletions import Deletion, deletion, pending_for
 from compute_ops.core.state.recovery_delete import require_interactive
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.transactions import stamp
+from compute_ops.core.state.unlisted_sends import require_consent
 from compute_ops.core.state.values import checked_integer
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
+    from compute_ops.core.state.deletion_types import DeleteBudget, TargetCheck
     from compute_ops.core.state.operation_ids import OperationIds
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
@@ -41,9 +42,7 @@ def authorize_delete(
     authorize(db, proof, target.identity.provider)
     checked_integer(at)
     require_interactive(db, target)
-    if consent.confirmed is not True or target.presence is not Presence.LIVE:
-        message = "Explicit confirmation and a verified live target are required"
-        raise StateError(message)
+    require_consent(db, target, confirmed=consent.confirmed)
     if pending_for(db, target) is not None:
         message = "Continue the pending deletion with its original budget"
         raise StateError(message)

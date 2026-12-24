@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import BILLING, Result, Status, what
+from compute_ops.core.rental_cleanup_unseen import unseen_results
 from compute_ops.core.rental_resource_report import ResourceReport, resources
 from compute_ops.core.retry_quit_state import Ticket, issue
 from compute_ops.core.state.cleanup_progress import delete_outcomes
@@ -69,6 +70,7 @@ def _results(c: look.Cleaner, work: Cleanup, found: look.Findings) -> list[Resul
     """Describe each identified target from the ledger, or why it was left."""
     with installation(c.run.owner.root) as tree, snapshot(tree) as db:
         outcomes = delete_outcomes(db, work.op_id)
+        hidden = unseen_results(db, work, outcomes)
     kinds = ((ResourceKind.INSTANCE, work.instance), (ResourceKind.VOLUME, work.volume))
     reported: list[Result] = []
     for kind, origin in kinds:
@@ -78,7 +80,7 @@ def _results(c: look.Cleaner, work: Cleanup, found: look.Findings) -> list[Resul
         result = _describe(Target(origin.identity, kind), state, reply)
         if origin.gone and not state:
             result = _describe(result.target, "gone", None)
-        reported.append(found.stopped.get(kind) or result)
+        reported.append(found.stopped.get(kind) or hidden.get(kind) or result)
     return reported
 
 

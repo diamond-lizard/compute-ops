@@ -21,6 +21,7 @@ from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.vast.instance_preview_costs import detail
 from compute_ops.providers.vast.instance_start import started_at
 from compute_ops.providers.vast.instance_states import absent_for_destroy
+from compute_ops.providers.vast.unlisted_preview import unlisted
 from compute_ops.providers.vast.vast_charges import bandwidth_charges
 from compute_ops.providers.vast.vast_errors import VastApiError
 from compute_ops.providers.vast.vast_instances import get_instance
@@ -60,6 +61,9 @@ def instance_preview_for(
     seen = read_recorded(access, ResourceKind.INSTANCE, native_text(instance_vast_id))
     record = get_instance(client, instance_vast_id)
     if record is None:
+        if seen.unseen:
+            require_unchanged(access, seen)
+            return unlisted(seen, instance_vast_id)
         if not seen.pending_deletion:
             raise absent_for_destroy(instance_vast_id, access.tool.command_name)
         require_unchanged(access, seen)

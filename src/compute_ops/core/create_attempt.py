@@ -2,12 +2,11 @@
 # Run one live create attempt without ever resending an unclear dispatch.
 """Callable by the future rent coordinator; it owns no storage and no provider."""
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from compute_ops.core.create_attempt_lookup import require_bounds, wait_for_original
 from compute_ops.core.create_attempt_refusal import refuse
-from compute_ops.core.create_attempt_send import send_once
+from compute_ops.core.create_attempt_send import send_once, stored
 from compute_ops.core.create_attempt_types import Created, Unresolved
 from compute_ops.core.state.resources import Target
 from compute_ops.core.unsaved_create import saving
@@ -49,7 +48,7 @@ def _after_unclear(
     """Keep the charge and candidate durable, then wait for the original only."""
     candidate = None if failure is None else failure.candidate_id
     _mark_unclear(run, candidate)
-    attempt = replace(run.attempt, candidate_id=candidate)
+    attempt = run.attempt if candidate is None else stored(run)
     found = wait_for_original(attempt, lookup, waiting)
     if isinstance(found, Target):
         saved = _save(run, found.identity.native_id, looked_up=True)

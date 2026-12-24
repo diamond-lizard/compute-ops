@@ -80,6 +80,6 @@ def send(
     )
     if sent.reply is Reply.REFUSED:
         return halt(found, target, Status.REFUSED, "was refused deletion")
-    if sent.reply is Reply.DELETED or (listing and listing.presence is Presence.ABSENT):
+    if sent.reply is Reply.DELETED:
         found.retry = None
     return Turn.AGAIN

@@ -14,12 +14,14 @@ from compute_ops.core.state.removal import pending_disposal
 from compute_ops.core.state.resources import recorded
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.transactions import stamp
+from compute_ops.core.state.unseen_instances import unseen_instance
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.state.transactions import Stamp
+    from compute_ops.core.state.unseen_instances import UnseenInstance
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
@@ -34,10 +36,14 @@ def has_record(root: Path, identity: ResourceId, kind: ResourceKind) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class Shown:
-    """The record lines a forget prompt lists and the stamp they were read at."""
+    """The record lines a forget prompt lists and the stamp they were read at.
+
+    ``unseen`` is set when the target is an instance no read has shown.
+    """
 
     observed: Stamp
     lines: list[str]
+    unseen: UnseenInstance | None = None
 
 
 def recorded_lines(
@@ -59,6 +65,7 @@ def recorded_lines(
             kind is ResourceKind.INSTANCE and pending_disposal(db, identity) is not None
         )
         observed = stamp(db)
+        unseen = unseen_instance(db, identity, kind)
     if item is None:
         if stranded:
             return Shown(observed, [STRANDED])
@@ -66,7 +73,7 @@ def recorded_lines(
     lines = [f"{kind.value} record '{item.target.label}'"]
     if kind is ResourceKind.INSTANCE and item.slot is not None:
         lines.append("host-key record")
-    return Shown(observed, lines)
+    return Shown(observed, lines, unseen)
 
 
 def require_shown(
@@ -83,5 +90,8 @@ def require_shown(
     now = recorded_lines(root, proof, *target)
     if now.observed.installation_id != shown.observed.installation_id:
         raise StateError(CHANGED)
-    if now.observed != shown.observed and now.lines != shown.lines:
+    if now.observed != shown.observed and (now.lines, now.unseen) != (
+        shown.lines,
+        shown.unseen,
+    ):
         raise StateError(CHANGED)

@@ -8,6 +8,7 @@ from compute_ops.core.state.cleanup_state import Cleanup, cleanup_state
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.transactions import stamp
+from compute_ops.core.state.unlisted_sends import require_unclaimed
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -42,7 +43,8 @@ def require_target(db: sqlite3.Connection, work: Cleanup, check: TargetCheck) ->
         or origin is None
         or origin.identity != check.identity
         or origin.exhausted
-        or check.presence is not Presence.LIVE
+        or check.presence is Presence.UNKNOWN
+        or (check.presence is Presence.ABSENT and kind is ResourceKind.VOLUME)
     ):
         message = "Not an eligible live cleanup target in the required order"
         raise StateError(message)
@@ -79,6 +81,7 @@ def require_order(db: sqlite3.Connection, intent: Deletion, check: TargetCheck) 
 
 def require_instance_gone(db: sqlite3.Connection, check: TargetCheck) -> None:
     """Check the fresh-volume link even after automatic volume tries run out."""
+    require_unclaimed(db, check.identity)
     linked = db.execute(
         "SELECT a.op_id FROM resource r JOIN attempt a USING (attempt_id) "
         "JOIN rental t USING (op_id) JOIN operation o USING (op_id) "

@@ -11,7 +11,7 @@ from compute_ops.core.adoption_types import AdoptionDeclinedError
 from compute_ops.core.config_errors import ConfigError
 from compute_ops.core.confirmation import ConfirmationRequiredError
 from compute_ops.core.deletion_port import PresenceUnknownError, RefusedError, Target
-from compute_ops.core.destroy_gone import TargetGoneError
+from compute_ops.core.destroy_gone import TargetGoneError, UnseenPendingError
 from compute_ops.core.destruction import DestructionDeclinedError
 from compute_ops.core.forgetting import (
     ForgetDeclinedError,
@@ -61,6 +61,7 @@ __all__ = [
     "StillOnAccountError",
     "Target",
     "TargetGoneError",
+    "UnseenPendingError",
     "UnverifiedAbsenceError",
     "UnverifiedPinError",
     "VastApiError",

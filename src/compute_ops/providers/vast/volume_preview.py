@@ -42,6 +42,11 @@ def volume_preview_for(
         if machine is not None:
             where = f"on machine {machine}"
         detail = f"{where}; deleting this volume permanently erases all its data"
+    for item in seen.unseen:
+        detail += (
+            f"\n  Warning: it was attached to {item}, which the provider has never "
+            "shown. That instance may still exist and be using it"
+        )
     return DestructionPreview(
         what=f"volume {volume_vast_id}",
         label=UNCLAIMED if seen.label is None else seen.label,

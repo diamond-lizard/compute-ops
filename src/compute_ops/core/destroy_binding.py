@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
     from compute_ops.core.deletion_port import Target
     from compute_ops.core.destroy_preview import DestructionPreview
-    from compute_ops.core.preview_local import Recorded
+    from compute_ops.core.preview_record import Recorded
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 CHANGED = (

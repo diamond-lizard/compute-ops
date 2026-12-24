@@ -4,9 +4,12 @@
 
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation import installation
 from compute_ops.core.state.sightings import record_sighting
+from compute_ops.core.state.unseen_instances import unseen_instance
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -18,8 +21,18 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.ssh_target import SshTarget
 
-# Wait for an instance's endpoint; the callable is told of each read returning it.
-type Locate = Callable[[Resource, Callable[[], None], Waiting], SshTarget]
+
+class Sight(Protocol):
+    """Told of each read returning the instance; ``recorded`` once it was seen."""
+
+    recorded: bool
+
+    def __call__(self) -> None:
+        """Record that a read returned the instance."""
+
+
+# Wait for an instance's endpoint; the sight is told of each read returning it.
+type Locate = Callable[[Resource, Sight, Waiting], SshTarget]
 
 
 @dataclass(slots=True)
@@ -44,4 +57,7 @@ def sighting(
     run: RentalRun, locate: Locate, resource: Resource
 ) -> Callable[[Waiting], SshTarget]:
     """Bind the endpoint wait to this run, so that its reads are recorded."""
-    return partial(locate, resource, _FirstSight(run, resource.target.identity))
+    identity = resource.target.identity
+    with installation(run.owner.root) as tree, snapshot(tree) as db:
+        seen = unseen_instance(db, identity, ResourceKind.INSTANCE) is None
+    return partial(locate, resource, _FirstSight(run, identity, seen))

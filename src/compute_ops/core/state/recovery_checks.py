@@ -10,6 +10,7 @@ from compute_ops.core.state.retired_volumes import retired_fresh_volumes
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.unresolved_attempts import unresolved
 from compute_ops.core.state.unseen_instances import unseen_instances
+from compute_ops.core.state.unseen_queries import AWAITING_RETENTION
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
@@ -58,12 +59,7 @@ def require_settled(db: sqlite3.Connection) -> None:
         message = "Unfinished work or unresolved creation blocks recovery"
         raise StateError(message)
     _require_seen(db)
-    rows = db.execute(
-        "SELECT a.attempt_id FROM attempt a JOIN rental r USING (op_id) "
-        "WHERE a.kind = 'instance' AND a.status = 'confirmed' AND a.gone_at IS NULL "
-        "AND r.retained_at IS NULL",
-    )
-    for (attempt_id,) in rows:
+    for (attempt_id,) in db.execute(AWAITING_RETENTION):
         if not readiness(db, attempt_id).ready:
             message = "Incomplete historical readiness requires retention or removal"
             raise StateError(message)

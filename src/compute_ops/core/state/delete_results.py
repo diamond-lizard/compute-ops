@@ -7,13 +7,14 @@ from typing import TYPE_CHECKING
 from compute_ops.core.state.delete_evidence import (
     Debit,
     DeleteReport,
-    classify,
     repeat_reply,
 )
 from compute_ops.core.state.delete_resolution import observe_absence, settle_target
 from compute_ops.core.state.delete_tries import authorized_delete, finish_failed_try
 from compute_ops.core.state.deletion_types import DeleteOutcome, Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.send_first import note_listed, sends_first
+from compute_ops.core.state.unseen_settlement import verdict
 from compute_ops.core.state.values import checked_integer
 
 if TYPE_CHECKING:
@@ -25,11 +26,7 @@ if TYPE_CHECKING:
 
 
 def _finish(
-    db: sqlite3.Connection,
-    intent: Deletion,
-    outcome: str,
-    reason: str,
-    at: int,
+    db: sqlite3.Connection, intent: Deletion, outcome: str, reason: str, at: int
 ) -> None:
     """Resolve only the current committed debit; preserve every prior risk."""
     updated = db.execute(
@@ -67,7 +64,8 @@ def record_reply(
     if debit.ordinal != intent.spent:
         message = "Reply does not match the current deletion try"
         raise StateError(message)
-    outcome = classify(intent, report)
+    outcome = verdict(db, intent, report)
+    note_listed(db, report.listing, at)
     if not intent.in_flight and repeat_reply(db, debit, outcome, report.reply):
         return
     intent.require_pending()
@@ -90,7 +88,9 @@ def reconcile_delete(
     scope.require(intent.op_id)
     intent.require_pending()
     intent.check_target(check)
-    if check.presence is Presence.ABSENT:
+    note_listed(db, check, at)
+    held = sends_first(db, check.identity, check.kind)
+    if check.presence is Presence.ABSENT and not held:
         observe_absence(scope, proof, check, at)
-    elif check.presence is Presence.LIVE and intent.in_flight:
+    elif check.presence is not Presence.UNKNOWN and intent.in_flight:
         _finish(db, intent, "uncertain", "interrupted", at)

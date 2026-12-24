@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core import rental_charge_observe as watch
+from compute_ops.core.rental_charge_unsettled import judged
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.exposure import ExposureScope
@@ -93,5 +94,6 @@ def assess(owner: WriterLock, req: Request) -> Assessment:
         batch = watch.observe_facts(req.resolve, local, fresh, req.prices)
         _same(local_evidence(root).observed, local.observed)
         watch.require_not_resumable(batch)
+        batch = judged(owner.root, batch)
         seen.update((item.fact.key, item) for item in batch)
         _settle_gone(owner, req, batch)

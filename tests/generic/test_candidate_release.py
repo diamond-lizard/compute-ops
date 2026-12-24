@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check that a standing candidate blocks both release paths, with make pytest.
-"""A live or unreadable candidate refuses at the first check and under the lock."""
+"""A candidate that stands only under the lock was never part of the answer."""
 
 from typing import TYPE_CHECKING
 
@@ -19,20 +19,19 @@ if TYPE_CHECKING:
     from candidate_support import Held
 
 
-@pytest.mark.parametrize("early", [True, False])
 @pytest.mark.parametrize("held", STANDING)
-def test_forget_refuses_a_standing_candidate(
-    tmp_path: Path, held: Held, *, early: bool
+def test_forget_refuses_a_candidate_that_stands_only_after_the_answer(
+    tmp_path: Path, held: Held
 ) -> None:
     bound, attempt = with_candidate(tmp_path)
     access, _ = access_to(bound)
-    lookup = FakeLookup([NONE], held=[held] if early else [NONE, held])
+    lookup = FakeLookup([NONE], held=[NONE, held])
     operator = Operator()
     pattern = r"instance vast:77 (is|could)"
     with pytest.raises(CandidateStandsError, match=pattern) as caught:
         run(access, lookup, attempt.attempt_id, operator.confirmation())
     assert f"give it the exact label {attempt.label}" in str(caught.value)
-    assert (operator.asked, len(lookup.reads)) == ((0, 1) if early else (1, 2))
+    assert (operator.asked, len(lookup.reads)) == (1, 2)
     assert status(bound.root, attempt.attempt_id) is AttemptStatus.UNCLEAR
 
 

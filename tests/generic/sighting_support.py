@@ -4,11 +4,11 @@
 
 import sqlite3
 from contextlib import closing
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from destroy_records import instance
 from state_fixtures import committed, viewed
-from state_support import ACCOUNT
 
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.sightings import record_sighting
@@ -22,16 +22,29 @@ if TYPE_CHECKING:
     from compute_ops.core.state.resources import Resource
 
 
+@dataclass(slots=True)
+class Sighted:
+    """A sight which counts each read reported to it."""
+
+    recorded: bool = False
+    reads: int = 0
+
+    def __call__(self) -> None:
+        """Count one read that returned the instance."""
+        self.reads += 1
+
+
 def seen(place: Site, found: Resource, at: int = 7) -> None:
     """Record that a provider read returned this instance."""
     target = found.target
-    with writer(place.bound.root) as owner, committed(owner, ACCOUNT) as db:
+    bound = place.bound
+    with writer(bound.root) as owner, committed(owner, bound.account) as db:
         record_sighting(db, target.identity, target.kind, at)
 
 
 def seen_instance(place: Site) -> Resource:
     """Record a confirmed rental instance which the provider has shown."""
-    found = instance(place)
+    found = instance(place, unseen=True)
     seen(place, found)
     return found
 

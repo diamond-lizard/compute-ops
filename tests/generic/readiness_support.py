@@ -52,8 +52,10 @@ def account_states(*states: str) -> VastClient:
 
 
 def account_gone() -> VastClient:
-    """Return a client answering, once, that no such instance exists."""
-    return scripted_client(ScriptedTransport([ok('{"instances": null}')]))
+    """Return a client whose detail read and complete listing both omit it."""
+    listing = '{"instances": [], "total_instances": 0, "next_token": null}'
+    answers = [ok('{"instances": null}'), ok(listing)]
+    return scripted_client(ScriptedTransport(answers))
 
 
 def access_to(transport: ScriptedSsh) -> Access:

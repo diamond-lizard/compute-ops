@@ -35,13 +35,24 @@ class LiveMatchError(Exception):
 class CandidateStandsError(Exception):
     """Raised when the attempt's candidate is live, unreadable or contradicted."""
 
-    def __init__(self, stands: CandidateStands, label: str, named: str) -> None:
-        """Name the candidate and its label state; ``named`` adds other facts."""
+    def __init__(
+        self, stands: CandidateStands, label: str, named: str, dismiss: str = ""
+    ) -> None:
+        """Name the candidate and its label state; ``named`` adds other facts.
+
+        ``dismiss`` is the command whose interactive answer can set it aside.
+        """
+        self.stands = stands
         console = f"{stands.candidate.provider.capitalize()} console"
         advice = (
             f". If it is this rental's own {stands.kind.value}, give it the exact "
             f"label {label} in the {console} so that the next check identifies it"
         )
+        if dismiss:
+            advice += (
+                f". If it is not, `{dismiss}` at a terminal offers to dismiss it "
+                f"once the listing is complete"
+            )
         if stands.labelled or stands.contradicted:
             advice = ""
         super().__init__(

@@ -19,6 +19,8 @@ from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from compute_ops.core.state.unseen_instances import UnseenInstance
+
 
 class NothingRecordedError(Exception):
     """Raised when no local record mentions the identifier."""
@@ -46,6 +48,39 @@ class ForgetDeclinedError(Exception):
     def __init__(self) -> None:
         """Refuse with the same plain wording every refusal carries."""
         super().__init__("nothing was confirmed; no record was forgotten")
+
+
+def kept_volume(unseen: UnseenInstance, command: str) -> str | None:
+    """Say what happens to the volume of a forgotten unseen instance.
+
+    Only a volume made for that instance comes with a command to delete it.
+    """
+    if unseen.volume is None:
+        return None
+    volume = f"{unseen.volume.provider}:{unseen.volume.native_id}"
+    if unseen.fresh_volume is None:
+        return f"volume {volume} was attached to it and is kept"
+    return (
+        f"volume {volume} is kept. Once you have checked that the instance is not "
+        f"using it, delete it with '{command} destroy-volume {volume}'"
+    )
+
+
+def describe_unseen(
+    unseen: UnseenInstance, recorded: Sequence[str], command: str
+) -> str:
+    """Return what forgetting an instance the provider never showed risks."""
+    listing = "\n".join(f"  - {item}" for item in recorded)
+    volume = kept_volume(unseen, command)
+    linked = "" if volume is None else f"Linked {volume}.\n"
+    return (
+        f"The provider has never shown {unseen}.\n"
+        "Check the provider's console before agreeing. Not listed proves nothing: "
+        "the instance may still exist and be billing, and forgetting it lets new "
+        f"rentals start.\nForgetting it removes:\n{listing}\n"
+        "Its attempt, ID and label stay on record. Nothing is destroyed.\n"
+        f"{linked}{RESTRICTED_KEY_WARNING}"
+    )
 
 
 def describe(qualified: str, recorded: Sequence[str]) -> str:

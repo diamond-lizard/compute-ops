@@ -13,6 +13,7 @@ from compute_ops.core.destroy_spend import spend
 from compute_ops.core.destroy_tries import Tries
 from compute_ops.core.destruction import require_agreement
 from compute_ops.core.state.bindings import require_proof
+from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.schema import StateError
 
@@ -54,7 +55,9 @@ def destroy(
     anything is shown if given in advance, and must match the preview's reading.
     A target shown as gone has its pending deletion closed, only on evidence
     from a complete listing, without any send, and is then reported gone.
-    Evidence that is unknown sends nothing and changes nothing.
+    Evidence that is unknown sends nothing and changes nothing. An unseen
+    instance is sent to even when unlisted, and raises ``UnseenPendingError``
+    unless a read shows it.
     """
     seen = require_read(preview)
     if (seen.identity, seen.kind) != (target.identity, target.kind):
@@ -64,6 +67,8 @@ def destroy(
         proof = require_proof(access.verify())
         require_bound(access.root, proof, target, preview)
         check = known(target, port.observe(target, inventory=preview.absent))
+        if preview.unlisted and check.presence is Presence.ABSENT:
+            check = known(target, port.observe(target, inventory=True))
         try:
             gone = is_gone(target, preview, check)
         except TargetGoneError:
@@ -74,7 +79,7 @@ def destroy(
         tries = Tries(port, access, owner, proof, target, plan.budget, plan.sleep)
         intent, check = start(tries, check, preview.recovery, plan.confirmation)
         try:
-            spend(tries, intent, check)
+            spend(tries, intent, check, closing=preview.absent)
         finally:
             tries.release(intent.op_id)
         dispose_pin(owner, proof, target.identity, target.kind, access.clock())

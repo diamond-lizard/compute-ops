@@ -88,7 +88,8 @@ def destroy(
 
     Running work informs the answer and never overrides it. Advance consent is
     refused while a recovery is pending. A target the account does not list
-    raises ``TargetGoneError``.
+    raises ``TargetGoneError``, except an instance never yet shown, which is
+    sent to and raises ``UnseenPendingError``.
     """
     access = session.state
     preview = _preview(session, access, target, policy.running_work)

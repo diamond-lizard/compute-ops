@@ -15,11 +15,8 @@ from compute_ops.core.progress_preference import (
 from compute_ops.core.readiness_checks import check_once
 from compute_ops.core.readiness_deadlines import Deadline
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
-from compute_ops.providers.vast.instance_states import (
-    RUNNING,
-    InstanceAbsentError,
-    observed,
-)
+from compute_ops.providers.vast.forget_absence import not_shown
+from compute_ops.providers.vast.instance_states import RUNNING, observed
 
 if TYPE_CHECKING:
     from compute_ops.core.instance_access import Access
@@ -30,11 +27,12 @@ HEARTBEAT_SECONDS = 60.0
 
 
 def wait_until_ready(client: VastClient, access: Access, waiting: Waiting) -> None:
-    """Wait until the instance answers.
+    """Wait until the instance, which a read has already shown, answers.
 
     Raises rather than returning on every other outcome: a key that was
-    refused once the instance itself was up, a host key that has changed, or
-    a boot that simply never finished inside its bound.
+    refused once the instance itself was up, a host key that has changed, an
+    instance that a detail read and a complete listing both omit, or a boot
+    that simply never finished inside its bound.
     """
     poll_until_ready(client, access, waiting)
 
@@ -65,7 +63,8 @@ def poll_until_ready(client: VastClient, access: Access, waiting: Waiting) -> No
         if deadline.expired():
             break
         if report is None:
-            raise InstanceAbsentError(vast_id)
+            detail = not_shown(client, vast_id)
+            continue
         state, message = report
         elapsed = mmss(waiting.clock() - started)
         frame = f"[{elapsed} / {mmss(waiting.timeout_seconds)}]"

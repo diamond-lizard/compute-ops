@@ -57,7 +57,7 @@ class ReadinessPorts:
     waiting: Waiting
     volumes: VolumeObserver
     guest: GuestObserver
-    resolve: Callable[[], SshTarget]
+    resolve: Callable[[float], SshTarget]  # given the seconds it may take
 
 
 @dataclass(slots=True)

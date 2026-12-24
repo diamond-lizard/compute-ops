@@ -24,7 +24,12 @@ _HELP = """Discard one local record that the account no longer backs.
 
 Give exactly one selector. A resource is forgotten only when a complete listing
 shows it absent. An attempt is released only when no resource carries its
-label; its request may still succeed later and bill. Nothing is destroyed.
+label; its request may still succeed later and bill. Nothing is destroyed then,
+but a later rental may automatically delete the new volume of that attempt's
+rental. --attempt may ask you to dismiss a saved instance ID; a wrong answer can
+leave an untracked instance billing.
+Forgetting an instance the provider has never shown proves nothing about it:
+check the Vast console first, as it may still exist and bill.
 Confirmation is asked at a terminal; there is no --yes. An API key with
 restricted permissions can hide resources, so a resource can look absent while
 it still bills: if unsure, confirm in the Vast console first.

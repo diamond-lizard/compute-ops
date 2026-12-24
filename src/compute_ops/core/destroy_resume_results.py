@@ -17,7 +17,6 @@ if TYPE_CHECKING:
     from compute_ops.core.deletion_port import DeletionPort, Target
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
-
 BILLING = "it may still exist and be billing"
 
 
@@ -32,6 +31,7 @@ class Status(StrEnum):
     UNRESOLVED = "unresolved"
     ACCOUNT = "account"
     BLOCKED = "blocked"
+    UNSEEN = "unseen"
 
 
 @dataclass(frozen=True, slots=True)

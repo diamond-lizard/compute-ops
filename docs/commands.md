@@ -72,6 +72,7 @@ A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines
 
 - `init-config`, `search`, `setup-check`, `status`, `reconcile` and `backup-state` ask nothing.
 - `forget`, `adopt`, `record-host-key`, `migrate-state` and `restore-state` accept only a terminal answer. They have no `--yes`.
+- `destroy-instance` on an instance Vast has [never shown](state-and-recovery.md#seen-instances) sends the delete although it is not listed, then exits 1 because the instance stays pending.
 - `destroy-instance` and `destroy-volume` show what would be lost. `--yes` confirms in advance, except while a restoration recovery is pending.
 - `rent-instance --yes` consents to the rental only. It never acknowledges outstanding charges, chooses to retry an unresolved creation, or answers the question that creates local state.
 
@@ -87,7 +88,7 @@ Use one state directory for one account. Separate directories share no lock, rec
 
 - Provider resources bill according to the provider's terms whether or not this tool knows about them.
 - Destroying an instance does not destroy a volume.
-- `forget` removes local records only. A forgotten creation request may still succeed later and bill.
+- `forget` removes local records only. A forgotten creation request may still succeed later and bill. Releasing an attempt destroys nothing then, but a later rental may automatically delete that rental's new volume. `forget --attempt` can also ask you to dismiss a saved instance ID that is not proven to be the rental's; a wrong answer can leave an untracked instance billing (see [state and recovery](state-and-recovery.md#unresolved-evidence)).
 - `restore-state` and `backup-state` change nothing at the provider.
 - A search result reserves nothing, and its price may differ later.
 - A rental spends money. A failed or interrupted one can leave resources running.

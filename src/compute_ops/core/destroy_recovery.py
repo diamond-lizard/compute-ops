@@ -78,7 +78,7 @@ def start(
         check = replace(check, interactive_at=seen)
     if pending is not None:
         resume(owner, choice, pending.op_id)
-        if recovering and check.presence is Presence.LIVE:
+        if recovering and (check.presence is Presence.LIVE or tries.unseen()):
             return renewed(tries, pending, check)
         return pending, check
     if tries.budget is None:
