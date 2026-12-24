@@ -9,7 +9,8 @@ from compute_ops.providers.base.provider_inventory import VerificationLevel
 from compute_ops.providers.base.provider_mount_identity import IdentityResult
 from compute_ops.providers.base.provider_observation import Inconclusive
 from compute_ops.providers.vast.checked_target import literal_target
-from compute_ops.providers.vast.startup_wait import startup_record
+from compute_ops.providers.vast.reported_terms import reported_terms
+from compute_ops.providers.vast.startup_record import startup_record
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -54,13 +55,15 @@ def pending_target(
     Also None while the instance is not visible; see ``startup_record``.
 
     The record must be this instance's, read for the proven account; ``seen`` is
-    called once it is. A field that is present must be a literal, as
-    ``fresh_target`` requires (a text port is refused); any other flaw is refused.
+    called once it is, and only then passes on the terms the record reports. A
+    field that is present must be a literal, as ``fresh_target`` requires (a text
+    port is refused); any other flaw is refused.
     """
     record = startup_record(client, instance, proof, sighted=seen.recorded)
     if record is None:
         return None
     seen()
+    seen.report(reported_terms(record))
     host, port = record.get("ssh_host"), record.get("ssh_port")
     if host is not None and port is not None:
         return literal_target(key, instance, record)

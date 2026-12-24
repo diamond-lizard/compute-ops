@@ -8,6 +8,7 @@ from fake_ssh import ScriptedSsh, ready, unreachable
 from fake_transport import ScriptedTransport, ok
 from fake_waiting import FakeClock, instant_waiting
 from readiness_support import access_to, account
+from unheeded_support import unheeded
 
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.providers.vast.readiness import wait_until_ready
@@ -56,17 +57,16 @@ def test_an_instance_is_waited_for_only_until_it_answers(
 ) -> None:
     clock = FakeClock()
     transport = ScriptedSsh(probes)
-    wait_until_ready(account(), access_to(transport), instant_waiting(clock))
+    wait_until_ready(account(), access_to(transport), instant_waiting(clock), unheeded)
     assert clock.slept == slept
 
 
 def test_an_instance_that_never_answers_gives_up_saying_what_it_saw() -> None:
     clock = FakeClock()
     transport = ScriptedSsh([unreachable()])
+    waiting = instant_waiting(clock, timeout=30.0)
     with pytest.raises(InstanceNeverReadyError) as raised:
-        wait_until_ready(
-            account(), access_to(transport), instant_waiting(clock, timeout=30.0)
-        )
+        wait_until_ready(account(), access_to(transport), waiting, unheeded)
     assert "Connection refused" in str(raised.value)
     assert "left running" not in str(raised.value)
     assert "vast:4242" in str(raised.value)
@@ -75,10 +75,9 @@ def test_an_instance_that_never_answers_gives_up_saying_what_it_saw() -> None:
 def test_the_wait_never_runs_past_its_bound() -> None:
     clock = FakeClock()
     transport = ScriptedSsh([unreachable()])
+    waiting = instant_waiting(clock, timeout=25.0)
     with pytest.raises(InstanceNeverReadyError):
-        wait_until_ready(
-            account(), access_to(transport), instant_waiting(clock, timeout=25.0)
-        )
+        wait_until_ready(account(), access_to(transport), waiting, unheeded)
     assert clock.slept == [10.0, 10.0, 5.0]
     assert clock.now == 1025.0
 
@@ -89,5 +88,7 @@ def test_a_slow_answer_after_the_bound_is_never_acted_on(*, slow_ssh: bool) -> N
     status = account() if slow_ssh else scripted_client(SlowStatus(clock, 40.0))
     ssh = Slow(clock, 40.0) if slow_ssh else ScriptedSsh()
     with pytest.raises(InstanceNeverReadyError) as raised:
-        wait_until_ready(status, access_to(ssh), instant_waiting(clock, timeout=30.0))
+        wait_until_ready(
+            status, access_to(ssh), instant_waiting(clock, timeout=30.0), unheeded
+        )
     assert ("only after the deadline" in str(raised.value)) is slow_ssh

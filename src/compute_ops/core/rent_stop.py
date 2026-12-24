@@ -53,7 +53,7 @@ def settle(args: Arguments, delivery: Delivery) -> RentResult:
     access, request, ports, askers = args
     if delivery.status is Delivered.READY:
         return RentResult(Status.RENTED, "The rental is ready.", delivery)
-    text = failure_text(delivery)
+    text = "\n".join([failure_text(delivery), *delivery.terms_lines()])
     ticket = None if delivery.cleanup is None else delivery.cleanup.ticket
     if ticket is None:
         return RentResult(Status.FOLLOW_UP, text, delivery)

@@ -11,7 +11,7 @@ from compute_ops.core.native_ids import NativeIdError, native_number
 from compute_ops.core.state.terms import InstanceTerms
 
 if TYPE_CHECKING:
-    from compute_ops.core.rent_delivery_types import InstanceOrder
+    from compute_ops.core.rent_orders import InstanceOrder
     from compute_ops.providers.base.identity import ResourceId
 
 

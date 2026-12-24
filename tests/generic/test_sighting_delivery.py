@@ -15,6 +15,7 @@ from rental_selection_terms_support import ASK
 from sighting_support import seen_ids, sightings
 from state_fixtures import bind
 from test_rent_delivery import go
+from unheeded_support import unheeded
 
 from compute_ops.core.rent_delivery_types import Status
 from compute_ops.core.rental_run import RentalRun
@@ -53,7 +54,7 @@ def test_the_startup_sighting_is_committed_once(tmp_path: Path) -> None:
             seen()
             return target_of(resource)
 
-        sighting(run, twice, found)(instant_waiting(FakeClock()))
+        sighting(run, twice, found, unheeded)(instant_waiting(FakeClock()))
     assert sightings(bound.root) == [(50, "9")]
     assert run.clock() == 51
 
@@ -64,7 +65,7 @@ def test_a_failed_first_sighting_propagates_and_is_retried(tmp_path: Path) -> No
         found = execution.confirm("9")
         run = RentalRun(execution.owner, bound.account, Ticks(50), execution.attempt)
         execution.finish()
-        sighting(run, _refused_twice, found)(instant_waiting(FakeClock()))
+        sighting(run, _refused_twice, found, unheeded)(instant_waiting(FakeClock()))
     assert sightings(bound.root) == []
 
 

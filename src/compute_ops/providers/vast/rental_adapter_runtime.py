@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.create_attempt_types import Unidentified
-    from compute_ops.core.rent_delivery_types import InstanceOrder, VolumeOrder
+    from compute_ops.core.rent_orders import InstanceOrder, VolumeOrder
     from compute_ops.core.state_access import StateAccess
     from compute_ops.providers.base.verified_account import VerifiedAccount
     from compute_ops.providers.vast.checked_connection import AccountVerifier

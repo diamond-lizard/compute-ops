@@ -37,6 +37,7 @@ def _handoff(delivery: Delivery) -> str:
     ]
     if facts.volume is not None:
         lines.append("Destroying the instance does not delete the volume.")
+    lines += delivery.terms_lines()
     return "\n".join(lines)
 
 

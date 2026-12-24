@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from compute_ops.core.instance_access import Access
     from compute_ops.core.openssh_options import HostKeyTrust
     from compute_ops.core.rental_sighting import Sight
+    from compute_ops.core.reported_terms import Report
     from compute_ops.core.state.pin_files import Reader
     from compute_ops.core.state.resources import Resource
     from compute_ops.core.waiting import Waiting
@@ -41,7 +42,9 @@ class Reach:
     runner: CommandRunner
     reader: Reader
 
-    def target(self, resource: Resource, waiting: Waiting | None = None) -> SshTarget:
+    def target(
+        self, resource: Resource, report: Report, waiting: Waiting | None = None
+    ) -> SshTarget:
         """Read the exact instance now, on the freshly verified bound account.
 
         It has been seen by now, so one read that misses it is not enough: it is
@@ -49,7 +52,7 @@ class Reach:
         """
         run, ref = self.runtime, resource.target.identity
         limits = waiting or self.waiting
-        return seen_target(run.client, self.key, ref, run.fresh, limits)
+        return seen_target(run.client, self.key, ref, run.fresh, limits, report=report)
 
     def pending(self, resource: Resource, seen: Sight, waiting: Waiting) -> SshTarget:
         """Wait for the instance's endpoint, telling ``seen`` once a read has it."""
@@ -62,9 +65,11 @@ class Reach:
 
         return wait_for_target(look, ref, waiting)
 
-    def _startup(self, resource: Resource, access: Access, waiting: Waiting) -> None:
+    def _startup(
+        self, resource: Resource, report: Report, access: Access, waiting: Waiting
+    ) -> None:
         stage = Deadline(waiting.timeout_seconds, waiting.clock)
-        if self.target(resource, waiting) != access.target:
+        if self.target(resource, report, waiting) != access.target:
             message = "The instance endpoint is not the one being bootstrapped"
             raise UnverifiedPinError(message)
         left = stage.remaining()
@@ -73,17 +78,19 @@ class Reach:
             raise InstanceNeverReadyError(access.instance, stage.seconds, detail)
         quiet = replace(waiting, progress=ProgressPreference(wanted=False))
         wait = replace(quiet, timeout_seconds=left)
-        classified(lambda: wait_until_ready(self.runtime.client, access, wait))
+        classified(lambda: wait_until_ready(self.runtime.client, access, wait, report))
 
-    def ports(self, resource: Resource) -> ReadinessPorts:
+    def ports(self, resource: Resource, report: Report) -> ReadinessPorts:
         """Return the readiness ports bound to this created instance alone."""
 
         def transport(path: Path, trust: HostKeyTrust) -> OpenSshTransport:
             return OpenSshTransport(path, self.runner, trust=trust)
 
         def now(left: float) -> SshTarget:
-            return self.target(resource, replace(self.waiting, timeout_seconds=left))
+            limits = replace(self.waiting, timeout_seconds=left)
+            return self.target(resource, report, limits)
 
-        boot = BootstrapPorts(transport, partial(self._startup, resource), self.reader)
+        startup = partial(self._startup, resource, report)
+        boot = BootstrapPorts(transport, startup, self.reader)
         none = Unproven()
         return ReadinessPorts(boot, self.waiting, none, none, now)

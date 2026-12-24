@@ -20,28 +20,24 @@ from compute_ops.providers.vast.instance_states import RUNNING, observed
 
 if TYPE_CHECKING:
     from compute_ops.core.instance_access import Access
+    from compute_ops.core.reported_terms import Report
     from compute_ops.core.waiting import Waiting
     from compute_ops.providers.vast.vast_client import VastClient
 
 HEARTBEAT_SECONDS = 60.0
 
 
-def wait_until_ready(client: VastClient, access: Access, waiting: Waiting) -> None:
+def wait_until_ready(
+    client: VastClient, access: Access, waiting: Waiting, heard: Report
+) -> None:
     """Wait until the instance, which a read has already shown, answers.
 
     Raises rather than returning on every other outcome: a key that was
     refused once the instance itself was up, a host key that has changed, an
     instance that a detail read and a complete listing both omit, or a boot
-    that simply never finished inside its bound.
-    """
-    poll_until_ready(client, access, waiting)
-
-
-def poll_until_ready(client: VastClient, access: Access, waiting: Waiting) -> None:
-    """Look, wait, and look again until the instance answers or time runs out.
-
-    Pacing comes before each look, so the first look is immediate and no look
-    starts, or is acted on, once the deadline has passed.
+    that simply never finished inside its bound. Pacing comes before each look,
+    so the first look is immediate and no look starts, or is acted on, once the
+    deadline has passed. ``heard`` is told the terms each look reports.
     """
     vast_id = native_number(access.instance.native_id)
     deadline = Deadline(waiting.timeout_seconds, waiting.clock)
@@ -59,7 +55,7 @@ def poll_until_ready(client: VastClient, access: Access, waiting: Waiting) -> No
         if deadline.expired():
             break
         last = waiting.clock()
-        report = observed(client, vast_id)
+        report = observed(client, vast_id, heard)
         if deadline.expired():
             break
         if report is None:

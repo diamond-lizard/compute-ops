@@ -11,7 +11,7 @@ from rental_selection_terms_support import ASK, held
 from vast_rental_adapter_support import Rig
 from vast_rental_wire_support import ROOM
 
-from compute_ops.core.rent_delivery_types import InstanceOrder
+from compute_ops.core.rent_orders import InstanceOrder
 from compute_ops.core.rental_selection_types import Refusal, SelectionError
 from compute_ops.core.state.attempts import Attempt, AttemptStatus
 from compute_ops.providers.base.identity import ResourceId

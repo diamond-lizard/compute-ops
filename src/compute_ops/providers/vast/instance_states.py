@@ -8,9 +8,11 @@ than to have this layer judge any report a dead end.
 
 from typing import TYPE_CHECKING
 
+from compute_ops.providers.vast.reported_terms import reported_terms
 from compute_ops.providers.vast.vast_instances import get_instance
 
 if TYPE_CHECKING:
+    from compute_ops.core.reported_terms import Report
     from compute_ops.providers.vast.vast_client import VastClient
     from compute_ops.providers.vast.vast_payloads import Record
 
@@ -65,13 +67,18 @@ def status_message(instance: Record) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
-def observed(client: VastClient, instance_vast_id: int) -> tuple[str, str] | None:
+def observed(
+    client: VastClient, instance_vast_id: int, heard: Report
+) -> tuple[str, str] | None:
     """Return vast.ai's state label and activity message, or None if absent.
 
     Nothing here decides what a state means: the wait this feeds shows both
-    values as they change and lets the passage of time make the call.
+    values as they change and lets the passage of time make the call. ``heard``
+    is told the terms only of a record that names this instance.
     """
     instance = get_instance(client, instance_vast_id)
     if instance is None:
         return None
+    if instance.get("id") == instance_vast_id:
+        heard(reported_terms(instance))
     return reported_state(instance), status_message(instance)
