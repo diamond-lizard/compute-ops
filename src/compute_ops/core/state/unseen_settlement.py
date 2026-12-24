@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.cleanup import record_disappearance
+from compute_ops.core.state.cleanup_end import end_cleanup
 from compute_ops.core.state.delete_evidence import classify
 from compute_ops.core.state.deletion_types import DeleteOutcome
 from compute_ops.core.state.schema import StateError
@@ -41,27 +42,11 @@ def _abandon_cleanup(scope: Coverage, attempt_id: str, at: int) -> None:
     Nothing is cleaned up automatically afterwards, its volume included.
     """
     db = scope.db
-    op_id, policy = db.execute(
-        "SELECT a.op_id, r.cleanup_policy FROM attempt a "
-        "JOIN rental r ON r.op_id = a.op_id WHERE a.attempt_id = ?",
-        (attempt_id,),
-    ).fetchone()
-    pending = policy in ("eligible", "required")
-    if pending:
+    op_id = db.execute(
+        "SELECT op_id FROM attempt WHERE attempt_id = ?", (attempt_id,)
+    ).fetchone()[0]
+    if end_cleanup(db, op_id, at):
         scope.require(op_id)
-    db.execute(
-        "UPDATE rental SET cleanup_policy = CASE cleanup_policy WHEN 'retired' "
-        "THEN 'retired' ELSE 'settled' END, volume_cleanup = CASE WHEN "
-        "volume_cleanup IN ('conditional', 'required') THEN 'settled' "
-        "ELSE volume_cleanup END, retry_attempt_id = NULL WHERE op_id = ?",
-        (op_id,),
-    )
-    if pending:
-        db.execute(
-            "UPDATE operation SET stage = 'completion', disposition = 'failed', "
-            "changed_at = ?, ended_at = ? WHERE op_id = ?",
-            (at, at, op_id),
-        )
 
 
 def record_outcome(

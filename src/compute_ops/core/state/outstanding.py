@@ -6,7 +6,10 @@ from enum import Enum, auto
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.cleanup_state import Cleanup, cleanup_state
+from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unlisted_sends import awaits_absence
+from compute_ops.core.state.volume_owner import made_for
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
@@ -43,6 +46,21 @@ def _include_rental(work: Cleanup, targets: dict[Target, Obligation]) -> None:
             targets[volume] = Obligation.RESUME
 
 
+def _held_by_acknowledged(db: sqlite3.Connection, key: Target) -> bool:
+    """Say whether a volume waits for an instance whose delete was acknowledged.
+
+    While that instance is listed its volume cannot be deleted, so only the
+    usual acknowledgement is asked for.
+    """
+    if key[1] is not ResourceKind.VOLUME:
+        return False
+    found = made_for(db, key[0])
+    if found is None or found.instance is None:
+        return False
+    listed = TargetCheck(found.instance, ResourceKind.INSTANCE, Presence.LIVE)
+    return awaits_absence(db, listed)
+
+
 def outstanding(db: sqlite3.Connection) -> dict[Target, Obligation]:
     """Group by exact target, never allowing an old refusal to mask pending work."""
     deletes = db.execute(
@@ -66,4 +84,7 @@ def outstanding(db: sqlite3.Connection) -> dict[Target, Obligation]:
             message = "Recover the outstanding rental before spending again"
             raise StateError(message)
         _include_rental(cleanup_state(db, op_id), targets)
+    for key, duty in targets.items():
+        if duty is Obligation.RESUME and _held_by_acknowledged(db, key):
+            targets[key] = Obligation.DISCLOSE
     return targets

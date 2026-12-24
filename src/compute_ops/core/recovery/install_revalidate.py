@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 
 def _changed(before: Outgoing, after: Outgoing, admitted: Admitted) -> StoppedError:
-    found = compare(after.exposure, admitted.incoming)
+    found = compare(after.exposure, admitted.incoming, admitted.ended)
     if found.blocked:
         difference = Difference.BLOCKER
     elif after.exposure.recovery != before.exposure.recovery:

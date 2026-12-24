@@ -72,6 +72,14 @@ class Observer(Protocol):
 class DeletionPort(Observer, Protocol):
     """An observer that can also send one deletion request."""
 
+    def survey(self, instance: Target | None, label: str) -> Presence:
+        """Read one complete instance listing for this ID, if known, and label.
+
+        LIVE if either is listed, ABSENT if neither is, and UNKNOWN if the
+        listing fails or is incomplete.
+        """
+        ...
+
     def send(self, target: Target) -> Sent:
         """Send exactly one request with no retry and report its single reply."""
         ...

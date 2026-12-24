@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.adoption_lookup import Candidate, classify
+from compute_ops.core.state.adoption_past import kept_volumes
 from compute_ops.core.state.bindings import verify_account
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
 
     from compute_ops.core.state.resources import Target
     from compute_ops.core.state.transactions import Stamp
+    from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
@@ -39,3 +41,9 @@ def read_local(
         recovery = pending_recovery(db)
         current = None if recovery is None else recovery.current
         return Local(stamp(db), current, found)
+
+
+def read_volumes(root: Path, target: Target) -> tuple[ResourceId, ...]:
+    """Name the volumes kept with this instance, as the state has them now."""
+    with installation(root) as tree, snapshot(tree) as db:
+        return kept_volumes(db, target)

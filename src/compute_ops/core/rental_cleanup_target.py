@@ -12,10 +12,9 @@ from compute_ops.core import rental_cleanup_send as out
 from compute_ops.core.candidate_evidence import detail
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import Status
+from compute_ops.core.rental_cleanup_open import open_intent
 from compute_ops.core.state import operation_effects as effects
-from compute_ops.core.state.cleanup_intent import authorize_cleanup
 from compute_ops.core.state.deletion_types import NegativeLookup, TargetCheck
-from compute_ops.core.state.operation_steps import step
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.provider_observation import CompleteNegative
@@ -64,9 +63,7 @@ def _try(
         return bound
     check, choice = bound
     if intent is None:
-        with step(c.run.owner, choice, work.op_id) as db:
-            authorize_cleanup(db, c.run.proof, work.op_id, check, choice.at)
-        return out.Turn.AGAIN
+        return open_intent(c, work, (check, choice), found)
     if intent.in_flight:
         return out.record(c, effects.Recheck(intent.delete_id, check))
     return after.send(c, intent, check, choice, found)

@@ -28,6 +28,12 @@ def _summary(request: AdoptRequest, result: AdoptionResult) -> list[str]:
     lines = [f"Recorded {kind} {target} ({result.disposition.value})."]
     if result.gaps:
         lines.append(f"Missing evidence: {', '.join(result.gaps)}.")
+    for volume in result.volumes:
+        name = f"{volume.provider}:{volume.native_id}"
+        lines.append(
+            f"Volume {name} is kept and keeps billing; no further delete is sent for "
+            f"it automatically. To delete it, run `{command} destroy-volume {name}`."
+        )
     if request.kind is ResourceKind.INSTANCE:
         lines.append(f"To connect, run `{command} record-host-key {target}`.")
     lines.append(f"Inspect charges with `{command} status --all --charges`.")

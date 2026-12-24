@@ -17,7 +17,7 @@ from compute_ops.core.recovery.preflight_resources import read_resources
 from compute_ops.core.recovery.preflight_types import Exposure
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.sqlite_scope import StateConnection
-from compute_ops.core.state.unseen_queries import PRESENT, UNSEEN
+from compute_ops.core.state.unseen_queries import CREATED, UNSHOWN
 
 if TYPE_CHECKING:
     import sqlite3
@@ -37,14 +37,15 @@ def require_reader(db: sqlite3.Connection) -> StateConnection:
 
 
 def capture_exposure(
-    db: sqlite3.Connection, path: Path, instances: str = UNSEEN
+    db: sqlite3.Connection, path: Path, instances: str = UNSHOWN
 ) -> Exposure:
     """Read what the snapshot shows and name, per part, what it could not.
 
     ``creates`` holds unresolved attempts and those of the ``instances`` query,
-    by default the unseen ones. ``path`` is only the label gaps carry. An
-    incompatible catalog or foreign identity reads nothing; otherwise a bad row
-    never hides readable ones, and unreadable attempts stay typed blockers.
+    by default the never seen ones, forgotten ones included. ``path`` is only the
+    label gaps carry. An incompatible catalog or foreign identity reads nothing;
+    otherwise a bad row never hides readable ones, and unreadable attempts stay
+    typed blockers.
     """
     marker = require_reader(db).installation_id
     gaps = Gaps(path)
@@ -73,13 +74,13 @@ def capture_exposure(
 def capture_incoming(db: sqlite3.Connection, path: Path) -> Exposure:
     """Read a verified private copy and refuse anything not fully readable.
 
-    Its ``creates`` also hold every instance still present, seen or not: either
-    preserves the record of one the outgoing state has never seen.
+    Its ``creates`` also hold every instance not proven gone, seen or not: each
+    preserves one the outgoing state has never seen.
     """
     if require_reader(db).installation_id is not None:
         message = "Incoming evidence must come from a private copy, not live state"
         raise StateError(message)
-    exposure = capture_exposure(db, path, PRESENT)
+    exposure = capture_exposure(db, path, CREATED)
     if exposure.gaps or exposure.unreadable_creates:
         message = "Incoming snapshot cannot be fully read; choose a verified backup"
         raise StateError(message)

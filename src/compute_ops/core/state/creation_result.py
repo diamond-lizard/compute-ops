@@ -5,7 +5,8 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.state.adoption_lookup import require_complete_label
+from compute_ops.core.state.adoption_past import listed_again
+from compute_ops.core.state.adoption_unresolved import require_complete_label
 from compute_ops.core.state.attempts import Attempt, authorize
 from compute_ops.core.state.cleanup_progress import advance_failure
 from compute_ops.core.state.cleanup_state import cleanup_state
@@ -68,7 +69,9 @@ def adopt_manual(
     if conflict:
         message = "Resolve the linked attempt before manual adoption"
         raise StateError(message)
-    return insert_resource(db, observation, Provenance.MANUAL, None)
+    saved = insert_resource(db, observation, Provenance.MANUAL, None)
+    listed_again(db, target, observation.at)
+    return saved
 
 
 def advance_creation(

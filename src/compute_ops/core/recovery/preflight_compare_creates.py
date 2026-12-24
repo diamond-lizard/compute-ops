@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Decide whether an incoming attempt preserves an unresolved or unseen create.
+# Decide whether an incoming attempt preserves an unresolved or never seen create.
 """Only the exact local attempt ID and every durable fact together preserve it."""
 
 from typing import TYPE_CHECKING, Final
@@ -49,12 +49,30 @@ def differences(old: CreateExposure, new: CreateExposure) -> tuple[Field, ...]:
     return tuple(field for field, equal in same if not equal)
 
 
-def _lost(old: CreateExposure, found: CreateExposure | None) -> LostCreate | None:
-    """Report the loss, or None when the incoming create keeps every fact."""
+def _recorded(exposure: Exposure) -> frozenset[str | None]:
+    """Name the attempts whose resource the state still records."""
+    return frozenset(item.attempt_id for item in exposure.resources)
+
+
+def _lost(
+    old: CreateExposure, found: CreateExposure | None, recorded: tuple[bool, bool]
+) -> LostCreate | None:
+    """Report the loss, or None when the incoming create keeps every fact.
+
+    ``recorded`` says whether the outgoing and the incoming state have a record
+    of the attempt's resource. A confirmed create without one was forgotten: the
+    incoming state may hold it either way, but one still recorded must stay so.
+    """
+    was, stays = recorded
+    forgotten = old.attempt.status is AttemptStatus.CONFIRMED and not was
     if found is None:
-        return LostCreate(old=old, found=None, differs=())
+        return LostCreate(old=old, found=None, differs=(), forgotten=forgotten)
     differs = differences(old, found)
-    return LostCreate(old=old, found=found, differs=differs) if differs else None
+    if old.attempt.status is AttemptStatus.CONFIRMED and was and not stays:
+        differs = (*differs, Field.RECORD)
+    if not differs:
+        return None
+    return LostCreate(old=old, found=found, differs=differs, forgotten=forgotten)
 
 
 def lost_creates(outgoing: Exposure, incoming: Exposure) -> tuple[LostCreate, ...]:
@@ -67,5 +85,10 @@ def lost_creates(outgoing: Exposure, incoming: Exposure) -> tuple[LostCreate, ..
     if not outgoing.creates:
         return ()
     index = {c.attempt.attempt_id: c for c in incoming.creates}
-    judged = (_lost(c, index.get(c.attempt.attempt_id)) for c in outgoing.creates)
+    was, stays = _recorded(outgoing), _recorded(incoming)
+    judged = (
+        _lost(c, index.get(ident), (ident in was, ident in stays))
+        for c in outgoing.creates
+        for ident in (c.attempt.attempt_id,)
+    )
     return tuple(lost for lost in judged if lost is not None)

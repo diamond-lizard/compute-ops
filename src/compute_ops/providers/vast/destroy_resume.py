@@ -39,6 +39,10 @@ class ResumePort:
         except VastApiError:
             return Presence.UNKNOWN
 
+    def survey(self, instance: Target | None, label: str) -> Presence:
+        """Survey through the plain port, which already answers a failed read."""
+        return self.inner.survey(instance, label)
+
     def send(self, target: Target) -> Sent:
         """Send once through the plain port."""
         return self.inner.send(target)

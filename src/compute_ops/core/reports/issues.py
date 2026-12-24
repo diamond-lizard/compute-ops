@@ -24,6 +24,7 @@ class IssueType(StrEnum):
     INTERRUPTED_OPERATION = "interrupted_operation"
     ORPHANED_HOST_KEY = "orphaned_host_key"
     UNSEEN_INSTANCE = "unseen_instance"
+    RETURNED_INSTANCE = "returned_instance"
 
 
 @dataclass(frozen=True, slots=True)

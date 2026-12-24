@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.destroy_resume import resume_interrupted
-from compute_ops.core.rent_report import Prior, blockers, prior_lines
-from compute_ops.core.rent_stop import refused
+from compute_ops.core.rent_report import Prior, blockers
+from compute_ops.core.rent_returned import check_returned
+from compute_ops.core.rent_stop import refused, with_prior
 from compute_ops.core.rent_terms import agreed_terms
 from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.rent_unseen import look_for_unseen, pending_unseen, unseen_stops
@@ -29,12 +30,16 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class Preview:
-    """The terms shown, the exact first quote and the assessment answered."""
+    """The terms shown, the exact first quote and the assessment answered.
+
+    ``notes`` are warnings to show before consent, which block nothing.
+    """
 
     prepared: PreparedRental
     first: Quote
     assessment: Assessment
     prior: Prior
+    notes: tuple[str, ...] = ()
 
 
 def validate(access: StateAccess, ports: Preflight, request: RentRequest) -> None:
@@ -60,17 +65,23 @@ def prepare(
     Settling a vanished target moves the local stamp, so the terms are
     rechecked until they agree. A later refusal is blocked with that work.
     Unseen instances are looked for first; any pending or just seen one stops
-    the rental after the earlier work.
+    the rental after the earlier work. So does any listed instance which state
+    recorded as gone or let go of, or a listing which cannot show that; these
+    are named beside whatever else blocks the run.
     """
     begin(access.root)
-    verified_account(access.root, ports.selection.check_access, ports.selection.name)
+    check, name = ports.selection.check_access, ports.selection.name
+    proof = verified_account(access.root, check, name)
     unseen = look_for_unseen(owner, access, ports.resolve)
     prior = earlier(owner, access, ports)
     stops = unseen_stops(unseen, pending_unseen(owner.root))
-    if found := [*blockers(prior), *stops]:
-        return RentResult(Status.BLOCKED, "\n".join([*found, *prior_lines(prior)]))
+    found = [*blockers(prior), *stops]
     try:
+        returned = check_returned(access, ports.listing, proof)
+        if found := [*found, *returned.stops]:
+            return with_prior(Status.BLOCKED, "\n".join(found), prior)
         prepared, assessed = agreed_terms(owner, access, request, ports)
     except (SelectionError, StateError) as error:
         return refused(error, prior)
-    return Preview(prepared, assessed.scope.quote, assessed, prior)
+    quote = assessed.scope.quote
+    return Preview(prepared, quote, assessed, prior, returned.notes)

@@ -26,17 +26,24 @@ def _transitions(
     )
 
 
-def compare(outgoing: Exposure, incoming: Exposure) -> Comparison:
+def compare(
+    outgoing: Exposure, incoming: Exposure, ended: frozenset[str] = frozenset()
+) -> Comparison:
     """Report what replacing outgoing with incoming would lose, unconditionally.
 
     Every unreadable outgoing attempt is a blocker, even beside a healthy-looking
-    incoming row; an unreadable incoming state is a blocker in itself.
+    incoming row; an unreadable incoming state is a blocker in itself. ``ended``
+    names forgotten creations which the incoming state holds as recorded gone.
     """
     needed = outgoing.bindings or outgoing.volume_deletes
     accounts = dict(incoming.bindings) if needed else {}
     lost, excluded = delete_outcomes(outgoing, incoming, accounts)
     return Comparison(
-        lost_creates=lost_creates(outgoing, incoming),
+        lost_creates=tuple(
+            c
+            for c in lost_creates(outgoing, incoming)
+            if not (c.forgotten and c.old.attempt.attempt_id in ended)
+        ),
         lost_unreadable=outgoing.unreadable_creates,
         lost_deletes=lost,
         incoming_gaps=incoming.gaps,

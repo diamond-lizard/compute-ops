@@ -21,8 +21,10 @@ _HAS_RECORD: Final = (
 )
 _KEPT: Final = "AND " + _HAS_RECORD + " "
 _OLDEST: Final = "ORDER BY created_at, attempt_id"
-# Every created instance still recorded as present, seen or not.
-PRESENT: Final = _RECORDED + _KEPT + _OLDEST
+# Every created instance not proven gone, forgotten ones included.
+CREATED: Final = _RECORDED + _OLDEST
+# Never seen, forgotten ones included: replacing state must not lose one.
+UNSHOWN: Final = _NEVER_SHOWN + _OLDEST
 # Shared with callers that stream the rows and must keep a prefix on failure.
 UNSEEN: Final = _NEVER_SHOWN + _KEPT + _OLDEST
 ONE_UNSEEN: Final = _NEVER_SHOWN + _KEPT + "AND provider = ? AND result_id = ?"

@@ -5,6 +5,8 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.rent_returned import check_returned
+from compute_ops.core.rent_stop import with_prior
 from compute_ops.core.rent_terms import charge_request
 from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.rent_unseen import pending_unseen, unseen_stops
@@ -18,6 +20,7 @@ from compute_ops.core.state.snapshots import local_evidence
 if TYPE_CHECKING:
     from compute_ops.core.rent_preview import Preview
     from compute_ops.core.rent_types import Preflight, RentRequest
+    from compute_ops.core.rental_charge_review import Assessment
     from compute_ops.core.rental_selection_types import PreparedRental
     from compute_ops.core.state.exposure import ExposureReview, ExposureScope
     from compute_ops.core.state.locks import WriterLock
@@ -40,6 +43,18 @@ def _stale(why: str) -> RentResult:
     return RentResult(Status.STALE, text)
 
 
+def _review(
+    found: Assessment, seen: Preview, acknowledged: ExposureScope | None
+) -> ExposureReview | RentResult | None:
+    """Require the exposure acknowledged for the preview still to be the whole."""
+    try:
+        return confirm(found, seen.assessment.scope, acknowledged)
+    except UnacknowledgedError as error:
+        return RentResult(Status.CHARGES, str(error))
+    except StateError as error:
+        return _stale(str(error))
+
+
 def admit(  # noqa: PLR0913
     owner: WriterLock,
     access: StateAccess,
@@ -49,11 +64,12 @@ def admit(  # noqa: PLR0913
     *,
     acknowledged: ExposureScope | None,
 ) -> Admitted | RentResult:
-    """Recheck terms, account, key, volume and charges under the borrowed writer.
+    """Recheck terms, account, key, volume, listing and charges under the writer.
 
     Nothing is resumed, recovered or spent. The local stamp, the exact accepted
     terms and the full assessment must equal what was shown; a vanished target,
-    a settled absence, a new exposure or a moved rate all refuse.
+    a settled absence, a new exposure, a moved rate or a returned instance in a
+    fresh complete listing all refuse.
     """
     owner.require_root(access.root)
     if stops := unseen_stops((), pending_unseen(owner.root)):
@@ -69,11 +85,10 @@ def admit(  # noqa: PLR0913
         if error.reason not in CHANGES:
             raise
         return _stale(str(error))
+    if back := check_returned(access, ports.listing, locked.proof).stops:
+        return with_prior(Status.BLOCKED, "\n".join(back), seen.prior)
     found = assess(owner, charge_request(access, ports, locked))
-    try:
-        review = confirm(found, seen.assessment.scope, acknowledged)
-    except UnacknowledgedError as error:
-        return RentResult(Status.CHARGES, str(error))
-    except StateError as error:
-        return _stale(str(error))
+    review = _review(found, seen, acknowledged)
+    if isinstance(review, RentResult):
+        return review
     return Admitted(original, locked, review)

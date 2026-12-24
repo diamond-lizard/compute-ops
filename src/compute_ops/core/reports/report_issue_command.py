@@ -23,6 +23,11 @@ def issue_command(issue: Issue, tool: ToolIdentity) -> tuple[str, ...] | None:
     target = qualified(issue.ref)
     if issue.type is IssueType.GONE_AFTER_DESTROY and issue.stage != ACKNOWLEDGED:
         return (tool.command_name, "forget", f"--{issue.kind.value}", target)
-    if issue.type in (IssueType.GONE_AFTER_DESTROY, IssueType.DESTROY_FAILED):
+    destroyed = (
+        IssueType.GONE_AFTER_DESTROY,
+        IssueType.DESTROY_FAILED,
+        IssueType.RETURNED_INSTANCE,
+    )
+    if issue.type in destroyed:
         return (tool.command_name, f"destroy-{issue.kind.value}", target)
     return None

@@ -27,7 +27,9 @@ def test_a_fresh_volume_waits_for_its_instance(installed_site: Site) -> None:
         destroy_volume(place, early)
     assert deletes(early.requests) == []
     assert deletions(place) == ()
-    sent = ScriptedTransport([LIVE, DELETED, EMPTY, LISTED, DELETED])
+    # The volume waits for a listing without its instance, before and after asking.
+    answers = [LIVE, DELETED, EMPTY, EMPTY, LISTED, EMPTY, DELETED]
+    sent = ScriptedTransport(answers)
     destroy_instance(place, sent)
     destroy_volume(place, sent)
     assert deletes(sent.requests) == ["/api/v0/instances/9/", "/api/v0/volumes/"]

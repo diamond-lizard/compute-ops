@@ -17,6 +17,7 @@ from compute_ops.core.state.locks import writer
 from compute_ops.core.state.operation_effects import Absence
 from compute_ops.core.state.operation_handoff import settle
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.volume_instance import require_free
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -69,6 +70,8 @@ def destroy(
     seen = require_read(preview)
     if (seen.identity, seen.kind) != (target.identity, target.kind):
         raise StateError(CROSSED)
+    if not preview.absent:
+        require_free(access.root, port, target, unsettled_only=True)
     require_agreement(preview, plan.confirmation)
     with writer(access.root) as owner:
         proof = require_proof(access.verify())
@@ -87,6 +90,7 @@ def destroy(
         if closing:
             settle(owner, tries.decision(), Absence(check))
         else:
+            require_free(owner.root, port, target, unsettled_only=True)
             delete(tries, check, preview, plan.confirmation)
         dispose_pin(owner, proof, target.identity, target.kind, access.clock())
         if gone:

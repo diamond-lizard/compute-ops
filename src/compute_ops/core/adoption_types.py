@@ -84,6 +84,7 @@ class AdoptionResult:
     exposure: Exposure
     gaps: tuple[str, ...]
     recovery_pending: bool
+    volumes: tuple[ResourceId, ...] = ()
 
 
 class AdoptionDeclinedError(Exception):

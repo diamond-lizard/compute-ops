@@ -22,9 +22,9 @@ if TYPE_CHECKING:
 _ADOPT_HELP = """Record an existing tool-labelled resource in local state.
 
 Give exactly one of --instance or --volume. The account is only read. With no
-local state yet, a separate terminal question first shows where it will be
-stored and creates it; it stays even if adoption is then refused. The
-disposition is shown and confirmed at a terminal; there is no --yes.
+local state yet, a terminal question first shows where to store it and creates
+it, even if adoption is then refused. The disposition is shown and confirmed at
+a terminal; there is no --yes. It also keeps a returned instance.
 
 \b
 Exit codes: 0 recorded, 1 refused or declined, 2 invalid usage.

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from attempt_support import FRESH, POLICY
 from bootstrap_support import ENDPOINT, run_of
+from port_script_support import Surveys
 from rental_fixtures import running
 from state_fixtures import bind, viewed
 
@@ -32,7 +33,7 @@ if TYPE_CHECKING:
 
 
 @dataclass(slots=True)
-class Port:
+class Port(Surveys):
     """Never reports a live target and fails the test on any deletion request."""
 
     looked: list[tuple[Target, bool]] = field(default_factory=list)
