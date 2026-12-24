@@ -63,7 +63,7 @@ def confirm(
     if attempt.status not in (AttemptStatus.UNCONFIRMED, AttemptStatus.UNCLEAR):
         message = "No unresolved creation to confirm"
         raise StateError(message)
-    resource = persist_result(db, attempt.attempt_id, observation, result.provenance)
+    resource = persist_result(db, attempt, observation, result.provenance)
     advance_creation(db, attempt.op_id, result)
     _sight(db, result)
     return resource

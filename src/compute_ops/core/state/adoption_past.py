@@ -4,6 +4,7 @@
 
 from typing import TYPE_CHECKING, Final
 
+from compute_ops.core.state.candidates import released_candidates
 from compute_ops.core.state.cleanup_end import end_cleanup
 from compute_ops.core.state.kept_volume_deletes import cancel_deletes
 from compute_ops.core.state.schema import StateError
@@ -27,6 +28,8 @@ _RENTALS: Final = (
     "SELECT op_id FROM attempt WHERE attempt_id = ?3 AND provider = ?1 "
     "AND kind = 'instance' AND label = ?4 AND status IN ('confirmed', 'released')"
 )
+# A released attempt already archived has nothing left to clean up.
+_OPERATION: Final = "SELECT op_id FROM attempt WHERE attempt_id = ?"
 _VOLUMES: Final = (
     "SELECT result_id FROM attempt WHERE op_id = ? AND kind = 'volume' "
     "AND status = 'confirmed' AND gone_at IS NULL"
@@ -47,9 +50,17 @@ def require_no_delete(db: sqlite3.Connection, instance: ResourceId) -> None:
 
 
 def _rentals(db: sqlite3.Connection, target: Target) -> tuple[str, ...]:
+    """Name the rentals this instance belongs to, by ID, label or candidate ID."""
     ref, label = target.identity, target.label
     key = (ref.provider, ref.native_id, label.rpartition("_")[2], label)
-    return tuple(row[0] for row in db.execute(_RENTALS, key))
+    found = {row[0] for row in db.execute(_RENTALS, key)}
+    held = released_candidates(db, ref.provider, "instance", ref.native_id)
+    found.update(
+        row[0]
+        for release in held
+        for row in db.execute(_OPERATION, (release.attempt_id,))
+    )
+    return tuple(sorted(found))
 
 
 def kept_volumes(db: sqlite3.Connection, target: Target) -> tuple[ResourceId, ...]:

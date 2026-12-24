@@ -49,6 +49,6 @@ def labelled(db: sqlite3.Connection, provider: str, label: str) -> Made | None:
 
 
 def resulted(db: sqlite3.Connection, provider: str, native_id: str) -> Made | None:
-    """Find the newest live attempt for this ID; history has no index for it."""
+    """Find the newest live attempt for this ID; archived attempts are not asked."""
     row = db.execute(_RESULT, (provider, native_id)).fetchone()
     return None if row is None else Made(*row)

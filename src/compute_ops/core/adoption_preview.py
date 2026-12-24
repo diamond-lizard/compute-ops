@@ -41,6 +41,7 @@ _PAST: Final = {
     Past.REMOVED: "was recorded here before and its record has since been removed",
     Past.RELEASED: "had its rental attempt released",
 }
+_UNPROVEN: Final = "is the unproven candidate of a released rental attempt"
 
 
 def describe(
@@ -62,8 +63,9 @@ def describe(
         "  no readiness, host-key trust or cleanup authority is gained.",
     ]
     if found.past is not None:
+        known = _UNPROVEN if found.unproven else _PAST[found.past]
         lines += [
-            f"  This instance {_PAST[found.past]} and is listed again.",
+            f"  This instance {known} and is listed again.",
             "  Keeping it lets rentals start again, and it keeps billing.",
             "  No earlier host key is trusted for it: any stored one is discarded,",
             f"  so verify it anew with `{command} record-host-key` before connecting.",

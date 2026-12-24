@@ -72,7 +72,7 @@ def admit(  # noqa: PLR0913
     fresh complete listing all refuse.
     """
     owner.require_root(access.root)
-    if stops := unseen_stops((), pending_unseen(owner.root)):
+    if stops := unseen_stops((), pending_unseen(owner.root), access.tool):
         return RentResult(Status.BLOCKED, "\n".join(stops))
     original = seen.prepared
     if local_evidence(owner.root).observed != original.observed:

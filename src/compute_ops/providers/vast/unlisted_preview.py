@@ -18,6 +18,7 @@ from compute_ops.providers.vast.vast_errors import VastApiError
 
 if TYPE_CHECKING:
     from compute_ops.core.preview_record import Recorded
+    from compute_ops.core.state.unseen_instances import UnseenInstance
     from compute_ops.providers.vast.vast_client import VastClient
     from compute_ops.providers.vast.vast_payloads import Record
 
@@ -44,21 +45,36 @@ def closing(seen: Recorded, instance_vast_id: int) -> DestructionPreview:
     )
 
 
-def unlisted(seen: Recorded, instance_vast_id: int) -> DestructionPreview:
-    """Describe an unseen instance from its record."""
-    item = seen.unseen[0]
+def _never_shown(item: UnseenInstance) -> str:
     volume = "none"
     if item.volume is not None:
         volume = f"volume {item.volume.provider}:{item.volume.native_id}, kept"
-    detail = (
+    return (
         "the provider does not currently show this instance and has never shown "
         "it, so it may exist and be billing. Recorded: accepted "
         f"{item.hourly_rate} {item.currency}/hour; linked volume: {volume}. "
         "Agreeing sends its delete; it stays pending afterwards"
     )
+
+
+def _owed(seen: Recorded) -> str:
+    rate = "not recorded"
+    if seen.quote is not None:
+        rate = f"{seen.hourly_rate} {seen.quote.currency}/hour"
+    return (
+        "the provider does not currently show this instance, and the delete its "
+        "failed rental owes has had no answer, so it may exist and be billing. "
+        f"Recorded: accepted {rate}. Agreeing sends its delete before its "
+        "absence is accepted"
+    )
+
+
+def unlisted(seen: Recorded, instance_vast_id: int) -> DestructionPreview:
+    """Describe from its record an instance which is sent to although unlisted."""
+    detail = _never_shown(seen.unseen[0]) if seen.unseen else _owed(seen)
     return DestructionPreview(
         what=f"instance {instance_vast_id}",
-        label=item.label,
+        label=UNCLAIMED if seen.label is None else seen.label,
         detail=detail,
         read=seen,
         unlisted=True,

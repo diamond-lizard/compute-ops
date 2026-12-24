@@ -40,7 +40,10 @@ def _validate(decision: Retention, attempt: Attempt, proof: VerifiedAccount) -> 
         or target.identity.provider != attempt.provider
         or target.kind != attempt.quote.kind
         or target.label != attempt.label
-        or attempt.candidate_id not in (None, target.identity.native_id)
+        or (
+            attempt.candidate_id not in (None, target.identity.native_id)
+            and not attempt.candidate_claimed
+        )
     ):
         message = "Retention requires consent and one exact live match"
         raise StateError(message)

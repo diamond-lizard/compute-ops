@@ -38,7 +38,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | `status` | `--all`, `--charges`, `--json` | The report is complete, even if it lists issues | 0, 1, 2, 3 |
 | `reconcile` | `--json` | No differences were found | 0, 1, 2, 3, 4 |
 | `backup-state` | `--to PATH` | A verified backup was created; its path is printed | 0, 1, 2 |
-| `migrate-state` | none | The state was upgraded, was already current, or does not exist | 0, 1, 2 |
+| `migrate-state` | none | The state is current or does not exist; this release has no upgrade to apply | 0, 1, 2 |
 | `restore-state` | exactly one of `--from PATH`, `--resume` | Recovery is complete | 0, 1, 2, 5 |
 | `rent-instance` | `QUOTE`, `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--image`, `--volume`, `--create-volume`, `--new-volume-gb`, `--volume-offer`, `--mount-path`, `--yes` | The instance is ready (refused today) | 0, 1, 2 |
 | `destroy-instance` | `ID`, `--yes` | The instance was destroyed; volumes are kept | 0, 1, 2 |
@@ -107,16 +107,22 @@ Use one state directory for one account. Separate directories share no lock, rec
 
 ## Returned instances
 
-An instance recorded as gone, deleted or forgotten, or whose rental attempt was released, can appear in the provider's list again and bill. The list is compared by instance ID and by the exact label. An instance with a current record that does not say it is gone is not one, and neither is one whose acknowledged delete is still being confirmed.
+Two kinds of listed instance stop a rental: one this state let go of, and one that carries this tool's label although this state has no record of it (see [instances without a record](#instances-without-a-record)).
+
+An instance recorded as gone, deleted or forgotten, or whose rental attempt was released, can appear in the provider's list again and bill. The list is compared by instance ID and by the exact label. A released rental attempt's unproven candidate ID counts as that instance's ID whatever its label, unless you dismissed it or another attempt is confirmed with it. An instance with a current record that does not say it is gone is not one, and neither is one whose acknowledged delete is still being confirmed.
 
 - `rent-instance` reads the complete instance list before it asks you, and again before anything is created. It stops if such an instance is listed, or if the list cannot be read completely, also when unfinished earlier work stops the run. It names the instance, what was recorded, and its current and accepted rate (`unknown` when not established, which does not mean zero). The returned instance is not deleted automatically. Unfinished earlier work, which runs first in the same command, may still delete other resources.
 - A volume that a rental created for an instance is not deleted by that rental's cleanup, or by resuming an interrupted `destroy-volume`, while the instance or its label is listed or the list cannot be read completely. `destroy-volume` itself refuses in the same cases until that rental's cleanup is settled.
-- If rental attempts were released, it also shows the IDs of listed instances without a label before it asks, because one of them could be theirs. That alone does not stop the rental.
+- If rental attempts were released, or this state was ever restored from a backup, it also shows the IDs of listed instances without a label before it asks, because one of them could be billing unnoticed. That alone does not stop the rental.
 - `status` and `reconcile` report a `returned_instance` issue from the same list, and nothing from a list that is incomplete. A released attempt that turned up keeps its `late_resource` issue, which says that it blocks rentals.
 
-Rentals stay blocked until you destroy the instance with `destroy-instance ID`, or deliberately keep it with `adopt --instance ID`. Keeping it needs its complete tool label; if the label was changed or removed, restore it in the provider's console first.
+Rentals stay blocked until you destroy the instance with `destroy-instance ID`, or deliberately keep it with `adopt --instance ID`. Keeping it needs its complete tool label; if the label was changed or removed, restore it in the provider's console first. Keeping is refused, and not offered, while another listed instance carries the same label, this state still records such an instance that is not listed, an unresolved rental attempt names the instance, or a deletion of it is pending. The message says what clears each.
 
-An instance which never had a record here, and was destroyed here, is recognised only until that destruction is archived.
+An instance without a complete tool label which never had a record here, and was destroyed here, is recognised only until that destruction is archived.
+
+### Instances without a record
+
+A listed instance whose label is this tool's complete label, and which this state has no record of, also stops the rental. A restore or lost state can remove a record. The instance may belong to another state directory that uses the same account, so check it before destroying it. The message names the instance, its label and its current rate. It is not deleted automatically. Neither `--yes`, acknowledging charges nor finishing a restoration recovery lifts this. `status` and `reconcile` report it as `unrecorded_resource` and say that it blocks rentals. Destroy it or keep it as above. An instance with another label, another tool's prefix or an incomplete label does not stop a rental, and neither does a volume.
 
 ## Examples that rent nothing
 

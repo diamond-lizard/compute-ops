@@ -23,6 +23,6 @@ def delete(
     """Open or continue the deletion and spend it under its own operation lock."""
     intent, check = start(tries, check, preview.recovery, confirmation)
     try:
-        spend(tries, intent, check, closing=preview.absent)
+        spend(tries, intent, check)
     finally:
         tries.release(intent.op_id)

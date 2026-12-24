@@ -58,7 +58,7 @@ def _results(c: look.Cleaner, work: Cleanup, found: look.Findings) -> list[Resul
     """Describe each identified target from the ledger, or why it was left."""
     with installation(c.run.owner.root) as tree, snapshot(tree) as db:
         outcomes = delete_outcomes(db, work.op_id)
-        hidden = unseen_results(db, work, outcomes)
+        hidden = unseen_results(db, work, outcomes, found.stopped)
     kinds = ((ResourceKind.INSTANCE, work.instance), (ResourceKind.VOLUME, work.volume))
     reported: list[Result] = []
     for kind, origin in kinds:
@@ -71,7 +71,7 @@ def _results(c: look.Cleaner, work: Cleanup, found: look.Findings) -> list[Resul
         result = describe(target, state, reply, again=again)
         if origin.gone and not state:
             result = describe(target, "gone", None)
-        reported.append(found.stopped.get(kind) or hidden.get(kind) or result)
+        reported.append(hidden.get(kind) or found.stopped.get(kind) or result)
     return reported
 
 

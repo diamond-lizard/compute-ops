@@ -17,7 +17,7 @@ COMMANDS = {
     ),
     "migrate-state": (
         "compute_ops.cli.local_maintenance:migrate_state",
-        "Upgrade state after creating a verified backup.",
+        "Upgrade state; this release has no upgrade to apply.",
     ),
     "setup-check": (
         "compute_ops.cli.setup_check:setup_check",

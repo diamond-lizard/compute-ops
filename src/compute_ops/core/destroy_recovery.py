@@ -17,6 +17,7 @@ from compute_ops.core.state.operations import begin, resume
 from compute_ops.core.state.recovery import pending_recovery
 from compute_ops.core.state.recovery_delete import require_interactive
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.send_first import absence_settles
 
 if TYPE_CHECKING:
     from compute_ops.core.confirmation import Confirmation
@@ -62,8 +63,8 @@ def start(
     earlier in the same run) is refused, before anything is recorded or sent;
     run the command again. The check carries the stamp the answer was bound
     to and is returned for every later charge. A pending deletion is resumed
-    and, while its target is live, its consent renewed for what remains of its
-    original budget, after any try left in flight has been reconciled.
+    and, while a delete may still go out, its consent renewed for what remains
+    of its original budget, after any try left in flight has been reconciled.
     """
     owner = tries.owner
     with installation(owner.root) as tree, snapshot(tree) as db:
@@ -78,7 +79,11 @@ def start(
         check = replace(check, interactive_at=seen)
     if pending is not None:
         resume(owner, choice, pending.op_id)
-        if recovering and (check.presence is Presence.LIVE or tries.unseen()):
+        target = tries.target
+        sends = check.presence is Presence.LIVE or not absence_settles(
+            owner.root, target.identity, target.kind
+        )
+        if recovering and sends:
             return renewed(tries, pending, check)
         return pending, check
     if tries.budget is None:

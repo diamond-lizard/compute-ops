@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check admitted-schema backups against previews and the unchanged ordinary path.
-"""A synthetic version 2 state is admitted by its caller; production stays at 1."""
+"""A synthetic next version is admitted by its caller; production stops before it."""
 
 import sqlite3
 from contextlib import closing

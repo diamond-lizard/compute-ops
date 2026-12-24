@@ -10,6 +10,7 @@ from compute_ops.core.state.resources import recorded
 from compute_ops.core.state.returned_history import record_gone
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.transactions import stamp
+from compute_ops.core.state.unresolved_links import unresolved_for
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
@@ -59,18 +60,14 @@ def restored_attempt(
     an ordinary rental.
     """
     native = target.identity.native_id
-    key = (target.identity.provider, target.kind.value, target.label)
-    rows = db.execute(
-        "SELECT a.attempt_id, a.label, a.candidate_id, o.origin_installation "
-        "FROM attempt a JOIN operation o USING (op_id) WHERE a.provider = ? "
-        "AND a.kind = ? AND a.status IN ('unconfirmed', 'unclear') "
-        "AND (a.label = ? OR a.candidate_id = ?)",
-        (*key, native),
-    ).fetchall()
-    if any(r[1] != target.label or r[2] not in (None, native) for r in rows):
+    rows = unresolved_for(db, target.identity, target.kind, target.label)
+    if any(
+        r.label != target.label or r.candidate_id not in (None, native) for r in rows
+    ):
         raise StateError(rm.CONFLICT)
     if not rows:
         return None
-    if not recovering or len(rows) != 1 or rows[0][3] == stamp(db).installation_id:
+    home = stamp(db).installation_id
+    if not recovering or len(rows) != 1 or rows[0].origin_installation == home:
         raise StateError(rm.ORDINARY)
-    return str(rows[0][0])
+    return rows[0].attempt_id

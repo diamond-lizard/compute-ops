@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING
 
 from destroy_records import instance
 from destroy_support import site
+from older_state_support import mark_older
 from restore_install_script import Script
 from restore_preflight_support import active_database, damage
 from sighting_restore_support import backup, restore_over
-from sighting_support import downgrade
 
 from compute_ops.cli.restore_blocker_text import blocker_lines
 from compute_ops.cli.restore_preview_text import gap_lines
@@ -39,8 +39,8 @@ def test_a_lost_unseen_instance_is_named_with_both_next_steps(tmp_path: Path) ->
     assert "was never seen since it was created" in text
     assert "If it is listed: compute-ops destroy-instance vast:9" in text
     assert "compute-ops adopt --instance vast:9 keeps it" in text
-    assert "If it is not listed: keep the record" in text
-    assert "forget" not in text
+    assert "If it is not listed: a restore that loses its record stays refused" in text
+    assert "forget --instance vast:9, which does not prove" in text
 
 
 def test_an_unreadable_unseen_instance_suggests_no_backup(tmp_path: Path) -> None:
@@ -55,12 +55,15 @@ def test_an_unreadable_unseen_instance_suggests_no_backup(tmp_path: Path) -> Non
     assert "preserves this evidence" not in text
 
 
-def test_an_older_active_schema_asks_to_migrate_first(tmp_path: Path) -> None:
+def test_an_older_active_schema_cannot_be_compared(tmp_path: Path) -> None:
     place = site(tmp_path)
     source = backup(place)
-    downgrade(active_database(place.bound.root))
+    mark_older(active_database(place.bound.root))
     script = Script(place.bound.root)
     assert isinstance(restore_over(tmp_path, place, source, script), Installed)
     gaps = script.previews[0].uncertainty
     assert [gap.reason for gap in gaps] == [GapReason.OLDER_SCHEMA]
-    assert "compute-ops migrate-state" in gap_lines(gaps)[0]
+    text = gap_lines(gaps)[0]
+    assert "this release cannot read or upgrade" in text
+    assert "Check the provider's console first" in text
+    assert "migrate-state" not in text

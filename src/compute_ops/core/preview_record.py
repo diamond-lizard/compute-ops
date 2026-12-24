@@ -42,10 +42,12 @@ class Recorded:
     acknowledged: bool = False
     # Recorded instances which a rental attached this volume to.
     attached: tuple[str, ...] = ()
+    # An instance which a delete goes to although no listing shows it.
+    sends_first: bool = False
 
     def facts(self) -> tuple[str | None, Quote | None, Progress | None, object]:
         """Return what a preview showed, apart from where it was read."""
-        seen = (self.unseen, self.acknowledged, self.attached)
+        seen = (self.unseen, self.acknowledged, self.attached, self.sends_first)
         return self.label, self.quote, self.progress, seen
 
     @property

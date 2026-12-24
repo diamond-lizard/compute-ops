@@ -8,7 +8,6 @@ from compute_ops.core.deletion_port import PresenceUnknownError
 from compute_ops.core.destroy_binding import CHANGED
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core.deletion_port import Target
@@ -61,13 +60,14 @@ def is_gone(target: Target, preview: DestructionPreview, check: TargetCheck) -> 
 
     A target that vanished after it was shown as listed is refused, with the
     plain absence signal. One shown as gone that is listed again is refused
-    as a change: nothing shown was agreed to for destroying it. An unseen
-    instance is never gone: unlisted, it is sent to only if shown that way.
+    as a change: nothing shown was agreed to for destroying it. An instance
+    which is sent to although unlisted (never shown, or owed by a failed
+    rental) is not gone here: unlisted, it is sent to only if shown that way.
     """
     gone = check.presence is not Presence.LIVE
     seen = preview.read
-    if seen is not None and seen.kind is ResourceKind.INSTANCE and seen.unseen:
-        if gone and not preview.unlisted:
+    if seen is not None and seen.sends_first:
+        if preview.absent or (gone and not preview.unlisted):
             raise StateError(CHANGED)
         return False
     if gone != preview.absent:

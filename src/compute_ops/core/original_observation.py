@@ -78,10 +78,8 @@ def observe_original(attempt: Attempt, lookup: AttemptLookup) -> Original:
         found = Inconclusive.FAILED_READ
     if isinstance(found, ExactMatch) and not _carries_label(attempt, found.value):
         found = Inconclusive.AMBIGUOUS_MATCH
-    if attempt.candidate_id is None:
-        return found
-    # Another attempt's confirmed ID is left to the label alone and never read.
-    if attempt.candidate_claimed and not isinstance(found, ExactMatch):
+    # Another attempt's confirmed ID no longer counts: the label alone decides.
+    if attempt.candidate_id is None or attempt.candidate_claimed:
         return found
     candidate = ResourceId(attempt.provider, attempt.candidate_id)
     return _weigh(attempt, lookup, found, candidate)

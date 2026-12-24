@@ -55,6 +55,7 @@ class Candidate:
     volumes: tuple[ResourceId, ...] = ()
     replaced: tuple[str, ...] = ()
     cancelled: tuple[tuple[ResourceId, bool], ...] = ()
+    unproven: bool = False  # its ID is only a released attempt's candidate
 
 
 def classify(db: sqlite3.Connection, target: Target, prefix: str) -> Candidate:
@@ -62,9 +63,8 @@ def classify(db: sqlite3.Connection, target: Target, prefix: str) -> Candidate:
 
     Every path needs a complete label of the current tool identity: a restored
     attempt or record may come from another prefix. A recorded instance is kept
-    again only if it was recorded as gone, and no instance is taken while a
-    deletion of it is pending; keeping ends its rental's cleanup. Retention and
-    attempt settlement exist only in recovery, for restored work.
+    again only if recorded as gone, none while its deletion is pending, and
+    keeping ends its rental's cleanup. Retention and settlement need recovery.
     """
     require_complete_label(target.label, prefix)
     recovering = pending_recovery(db) is not None
@@ -93,6 +93,7 @@ def classify(db: sqlite3.Connection, target: Target, prefix: str) -> Candidate:
         return Candidate(Disposition.RESTORED_ATTEMPT, attempt_id, gaps, quote)
     way = Disposition.RETURNED if returned else Disposition.MANUAL
     volumes = kept_volumes(db, target) if instance else ()
-    found = Candidate(way, None, UNKNOWN + gaps, past=past)
+    unproven = bool(seen) and seen[0].candidate
+    found = Candidate(way, None, UNKNOWN + gaps, past=past, unproven=unproven)
     cancelled = pending_deletes(db, volumes)
     return replace(found, volumes=volumes, replaced=replaced, cancelled=cancelled)

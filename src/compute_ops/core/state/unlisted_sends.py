@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.send_first import note_listed, sends_first
-from compute_ops.core.state.unseen_instances import unseen_instance, unseen_instances
+from compute_ops.core.state.unseen_instances import unseen_instances
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -26,11 +26,11 @@ _AWAITED = (
 
 
 def may_send(db: sqlite3.Connection, check: TargetCheck) -> bool:
-    """Say whether consent covers a send: listed, or an unlisted unseen instance."""
+    """Say whether consent covers a send: listed, or sent to although unlisted."""
     if check.presence is Presence.LIVE:
         return True
-    unseen = unseen_instance(db, check.identity, check.kind)
-    return check.presence is Presence.ABSENT and unseen is not None
+    absent = check.presence is Presence.ABSENT
+    return absent and sends_first(db, check.identity, check.kind)
 
 
 def require_consent(

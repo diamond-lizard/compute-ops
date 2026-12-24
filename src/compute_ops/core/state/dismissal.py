@@ -67,7 +67,7 @@ def _keep_volume(db: sqlite3.Connection, op_id: str, at: int) -> None:
 def release_dismissed(
     owner: WriterLock, proof: VerifiedAccount, attempt: Attempt, at: int
 ) -> None:
-    """Persist the release as a settlement; the candidate ID stays on the attempt."""
+    """Persist the release as a settlement; the candidate stays on the attempt only."""
     kind = attempt.quote.kind
     answer = Settlement(
         attempt.attempt_id,
@@ -75,6 +75,7 @@ def release_dismissed(
         attempt.label,
         negative=True,
         decision=ReleaseReason.SETTLEMENT,
+        dismissed=True,
     )
     with installation(owner.root, owner) as tree:
         with snapshot(tree) as db:
