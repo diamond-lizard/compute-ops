@@ -57,9 +57,9 @@ class Outcome:
 def unresolved(ticket: Ticket, command: str) -> Outcome:
     """Leave the attempt untouched and name the deliberate way to release it."""
     report = (
-        f"Attempt {ticket.attempt_id} (label {ticket.label}) stays unresolved and "
-        f"may still bill. Choose again later, or release it deliberately with "
-        f"`{command} forget --attempt {ticket.attempt_id}`."
+        f"Rental attempt {ticket.attempt_id} (label {ticket.label}) stays "
+        f"unresolved and may still bill. Choose again later, or release it "
+        f"deliberately with `{command} forget --rental-attempt {ticket.attempt_id}`."
     )
     return Outcome(Disposition.UNRESOLVED, ticket.attempt_id, ticket.label, report)
 
@@ -67,9 +67,9 @@ def unresolved(ticket: Ticket, command: str) -> Outcome:
 def describe(attempt: Attempt) -> str:
     """Warn that a released request may still succeed later and bill."""
     return (
-        f"Attempt {attempt.attempt_id}: cleanup found no {attempt.provider} instance "
-        f"labelled {attempt.label}, but the unconfirmed create request may still "
-        f"succeed later and bill. Nothing is destroyed."
+        f"Rental attempt {attempt.attempt_id}: cleanup found no {attempt.provider} "
+        f"instance labelled {attempt.label}, but the unconfirmed create request may "
+        f"still succeed later and bill. Nothing is destroyed."
     )
 
 
@@ -85,7 +85,7 @@ def choose(terminal: Terminal, summary: str) -> ReleaseReason | None:
 
 def settled(reason: ReleaseReason, attempt: Attempt, account_id: str) -> Outcome:
     """Report a released attempt; quit names the label and account to check."""
-    kept = f"Attempt {attempt.attempt_id} (label {attempt.label}) was released."
+    kept = f"Rental attempt {attempt.attempt_id} (label {attempt.label}) was released."
     if reason is ReleaseReason.RETRY:
         report = (
             f"{kept} No new request was sent; start a fresh preview. "

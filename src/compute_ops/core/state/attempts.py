@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.bindings import verify_account
-from compute_ops.core.state.candidates import keep_candidate
+from compute_ops.core.state.candidates import keep_candidate, owned_elsewhere
 from compute_ops.core.state.recovery import require_normal
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.term_reads import read_terms
@@ -43,6 +43,7 @@ class Attempt:
     quote: Quote
     candidate_id: str | None
     result_id: str | None
+    candidate_claimed: bool = False
 
 
 def read_attempt(db: sqlite3.Connection, attempt_id: str) -> Attempt:
@@ -55,10 +56,10 @@ def read_attempt(db: sqlite3.Connection, attempt_id: str) -> Attempt:
     if row is None:
         message = "Unknown operational attempt"
         raise StateError(message)
-    terms = read_terms(db, attempt_id, ResourceKind(row[6]))
-    quote = Quote(row[4], row[5], terms)
+    quote = Quote(row[4], row[5], read_terms(db, attempt_id, ResourceKind(row[6])))
     status = AttemptStatus(row[3])
-    return Attempt(attempt_id, row[0], row[1], row[2], status, quote, row[7], row[8])
+    held = (row[7], row[8], owned_elsewhere(db, attempt_id, row[1], row[6], row[7]))
+    return Attempt(attempt_id, row[0], row[1], row[2], status, quote, *held)
 
 
 def authorize(db: sqlite3.Connection, proof: VerifiedAccount, provider: str) -> None:

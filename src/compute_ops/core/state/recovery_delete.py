@@ -5,22 +5,21 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.attempts import authorize
-from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.deletions import Deletion, pending_for
 from compute_ops.core.state.recovery import pending_recovery, require_recovery
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unlisted_sends import may_send
 from compute_ops.core.state.values import checked_integer
 
 if TYPE_CHECKING:
     import sqlite3
 
+    from compute_ops.core.state.deletion_types import TargetCheck
     from compute_ops.core.state.operation_ids import Coverage
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
-ADVANCE_REFUSED = (
-    "Restoration recovery is active, so advance consent (--yes) is not accepted; "
-    "omit advance consent and run the command again to answer interactively"
-)
+ADVANCE_REFUSED = """Restoration recovery is active, so advance consent (--yes) is \
+not accepted; omit advance consent and run the command again to answer interactively"""
 
 
 def require_interactive(db: sqlite3.Connection, check: TargetCheck) -> None:
@@ -44,7 +43,7 @@ def reauthorize(
     if (
         check.interactive_at != current
         or previous.issued.installation_id != current.installation_id
-        or check.presence is not Presence.LIVE
+        or not may_send(db, check)
         or previous != pending_for(db, check)
         or previous.in_flight
         or not previous.remaining

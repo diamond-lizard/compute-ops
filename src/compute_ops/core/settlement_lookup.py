@@ -2,21 +2,11 @@
 # Turn a provider's label and candidate reads into a refusal or a verified negative.
 """Only a complete negative with no standing candidate supports a release."""
 
-from typing import TYPE_CHECKING, NoReturn, Protocol, assert_never
+from typing import TYPE_CHECKING, Protocol, assert_never
 
-from compute_ops.core.candidate_evidence import (
-    CandidateReader,
-    CandidateStands,
-    contradicted_candidate,
-    detail,
-    read_candidate,
-)
-from compute_ops.core.settlement_refusals import (
-    CandidateStandsError,
-    LiveMatchError,
-    UnverifiedAbsenceError,
-)
-from compute_ops.providers.base.identity import ResourceId
+from compute_ops.core.candidate_evidence import CandidateReader
+from compute_ops.core.settlement_match import refuse_match, weigh_candidate
+from compute_ops.core.settlement_refusals import UnverifiedAbsenceError
 from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     ExactMatch,
@@ -25,8 +15,9 @@ from compute_ops.providers.base.provider_observation import (
 )
 
 if TYPE_CHECKING:
+    from compute_ops.core.settlement_refusals import CandidateStandsError
     from compute_ops.core.state.attempts import Attempt
-    from compute_ops.providers.base.identity import ResourceKind
+    from compute_ops.providers.base.identity import ResourceId, ResourceKind
     from compute_ops.providers.base.provider_observation import LookupResult
 
 type Observed = LookupResult[ResourceId]
@@ -45,46 +36,31 @@ class Lookup(CandidateReader, Protocol):
         ...
 
 
-def _next_step(found: ResourceId, kind: ResourceKind, home: str, command: str) -> str:
-    """Offer removal only for a match on the attempt's own provider."""
-    if found.provider != home:
-        return f"it belongs to {found.provider}; check it in that provider's console"
-    target = f"{found.provider}:{found.native_id}"
-    return f"to remove it deliberately run `{command} destroy-{kind.value} {target}`"
+def weigh_release(
+    lookup: Lookup, attempt: Attempt, command: str
+) -> CandidateStandsError | None:
+    """Return None for a verified negative, or the refusal an operator may lift.
 
-
-def _refuse_match(
-    lookup: Lookup, attempt: Attempt, found: ResourceId, command: str
-) -> NoReturn:
-    """Refuse a label match, naming both IDs when the candidate is another one."""
-    kind, label, native = attempt.quote.kind, attempt.label, attempt.candidate_id
-    if native is not None and found != ResourceId(attempt.provider, native):
-        candidate = ResourceId(attempt.provider, native)
-        stands = contradicted_candidate(kind, candidate, found)
-        raise CandidateStandsError(stands, label, "")
-    step = _next_step(found, kind, lookup.provider, command)
-    raise LiveMatchError(found, kind, label, step)
-
-
-def require_negative(lookup: Lookup, attempt: Attempt, command: str) -> None:
-    """Return only if no resource carries the label and no candidate stands.
-
-    Raises LiveMatchError for an exact match, CandidateStandsError for a live,
-    unreadable or contradicted candidate and UnverifiedAbsenceError for any
-    ambiguous, incomplete, unlabelled or failed observation.
+    That refusal is returned, not raised: the listing is complete without the
+    label, and only a candidate not shown with it stands. Raises LiveMatchError
+    for an exact match, CandidateStandsError for a labelled, contradicted or
+    otherwise unsettled candidate and UnverifiedAbsenceError for any ambiguous,
+    incomplete, unlabelled or failed observation.
     """
     kind, label = attempt.quote.kind, attempt.label
     found = lookup.observe(kind, label)
     if isinstance(found, ExactMatch):
-        _refuse_match(lookup, attempt, found.value, command)
-    if attempt.candidate_id is not None:
-        candidate = ResourceId(attempt.provider, attempt.candidate_id)
-        read = read_candidate(lookup, kind, candidate, label)
-        if isinstance(read, CandidateStands):
-            named = detail(found, lookup.provider)
-            raise CandidateStandsError(read, label, named)
+        refuse_match(lookup.provider, attempt, found.value, command)
+    if refusal := weigh_candidate(lookup, attempt, found, command):
+        return refusal
     if isinstance(found, CompleteNegative):
-        return
+        return None
     if isinstance(found, Inconclusive | Unlabelled):
         raise UnverifiedAbsenceError(lookup.provider, kind, label, found)
     assert_never(found)
+
+
+def require_negative(lookup: Lookup, attempt: Attempt, command: str) -> None:
+    """Return only if no resource carries the label and no candidate stands."""
+    if refusal := weigh_release(lookup, attempt, command):
+        raise refusal

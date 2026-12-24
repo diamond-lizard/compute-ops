@@ -23,6 +23,12 @@ if TYPE_CHECKING:
 type Sent = ResourceId | Unidentified | ProviderFailure
 
 
+def stored(run: RentalRun) -> Attempt:
+    """Read the current attempt as the state now holds it."""
+    with installation(run.owner.root) as tree, snapshot(tree) as db:
+        return read_attempt(db, run.attempt.attempt_id)
+
+
 def _require_unsent(run: RentalRun, attempt: Attempt) -> None:
     """Refuse a stale, settled or foreign attempt, from fresh durable state."""
     with installation(run.owner.root) as tree, snapshot(tree) as db:

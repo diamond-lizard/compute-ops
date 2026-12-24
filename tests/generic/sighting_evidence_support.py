@@ -37,7 +37,7 @@ def _recovered(parent: Path) -> Site:
 def _destroyed(parent: Path) -> Site:
     """Delete an instance after a live read."""
     place = site(parent)
-    instance(place)
+    instance(place, unseen=True)
     destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
     return place
 
@@ -45,7 +45,7 @@ def _destroyed(parent: Path) -> Site:
 def retained(parent: Path) -> Site:
     """Retain a restored instance from a live match."""
     place = site(parent)
-    found = instance(place)
+    found = instance(place, unseen=True)
     restore(place)
     port = FakePort({(ResourceKind.INSTANCE, "9"): found.target.label})
     request = named(ResourceKind.INSTANCE, "9")

@@ -8,16 +8,17 @@ from compute_ops.core.state.attempts import authorize
 from compute_ops.core.state.cleanup_gate import require_order
 from compute_ops.core.state.cleanup_progress import advance_cleanup
 from compute_ops.core.state.delete_evidence import Debit
-from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.deletions import Deletion, deletion
 from compute_ops.core.state.recovery_delete import require_session
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.transactions import stamp
+from compute_ops.core.state.unlisted_sends import acknowledged, admit_dispatch
 from compute_ops.core.state.values import checked_integer
 
 if TYPE_CHECKING:
     import sqlite3
 
+    from compute_ops.core.state.deletion_types import TargetCheck
     from compute_ops.core.state.operation_ids import Coverage
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
@@ -53,9 +54,7 @@ def charge_try(
     intent = authorized_delete(db, proof, expected.delete_id)
     intent.require_pending()
     intent.check_target(check)
-    if check.presence is not Presence.LIVE:
-        message = "Recheck the live target before dispatch"
-        raise StateError(message)
+    admit_dispatch(db, intent, check, at)
     if intent != expected or intent.in_flight or intent.remaining <= 0:
         message = "Stale or exhausted budget; reconcile interrupted work first"
         raise StateError(message)
@@ -81,7 +80,7 @@ def charge_try(
 
 def finish_failed_try(db: sqlite3.Connection, intent: Deletion, at: int) -> None:
     """End explicit work on exhaustion, without clearing the exposure marker."""
-    exhausted = intent.remaining == 0
+    exhausted = intent.remaining == 0 or acknowledged(db, intent.delete_id)
     db.execute(
         "UPDATE deletion SET outcome = ?, changed_at = ? WHERE delete_id = ?",
         ("exhausted" if exhausted else "pending", at, intent.delete_id),

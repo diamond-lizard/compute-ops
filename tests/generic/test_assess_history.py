@@ -71,8 +71,13 @@ def test_a_recorded_removal_of_the_attempt_waives_readiness() -> None:
 
 def test_a_removal_of_the_same_native_id_does_not_waive_readiness() -> None:
     stale = operation(UNREADY, deletion(outcome=DeleteOutcome.FORGOTTEN))
-    result = classify(installed(stale))
+    result = classify(installed(stale, records=(record(),)))
     assert [f.code for f in result.blockers] == [Code.INCOMPLETE_READINESS]
+
+
+def test_a_forgotten_instance_never_proven_gone_does_not_block() -> None:
+    forgotten = operation(UNREADY, deletion(outcome=DeleteOutcome.FORGOTTEN))
+    assert not classify(installed(forgotten)).blockers
 
 
 def test_a_gone_attempt_that_is_still_recorded_only_disappeared() -> None:

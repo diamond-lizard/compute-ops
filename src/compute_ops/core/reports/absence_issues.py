@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING
 from compute_ops.core.reports.inventory_results import Coverage
 from compute_ops.core.reports.issues import Issue, IssueType
 from compute_ops.core.reports.resource_keys import key_of, kinds
+from compute_ops.core.reports.unseen_issues import never_shown
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -18,7 +20,6 @@ if TYPE_CHECKING:
     from compute_ops.core.reports.resource_keys import Key, Listing
     from compute_ops.core.state.deletions import Deletion
     from compute_ops.core.state.resources import Resource
-    from compute_ops.providers.base.identity import ResourceKind
 
 type Surveyed = set[tuple[str, ResourceKind]]
 ADVICE = "Confirm at the provider that it is gone, then resolve its stale record."
@@ -61,13 +62,20 @@ def _issue(item: Resource, request: Deletion | None) -> Issue:
 def disappearances(
     inventory: AccountInventory, live: dict[Key, str | None], asked: dict[Key, Deletion]
 ) -> Iterator[Issue]:
-    """Report recorded resources absent from a listing that could show them."""
+    """Report recorded resources absent from a listing that could show them.
+
+    An unseen instance which is not listed is named as such, never as gone,
+    whether or not the listing is complete.
+    """
     evidence = inventory.evidence
     complete = surveyed(inventory)
+    pending = evidence.inventory.facts.unseen_instances
+    yield from never_shown(pending, live)
+    unseen = {key_of(i.instance, ResourceKind.INSTANCE) for i in pending}
     for item in evidence.inventory.resources:
         target = item.target
         key = key_of(target.identity, target.kind)
-        if (key[0], target.kind) not in complete or key in live:
+        if (key[0], target.kind) not in complete or key in live or key in unseen:
             continue
         if not any(
             work.deleting(target.identity, target.kind) for work in evidence.operations

@@ -3,11 +3,11 @@
 """Only a record of exactly this instance, for the proven account, counts."""
 
 import contextlib
-from functools import partial
 from pathlib import Path
 
 import pytest
 from fake_client import scripted_client
+from sighting_support import Sighted
 from vast_rental_wire_support import HOST, NEW, PORT, Wire
 
 from compute_ops.core.unverified_pin import UnverifiedPinError
@@ -34,7 +34,7 @@ PROOF = VerifiedAccount("vast", "a:b", 1)
 def test_only_a_read_of_this_instance_is_reported(
     record: dict[str, object] | None, proof: VerifiedAccount, reads: int
 ) -> None:
-    wire, seen = Wire(), list[None]()
+    wire, seen = Wire(), Sighted()
     wire.record = record
     with contextlib.suppress(UnverifiedPinError, InstanceAbsentError):
         pending_target(
@@ -42,6 +42,6 @@ def test_only_a_read_of_this_instance_is_reported(
             Path("/keys/vast"),
             INSTANCE,
             proof,
-            partial(seen.append, None),
+            seen,
         )
-    assert len(seen) == reads
+    assert seen.reads == reads

@@ -95,4 +95,5 @@ def ports_for(world: World, resolve: Callable[[], SshTarget]) -> ReadinessPorts:
         startup,
         KeygenReader(world.fake),
     )
-    return ReadinessPorts(boot, instant_waiting(world.clock), world, world, resolve)
+    waiting, now = instant_waiting(world.clock), lambda _: resolve()
+    return ReadinessPorts(boot, waiting, world, world, now)

@@ -5,19 +5,16 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.endpoint_syntax import checked_host, checked_port
-from compute_ops.core.pacing import remaining_delay
-from compute_ops.core.readiness_deadlines import Deadline
-from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.providers.base.provider_inventory import VerificationLevel
 from compute_ops.providers.base.provider_mount_identity import IdentityResult
 from compute_ops.providers.base.provider_observation import Inconclusive
-from compute_ops.providers.vast.checked_target import exact_record, literal_target
+from compute_ops.providers.vast.checked_target import literal_target
+from compute_ops.providers.vast.startup_wait import startup_record
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
-    from compute_ops.core.waiting import Waiting
+    from compute_ops.core.rental_sighting import Sight
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_inventory import GuestMount, VolumeInfo
     from compute_ops.providers.base.ssh_target import SshTarget
@@ -50,15 +47,19 @@ def pending_target(
     key: Path,
     instance: ResourceId,
     proof: VerifiedAccount,
-    seen: Callable[[], None],
+    seen: Sight,
 ) -> SshTarget | None:
     """Return the endpoint, or None while the exact record has no host or port.
+
+    Also None while the instance is not visible; see ``startup_record``.
 
     The record must be this instance's, read for the proven account; ``seen`` is
     called once it is. A field that is present must be a literal, as
     ``fresh_target`` requires (a text port is refused); any other flaw is refused.
     """
-    record = exact_record(client, instance, proof)
+    record = startup_record(client, instance, proof, sighted=seen.recorded)
+    if record is None:
+        return None
     seen()
     host, port = record.get("ssh_host"), record.get("ssh_port")
     if host is not None and port is not None:
@@ -68,30 +69,3 @@ def pending_target(
     if port is not None:
         checked_port(port)
     return None
-
-
-def wait_for_target(
-    look: Callable[[], SshTarget | None], instance: ResourceId, waiting: Waiting
-) -> SshTarget:
-    """Look, pace and look again until an endpoint shows or the budget is spent.
-
-    No look starts at or after the deadline and a reply that lands after it is
-    discarded, so a late endpoint is never returned.
-    """
-    deadline = Deadline(waiting.timeout_seconds, waiting.clock)
-    last: float | None = None
-    while True:
-        pause = remaining_delay(last, waiting.clock(), waiting.interval_seconds)
-        pause = min(pause, deadline.remaining())
-        if pause > 0:
-            waiting.sleep(pause)
-        if deadline.expired():
-            break
-        last = waiting.clock()
-        found = look()
-        if found is not None and not deadline.expired():
-            return found
-        if deadline.expired():
-            break
-    detail = "the provider reported no endpoint before the deadline"
-    raise InstanceNeverReadyError(instance, waiting.timeout_seconds, detail)

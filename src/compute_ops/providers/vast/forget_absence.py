@@ -5,11 +5,19 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.deletion_types import Presence
+from compute_ops.providers.vast.instance_states import InstanceAbsentError
 from compute_ops.providers.vast.vast_errors import VastApiError
 from compute_ops.providers.vast.verified_inventory import complete_instance_records
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.vast_client import VastClient
+
+
+def not_shown(client: VastClient, vast_id: int) -> str:
+    """Give up on a missed startup read only if a complete listing omits it too."""
+    if instance_inventory(client, vast_id) is Presence.ABSENT:
+        raise InstanceAbsentError(vast_id)
+    return "the provider did not show it"
 
 
 def instance_inventory(client: VastClient, vast_id: int) -> Presence:

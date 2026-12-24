@@ -32,7 +32,8 @@ class Cleanup:
     @property
     def first(self) -> ResourceKind | None:
         """A surviving instance blocks the volume even after its budget runs out."""
-        if self.instance and self.instance.identity and not self.instance.gone:
+        machine = self.instance
+        if machine and machine.identity and not (machine.gone or machine.forgotten):
             return ResourceKind.INSTANCE
         if (
             self.volume

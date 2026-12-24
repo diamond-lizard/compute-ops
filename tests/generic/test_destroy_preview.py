@@ -6,7 +6,7 @@ from compute_ops.core.destroy_preview import (
     describe_preview,
 )
 from compute_ops.core.destroy_recovery_preview import Progress
-from compute_ops.core.preview_local import Recorded
+from compute_ops.core.preview_record import Recorded
 from compute_ops.core.state.transactions import Stamp
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 

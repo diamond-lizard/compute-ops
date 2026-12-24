@@ -16,6 +16,7 @@ from compute_ops.types import (
     ResourceKind,
     StateError,
     TargetGoneError,
+    UnseenPendingError,
     VastApiError,
 )
 
@@ -67,6 +68,8 @@ def destroy_reporting(
         destroy(session, target, consent, policy)
     except TargetGoneError as gone:
         raise click.ClickException(_gone(gone, command)) from None
+    except UnseenPendingError as pending:
+        raise click.ClickException(line_safe(pending)) from None
     except (PresenceUnknownError, RefusedError, StateError, VastApiError) as error:
         message = f"{line_safe(error)}. {_survivor(target, command)}"
         raise click.ClickException(message) from None

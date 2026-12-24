@@ -63,6 +63,6 @@ def forget_attempt(
             settle_attempt(session, attempt_id, consent, waiting)
     command = DEFAULT_TOOL_IDENTITY.command_name
     click.echo(
-        f"Released attempt {attempt_id}. Nothing was destroyed, and its request "
-        f"may still succeed later and bill; check `{command} status --all`."
+        f"Released rental attempt {attempt_id}. Nothing was destroyed, and its "
+        f"request may still succeed later and bill; check `{command} status --all`."
     )

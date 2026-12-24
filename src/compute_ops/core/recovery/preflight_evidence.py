@@ -17,7 +17,7 @@ from compute_ops.core.recovery.preflight_resources import read_resources
 from compute_ops.core.recovery.preflight_types import Exposure
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.sqlite_scope import StateConnection
-from compute_ops.core.state.unseen_instances import PRESENT, UNSEEN
+from compute_ops.core.state.unseen_queries import PRESENT, UNSEEN
 
 if TYPE_CHECKING:
     import sqlite3

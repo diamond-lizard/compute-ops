@@ -8,10 +8,12 @@ from compute_ops.core.deletion_port import PresenceUnknownError
 from compute_ops.core.destroy_binding import CHANGED
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core.deletion_port import Target
     from compute_ops.core.destroy_preview import DestructionPreview
+    from compute_ops.core.state.unseen_instances import UnseenInstance
 
 
 class TargetGoneError(Exception):
@@ -27,6 +29,26 @@ class TargetGoneError(Exception):
         super().__init__(f"{target.kind.value} {target.qualified} is not listed")
 
 
+class UnseenPendingError(Exception):
+    """Raised when a delete leaves an instance the provider never showed pending."""
+
+    def __init__(self, unseen: UnseenInstance, *, acknowledged: bool) -> None:
+        """Say what was sent and what may still be billing."""
+        self.unseen = unseen
+        self.acknowledged = acknowledged
+        sent = (
+            "the delete was acknowledged"
+            if acknowledged
+            else "the deletion is not confirmed"
+        )
+        super().__init__(
+            f"{sent}, but the provider has never shown {unseen}, so it stays "
+            "pending: it may still exist and be billing, and no new rental is "
+            "allowed until it is seen or deliberately forgotten. Check the "
+            "provider's console"
+        )
+
+
 def known(target: Target, presence: Presence) -> TargetCheck:
     """Turn evidence into a check; inconclusive evidence stops everything."""
     if presence is Presence.UNKNOWN:
@@ -39,9 +61,15 @@ def is_gone(target: Target, preview: DestructionPreview, check: TargetCheck) -> 
 
     A target that vanished after it was shown as listed is refused, with the
     plain absence signal. One shown as gone that is listed again is refused
-    as a change: nothing shown was agreed to for destroying it.
+    as a change: nothing shown was agreed to for destroying it. An unseen
+    instance is never gone: unlisted, it is sent to only if shown that way.
     """
     gone = check.presence is not Presence.LIVE
+    seen = preview.read
+    if seen is not None and seen.kind is ResourceKind.INSTANCE and seen.unseen:
+        if gone and not preview.unlisted:
+            raise StateError(CHANGED)
+        return False
     if gone != preview.absent:
         raise TargetGoneError(target) if gone else StateError(CHANGED)
     return gone

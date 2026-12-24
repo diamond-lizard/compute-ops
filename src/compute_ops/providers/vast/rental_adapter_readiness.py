@@ -12,22 +12,18 @@ from compute_ops.core.readiness_deadlines import Deadline, ReadinessPorts
 from compute_ops.core.readiness_terms import BootstrapPorts
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.core.unverified_pin import UnverifiedPinError
-from compute_ops.providers.vast.checked_target import fresh_target
 from compute_ops.providers.vast.classified_reads import classified
 from compute_ops.providers.vast.readiness import wait_until_ready
-from compute_ops.providers.vast.rental_adapter_startup import (
-    Unproven,
-    pending_target,
-    wait_for_target,
-)
+from compute_ops.providers.vast.rental_adapter_startup import Unproven, pending_target
+from compute_ops.providers.vast.startup_wait import seen_target, wait_for_target
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
     from compute_ops.core.command_runner import CommandRunner
     from compute_ops.core.instance_access import Access
     from compute_ops.core.openssh_options import HostKeyTrust
+    from compute_ops.core.rental_sighting import Sight
     from compute_ops.core.state.pin_files import Reader
     from compute_ops.core.state.resources import Resource
     from compute_ops.core.waiting import Waiting
@@ -45,15 +41,18 @@ class Reach:
     runner: CommandRunner
     reader: Reader
 
-    def target(self, resource: Resource) -> SshTarget:
-        """Read the exact instance now, on the freshly verified bound account."""
-        run, ref = self.runtime, resource.target.identity
-        return classified(lambda: fresh_target(run.client, self.key, ref, run.fresh()))
+    def target(self, resource: Resource, waiting: Waiting | None = None) -> SshTarget:
+        """Read the exact instance now, on the freshly verified bound account.
 
-    def pending(
-        self, resource: Resource, seen: Callable[[], None], waiting: Waiting
-    ) -> SshTarget:
-        """Wait for the instance's endpoint, calling ``seen`` once a read has it."""
+        It has been seen by now, so one read that misses it is not enough: it is
+        read again within ``waiting`` unless a complete listing omits it too.
+        """
+        run, ref = self.runtime, resource.target.identity
+        limits = waiting or self.waiting
+        return seen_target(run.client, self.key, ref, run.fresh, limits)
+
+    def pending(self, resource: Resource, seen: Sight, waiting: Waiting) -> SshTarget:
+        """Wait for the instance's endpoint, telling ``seen`` once a read has it."""
         rt, ref, key = self.runtime, resource.target.identity, self.key
 
         def look() -> SshTarget | None:
@@ -65,7 +64,7 @@ class Reach:
 
     def _startup(self, resource: Resource, access: Access, waiting: Waiting) -> None:
         stage = Deadline(waiting.timeout_seconds, waiting.clock)
-        if self.target(resource) != access.target:
+        if self.target(resource, waiting) != access.target:
             message = "The instance endpoint is not the one being bootstrapped"
             raise UnverifiedPinError(message)
         left = stage.remaining()
@@ -82,6 +81,9 @@ class Reach:
         def transport(path: Path, trust: HostKeyTrust) -> OpenSshTransport:
             return OpenSshTransport(path, self.runner, trust=trust)
 
+        def now(left: float) -> SshTarget:
+            return self.target(resource, replace(self.waiting, timeout_seconds=left))
+
         boot = BootstrapPorts(transport, partial(self._startup, resource), self.reader)
-        now, none = (lambda: self.target(resource)), Unproven()
+        none = Unproven()
         return ReadinessPorts(boot, self.waiting, none, none, now)

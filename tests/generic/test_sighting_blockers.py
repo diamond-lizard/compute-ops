@@ -33,7 +33,7 @@ def _refusal(parent: Path, place: Site, source: Path) -> str:
 def test_a_lost_unseen_instance_is_named_with_both_next_steps(tmp_path: Path) -> None:
     place = site(tmp_path)
     older = backup(place)
-    instance(place)
+    instance(place, unseen=True)
     text = _refusal(tmp_path, place, older)
     assert "Instance vast:9 on account" in text
     assert "was never seen since it was created" in text
@@ -45,12 +45,12 @@ def test_a_lost_unseen_instance_is_named_with_both_next_steps(tmp_path: Path) ->
 
 def test_an_unreadable_unseen_instance_suggests_no_backup(tmp_path: Path) -> None:
     place = site(tmp_path)
-    instance(place)
+    instance(place, unseen=True)
     source = backup(place)
     sql = "UPDATE instance_terms SET hourly_rate = 'damaged'"
     damage(active_database(place.bound.root), sql)
     text = _refusal(tmp_path, place, source)
-    assert "Unreadable unseen instance attempt" in text
+    assert "Unreadable unseen rental attempt" in text
     assert "destroy-instance vast:9" in text
     assert "preserves this evidence" not in text
 

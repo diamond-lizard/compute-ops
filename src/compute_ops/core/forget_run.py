@@ -7,13 +7,10 @@ from typing import TYPE_CHECKING
 from compute_ops.core.deletion_port import PresenceUnknownError
 from compute_ops.core.destroy_binding import CHANGED
 from compute_ops.core.destroy_disposal import dispose_pin
+from compute_ops.core.forget_question import agreed, kept
 from compute_ops.core.forget_recorded import has_record, recorded_lines, require_shown
-from compute_ops.core.forgetting import (
-    ForgetDeclinedError,
-    StillOnAccountError,
-    describe,
-)
-from compute_ops.core.recovery_permissions import ask, refuse_advance
+from compute_ops.core.forgetting import ForgetDeclinedError, StillOnAccountError
+from compute_ops.core.recovery_permissions import refuse_advance
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.bound_account import require_bound_account
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
@@ -55,6 +52,10 @@ def forget(
     consent is refused before anything is looked up or shown, and only an
     interactive answer counts; recovery beginning or ending while it is asked
     voids the answer. Nothing at the provider is ever changed.
+
+    Forgetting an unseen instance takes an interactive answer in any state. It
+    records nothing as gone, ends the rental's automatic cleanup and keeps its
+    volume, whose line is returned with what went.
     """
     proof = require_proof(access.verify())
     identity, kind = target.identity, target.kind
@@ -65,10 +66,8 @@ def forget(
     require_bound_account(access.root, proof)
     require_absent(observer, target)
     shown = recorded_lines(access.root, proof, identity, kind)
-    lines = shown.lines
-    action = f"forget what is recorded about {kind.value} {target.qualified}"
-    summary = describe(target.qualified, lines)
-    if not ask(action, summary, confirmation, recovering=recovering):
+    command = access.tool.command_name
+    if not agreed(shown, target, command, confirmation, recovering=recovering):
         raise ForgetDeclinedError
     with writer(access.root) as owner:
         if refuse_advance(owner.root, confirmation) != recovering:
@@ -87,4 +86,4 @@ def forget(
             gone = TargetCheck(identity, kind, Presence.ABSENT)
             settle(owner, decision, Absence(gone, forget_confirmed=True))
             dispose_pin(owner, proof, identity, kind, access.clock())
-    return lines
+    return [*shown.lines, *kept(shown, command)]

@@ -64,15 +64,29 @@ The upgrade adds a record of which rented instances are [seen](#seen-instances).
 
 An instance created from this state is *unseen* until a read of the account, made after the create request was sent, returns its ID. The reply to the create request does not count. An unseen instance may exist and bill. Instances you adopted by hand are not affected.
 
-`destroy-instance` on a listed instance records it as seen, and so do `record-host-key`, and `adopt --instance` when it retains a restored instance. `status` and `reconcile` record nothing and do not yet mark unseen instances.
+A read that returns the instance records it as seen: startup, the check before a rental, `destroy-instance` on a listed instance, `record-host-key`, and `adopt --instance` when it retains a restored instance. `status` and `reconcile` record nothing.
 
-`forget --instance` removes the record of an instance that is not listed. For an unseen instance this ends the protection described here; it does not prove that the instance is gone, and it may still be billing.
+While an instance is unseen, nothing Vast reports settles it: not a missing read, a listing without it, a not-found reply or an acknowledged delete. No time limit ends this.
+
+- **Rentals are refused.** The message names the instance, its label and accepted hourly rate. Neither `--yes` nor acknowledging charges changes this. A rental that sees the instance for the first time records it, handles the earlier rental and stops without renting.
+- **Startup keeps looking.** An instance that is not visible yet is looked for until the readiness deadline. An instance already seen fails the rental only if a complete listing omits it too.
+- **Its delete is still sent.** A failed rental, and `destroy-instance` after its usual confirmation, send the delete although Vast does not list the instance. Tries are limited as usual; an acknowledgement ends them. The instance stays pending, and the rental's new volume is kept. If Vast cannot be read, nothing is sent.
+- **Its own volume is kept.** `destroy-volume` refuses the new volume of a rental while that rental's instance is pending, also after a restore. It warns before its question if any other volume, or one left by a forgotten instance, was attached to an instance that was never seen.
+- **`status` and `reconcile`** name an unlisted unseen instance as never shown and possibly billing, not as a stale record.
+
+A failed rental's instance that was seen and is no longer visible also gets a delete before its absence counts. It is sent again if a run stopped before any reply to it was recorded.
+
+### Forgetting an unseen instance
+
+`forget --instance` is the only other way to end the pending state. Check the Vast console first: forgetting does not prove the instance is gone, and it may still be billing.
+
+It needs an answer at a terminal and a complete listing without the instance, both before the question and after it. It removes the local record and host key and lets new rentals start. The rental attempt, instance ID and label stay on record, but restoring an older backup can drop the record of a forgotten instance. No volume is deleted, and automatic cleanup of that rental ends. For a volume the rental created, the command to delete it is shown; a volume you already had is only named.
 
 ## Unresolved evidence
 
 When the outcome of a creation or deletion is unknown, the state keeps a record of it instead of guessing. Such a resource may exist and bill.
 
-`forget --attempt` releases an unresolved instance creation after complete listings show no resource with its label; the request may still succeed later and bill. No error reply to a sent create proves that nothing was created, including one that says the offer is gone. An instance without a label keeps a lookup that found no match unresolved: label or remove the named instances in the Vast console. A damaged or error reply to a create can leave a candidate instance ID; while that instance exists or cannot be read, the attempt is not released and a new volume of that rental is not deleted. A pending instance deletion is resumed or closed by `destroy-instance`. An API key with restricted permissions can hide resources; if unsure, confirm in the Vast console first. **Volume records cannot be forgotten and volume creation attempts cannot be released,** because Vast volume listings cannot show absence.
+`forget --rental-attempt` releases an unresolved rental attempt after complete listings show no resource with its label; the request may still succeed later and bill. Releasing destroys nothing at that moment, but if the rental created its own new volume, a later rental may delete that volume automatically; the question names it. No error reply to a sent create proves that nothing was created, including one that says the offer is gone. An instance without a label keeps a lookup that found no match unresolved: label or remove the named instances in the Vast console. A damaged or error reply to a create can leave a candidate instance ID: a number saved with the rental attempt but not proven to be this rental's instance. While that instance exists or cannot be read, the rental attempt is not released and a new volume of that rental is not deleted. The number stops counting, without a question, once another rental attempt on record, current or archived, is confirmed with that same instance ID. Otherwise, if the instance shows a different label, shows no label or cannot be read, `forget --rental-attempt` at a terminal can dismiss it. Check the Vast console first: answering yes says that the instance does not belong to this rental, and if that is wrong, an instance that is not tracked may keep billing. Dismissing needs a complete listing without the rental attempt's label, both before the question and after it, in which no instance other than the candidate lacks a label. It releases the rental attempt, keeps the number on record and keeps a new volume of that rental, showing the command that deletes it. If an earlier delete request for that volume may still take effect, it says so. An instance that shows the rental attempt's own label cannot be dismissed, and `rent-instance` never offers to dismiss one. A pending instance deletion is resumed or closed by `destroy-instance`. An API key with restricted permissions can hide resources; if unsure, confirm in the Vast console first. **Volume records cannot be forgotten and volume creation attempts cannot be released,** because Vast volume listings cannot show absence.
 
 Before you `forget` anything:
 
@@ -133,7 +147,7 @@ Read the output and act on what it reports.
 
 - **An unseen instance blocks recovery.** The message names its ID and label. It may still be billing, so check the Vast console.
   - If Vast lists it, keep it with `adopt --instance` or remove it with `destroy-instance`.
-  - If Vast does not list it, keep the record. Recovery stays blocked. `forget --instance` would end this protection, and does not prove that the instance is gone.
+  - If Vast does not list it, recovery stays blocked while it is pending. `destroy-instance` can still send its delete. `forget --instance` ends the protection without proving that the instance is gone.
 - **Recovery is active (exit 5).** The backup is installed; do not install it again. Advance consent is not accepted for destroying while it is pending. `forget` needs an answer at a terminal meanwhile, and volume records cannot be forgotten.
 - **Installation is uncertain.** Do not assume the old state is still in place. Keep the whole state directory and inspect the path the message names. The message also suggests `--resume`; that only reassesses a pending recovery and does not finish or repair an installation. If an interrupted publication is reported, stop and keep the directory as it is.
 - **A superseded tree was not removed.** Leave that tree in place.

@@ -77,9 +77,12 @@ def exposure_findings(snapshot: Installed, observed: Observed) -> Iterator[Findi
 
 
 def readiness_findings(evidence: ReportEvidence) -> Iterator[Finding]:
-    """Waive a gap only by this attempt's recorded retention or removal."""
+    """Waive a gap only by this attempt's recorded retention, removal or forgetting."""
+    recorded = {item.attempt_id for item in evidence.inventory.resources}
     for facts in (item.work.startup for item in evidence.operations):
         if facts is None or facts.ready or facts.gone_at is not None:
+            continue
+        if facts.attempt_id not in recorded:
             continue
         kept = any(
             k.attempt_id == facts.attempt_id

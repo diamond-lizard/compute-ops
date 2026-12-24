@@ -36,6 +36,7 @@ DERIVED = frozenset(
         IssueType.UNRESOLVED_CREATION,
         IssueType.INCOMPLETE_READINESS,
         IssueType.INTERRUPTED_OPERATION,
+        IssueType.UNSEEN_INSTANCE,
     }
 )
 

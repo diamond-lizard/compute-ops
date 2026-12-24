@@ -74,5 +74,5 @@ def test_lost_unresolved_create_is_refused_with_its_settlement(
     result = machine.run("--from", str(plain_backup(tmp_path)))
     assert (result.exit_code, machine.asked) == (1, 0)
     assert sent.label in result.stderr
-    assert f"forget --attempt {sent.attempt_id}" in result.stderr
+    assert f"forget --rental-attempt {sent.attempt_id}" in result.stderr
     assert local_evidence(machine.root).observed == before

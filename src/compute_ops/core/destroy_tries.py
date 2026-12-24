@@ -16,6 +16,7 @@ from compute_ops.core.state.operation_handoff import debit, settle
 from compute_ops.core.state.operation_steps import finish
 from compute_ops.core.state.operation_write import Decision
 from compute_ops.core.state.snapshots import local_evidence
+from compute_ops.core.state.unseen_instances import unseen_instance
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
     from compute_ops.core.deletion_port import DeletionPort, Sent, Target
     from compute_ops.core.state.deletion_types import DeleteBudget
     from compute_ops.core.state.locks import WriterLock
+    from compute_ops.core.state.unseen_instances import UnseenInstance
     from compute_ops.core.state_access import StateAccess
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
@@ -48,6 +50,11 @@ class Tries:
         """Read the deletion's current budget and outcome."""
         with installation(self.owner.root) as tree, snapshot(tree) as db:
             return deletion(db, delete_id)
+
+    def unseen(self) -> UnseenInstance | None:
+        """Read whether the target is an instance no read has shown yet."""
+        with installation(self.owner.root) as tree, snapshot(tree) as db:
+            return unseen_instance(db, self.target.identity, self.target.kind)
 
     def release(self, op_id: str) -> None:
         """Release the execution lock if settlement did not already."""

@@ -66,7 +66,7 @@ def bootstrap_pin(  # noqa: PLR0913, PLR0917
 
 
 def judge_pin(
-    resolve: Callable[[], SshTarget],
+    resolve: Callable[[float], SshTarget],
     lookup: PinLookup,
     deadline: Deadline,
     target: MountTarget,
@@ -79,8 +79,8 @@ def judge_pin(
     what was proven. Any refusal propagates, and a late judgement is never used.
     """
 
-    def judge(_: float) -> Judged:
-        now = resolve()
+    def judge(left: float) -> Judged:
+        now = resolve(left)
         if now.instance != target.instance or (before and now != before[0]):
             message = "The resolved instance or endpoint is not the one verified"
             raise UnverifiedPinError(message)

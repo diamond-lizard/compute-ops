@@ -17,7 +17,7 @@ from compute_ops.core.state.cleanup_state import cleanup_state
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.delete_evidence import Reply
 from compute_ops.core.state.delete_results import reconcile_delete
-from compute_ops.core.state.deletion_types import Presence
+from compute_ops.core.state.deletion_types import DeleteOutcome, Presence
 from compute_ops.core.state.release_evidence import (
     ReleaseReason,
     Settlement,
@@ -57,7 +57,7 @@ def test_spent_instance_budget_still_protects_the_disk(tmp_path: Path) -> None:
         cleanup(ledger, op_id, DISK)
 
 
-def test_later_absence_unblocks_volume_without_a_second_instance_try(
+def test_absence_after_an_unanswered_try_needs_another_delete_first(
     tmp_path: Path,
 ) -> None:
     ledger, op_id = interrupted(startup(tmp_path, FRESH))
@@ -66,7 +66,12 @@ def test_later_absence_unblocks_volume_without_a_second_instance_try(
     gone = replace(LIVE, presence=Presence.ABSENT)
     with ledger.write() as db:
         reconcile_delete(owned(db), ACCOUNT, intent.delete_id, gone, 22)
-    assert ledger.read(intent).spent == 1
+    held = ledger.read(intent)
+    assert (held.spent, held.in_flight) == (1, False)
+    assert held.outcome is DeleteOutcome.PENDING
+    with pytest.raises(StateError, match="order"):
+        cleanup(ledger, op_id, DISK)
+    ledger.reply(ledger.charge(held, gone), Reply.DELETED)
     assert cleanup(ledger, op_id, DISK).remaining == FRESH.cleanup_limit
 
 

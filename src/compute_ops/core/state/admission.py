@@ -10,6 +10,7 @@ from compute_ops.core.state.outstanding import Obligation, Target, outstanding
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.transactions import stamp
 from compute_ops.core.state.unresolved_attempts import unresolved
+from compute_ops.core.state.unseen_instances import unseen_instances
 
 if TYPE_CHECKING:
     import sqlite3
@@ -54,6 +55,10 @@ def require_admission(
     request: CreateRequest,
 ) -> None:
     """Check a separate acknowledgement without changing any existing obligation."""
+    if unseen := unseen_instances(db):
+        named = "; ".join(map(str, unseen))
+        message = f"Never shown by the provider and may be billing: {named}"
+        raise StateError(message)
     if unresolved(db):
         message = "Resolve outstanding creation uncertainty before spending again"
         raise StateError(message)

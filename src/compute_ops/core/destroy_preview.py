@@ -12,7 +12,7 @@ from compute_ops.core.destroy_recovery_preview import REPEAT_HERE, progress_line
 from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 
 if TYPE_CHECKING:
-    from compute_ops.core.preview_local import Recorded
+    from compute_ops.core.preview_record import Recorded
     from compute_ops.core.state.transactions import Stamp
 
 RunningWork = Callable[[int], tuple[str, ...]]
@@ -39,7 +39,8 @@ class DestructionPreview:
     shown, and any pending deletion. A preview built without one cannot
     authorise a destruction. ``absent`` says the account did not list the
     target when it was shown, so that agreeing only closes the pending
-    deletion recorded for it and sends nothing.
+    deletion recorded for it and sends nothing. ``unlisted`` says the target is
+    an unseen instance which was not listed: agreeing sends its delete anyway.
     """
 
     what: str
@@ -48,6 +49,7 @@ class DestructionPreview:
     work_in_progress: tuple[str, ...] = ()
     read: Recorded | None = None
     absent: bool = False
+    unlisted: bool = False
 
     @property
     def recovery(self) -> Stamp | None:

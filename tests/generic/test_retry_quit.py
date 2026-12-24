@@ -72,7 +72,7 @@ def test_no_terminal_asks_and_reads_nothing_but_names_forget(
     scene = Scene(installed_bound, earned(installed_bound), lookup, Operator())
     outcome = scene.decide(Terminal(unexpected_prompt, scene.out, io.StringIO()))
     assert outcome.disposition is Disposition.UNRESOLVED
-    forget = f"{DEFAULT_TOOL_IDENTITY.command_name} forget --attempt"
+    forget = f"{DEFAULT_TOOL_IDENTITY.command_name} forget --rental-attempt"
     assert f"{forget} {scene.ticket.attempt_id}" in outcome.report
     assert (scene.out.getvalue(), scene.clock.slept, lookup.calls) == ("", [], [])
     assert untouched(installed_bound, scene.ticket)

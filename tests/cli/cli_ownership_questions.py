@@ -54,7 +54,7 @@ def _command(name: str, at: Desk, folder: Path) -> Callable[[], Result]:
         fresh_rental(place)
         return partial(at.invoke, partial(destroy_command, "volume"), "vast:11")
     if name == "forget-attempt":
-        return partial(at.invoke, forget_command, "--attempt", unclear(place))
+        return partial(at.invoke, forget_command, "--rental-attempt", unclear(place))
     if name == "adopt":
         return partial(at.invoke, adopt_command, "--instance", "vast:9")
     instance(place)

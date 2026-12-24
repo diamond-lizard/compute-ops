@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import PresenceUnknownError, RefusedError, Target
+from compute_ops.core.destroy_gone import UnseenPendingError
 from compute_ops.core.destroy_resume_results import (
     BILLING,
     Result,
@@ -83,14 +84,16 @@ def resume_one(
     check = TargetCheck(intent.identity, intent.kind, presence)
     port, proof = resolved.port, resolved.proof
     tries = Tries(port, access, owner, proof, target, intent.budget, sleep)
-    local = (BudgetSpentError, PresenceUnknownError, RefusedError)
+    local = (BudgetSpentError, PresenceUnknownError, RefusedError, UnseenPendingError)
     expected: tuple[type[Exception], ...] = (*local, *resolved.refusals)
     error: Exception | None = None
     try:
         resume(owner, tries.decision(), intent.op_id)
-        spend(tries, intent, check)
+        spend(tries, intent, check, closing=False)
     except expected as raised:
         error = raised
     finally:
         tries.release(intent.op_id)
+    if isinstance(error, UnseenPendingError):
+        return Result(target, Status.UNSEEN, f"{what(target)}: {error}")
     return outcome(tries, intent, access.tool.command_name, error)

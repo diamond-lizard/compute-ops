@@ -10,6 +10,7 @@ from uuid import uuid4
 from compute_ops.core.state import operation_ids, operation_locks
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.delete_intent import Consent, authorize_delete
+from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.deletions import Deletion
 from compute_ops.core.state.dispatch import start_rental
 from compute_ops.core.state.installation import installation
@@ -76,8 +77,8 @@ def _insert(
     proof, at = decision.proof, decision.at
     if isinstance(request, Consent):
         intent = authorize_delete(slot, proof, request, at)
-        # Authorised only against a live read of exactly this target.
-        record_sighting(slot.db, intent.identity, intent.kind, at)
+        if request.target.presence is Presence.LIVE:
+            record_sighting(slot.db, intent.identity, intent.kind, at)
         return intent
     return start_rental(slot, proof, request.policy, request.request, at)
 

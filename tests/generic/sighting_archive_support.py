@@ -61,7 +61,7 @@ def _history_readiness(parent: Path) -> Site:
 def _history_deletion(parent: Path) -> Site:
     """Destroy an instance after a live read, then archive the operations."""
     place = site(parent)
-    instance(place)
+    instance(place, unseen=True)
     destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
     return _archive(place)
 

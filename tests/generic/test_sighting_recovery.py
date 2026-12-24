@@ -40,7 +40,7 @@ def test_forgetting_is_offered_only_for_a_seen_unlisted_instance(
     tmp_path: Path, *, sighted: bool
 ) -> None:
     place = site(tmp_path)
-    found = instance(place)
+    found = instance(place, unseen=True)
     if sighted:
         seen(place, found)
     restore(place)
@@ -54,7 +54,7 @@ def test_forgetting_is_offered_only_for_a_seen_unlisted_instance(
 
 def test_recovery_is_blocked_until_the_instance_is_seen(tmp_path: Path) -> None:
     place = site(tmp_path)
-    found = instance(place)
+    found = instance(place, unseen=True)
     restore(place)
     label = found.target.label
     with pytest.raises(StateError, match="may still be billing") as refused:

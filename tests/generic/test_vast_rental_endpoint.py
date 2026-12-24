@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from fake_client import scripted_client
 from fake_waiting import FakeClock, instant_waiting
+from sighting_support import Sighted
 from vast_rental_wire_support import HOST, NEW, PORT, Wire
 
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
@@ -15,10 +16,8 @@ from compute_ops.core.unverified_pin import UnverifiedPinError
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.ssh_target import SshTarget
 from compute_ops.providers.base.verified_account import VerifiedAccount
-from compute_ops.providers.vast.rental_adapter_startup import (
-    pending_target,
-    wait_for_target,
-)
+from compute_ops.providers.vast.rental_adapter_startup import pending_target
+from compute_ops.providers.vast.startup_wait import wait_for_target
 from compute_ops.providers.vast.vast_errors import VastApiError
 
 if TYPE_CHECKING:
@@ -32,7 +31,7 @@ PROOF, FOUND = VerifiedAccount("vast", "a:b", 1), SshTarget(INSTANCE, HOST, PORT
 def look(record: dict[str, object], proof: VerifiedAccount = PROOF) -> SshTarget | None:
     wire = Wire()
     wire.record = record
-    return pending_target(scripted_client(wire), KEY, INSTANCE, proof, lambda: None)
+    return pending_target(scripted_client(wire), KEY, INSTANCE, proof, Sighted())
 
 
 @pytest.mark.parametrize(
