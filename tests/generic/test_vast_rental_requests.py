@@ -33,24 +33,23 @@ CHEAP = {**ROOM, "id": 334, "storage_cost": 0.039375, "storage_total_cost": 0.00
 OTHER = {**CHEAP, "id": 335, "machine_id": 21, "storage_total_cost": 0.001}
 DISK = replace(PLAN, request=replace(ASK, need=replace(NEED, disk_gb=65)))
 OFFER = replace(ATTEMPT, quote=replace(PLAN.terms, handle="78"))
+BODY = {"image": "img", "disk": 64, "label": "compute_ops_x", "runtype": "ssh"}
+BODY |= {"onstart": "touch /root/.no_auto_tmux", "target_state": "running"}
+BODY |= {"cancel_unavail": True}
 
 
 def test_the_instance_request_is_exactly_the_accepted_terms() -> None:
     call = instance_call(BASE)
     assert call.offer_id == 77
-    assert call.shape == {
-        "image": "img",
-        "disk": 64,
-        "label": "compute_ops_x",
-        "runtype": "ssh",
-        "onstart": "touch /root/.no_auto_tmux",
-    }
+    assert call.shape == BODY
+    assert call.shape["cancel_unavail"] is True
 
 
 def test_an_attached_volume_uses_the_existing_wire_shape() -> None:
     call = instance_call(replace(BASE, plan=MOUNTED, volume=NINE))
     info = {"create_new": False, "volume_id": 9, "mount_path": "/data"}
-    assert call.shape["volume_info"] == info
+    assert call.shape == BODY | {"volume_info": info}
+    assert call.shape["cancel_unavail"] is True
 
 
 @pytest.mark.parametrize(

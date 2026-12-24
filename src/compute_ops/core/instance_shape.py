@@ -24,6 +24,13 @@ SSH_RUNTYPE = "ssh"
 # sessions, which is what survivable remote execution requires.
 NO_AUTO_TMUX_ONSTART = "touch /root/.no_auto_tmux"
 
+# A create that cannot be scheduled should fail, not leave a stopped instance
+# whose storage is still billed. vast.ai documents cancel_unavail as true for an
+# on-demand request whose target state is running; both are named here so that a
+# changed default cannot alter that.
+TARGET_STATE = "running"
+CANCEL_UNAVAIL = True
+
 
 @dataclass(frozen=True)
 class VolumeAttachment:
@@ -52,6 +59,8 @@ def build_instance_shape(
         "label": label,
         "runtype": SSH_RUNTYPE,
         "onstart": NO_AUTO_TMUX_ONSTART,
+        "target_state": TARGET_STATE,
+        "cancel_unavail": CANCEL_UNAVAIL,
     }
     if attachment is not None:
         shape["volume_info"] = volume_info(attachment)
