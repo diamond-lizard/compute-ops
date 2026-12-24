@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.values import require_enum
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
@@ -49,9 +50,14 @@ class DeleteReport:
 
 
 def classify(intent: Deletion, report: DeleteReport) -> str:
-    """Require corroborating account evidence for a not-found reply."""
+    """Settle no instance on a reply alone, and no not-found without absence.
+
+    An acknowledged instance delete stays uncertain until a complete listing
+    omits the instance; a volume listing cannot show that, so an acknowledged
+    volume delete is confirmed.
+    """
     if report.reply is Reply.DELETED:
-        return "confirmed"
+        return "confirmed" if intent.kind is ResourceKind.VOLUME else "uncertain"
     if report.reply in (Reply.REFUSED, Reply.IN_USE):
         return "refused"
     if report.listing is not None:

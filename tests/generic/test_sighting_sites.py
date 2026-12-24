@@ -8,7 +8,7 @@ from adoption_fixtures import Operator, named, run
 from adoption_support import FakePort
 from create_attempt_support import Lookup, exact
 from creation_support import started
-from destroy_answers import DELETED, LIVE
+from destroy_answers import DELETED, EMPTY, LIVE
 from destroy_records import instance, pinned_instance
 from destroy_recovery_support import restore
 from destroy_resume_support import KindPort
@@ -53,7 +53,7 @@ def test_automatic_cleanup_records_its_live_read(installed_bound: Bound) -> None
 def test_an_explicit_destroy_records_its_live_read(tmp_path: Path) -> None:
     place = site(tmp_path)
     instance(place, unseen=True)
-    destroy_instance(place, ScriptedTransport([LIVE, DELETED]))
+    destroy_instance(place, ScriptedTransport([LIVE, DELETED, EMPTY]))
     assert seen_ids(place.bound.root) == ["9"]
 
 

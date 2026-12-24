@@ -8,6 +8,7 @@ from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_disposal import dispose_pin
 from compute_ops.core.destroy_resume_results import BILLING, Result, Status, what
 from compute_ops.core.destroy_resume_target import resume_one
+from compute_ops.core.listed_wait import Pace
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.resumable_deletes import candidate, resumable_ids
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from compute_ops.core.destroy_resume_results import Resolver
+    from compute_ops.core.progress_preference import ProgressPreference
     from compute_ops.core.state.deletions import Deletion
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state_access import StateAccess
@@ -26,7 +28,7 @@ def attend(
     access: StateAccess,
     resolve: Resolver,
     intent: Deletion,
-    sleep: Callable[[float], None],
+    pace: Pace,
 ) -> Result:
     """Resolve the provider for one deletion and resume it, or say it is unavailable.
 
@@ -38,7 +40,7 @@ def attend(
         target = Target(intent.identity, intent.kind)
         text = f"no provider is available for {what(target)}"
         return Result(target, Status.UNRESOLVED, f"{text}; nothing changed; {BILLING}")
-    result = resume_one(owner, access, resolved, intent, sleep)
+    result = resume_one(owner, access, resolved, intent, pace)
     if result.status is Status.DELETED:
         args = (intent.identity, intent.kind, access.clock())
         dispose_pin(owner, resolved.proof, *args)
@@ -50,6 +52,7 @@ def resume_interrupted(
     access: StateAccess,
     resolve: Resolver,
     sleep: Callable[[float], None],
+    progress: ProgressPreference | None = None,
 ) -> tuple[Result, ...]:
     """Finish what ordinary interruptions left, instances before volumes.
 
@@ -67,9 +70,10 @@ def resume_interrupted(
     with installation(owner.root) as tree, snapshot(tree) as db:
         order = resumable_ids(db)
     results: list[Result] = []
+    pace = Pace(sleep, progress)
     for delete_id in order:
         with installation(owner.root) as tree, snapshot(tree) as db:
             intent = candidate(db, delete_id)
         if intent is not None:
-            results.append(attend(owner, access, resolve, intent, sleep))
+            results.append(attend(owner, access, resolve, intent, pace))
     return tuple(results)

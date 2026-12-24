@@ -19,6 +19,7 @@ from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.deletions import pending_for
 from compute_ops.core.state.installation import installation
+from compute_ops.core.state.unlisted_sends import awaits_absence
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.lifecycle import DeleteBudget, DestroyPolicy
 from compute_ops.types import ResourceId, ResourceKind, Target
@@ -41,11 +42,15 @@ class DestroyArguments:
     yes: bool
 
 
-def _pending(root: Path, target: Target) -> bool:
-    """Return whether a deletion with its own budget is pending, reading only."""
+def _budget_can_wait(root: Path, target: Target) -> bool:
+    """Say whether this may need no new budget, reading only.
+
+    A pending deletion keeps its own, and an acknowledged instance delete may
+    only need closing; one still listed asks for the budget after the preview.
+    """
     probe = TargetCheck(target.identity, target.kind, Presence.UNKNOWN)
     with installation(root) as tree, snapshot(tree) as db:
-        return pending_for(db, probe) is not None
+        return pending_for(db, probe) is not None or awaits_absence(db, probe)
 
 
 def _new_budget(inputs: Inputs) -> DeleteBudget:
@@ -64,11 +69,11 @@ def run_destroy(
     with reported():
         machine, inputs = loaded(host, asked.config_file)
         found = settings(inputs, operation, provider, saved_budget=True)
-        if not _pending(found.state_dir, target):
+        if not _budget_can_wait(found.state_dir, target):
             _new_budget(inputs)
         budget = partial(_new_budget, inputs)
         policy = DestroyPolicy(budget, sleep=machine.sleep)
         consent = replace(machine.session.confirmation, given_in_advance=asked.yes)
         with opened(machine, found, provider) as session:
-            destroy_reporting(session, target, consent, policy)
-    click.echo(destroyed(target, DEFAULT_TOOL_IDENTITY.command_name))
+            unsent = destroy_reporting(session, target, consent, policy)
+    click.echo(destroyed(target, DEFAULT_TOOL_IDENTITY.command_name, unsent=unsent))

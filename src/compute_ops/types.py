@@ -12,6 +12,7 @@ from compute_ops.core.config_errors import ConfigError
 from compute_ops.core.confirmation import ConfirmationRequiredError
 from compute_ops.core.deletion_port import PresenceUnknownError, RefusedError, Target
 from compute_ops.core.destroy_gone import TargetGoneError, UnseenPendingError
+from compute_ops.core.destroy_verify import AcknowledgedError
 from compute_ops.core.destruction import DestructionDeclinedError
 from compute_ops.core.forgetting import (
     ForgetDeclinedError,
@@ -37,6 +38,7 @@ from compute_ops.providers.base.provider_outcomes import ProviderCallError
 from compute_ops.providers.vast.vast_errors import VastApiError
 
 __all__ = [
+    "AcknowledgedError",
     "AdoptionDeclinedError",
     "CandidateStandsError",
     "ConfigError",

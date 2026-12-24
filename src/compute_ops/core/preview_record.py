@@ -38,10 +38,12 @@ class Recorded:
     recovery: Stamp | None = None
     progress: Progress | None = None
     unseen: tuple[UnseenInstance, ...] = ()
+    # An acknowledged instance delete which no listing has yet confirmed.
+    acknowledged: bool = False
 
     def facts(self) -> tuple[str | None, Quote | None, Progress | None, object]:
         """Return what a preview showed, apart from where it was read."""
-        return self.label, self.quote, self.progress, self.unseen
+        return self.label, self.quote, self.progress, (self.unseen, self.acknowledged)
 
     @property
     def pending_deletion(self) -> bool:

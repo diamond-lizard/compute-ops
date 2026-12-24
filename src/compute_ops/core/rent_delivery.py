@@ -94,4 +94,5 @@ def deliver(  # noqa: PLR0913, PLR0917
         expected=plan.observed,
     )
     with start as (run, _):
+        run.progress = ports.waiting.progress
         return _guarded(Flow(run, access, selection, ports, plan, first, plan))

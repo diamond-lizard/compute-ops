@@ -6,7 +6,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_ledger import deletions, recorded, try_outcomes
+from destroy_ledger import deletions, recorded, try_outcomes, try_replies
 from destroy_records import instance
 from port_support import Port, at
 from shown_support import shown
@@ -35,7 +35,8 @@ def test_an_opaque_id_is_sent_and_charged_once_per_send(installed_site: Site) ->
     seen = shown(place, vast_id="pod_east:12")
     destroy(port, place.access, at("pod_east:12"), seen, place.plan())
     assert [item.identity.native_id for item in port.sent] == ["pod_east:12"] * 2
-    assert try_outcomes(place) == ("uncertain", "confirmed")
+    assert try_outcomes(place) == ("uncertain", "uncertain")
+    assert try_replies(place) == ("unknown", "deleted")
     assert deletions(place) == (("instance", "pod_east:12", "deleted"),)
 
 

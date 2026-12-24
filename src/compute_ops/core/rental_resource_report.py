@@ -7,6 +7,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from compute_ops.core.destroy_resume_results import BILLING
+from compute_ops.core.rental_cleanup_describe import kept_volume
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -49,7 +50,7 @@ def qualified(identity: ResourceId) -> str:
 
 
 def _report(
-    kind: ResourceKind, origin: Origin, result: Result | None
+    kind: ResourceKind, origin: Origin, result: Result | None, machine: Origin | None
 ) -> ResourceReport | None:
     """Describe one original creation, or None once it is proven gone."""
     identity = origin.identity
@@ -65,6 +66,7 @@ def _report(
         return None
     name = f"{kind.value} {qualified(identity)}"
     text = result.detail if result else f"{name} is not confirmed gone; {BILLING}"
+    text = kept_volume(machine, kind, identity) or text
     stage = f"cleanup_{kind.value}"
     return ResourceReport(kind, Holding.SURVIVING, origin.label, identity, stage, text)
 
@@ -84,7 +86,7 @@ def resources(
         item
         for kind, origin in both
         if origin is not None
-        if (item := _report(kind, origin, known.get(kind))) is not None
+        if (item := _report(kind, origin, known.get(kind), work.instance)) is not None
     ]
     if work.existing is not None:
         name = f"volume {qualified(work.existing)}"

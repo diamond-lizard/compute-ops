@@ -164,7 +164,7 @@ creates or attaches a volume by itself.
 | `reconcile` | `state_dir`, `providers`, `retry` |
 | `backup-state`, `migrate-state` | `state_dir` |
 | `restore-state` | `state_dir`; `providers` and `retry` for provider access |
-| `destroy-instance`, `destroy-volume` | `state_dir`, `providers`, `retry`; `cleanup_destroy_attempts` and `cleanup_destroy_wait_seconds` for a new deletion |
+| `destroy-instance`, `destroy-volume` | `state_dir`, `providers`, `retry`; `cleanup_destroy_attempts` and `cleanup_destroy_wait_seconds` for a new deletion, not for closing one Vast acknowledged once the instance is no longer listed |
 | `adopt`, `record-host-key`, `forget` | `state_dir`, `providers`, `retry`; `lock_wait_seconds` for `forget --rental-attempt` |
 
 See [commands](commands.md) for the other commands and all options.

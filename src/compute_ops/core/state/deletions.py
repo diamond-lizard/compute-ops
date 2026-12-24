@@ -34,6 +34,7 @@ class Deletion:
     resolved_at: int | None
     spent: int
     in_flight: bool
+    acknowledged: bool = False
 
     @property
     def remaining(self) -> int:
@@ -62,10 +63,10 @@ def deletion(db: sqlite3.Connection, delete_id: str) -> Deletion:
     row = db.execute(
         "SELECT op_id, provider, native_id, kind, max_tries, wait_s, "
         "authorization_installation, authorized_revision, authorized_at, "
-        "outcome, retired_at, resolved_at, "
-        "(SELECT count(*) FROM delete_try t WHERE t.delete_id = d.delete_id), "
-        "EXISTS (SELECT 1 FROM delete_try t WHERE t.delete_id = d.delete_id "
-        "AND t.outcome = 'in_flight') FROM deletion d WHERE delete_id = ?",
+        "d.outcome, retired_at, resolved_at, count(t.ordinal), "
+        "max(t.outcome = 'in_flight'), max(t.reason_code = 'deleted') "
+        "FROM deletion d LEFT JOIN delete_try t USING (delete_id) "
+        "WHERE d.delete_id = ? GROUP BY d.delete_id",
         (delete_id,),
     ).fetchone()
     if row is None:
@@ -83,7 +84,7 @@ def deletion(db: sqlite3.Connection, delete_id: str) -> Deletion:
         row[10],
         row[11],
         row[12],
-        bool(row[13]),
+        *map(bool, row[13:]),
     )
 
 

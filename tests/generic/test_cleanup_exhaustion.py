@@ -46,7 +46,7 @@ def test_spent_instance_budget_still_protects_the_disk(tmp_path: Path) -> None:
     with snapshot(ledger.path) as db, pytest.raises(StateError, match="reserved"):
         require_reusable(db, DISK.identity)
     explicit = ledger.authorize(LIVE, 1)
-    ledger.reply(ledger.charge(explicit, LIVE), Reply.DELETED)
+    ledger.deleted(ledger.charge(explicit, LIVE), LIVE)
     volume = cleanup(ledger, op_id, DISK)
     assert volume.remaining == 1
     ledger.reply(ledger.charge(volume, DISK), Reply.REFUSED)
@@ -71,7 +71,7 @@ def test_absence_after_an_unanswered_try_needs_another_delete_first(
     assert held.outcome is DeleteOutcome.PENDING
     with pytest.raises(StateError, match="order"):
         cleanup(ledger, op_id, DISK)
-    ledger.reply(ledger.charge(held, gone), Reply.DELETED)
+    ledger.deleted(ledger.charge(held, gone), gone)
     assert cleanup(ledger, op_id, DISK).remaining == FRESH.cleanup_limit
 
 

@@ -22,13 +22,18 @@ def unseen_results(
     work: Cleanup,
     outcomes: Mapping[ResourceKind, tuple[str, str | None]],
 ) -> dict[ResourceKind, Result]:
-    """Restate the outcome of a delete sent for a still unseen instance."""
+    """Restate the outcome of a delete sent for a still unseen instance.
+
+    An explicit destroy's acknowledged delete counts as sent too.
+    """
     machine, kind = work.instance, ResourceKind.INSTANCE
-    if machine is None or machine.identity is None or kind not in outcomes:
+    if machine is None or machine.identity is None:
+        return {}
+    if kind not in outcomes and not machine.acknowledged:
         return {}
     hidden = unseen_instance(db, machine.identity, kind)
     if hidden is None:
         return {}
     target = Target(machine.identity, kind)
-    why = UnseenPendingError(hidden, acknowledged=outcomes[kind][1] == "deleted")
+    why = UnseenPendingError(hidden, acknowledged=machine.acknowledged)
     return {kind: Result(target, Status.UNSEEN, f"{what(target)}: {why}")}

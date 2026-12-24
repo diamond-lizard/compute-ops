@@ -26,6 +26,7 @@ class Status(StrEnum):
     DELETED = "deleted"
     GONE = "gone"
     EXHAUSTED = "exhausted"
+    ACKNOWLEDGED = "acknowledged"  # deleted, says the provider; still listed
     REFUSED = "refused"
     UNKNOWN = "unknown"
     UNRESOLVED = "unresolved"
@@ -36,10 +37,9 @@ class Status(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Resolved:
-    """A provider port with the account proof verified for it, independently.
+    """A provider port and the account proof verified for it, independently.
 
-    ``refusals`` are the provider's own expected failure types; anything else
-    that goes wrong is not swallowed.
+    ``refusals`` are the provider's expected failure types; others propagate.
     """
 
     port: DeletionPort

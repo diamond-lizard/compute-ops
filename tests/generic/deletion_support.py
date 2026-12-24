@@ -2,7 +2,7 @@
 # Exercise real short SQLite transactions for each simulated delete step.
 """Disposable deletion scenarios with no network or external resource access."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
 from startup_support import INSTANCE_ID, VOLUME_ID
@@ -11,6 +11,7 @@ from state_support import ACCOUNT, PrivateWriter, new_id, observed, owned, stage
 from compute_ops.core.state.database import change, snapshot
 from compute_ops.core.state.delete_evidence import Debit, DeleteReport, Reply
 from compute_ops.core.state.delete_intent import Consent, authorize_delete
+from compute_ops.core.state.delete_resolution import observe_absence
 from compute_ops.core.state.delete_results import record_reply
 from compute_ops.core.state.delete_tries import charge_try
 from compute_ops.core.state.deletion_types import DeleteBudget, Presence, TargetCheck
@@ -62,6 +63,15 @@ class Ledger:
         """Record a simulated provider response separately from the debit."""
         with self.write() as db:
             record_reply(owned(db), ACCOUNT, debit, DeleteReport(reply, listing), 30)
+
+    def deleted(self, debit: Debit, target: TargetCheck) -> None:
+        """Acknowledge a delete; an instance then needs a listing without it."""
+        self.reply(debit, Reply.DELETED)
+        if target.kind is not ResourceKind.INSTANCE:
+            return
+        gone = replace(target, presence=Presence.ABSENT, negative=None)
+        with self.write() as db:
+            observe_absence(owned(db), ACCOUNT, gone, 31)
 
 
 def empty_ledger(directory: Path) -> Ledger:

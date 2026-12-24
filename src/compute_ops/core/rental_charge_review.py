@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core import rental_charge_observe as watch
-from compute_ops.core.rental_charge_unsettled import judged
+from compute_ops.core.destroy_disposal import dispose_pin
+from compute_ops.core.rental_charge_unsettled import judged, require_not_resumable
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.exposure import ExposureScope
@@ -64,14 +65,11 @@ def _settle_gone(owner: WriterLock, req: Request, seen: tuple[watch.Seen, ...]) 
         stamp = local_evidence(owner.root).observed
         decision = Decision(stamp, item.proof, req.access.clock())
         settle(owner, decision, Absence(gone))
+        dispose_pin(owner, item.proof, gone.identity, gone.kind, decision.at)
 
 
 def assess(owner: WriterLock, req: Request) -> Assessment:
-    """Observe every outstanding target, settle vanished ones, describe the rest.
-
-    The owner must be the bound account with no restoration pending, checked
-    before any provider call. The revision must not move around any read.
-    """
+    """Observe targets, settle vanished ones and describe the rest, as bound."""
     root = req.access.root
     owner.require_root(root)
     owner.activity.require_idle()
@@ -93,7 +91,7 @@ def assess(owner: WriterLock, req: Request) -> Assessment:
             return Assessment(scope, items, others, req.access)
         batch = watch.observe_facts(req.resolve, local, fresh, req.prices)
         _same(local_evidence(root).observed, local.observed)
-        watch.require_not_resumable(batch)
+        require_not_resumable(batch)
         batch = judged(owner.root, batch)
         seen.update((item.fact.key, item) for item in batch)
         _settle_gone(owner, req, batch)

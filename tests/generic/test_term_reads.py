@@ -15,7 +15,6 @@ from state_support import ACCOUNT
 
 from compute_ops.core.state.creation_result import adopt_manual
 from compute_ops.core.state.database import snapshot
-from compute_ops.core.state.delete_evidence import Reply
 from compute_ops.core.state.removal import pending_disposal, retire_slot
 from compute_ops.core.state.resources import Observation, Resource, Target, recorded
 from compute_ops.core.state.schema import StateError
@@ -85,7 +84,7 @@ def test_archived_attempt_keeps_terms_and_attachment(tmp_path: Path) -> None:
     ledger, op_id = interrupted(run)
     for target in (LIVE, DISK):
         intent = cleanup(ledger, op_id, target)
-        ledger.reply(ledger.charge(intent, target), Reply.DELETED)
+        ledger.deleted(ledger.charge(intent, target), target)
     with snapshot(run.path) as db:
         disposal = pending_disposal(db, LIVE.identity)
     assert disposal is not None

@@ -16,6 +16,7 @@ from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.core.state.term_reads import accepted_terms
 from compute_ops.core.state.transactions import stamp
+from compute_ops.core.state.unlisted_sends import awaits_absence
 from compute_ops.core.state.unseen_instances import concerning
 from compute_ops.providers.base.identity import ResourceId
 
@@ -47,10 +48,13 @@ def read_under(
         label = None if item is None else item.target.label
         recovery = pending_recovery(db)
         current = None if recovery is None else recovery.current
-        progress = read_progress(db, TargetCheck(identity, kind, Presence.UNKNOWN))
+        probe = TargetCheck(identity, kind, Presence.UNKNOWN)
+        progress, acked = read_progress(db, probe), awaits_absence(db, probe)
         where = (identity, kind, proof.account_id)
         unseen = concerning(db, identity, kind)
-        return Recorded(stamp(db), label, quote, *where, current, progress, unseen)
+        return Recorded(
+            stamp(db), label, quote, *where, current, progress, unseen, acked
+        )
 
 
 def require_unchanged(access: StateAccess, seen: Recorded) -> None:

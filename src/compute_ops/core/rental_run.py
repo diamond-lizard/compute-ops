@@ -21,32 +21,33 @@ from compute_ops.core.state.pin_slots import inspect_pins
 from compute_ops.core.state.resources import Observation, Provenance, Target
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.core.state.term_reads import attached_volume
+from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     import sqlite3
     from collections.abc import Iterator
 
+    from compute_ops.core.progress_preference import ProgressPreference
     from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state.resources import Resource
     from compute_ops.core.state.terms import Quote
     from compute_ops.core.state_access import Clock
+    from compute_ops.core.tool_identity import ToolIdentity
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
 @dataclass(slots=True)
 class RentalRun:
-    """The running rental: its writer, verified owner and latest dispatch.
-
-    ``grant`` always starts unarmed; only this run's own commit of a new
-    dispatch may arm it, so reconstructing a run never authorizes a send.
-    """
+    """The running rental; only its own commit of a new dispatch may arm ``grant``."""
 
     owner: WriterLock
     proof: VerifiedAccount
     clock: Clock
     attempt: Attempt
+    tool: ToolIdentity = DEFAULT_TOOL_IDENTITY
+    progress: ProgressPreference | None = None
     grant: DispatchGrant = field(default_factory=DispatchGrant, init=False)
 
     @contextmanager

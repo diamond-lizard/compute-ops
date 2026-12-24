@@ -45,7 +45,7 @@ def untouched(at: Desk, attempt_id: str) -> None:
 def test_it_can_be_destroyed_and_then_released(tmp_path: Path) -> None:
     place, attempt_id = candidate(tmp_path)
     root = place.access.root
-    at = desk(place, tmp_path, LIVE, LIVE, DELETED)
+    at = desk(place, tmp_path, LIVE, LIVE, DELETED, EMPTY)
     done = at.invoke(DESTROY, "vast:9", "--yes")
     assert done.exit_code == 0, done.stderr
     assert sent(at) == ["/api/v0/instances/9/"]

@@ -20,12 +20,10 @@ from compute_ops.core.state.operation_handoff import debit, settle
 from compute_ops.core.state.operations import begin
 from compute_ops.core.state.pin_slots import inspect_pins
 from compute_ops.core.state.resources import Observation, Resource, Target
-from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     from state_fixtures import Bound
-
-    from compute_ops.providers.base.identity import ResourceKind
 
 
 def adopted(bound: Bound, native_id: str, kind: ResourceKind, at: int = 5) -> Resource:
@@ -51,7 +49,12 @@ def destroyed(bound: Bound, target: TargetCheck, at: int = 10) -> Deletion:
         intent = begin(owner, decided(owner, bound.account, at), consent)
         assert isinstance(intent, Deletion)
         spent = debit(owner, decided(owner, bound.account, at + 1), intent, target)
-        done = Receipt(spent, DeleteReport(Reply.DELETED))
+        report = DeleteReport(Reply.DELETED)
+        if target.kind is ResourceKind.INSTANCE:
+            # An instance needs a listing without it; a volume's reply suffices.
+            gone = replace(target, presence=Presence.ABSENT)
+            report = DeleteReport(Reply.NOT_FOUND, gone)
+        done = Receipt(spent, report)
         settle(owner, decided(owner, bound.account, at + 2), done)
     return intent
 

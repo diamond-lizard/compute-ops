@@ -37,8 +37,7 @@ type NewBudget = Callable[[], DeleteBudget]
 class DestroyPolicy:
     """Delete tries, how to wait, and what running work to warn about.
 
-    ``budget`` applies to a new deletion only; a pending one keeps its own. A
-    callable is asked only when the preview shows no pending deletion.
+    A callable ``budget`` is asked only when the preview offers a new deletion.
     """
 
     budget: DeleteBudget | NewBudget
@@ -72,8 +71,8 @@ def _preview(
 def _new_budget(
     policy: DestroyPolicy, preview: DestructionPreview
 ) -> DeleteBudget | None:
-    """Return the budget for a new deletion, or None to resume the pending one."""
-    if preview.read is not None and preview.read.pending_deletion:
+    """Return the budget for a new deletion, or None where none can begin."""
+    if preview.acknowledged or (preview.read and preview.read.pending_deletion):
         return None
     return policy.budget() if callable(policy.budget) else policy.budget
 
@@ -83,16 +82,18 @@ def destroy(
     target: Target,
     confirmation: Confirmation,
     policy: DestroyPolicy,
-) -> None:
+) -> bool:
     """Destroy exactly this instance or volume, irreversibly, once agreed.
 
     Running work informs the answer and never overrides it. Advance consent is
-    refused while a recovery is pending. A target the account does not list
-    raises ``TargetGoneError``, except an instance never yet shown, which is
-    sent to and raises ``UnseenPendingError``.
+    refused while a recovery is pending. An unlisted target raises
+    ``TargetGoneError``; an instance never shown is sent to and raises
+    ``UnseenPendingError``; an unconfirmed acknowledged delete raises
+    ``AcknowledgedError``. Return True, having sent nothing, where the instance
+    of an earlier acknowledged delete is already gone.
     """
     access = session.state
     preview = _preview(session, access, target, policy.running_work)
     plan = Plan(confirmation, _new_budget(policy, preview), policy.sleep)
     port = VastDeletionPort(session.client)
-    destroy_previewed(port, access, target, preview, plan)
+    return destroy_previewed(port, access, target, preview, plan)

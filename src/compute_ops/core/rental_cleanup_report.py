@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import Target
-from compute_ops.core.destroy_resume_results import BILLING, Result, Status, what
+from compute_ops.core.destroy_resume_results import destroy_command
+from compute_ops.core.rental_cleanup_describe import describe
 from compute_ops.core.rental_cleanup_unseen import unseen_results
 from compute_ops.core.rental_resource_report import ResourceReport, resources
 from compute_ops.core.retry_quit_state import Ticket, issue
@@ -17,12 +18,11 @@ from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core import rental_cleanup_lookup as look
+    from compute_ops.core.destroy_resume_results import Result
     from compute_ops.core.original_observation import Undecided
     from compute_ops.core.state.cleanup_state import Cleanup
     from compute_ops.core.state.resources import Target as Found
     from compute_ops.providers.base.provider_observation import CompleteNegative
-
-SETTLED = {"deleted": Status.DELETED, "gone": Status.GONE}
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,18 +54,6 @@ class CleanupResult:
         return tuple(r for r in self.results if not r.settled)
 
 
-def _describe(target: Target, state: str, reply: str | None) -> Result:
-    """Name a target's ledger state, with the last reply when it was not deleted."""
-    if state in SETTLED:
-        return Result(target, SETTLED[state], f"{what(target)} is {state}")
-    last = f"; last reply {reply}" if reply else ""
-    if state == "exhausted":
-        text = f"no tries remain for {what(target)}{last}; {BILLING}"
-        return Result(target, Status.EXHAUSTED, text)
-    text = f"{what(target)} is not confirmed gone{last}; {BILLING}"
-    return Result(target, Status.UNKNOWN, text)
-
-
 def _results(c: look.Cleaner, work: Cleanup, found: look.Findings) -> list[Result]:
     """Describe each identified target from the ledger, or why it was left."""
     with installation(c.run.owner.root) as tree, snapshot(tree) as db:
@@ -77,9 +65,12 @@ def _results(c: look.Cleaner, work: Cleanup, found: look.Findings) -> list[Resul
         if origin is None or origin.identity is None:
             continue
         state, reply = outcomes.get(kind, ("", None))
-        result = _describe(Target(origin.identity, kind), state, reply)
+        target, again = Target(origin.identity, kind), None
+        if origin.acknowledged:
+            again = destroy_command(target, c.run.tool.command_name)
+        result = describe(target, state, reply, again=again)
         if origin.gone and not state:
-            result = _describe(result.target, "gone", None)
+            result = describe(target, "gone", None)
         reported.append(found.stopped.get(kind) or hidden.get(kind) or result)
     return reported
 

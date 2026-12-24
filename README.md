@@ -82,6 +82,10 @@ Other limits:
 - Provisioned instances and volumes can continue to accrue charges until their
   deletion is confirmed. What is charged depends on the provider and on the
   resource's state.
+- Vast acknowledging an instance delete is not confirmation. `destroy-instance`
+  then waits and reads the instance list until the instance is absent, which
+  with the default settings takes 30 to 90 seconds of waiting. See
+  [deleting an instance](docs/state-and-recovery.md#deleting-an-instance).
 - Destroying an instance does not destroy a volume.
 - The tool sets no spending limit and no maximum rental duration.
 - Search results are quotes. They reserve nothing and prices can change.

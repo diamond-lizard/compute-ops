@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from cli_resource_action_destroy_support import DESTROY, desk, sent
-from destroy_answers import DELETED
+from destroy_answers import DELETED, EMPTY
 from destroy_ledger import recorded
 from destroy_records import instance
 from fake_transport import ok, refused
@@ -33,7 +33,7 @@ def test_refused_charges_are_shown_and_the_instance_is_destroyed(
     args: tuple[str, ...], installed_site: Site, tmp_path: Path
 ) -> None:
     instance(installed_site)
-    at = desk(installed_site, tmp_path, STARTED, DENIED, STARTED, DELETED)
+    at = desk(installed_site, tmp_path, STARTED, DENIED, STARTED, DELETED, EMPTY)
     at.replies = ["yes"]
     at.during = lambda: sys.stderr.write("ASKED NOW\n")
     done = at.invoke(DESTROY, "vast:9", *args)

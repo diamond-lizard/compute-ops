@@ -24,6 +24,13 @@ def deletions(place: Site) -> tuple[tuple[str, str, str], ...]:
         return tuple((row[0], row[1], row[2]) for row in rows)
 
 
+def try_replies(place: Site) -> tuple[str, ...]:
+    """List the reply recorded for every charged try, oldest first."""
+    with viewed(place.bound.root) as db:
+        rows = db.execute("SELECT reason_code FROM delete_try ORDER BY charged_at")
+        return tuple(row[0] for row in rows)
+
+
 def try_outcomes(place: Site) -> tuple[str, ...]:
     """List the recorded outcome of every charged try, oldest first."""
     with viewed(place.bound.root) as db:

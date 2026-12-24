@@ -2,6 +2,7 @@
 # Exercise durable startup stages with disposable provider evidence and make pytest.
 """Drive the same rental from creation through pin recording, mount and cleanup."""
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from attempt_support import FRESH, INSTANCE, identified, prepared
@@ -19,6 +20,7 @@ from compute_ops.core.state.completion import (
 )
 from compute_ops.core.state.confirmation import confirm
 from compute_ops.core.state.delete_evidence import DeleteReport, Reply
+from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.dispatch import record_dispatch
 from compute_ops.core.state.operation_effects import Receipt
 from compute_ops.core.state.operation_handoff import debit, settle
@@ -92,4 +94,6 @@ def _cleanup(owner: WriterLock, op_id: str, stop: str) -> None:
     (latest,) = only(owner.root).work.deletions
     second = debit(owner, decision(owner, 9), latest, LIVE)
     if stop == "cleanup_volume":
-        settle(owner, decision(owner, 10), Receipt(second, DeleteReport(Reply.DELETED)))
+        gone = replace(LIVE, presence=Presence.ABSENT)
+        reply = DeleteReport(Reply.NOT_FOUND, gone)
+        settle(owner, decision(owner, 10), Receipt(second, reply))

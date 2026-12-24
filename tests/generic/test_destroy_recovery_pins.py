@@ -27,7 +27,7 @@ def test_a_pinned_instance_is_destroyed_and_disposed_under_recovery(
 ) -> None:
     place, _ = restored_site(tmp_path, pinned=True)
     assert slot_file(place.bound.root).exists()
-    destroy_interactively(place, ScriptedTransport([LIVE, DELETED]))
+    destroy_interactively(place, ScriptedTransport([LIVE, DELETED, EMPTY]))
     assert not slot_file(place.bound.root).exists()
     assert slot_state(place.bound.root) == "retired"
     assert disposals(place) == ["9"]

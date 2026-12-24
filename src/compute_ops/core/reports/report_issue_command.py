@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
+from compute_ops.core.reports.destroy_issues import ACKNOWLEDGED
 from compute_ops.core.reports.issues import IssueType
 
 if TYPE_CHECKING:
@@ -20,8 +21,8 @@ def issue_command(issue: Issue, tool: ToolIdentity) -> tuple[str, ...] | None:
     if issue.kind is None or issue.ref is None:
         return None
     target = qualified(issue.ref)
-    if issue.type is IssueType.GONE_AFTER_DESTROY:
+    if issue.type is IssueType.GONE_AFTER_DESTROY and issue.stage != ACKNOWLEDGED:
         return (tool.command_name, "forget", f"--{issue.kind.value}", target)
-    if issue.type is IssueType.DESTROY_FAILED:
+    if issue.type in (IssueType.GONE_AFTER_DESTROY, IssueType.DESTROY_FAILED):
         return (tool.command_name, f"destroy-{issue.kind.value}", target)
     return None

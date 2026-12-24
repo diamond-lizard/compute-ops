@@ -11,6 +11,7 @@ from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.lifecycle import destroy
 from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 from compute_ops.types import (
+    AcknowledgedError,
     PresenceUnknownError,
     RefusedError,
     ResourceKind,
@@ -27,9 +28,13 @@ if TYPE_CHECKING:
     from compute_ops.types import Target
 
 
-def destroyed(target: Target, command: str) -> str:
+def destroyed(target: Target, command: str, *, unsent: bool = False) -> str:
     """Return the success report with the follow-up for charges and volumes."""
-    lines = [f"Destroyed {target.kind.value} {target.qualified}."]
+    name = f"{target.kind.value} {target.qualified}"
+    lines = [f"Destroyed {name}."]
+    if unsent:
+        gone = f"The {name} was already gone after an earlier acknowledged delete"
+        lines = [f"{gone}; nothing was sent by this run."]
     if target.kind is ResourceKind.INSTANCE:
         lines.append(f"Volumes are retained; list them with `{command} status --all`.")
     lines.append(f"Check charges with `{command} status --all --charges`.")
@@ -61,14 +66,17 @@ def destroy_reporting(
     target: Target,
     consent: Confirmation,
     policy: DestroyPolicy,
-) -> None:
-    """Destroy once agreed; a failure or interrupt names what may survive."""
+) -> bool:
+    """Destroy once agreed; a failure or interrupt names what may survive.
+
+    Return True where nothing was sent: an acknowledged instance was gone.
+    """
     command = DEFAULT_TOOL_IDENTITY.command_name
     try:
-        destroy(session, target, consent, policy)
+        return destroy(session, target, consent, policy)
     except TargetGoneError as gone:
         raise click.ClickException(_gone(gone, command)) from None
-    except UnseenPendingError as pending:
+    except (UnseenPendingError, AcknowledgedError) as pending:
         raise click.ClickException(line_safe(pending)) from None
     except (PresenceUnknownError, RefusedError, StateError, VastApiError) as error:
         message = f"{line_safe(error)}. {_survivor(target, command)}"

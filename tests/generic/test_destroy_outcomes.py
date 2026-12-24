@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from destroy_answers import BUSY, DELETED, EMPTY, GONE, LISTING, LIVE, MISSING, deletes
-from destroy_ledger import deletions, recorded, try_outcomes
+from destroy_ledger import deletions, recorded, try_outcomes, try_replies
 from destroy_records import instance
 from destroy_support import destroy_instance, site
 from destroy_transports import Crashing
@@ -46,8 +46,9 @@ def test_a_refusal_is_raised_and_a_later_run_continues_the_same_budget(
         destroy_instance(place, ScriptedTransport([LIVE, BUSY]), place.plan(tries=3))
     assert try_outcomes(place) == ("refused",)
     assert deletions(place) == (("instance", "9", "pending"),)
-    destroy_instance(place, ScriptedTransport([LIVE, DELETED]), place.plan(tries=9))
-    assert try_outcomes(place) == ("refused", "confirmed")
+    destroy_instance(place, ScriptedTransport([LIVE, DELETED, EMPTY]), place.plan(9))
+    assert try_outcomes(place) == ("refused", "uncertain")
+    assert try_replies(place) == ("refused", "deleted")
     assert deletions(place) == (("instance", "9", "deleted"),)
 
 
@@ -77,10 +78,11 @@ def test_an_interrupted_send_is_never_replayed_only_rechecked_and_recharged(
     with pytest.raises(RuntimeError, match="killed"):
         destroy_instance(place, crashing)
     assert try_outcomes(place) == ("in_flight",)
-    again = ScriptedTransport([LIVE, DELETED])
+    again = ScriptedTransport([LIVE, DELETED, EMPTY])
     destroy_instance(place, again)
     assert deletes(again.requests) == [PATH]
-    assert try_outcomes(place) == ("uncertain", "confirmed")
+    assert try_outcomes(place) == ("uncertain", "uncertain")
+    assert try_replies(place) == ("interrupted", "deleted")
     assert deletions(place) == (("instance", "9", "deleted"),)
 
 

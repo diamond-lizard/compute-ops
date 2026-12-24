@@ -64,7 +64,7 @@ def rental_ports(
     pre = Preflight(
         Market(client).selection(run, wiring.read_key),
         lambda provider: resolved(run, provider),
-        Ports(adapter, reader, waiting.sleep),
+        Ports(adapter, reader, waiting.sleep, waiting.progress),
         None,
         waiting.sleep,
     )

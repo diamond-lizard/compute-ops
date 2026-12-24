@@ -7,7 +7,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_answers import DELETED, LISTED, LIVE, deletes
+from destroy_answers import DELETED, EMPTY, LISTED, LIVE, deletes
 from destroy_ledger import deletions
 from fake_terminal import FakeTerminal, unexpected_prompt
 from fake_transport import ScriptedTransport
@@ -75,7 +75,8 @@ def test_an_injected_asker_without_a_terminal_destroys_but_never_lifts_the_gate(
 ) -> None:
     place = restored_kind(tmp_path, kind)
     found = LIVE if kind is ResourceKind.INSTANCE else LISTED
-    operator, transport = Answers(), ScriptedTransport([found, DELETED])
+    listing = [EMPTY] if kind is ResourceKind.INSTANCE else []
+    operator, transport = Answers(), ScriptedTransport([found, DELETED, *listing])
     destroy_kind(place, kind, transport, operator.plan(place, terminal=False))
     native = "9" if kind is ResourceKind.INSTANCE else "11"
     assert (operator.asked, len(deletes(transport.requests))) == (1, 1)

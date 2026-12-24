@@ -60,6 +60,18 @@ The tool does not encrypt backups. Protect them like the state itself.
 
 The upgrade adds a record of which rented instances are [seen](#seen-instances). It marks an instance as seen only where the old records show that Vast had returned it. Every other instance created from this state counts as never seen, even if it has long been in use or gone.
 
+## Deleting an instance
+
+Vast acknowledging a delete does not show that the instance is gone. After an acknowledgement, the tool saves it and then reads the complete instance list, waiting `cleanup_destroy_wait_seconds` before each read, up to `cleanup_destroy_attempts` reads. Both are the values recorded when the deletion began. It says on standard error that the delete was acknowledged and how long it may wait, and shows progress at a terminal. It stops at the first list without the instance, and only then removes the record and host key and reports the instance destroyed. With the default settings (3 reads, 30 seconds apart) `destroy-instance` therefore waits at least 30 seconds before it reports success and at most 90 seconds, plus the time the reads and their retries take.
+
+No further delete is sent after an acknowledgement, also not after an interruption. If the instance is still listed after the last read, the command says so and exits 1; it may be billing. If no read could be completed, it says that the instance's existence is unknown. In both cases the record is kept and a failed rental keeps its new volume.
+
+- The check before a rental reads the list again. An instance that is absent is recorded as deleted. One that is still listed, or cannot be read, is shown as an outstanding charge that you must acknowledge. If a failed rental's instance is found absent here and it had a new volume, that run stops and asks you to run the rental again, which deletes the volume.
+- `destroy-instance` looks again too, and takes the complete list over a single read that shows nothing. If the instance is absent, it asks you to confirm, records it as deleted and sends nothing; this needs no `cleanup_destroy_attempts` or `cleanup_destroy_wait_seconds`. If it is still listed, it asks you to confirm a new delete with a new set of tries. If the list cannot be read, it changes nothing.
+- `status` and `reconcile` report the deletion as acknowledged: the issue's `stage` is `delete_acknowledged` and its `remaining` is empty (`null` in JSON), because no further try will be made. This differs from a deletion whose tries are used up.
+
+This applies to instances. Vast volume lists cannot show that a volume is gone, so an acknowledged volume delete counts at once.
+
 ## Seen instances
 
 An instance created from this state is *unseen* until a read of the account, made after the create request was sent, returns its ID. The reply to the create request does not count. An unseen instance may exist and bill. Instances you adopted by hand are not affected.
@@ -70,7 +82,7 @@ While an instance is unseen, nothing Vast reports settles it: not a missing read
 
 - **Rentals are refused.** The message names the instance, its label and accepted hourly rate. Neither `--yes` nor acknowledging charges changes this. A rental that sees the instance for the first time records it, handles the earlier rental and stops without renting.
 - **Startup keeps looking.** An instance that is not visible yet is looked for until the readiness deadline. An instance already seen fails the rental only if a complete listing omits it too.
-- **Its delete is still sent.** A failed rental, and `destroy-instance` after its usual confirmation, send the delete although Vast does not list the instance. Tries are limited as usual; an acknowledgement ends them. The instance stays pending, and the rental's new volume is kept. If Vast cannot be read, nothing is sent.
+- **Its delete is still sent.** A failed rental, and `destroy-instance` after its usual confirmation, send the delete although Vast does not list the instance. Tries are limited as usual; an acknowledgement ends them. The instance stays pending, and the rental's new volume is kept. If Vast cannot be read, nothing is sent. If it is seen later, the acknowledged delete is treated [like any other](#deleting-an-instance).
 - **Its own volume is kept.** `destroy-volume` refuses the new volume of a rental while that rental's instance is pending, also after a restore. It warns before its question if any other volume, or one left by a forgotten instance, was attached to an instance that was never seen.
 - **`status` and `reconcile`** name an unlisted unseen instance as never shown and possibly billing, not as a stale record.
 

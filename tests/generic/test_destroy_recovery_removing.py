@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_answers import DELETED, LIVE, deletes
+from destroy_answers import DELETED, EMPTY, LIVE, deletes
 from destroy_records import pinned_instance
 from destroy_recovery_support import destroy_interactively, restore
 from destroy_support import site
@@ -28,6 +28,6 @@ def test_a_removing_slot_needs_a_second_run_under_recovery(tmp_path: Path) -> No
         destroy_interactively(place, first)
     assert deletes(first.requests) == []
     assert disposals(place) == ["9"]
-    second = ScriptedTransport([LIVE, DELETED])
+    second = ScriptedTransport([LIVE, DELETED, EMPTY])
     destroy_interactively(place, second)
     assert deletes(second.requests) == ["/api/v0/instances/9/"]
