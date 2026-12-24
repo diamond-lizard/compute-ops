@@ -2,7 +2,6 @@
 # Deliver one accepted rental: fresh volume, instance, readiness, one owner.
 """Runs under the caller's writer; the rental's operation lock ends with it."""
 
-from functools import partial
 from typing import TYPE_CHECKING
 
 from compute_ops.core import rent_delivery_reasons as said
@@ -13,6 +12,7 @@ from compute_ops.core.rent_delivery_failure import abort
 from compute_ops.core.rent_delivery_types import Delivery, Status
 from compute_ops.core.rent_dispatch import Flow, make_instance, make_volume
 from compute_ops.core.rental_readiness import ready_rental
+from compute_ops.core.rental_sighting import sighting
 from compute_ops.core.rental_start import begin_locked_rental
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.provider_observation import CompleteNegative
@@ -53,7 +53,7 @@ def _forward(flow: Flow) -> Delivery:
     if not isinstance(sent, Created):
         return _stopped(flow, sent, ResourceKind.INSTANCE)
     ports, resource = flow.ports, sent.resource
-    target = partial(ports.target, resource)
+    target = sighting(flow.run, ports.target, resource)
     facts = ready_rental(flow.run, resource, target, ports.readiness(resource))
     text = f"ready; {stage.level(facts)}"
     return Delivery(Status.READY, text, resource, flow.volume, facts)

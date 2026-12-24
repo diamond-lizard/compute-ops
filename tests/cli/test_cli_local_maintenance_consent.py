@@ -60,7 +60,7 @@ def test_without_consent_nothing_changes(
     code, out, err = operator.migrate(confirmation, workflow=synthetic)
     assert (code, out) == (1, "")
     assert reason in err
-    assert "Schema version: 1 -> 2\n" in err
+    assert "Schema version: 2 -> 3\n" in err
     assert "Verified backup will be created at: " in err
     assert preview_source(operator.state, capture) == before
     assert not (operator.state / "backups").exists()

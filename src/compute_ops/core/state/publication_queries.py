@@ -18,6 +18,7 @@ _QUERIES: Final = (
     "SELECT * FROM pin_slot",
     "SELECT * FROM resource",
     "SELECT * FROM readiness",
+    "SELECT * FROM instance_sighting",
     "SELECT * FROM pin_write",
     "SELECT * FROM host_key",
     "SELECT * FROM deletion",
@@ -32,6 +33,7 @@ _QUERIES: Final = (
     "SELECT * FROM history_volume_terms",
     "SELECT * FROM history_instance_terms",
     "SELECT * FROM history_readiness",
+    "SELECT * FROM history_instance_sighting",
     "SELECT * FROM history_deletion",
     "SELECT * FROM history_delete_try",
 )

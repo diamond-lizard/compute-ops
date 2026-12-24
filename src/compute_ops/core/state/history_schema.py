@@ -14,6 +14,7 @@ _TABLES: Final = (
     "volume_terms",
     "instance_terms",
     "readiness",
+    "instance_sighting",
     "deletion",
     "delete_try",
 )

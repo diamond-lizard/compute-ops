@@ -59,7 +59,7 @@ def test_step_must_start_at_the_previewed_version(tmp_path: Path) -> None:
     ledger = seeded(tmp_path)
     before = previewed(ledger)
     with pytest.raises(StateError, match="previewed schema version"):
-        migrate(ledger, step=step_for(adding_extra, source=2))
+        migrate(ledger, step=step_for(adding_extra, source=VERSION))
     assert committed(ledger, capture) == before
 
 

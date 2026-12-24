@@ -26,9 +26,9 @@ if TYPE_CHECKING:
     from compute_ops.core.waiting import Waiting
 
 
-def _save(run: RentalRun, native_id: str) -> Resource:
+def _save(run: RentalRun, native_id: str, *, looked_up: bool) -> Resource:
     with saving(run, run.attempt, native_id):
-        return run.confirm(native_id)
+        return run.confirm(native_id, looked_up=looked_up)
 
 
 def _mark_unclear(run: RentalRun, candidate: str | None) -> None:
@@ -52,7 +52,8 @@ def _after_unclear(
     attempt = replace(run.attempt, candidate_id=candidate)
     found = wait_for_original(attempt, lookup, waiting)
     if isinstance(found, Target):
-        return Created(_save(run, found.identity.native_id), by_lookup=True)
+        saved = _save(run, found.identity.native_id, looked_up=True)
+        return Created(saved, by_lookup=True)
     gone = failure is not None and failure.offer_gone
     return Unresolved(found, attempt.attempt_id, offer_gone=gone)
 
@@ -68,7 +69,7 @@ def _once(
     provider = run.attempt.provider
     sent = send_once(run, send)
     if isinstance(sent, ResourceId) and sent.provider == provider:
-        return Created(_save(run, sent.native_id), by_lookup=False)
+        return Created(_save(run, sent.native_id, looked_up=False), by_lookup=False)
     proven = RejectionCertainty.PROVEN_REJECTED
     failure = sent if isinstance(sent, ProviderFailure) else None
     if failure is not None and failure.rejection is proven:

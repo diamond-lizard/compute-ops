@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 
 class Field(StrEnum):
-    """The evidence of an unresolved create that differs in the incoming state."""
+    """The evidence of a protected create that differs in the incoming state."""
 
     ACCOUNT = "account"
     PROVIDER = "provider"
@@ -30,7 +30,7 @@ class Field(StrEnum):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LostCreate:
-    """An outgoing unresolved create the snapshot does not preserve exactly.
+    """An outgoing unresolved or unseen create the snapshot does not preserve.
 
     found is None if no incoming attempt has the same local ID; else it is the
     conflicting one and differs lists every disagreeing field.

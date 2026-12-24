@@ -168,9 +168,10 @@ notices default to the terminal and standard error.
 ## Migration
 
 `migrate_state(root, confirm, reader)` works on local state only. It previews an
-upgrade, asks, and takes a verified backup first. This release has no upgrade
-step: it reports absent or current state and refuses any other schema version,
-changing nothing.
+upgrade, asks, and takes a verified backup first. State of schema version 1 is
+upgraded to version 2; absent or current state is left alone, and a newer
+version is refused. See [state and recovery](docs/state-and-recovery.md#migration)
+for what the upgrade records and what older backups need.
 
 ## Versioning
 

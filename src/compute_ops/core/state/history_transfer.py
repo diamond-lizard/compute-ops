@@ -50,6 +50,16 @@ TRANSFER_GROUPS: Final[tuple[tuple[str, str], ...]] = (
         ),
     ),
     (
+        (
+            "INSERT INTO history_instance_sighting SELECT * FROM instance_sighting "
+            "WHERE attempt_id IN (SELECT attempt_id FROM attempt WHERE op_id = ?)"
+        ),
+        (
+            "DELETE FROM instance_sighting WHERE attempt_id IN "
+            "(SELECT attempt_id FROM attempt WHERE op_id = ?)"
+        ),
+    ),
+    (
         "INSERT INTO history_deletion SELECT * FROM deletion WHERE op_id = ?",
         "DELETE FROM deletion WHERE op_id = ?",
     ),

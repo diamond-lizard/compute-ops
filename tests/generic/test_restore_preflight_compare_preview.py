@@ -12,12 +12,8 @@ from restore_compare_support import NEW, PROVIDER, attempt, attempt_id, create, 
 
 from compute_ops.core.recovery.preflight_charges import Charge, possible_charges
 from compute_ops.core.recovery.preflight_compare import compare
-from compute_ops.core.recovery.preflight_preview import (
-    Scope,
-    Step,
-    StepKind,
-    preview,
-)
+from compute_ops.core.recovery.preflight_preview import Scope, preview
+from compute_ops.core.recovery.preflight_steps import Step, StepKind
 from compute_ops.core.recovery.preflight_types import ResourceTerms
 from compute_ops.core.state.resources import Provenance, Resource, Target
 from compute_ops.providers.base.identity import ResourceId, ResourceKind

@@ -18,6 +18,7 @@ from compute_ops.core.state.pin_slots import PinSlotError
 from compute_ops.core.state.recovery import require_normal
 from compute_ops.core.state.resource_conflict import ResourceConflictError
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.sightings import record_sighting
 
 if TYPE_CHECKING:
     import sqlite3
@@ -26,6 +27,13 @@ if TYPE_CHECKING:
     from compute_ops.core.state.connections import Writer
     from compute_ops.core.state.transactions import Stamp
     from compute_ops.providers.base.verified_account import VerifiedAccount
+
+
+def _sight(db: sqlite3.Connection, result: CreationResult) -> None:
+    """Record a sighting for a lookup match only; a create reply is none."""
+    if result.looked_up or result.provenance is resources.Provenance.RECOVERED:
+        target, at = result.observation.target, result.observation.at
+        record_sighting(db, target.identity, target.kind, at)
 
 
 def confirm(
@@ -50,12 +58,14 @@ def confirm(
         ):
             message = "Confirmed attempt has a different or removed resource"
             raise StateError(message)
+        _sight(db, result)
         return prior
     if attempt.status not in (AttemptStatus.UNCONFIRMED, AttemptStatus.UNCLEAR):
         message = "No unresolved creation to confirm"
         raise StateError(message)
     resource = persist_result(db, attempt.attempt_id, observation, result.provenance)
     advance_creation(db, attempt.op_id, result)
+    _sight(db, result)
     return resource
 
 

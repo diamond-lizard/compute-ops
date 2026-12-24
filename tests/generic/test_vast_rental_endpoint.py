@@ -32,7 +32,7 @@ PROOF, FOUND = VerifiedAccount("vast", "a:b", 1), SshTarget(INSTANCE, HOST, PORT
 def look(record: dict[str, object], proof: VerifiedAccount = PROOF) -> SshTarget | None:
     wire = Wire()
     wire.record = record
-    return pending_target(scripted_client(wire), KEY, INSTANCE, proof)
+    return pending_target(scripted_client(wire), KEY, INSTANCE, proof, lambda: None)
 
 
 @pytest.mark.parametrize(

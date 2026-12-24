@@ -23,19 +23,17 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from compute_ops.core.state.resources import Resource
-    from compute_ops.core.waiting import Waiting
     from compute_ops.providers.base.ssh_target import SshTarget
 
 BOTH = [("instance", "4242"), ("volume", "0011")]
 MISMATCH = World(identity=IdentityResult.MISMATCH)
 
 
-def _leaky(_: Resource, __: Waiting) -> SshTarget:
+def _leaky(*_: object) -> SshTarget:
     raise ProviderCallError(ProviderFailure(FailureCause.NETWORK), "token=SECRET")
 
 
-def _stop(_: Resource, __: Waiting) -> SshTarget:
+def _stop(*_: object) -> SshTarget:
     raise KeyboardInterrupt
 
 
@@ -43,7 +41,7 @@ def _stop(_: Resource, __: Waiting) -> SshTarget:
     ("target", "status"), [(_leaky, Status.FAILED), (_stop, Status.INTERRUPTED)]
 )
 def test_readiness_failure_cleans_up_once_without_leaking(
-    tmp_path: Path, target: Callable[[Resource, Waiting], SshTarget], status: Status
+    tmp_path: Path, target: Callable[..., SshTarget], status: Status
 ) -> None:
     port = deleter()
     site = Site(parent=tmp_path, port=port)

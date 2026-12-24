@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Drive trusted one-step migrations against a real v1 state with archived history.
-"""The target is the synthetic version 2 shape from the source-backup tests."""
+# Drive trusted one-step migrations against real state with archived history.
+"""The target is the synthetic next shape from the source-backup tests."""
 
 from typing import TYPE_CHECKING
 
@@ -12,6 +12,7 @@ from compute_ops.core.state.backup_snapshot_evidence import SnapshotEvidence, ca
 from compute_ops.core.state.connections import connection
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.migration_atomic import MigrationStep, migrate_atomic
+from compute_ops.core.state.schema import SCHEMA_VERSION
 from compute_ops.core.state.transactions import atomic
 
 if TYPE_CHECKING:
@@ -33,13 +34,13 @@ def seeded(directory: Path) -> Ledger:
 
 
 def adding_extra(db: sqlite3.Connection) -> None:
-    """Apply the reviewed version 2 change: one real table with one row."""
+    """Apply the synthetic change: one real table with one row."""
     db.execute(EXTRA_DDL)
     db.execute("INSERT INTO extra (note) VALUES ('one')")
 
 
-def step_for(transform: Transform, *, source: int = 1) -> MigrationStep:
-    """Pair the current v1 reader with the synthetic v2 reader."""
+def step_for(transform: Transform, *, source: int = SCHEMA_VERSION) -> MigrationStep:
+    """Pair the current reader with the synthetic one."""
     return MigrationStep(source, source + 1, capture, transform, evidence_v2)
 
 

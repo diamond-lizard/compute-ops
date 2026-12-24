@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Read each unresolved creation and its linked volume, never dropping a blocker.
+# Read each creation to protect and its linked volume, never dropping a blocker.
 """A known attempt whose terms fail stays a typed blocker beside its gap."""
 
 from typing import TYPE_CHECKING
@@ -34,10 +34,17 @@ def _create(
 
 
 def read_creates(
-    db: sqlite3.Connection, accounts: dict[str, str], gaps: Gaps
+    db: sqlite3.Connection, accounts: dict[str, str], gaps: Gaps, instances: str
 ) -> tuple[tuple[CreateExposure, ...], tuple[UnreadableCreate, ...]]:
-    """Read every unresolved attempt; a failed fetch keeps the IDs already read."""
-    ids = rows_of(db, UNRESOLVED, GapSection.ATTEMPTS, gaps)
+    """Read every unresolved attempt and the confirmed ``instances`` query's.
+
+    A failed fetch keeps the IDs already read.
+    """
+    ids = [
+        row
+        for query in (UNRESOLVED, instances)
+        for row in rows_of(db, query, GapSection.ATTEMPTS, gaps)
+    ]
     known: list[CreateExposure] = []
     unread: list[UnreadableCreate] = []
     for (attempt_id,) in ids:

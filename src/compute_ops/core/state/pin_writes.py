@@ -10,8 +10,10 @@ from compute_ops.core.state.pin_evidence import PendingPin, PinFile, PinRequest
 from compute_ops.core.state.pin_instances import require_instance
 from compute_ops.core.state.pins import host_key, pending_pin
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.sightings import record_sighting
 from compute_ops.core.state.transactions import stamp
 from compute_ops.core.state.values import checked_integer
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
@@ -90,4 +92,6 @@ def begin_pin(
             message = "Bootstrap must match the original instance attempt"
             raise StateError(message)
         reserve_bootstrap(db, request.attempt_id, target, at)
+    # Every endpoint pinned here was just read from that instance's own record.
+    record_sighting(db, target.instance, ResourceKind.INSTANCE, at)
     return insert_pending(db, request, at)

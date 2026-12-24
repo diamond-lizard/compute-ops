@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Decide whether an incoming attempt preserves an outgoing unresolved create.
+# Decide whether an incoming attempt preserves an unresolved or unseen create.
 """Only the exact local attempt ID and every durable fact together preserve it."""
 
 from typing import TYPE_CHECKING, Final
@@ -14,7 +14,13 @@ _RANK: Final = {AttemptStatus.UNCONFIRMED: 0, AttemptStatus.UNCLEAR: 1}
 
 
 def _status_kept(old: CreateExposure, new: CreateExposure) -> bool:
-    """Accept an unresolved status that is equal or more cautious, never weaker."""
+    """Accept an unresolved status that is equal or more cautious, never weaker.
+
+    A confirmed outgoing create is an unseen instance and must stay confirmed;
+    whether the incoming state has seen it does not matter.
+    """
+    if old.attempt.status is AttemptStatus.CONFIRMED:
+        return new.attempt.status is AttemptStatus.CONFIRMED
     before, after = _RANK.get(old.attempt.status), _RANK.get(new.attempt.status)
     return before is not None and after is not None and after >= before
 

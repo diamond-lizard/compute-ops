@@ -34,9 +34,15 @@ def resume_command(tool: ToolIdentity, config: Path | None) -> tuple[str, ...]:
 def forget_commands(
     findings: tuple[Finding, ...], tool: ToolIdentity, config: Path | None
 ) -> tuple[tuple[str, ...], ...]:
-    """Offer the kind-specific removal of each record not listed."""
+    """Offer the kind-specific removal of each record not listed.
+
+    Pass blockers too: an unseen instance is never offered for forgetting.
+    """
+    unseen = {(f.kind, f.ref) for f in findings if f.code is Code.UNSEEN_INSTANCE}
     gone = (
-        (found.kind, found.ref) for found in findings if found.code is Code.DISAPPEARED
+        (found.kind, found.ref)
+        for found in findings
+        if found.code is Code.DISAPPEARED and (found.kind, found.ref) not in unseen
     )
     name = tool.command_name
     return tuple(

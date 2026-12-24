@@ -72,15 +72,15 @@ class RentalRun:
         with installation(self.owner.root) as tree, snapshot(tree) as db:
             return attached_volume(db, self.attempt.attempt_id)
 
-    def confirm(self, native_id: str) -> Resource:
-        """Record and confirm the resource the current dispatch created."""
+    def confirm(self, native_id: str, *, looked_up: bool = False) -> Resource:
+        """Record the current dispatch's resource; ``looked_up``: read, not replied."""
         self.owner.activity.require_current(self.attempt.op_id)
         at, sent = self.clock(), self.attempt
         identity = ResourceId(sent.provider, native_id)
         target = Target(identity, sent.quote.kind, sent.label)
         pins = inspect_pins(self.owner.root / "active")
         seen = Observation(target, at, pins)
-        result = CreationResult(sent.attempt_id, seen, Provenance.RENTAL)
+        result = CreationResult(sent.attempt_id, seen, Provenance.RENTAL, looked_up)
         stamp = local_evidence(self.owner.root).observed
         with installation(self.owner.root, self.owner) as tree:
             return record_result(tree.path, tree, stamp, self.proof, result)

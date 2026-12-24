@@ -18,6 +18,8 @@ from compute_ops.providers.base.ssh_target import SshTarget
 from compute_ops.providers.vast.readiness import wait_until_ready
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from fake_openssh import FakeOpenSsh
     from rental_fixtures import Execution
 
@@ -62,6 +64,12 @@ def target_of(instance: Resource) -> SshTarget:
     return SshTarget(
         instance.target.identity, HOST, PORT, private_key_path=Path("/keys/vast")
     )
+
+
+def located(found: Resource, seen: Callable[[], None], _: object) -> SshTarget:
+    """Answer the endpoint after a read that returned the instance."""
+    seen()
+    return target_of(found)
 
 
 def bootstrap_terms(

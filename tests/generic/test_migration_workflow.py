@@ -46,7 +46,7 @@ def test_backup_is_verified_before_transform(tmp_path: Path) -> None:
     result = _migrate(root, approve, fingerprint, BackupMedia(), recipe(apply))
     assert result.outcome == "migrated"
     assert result.preview == seen[0]
-    assert (seen[0].source_version, seen[0].target_version) == (1, 2)
+    assert (seen[0].source_version, seen[0].target_version) == (2, 3)
     assert seen[0].changes == "Create and populate the extra table"
     assert seen[0].backup.parent == root / "backups"
     after = preview_source(root, evidence_v2)

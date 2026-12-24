@@ -7,7 +7,7 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from bootstrap_support import HOST, PORT
+from bootstrap_support import HOST, PORT, located
 from create_attempt_support import Lookup
 from fake_access import access_in
 from fake_waiting import FakeClock, instant_waiting
@@ -88,7 +88,7 @@ def ports_of(site: Site) -> made.DeliveryPorts:
         instant_waiting(site.clock),
         lambda _created: ready,
         ready.boot.reader,
-        lambda found, _waiting: reach(found.target.identity),
+        located,
         lambda proof: Resolved(site.port, proof) if site.port else None,
     )
 
