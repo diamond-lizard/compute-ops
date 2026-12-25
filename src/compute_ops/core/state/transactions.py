@@ -55,10 +55,20 @@ def advance_revision(db: sqlite3.Connection, expected: Stamp) -> None:
 @contextmanager
 def atomic(db: sqlite3.Connection, *, write: bool) -> Iterator[None]:
     """Roll back interrupted work, including failed deferred checks at commit."""
-    db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
     try:
+        db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         yield
         db.execute("COMMIT")
+    except sqlite3.OperationalError as error:
+        # Python's own decoding errors carry no SQLite code.
+        code = getattr(error, "sqlite_errorcode", 0)
+        if not write or code & 0xFF != sqlite3.SQLITE_READONLY:
+            raise
+        message = (
+            "The state database or its -wal or -shm file is not writable; this "
+            "change was not saved; restore owner write access and retry"
+        )
+        raise StateError(message) from error
     finally:
         if db.in_transaction:
             db.execute("ROLLBACK")

@@ -15,7 +15,7 @@ from state_support import staged
 from compute_ops.core.state.connections import _connection, connection
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.sqlite_runtime import require_reader_api
-from compute_ops.core.state.transactions import stamp
+from compute_ops.core.state.transactions import atomic, stamp, transaction
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -66,3 +66,26 @@ def test_busy_wal_open_fails_closed_then_recovers(tmp_path: Path) -> None:
     with connection(path) as reopened:
         assert stamp(reopened) == first
         assert reopened.execute("PRAGMA busy_timeout").fetchone() == (0,)
+
+
+def test_busy_write_is_not_reported_as_an_access_problem(tmp_path: Path) -> None:
+    path, owner, first = staged(tmp_path)
+    with (
+        connection(path, owner) as db,
+        closing(sqlite3.connect(path, autocommit=True)) as other,
+    ):
+        other.execute("BEGIN IMMEDIATE")
+        with pytest.raises(sqlite3.OperationalError) as failure, transaction(db, first):
+            pytest.fail("entered a write locked by another connection")
+        assert failure.value.sqlite_errorcode == sqlite3.SQLITE_BUSY
+
+
+def test_undecodable_text_in_a_write_keeps_its_own_error(tmp_path: Path) -> None:
+    path, owner, _ = staged(tmp_path)
+    with connection(path, owner) as db:
+        with (
+            pytest.raises(sqlite3.OperationalError, match="Could not decode"),
+            atomic(db, write=True),
+        ):
+            db.execute("SELECT CAST(X'ff' AS TEXT)").fetchone()
+        assert not db.in_transaction
