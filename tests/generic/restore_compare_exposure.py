@@ -3,6 +3,7 @@
 """Omitted facets are explicitly empty, never unreadable; gaps are always explicit."""
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from restore_compare_support import BOUND_ACCOUNTS, OLD, PROVIDER, attempt_id
 
@@ -19,6 +20,10 @@ from compute_ops.core.recovery.preflight_types import (
 )
 from compute_ops.providers.base.identity import ResourceId
 
+if TYPE_CHECKING:
+    from compute_ops.core.state.attempts import AttemptStatus
+    from compute_ops.providers.base.identity import ResourceKind
+
 
 def delete(n: int, account: str | None = OLD, ordinal: int = 1) -> DeleteExposure:
     """Build one outstanding volume-delete exclusion."""
@@ -30,14 +35,16 @@ def delete(n: int, account: str | None = OLD, ordinal: int = 1) -> DeleteExposur
     )
 
 
-def unreadable(n: int) -> UnreadableCreate:
+def unreadable(
+    n: int, kind: ResourceKind | None = None, status: AttemptStatus | None = None
+) -> UnreadableCreate:
     """Build a known unresolved attempt whose terms could not be read."""
     return UnreadableCreate(
         attempt_id=attempt_id(n),
         provider=PROVIDER,
-        kind=None,
+        kind=kind,
         label=None,
-        status=None,
+        status=status,
         reason=GapReason.UNREADABLE,
     )
 
