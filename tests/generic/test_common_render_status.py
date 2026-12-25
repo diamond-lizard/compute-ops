@@ -37,6 +37,6 @@ def test_active_work_is_listed_when_nothing_is_live_and_is_no_issue() -> None:
         "instance_create",
         "instance vast:9",
     )
-    assert "No tool-labelled resources were listed." in text
+    assert "No tool-labelled or recorded resources were listed." in text
     assert "## Attention" not in text
     assert (found.status_exit, found.reconcile_exit) == (0, 0)

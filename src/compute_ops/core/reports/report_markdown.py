@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.reports.report_costs import row_costs
+from compute_ops.core.reports.report_labels import label_notes_section
 from compute_ops.core.reports.report_markdown_attention import (
     attention_section,
     operations_section,
@@ -46,6 +47,7 @@ def render_markdown(
         attention_section(report, tool),
         operations_section(report),
         resources_section(report, costs),
+        label_notes_section(report),
         resource_notes_section(report),
         other_section(report),
         charges_section(report),

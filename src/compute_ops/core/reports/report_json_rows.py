@@ -12,36 +12,17 @@ from compute_ops.core.reports.report_json_costs import (
     rates_object,
     transfers_object,
 )
+from compute_ops.core.reports.report_json_ssh import ssh_object
 from compute_ops.core.reports.report_json_terms import terms_object
-from compute_ops.core.reports.report_pin_origin import pin_object
+from compute_ops.core.reports.report_labels import recorded_label
 from compute_ops.core.reports.report_resource_notes import history_object
 from compute_ops.core.reports.report_rows import saved_of
 from compute_ops.core.reports.report_saved_pin import saved_object
 from compute_ops.providers.base.provider_inventory import VolumeInfo
 
 if TYPE_CHECKING:
-    from compute_ops.core.reports.report_connection import ReportConnection
     from compute_ops.core.reports.report_cost_rows import RowCosts
     from compute_ops.core.reports.report_types import ReportRow
-
-
-def _ssh(link: ReportConnection | None) -> dict[str, object] | None:
-    if link is None:
-        return None
-    return {
-        "destination": link.destination,
-        "options": None if link.options is None else list(link.options),
-        "host": link.host,
-        "port": link.port,
-        "user": link.user,
-        "identity_file": str(link.identity_file),
-        "known_hosts": None if link.known_hosts is None else str(link.known_hosts),
-        "host_key_recorded": link.host_key_recorded,
-        "kind": link.kind.value,
-        "file_transfer": link.file_transfer,
-        "record_command": link.record_command,
-        "pin": pin_object(link.pin),
-    }
 
 
 def _observed(row: ReportRow, costs: RowCosts | None) -> dict[str, object]:
@@ -76,6 +57,7 @@ def row_object(row: ReportRow, costs: RowCosts | None) -> dict[str, object]:
         "id": row.ref.native_id,
         "qualified_id": qualified(row.ref),
         "label": row.label,
+        "recorded_label": recorded_label(row),
         "owned": row.owned,
         "recorded": row.recorded,
         "provenance": None if row.resource is None else row.resource.provenance.value,
@@ -91,7 +73,7 @@ def row_object(row: ReportRow, costs: RowCosts | None) -> dict[str, object]:
             None if costs is None else costs.current_storage
         ),
         "charges": charges_object(row.charges),
-        "ssh": _ssh(link),
+        "ssh": ssh_object(link),
         "reach": None if link is None else link.reach,
         "history": history_object(row),
         "saved_endpoint": saved_object(saved_of(row)),

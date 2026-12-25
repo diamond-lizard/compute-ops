@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check row costs: ownership gating, zero versus unknown, adoption.
-"""Costs exist only for owned, recorded rows and never turn unknown into zero."""
+"""Costs exist only for recorded rows and never turn unknown into zero."""
 
 from decimal import Decimal
 from typing import TYPE_CHECKING

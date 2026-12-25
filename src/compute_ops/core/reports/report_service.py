@@ -48,10 +48,11 @@ def build_report(  # noqa: PLR0913
     probe_lock: LockProbe = probe,
     charges: ChargeRequest | None = None,
 ) -> RecoveryReport:
-    """Observe every scope once; project owned rows, foreign counts and gaps.
+    """Observe every scope once; project resources, other-row counts and gaps.
 
     Raises ``StateError`` when local evidence changes during an outside read.
-    ``show_all`` only expands foreign rows; it never alters owned rows.
+    Resources are the rows with a tool label or a local record; ``show_all`` only
+    expands the other rows.
     ``charges`` alone enables ledger reads, once per eligible recorded resource.
     Recovery, provenance, retention and resolutions come from the same frame.
     """
@@ -62,8 +63,8 @@ def build_report(  # noqa: PLR0913
         (p, tuple(provider_rows(p, tool.label_prefix, records)))
         for p in found.providers
     ]
-    owned = tuple(r for _, rows in grouped for r in rows if r.owned)
-    rows = with_terms(root, evidence.observed, owned)
+    kept = tuple(r for _, rows in grouped for r in rows if r.owned or r.recorded)
+    rows = with_terms(root, evidence.observed, kept)
     if connections is not None:
         proofs = proofs_of(found.providers)
         rows = tuple(linked(r, root, connections, proofs, tool) for r in rows)

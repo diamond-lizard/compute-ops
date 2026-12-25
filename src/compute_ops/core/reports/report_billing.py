@@ -44,8 +44,8 @@ def billed(
 ) -> tuple[tuple[ReportRow, ...], tuple[BillingCoverage, ...]]:
     """Read each eligible resource's ledger at most once, only on request.
 
-    Eligible means owned, recorded and listed by a provider whose account was
-    verified against its binding. A failing resource never stops another.
+    Eligible means recorded and listed by a provider whose account was verified
+    against its binding. A failing resource never stops another.
     Providers without a reader get one entry counting their eligible rows.
     """
     window = None if request is None else request.window
@@ -59,7 +59,7 @@ def billed(
     out = list(rows)
     counted: dict[str, tuple[BillingState, int]] = {}
     for index, row in enumerate(rows):
-        if not (row.owned and row.recorded):
+        if not row.recorded:
             continue
         name = row.ref.provider
         mode = BillingState.NOT_REQUESTED if window is None else modes[name]

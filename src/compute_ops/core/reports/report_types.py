@@ -29,7 +29,7 @@ ISSUES_EXIT = 4
 class ReportRow:
     """One live resource; ``owned`` is a recognised label, ``recorded`` a record.
 
-    ``terms``, ``connection`` and ``charges`` exist only on owned, recorded rows.
+    ``terms`` and ``charges`` need a record; ``connection`` needs ownership too.
     The whole observation is kept so current rates stay apart from accepted terms.
     """
 
@@ -47,7 +47,7 @@ class ReportRow:
 
 @dataclass(frozen=True, slots=True)
 class ForeignRows:
-    """Observed resources without this tool's label at one listed provider.
+    """Resources with neither this tool's label nor a record at a listed provider.
 
     ``count`` covers only what was observed; ``partial`` says a kind of that
     provider was incomplete or failed. ``rows`` is empty unless requested.
