@@ -59,3 +59,15 @@ def test_charges_are_read_only_when_asked_for(
     (entry,) = json.loads(done.stdout)["billing_coverage"]
     assert (entry["state"], entry["id"]) == ("unavailable", "vast:21")
     assert [r for r in machine.wire.requests if "/charges/" in r.url]
+
+
+def test_an_empty_ledger_reads_as_none_shown_yet(
+    installed_site: Site, tmp_path: Path
+) -> None:
+    kept = adopted(installed_site.bound, "21", ResourceKind.INSTANCE)
+    machine = machine_at(tmp_path, installed_site, kept.target.label)
+    config = machine.config(charges_lookback_days=30)
+    done = machine.run("status", config, "--charges")
+    assert done.exit_code == 3, done.stderr + repr(done.exception)
+    note = "None shown yet by the provider (state unavailable); this is not zero."
+    assert note in done.stdout.splitlines()

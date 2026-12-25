@@ -90,9 +90,10 @@ class Charge:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ChargeLedger:
-    """Observed entries and coverage; ``covered`` is only verified coverage."""
+    """Entries and coverage; ``covered`` is verified, ``none_listed`` a whole read."""
 
     charges: tuple[Charge, ...]
     coverage: LedgerCoverage
     detail: str | None = None
     covered: ChargeWindow | None = None
+    none_listed: bool = False

@@ -41,6 +41,11 @@ def _empty(state: BillingCoverage | None, *, partial: bool) -> str | None:
         return UNKNOWN if partial else None
     if state.state is BillingState.AVAILABLE and not partial:
         return "No charges were recorded in the covered interval."
+    if state.none_listed:
+        return (
+            f"None shown yet by the provider (state {state.state.value}); "
+            "this is not zero."
+        )
     return f"No amounts were retrieved (state {state.state.value}); this is not zero."
 
 
