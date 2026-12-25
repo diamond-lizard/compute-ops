@@ -36,7 +36,7 @@ class InstanceState(StrEnum):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SshEndpoint:
-    """Provider-reported connection coordinates, without operator credentials."""
+    """An address and login user from the provider adapter, without credentials."""
 
     host: str
     port: int
@@ -45,7 +45,7 @@ class SshEndpoint:
     file_transfer: bool = False
 
     def with_key(self, instance: ResourceId, key: Path) -> SshTarget:
-        """Use the reported user and the operator's explicit key together."""
+        """Use this endpoint's user and the operator's explicit key together."""
         return SshTarget(instance, self.host, self.port, key, user=self.user)
 
 

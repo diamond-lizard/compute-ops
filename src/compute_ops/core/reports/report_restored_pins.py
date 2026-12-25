@@ -48,7 +48,7 @@ def _compare(
 def _login(
     row: InstanceInfo, key: Path, endpoint: tuple[str, int], path: Path
 ) -> Login:
-    """Take the user from the listing only; with none there is no command."""
+    """Take the user from the listed endpoint; with none there is no command."""
     seen = row.endpoint
     if seen is None:
         return None, None, None

@@ -37,7 +37,7 @@ class SavedEndpoint:
 
     ``assignment`` is an observation from the provider listing, not an ssh test,
     and ``live`` names the endpoint reported now when it differs. The login user
-    comes only from that observation, so ``reach`` is None without one.
+    comes only from the listed endpoint, so ``reach`` is None without one.
     """
 
     host: str
