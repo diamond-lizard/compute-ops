@@ -11,7 +11,8 @@ from installation_support import restore_copy
 from port_support import forget_absent
 from recovery_execution_support import actions
 from recovery_permissions_support import Answers, gated, restored_kind
-from settle_attempt_support import FakeLookup, access_to, pending, run, status
+from settle_attempt_support import FakeLookup, access_to, pending, status
+from settle_run_support import run
 from state_fixtures import viewed
 
 from compute_ops.core.confirmation import Confirmation, ConfirmationRequiredError

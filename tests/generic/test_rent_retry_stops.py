@@ -11,13 +11,14 @@ from destroy_resume_support import KindPort, strand
 from port_support import at
 from rent_lifecycle_support import Voices, rent_at
 from rent_preview_support import Scene, preview
+from returned_listing_support import Listing
 from settle_attempt_support import FakeLookup
 from test_rent_retry_lifecycle import lost_instance_site, sessions
 
 from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.rental_selection_types import Refusal, SelectionError
 from compute_ops.core.retry_quit_choice import Disposition
-from compute_ops.core.settle_attempt import Session
+from compute_ops.core.settlement_session import Session
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.core.state.deletion_types import Presence
 from compute_ops.providers.base.identity import ResourceId
@@ -38,7 +39,7 @@ def test_a_late_or_unproved_settlement_leaves_the_attempt_unresolved(
     tmp_path: Path, why: Inconclusive | ExactMatch[ResourceId]
 ) -> None:
     site = lost_instance_site(tmp_path)
-    pair = Session(site.access, FakeLookup([why]))
+    pair = Session(site.access, FakeLookup([why]), Listing())
     voices = Voices(site.bound.root, {"retry": "retry"})
     result = rent_at(site, voices, sessions=lambda _: pair)
     assert result.outcome is not None

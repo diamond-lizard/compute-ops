@@ -11,6 +11,7 @@ from destroy_resume_support import KindPort
 from fake_terminal import FakeTerminal
 from fake_waiting import FakeClock, instant_waiting
 from rental_recovery_support import drive, failed, original
+from returned_listing_support import Listing
 from settle_attempt_support import Operator, access_to, status
 from state_fixtures import viewed
 
@@ -18,7 +19,7 @@ from compute_ops.core.deletion_port import Sent
 from compute_ops.core.retry_quit import Request, retry_or_quit
 from compute_ops.core.retry_quit_choice import Terminal
 from compute_ops.core.retry_quit_state import Ticket
-from compute_ops.core.settle_attempt import Session
+from compute_ops.core.settlement_session import Session
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.core.state.delete_evidence import Reply
 from compute_ops.core.state.deletion_types import Presence
@@ -83,6 +84,7 @@ class Scene:
     out: io.StringIO = field(default_factory=io.StringIO)
     clock: FakeClock = field(default_factory=FakeClock)
     proofs: tuple[VerifiedAccount, ...] = ()
+    listing: Listing = field(default_factory=Listing)
 
     def terminal(self) -> Terminal:
         """Return a pretend terminal that asks this operator."""
@@ -93,6 +95,5 @@ class Scene:
         access, _ = access_to(self.bound, *self.proofs)
         asked = terminal or self.terminal()
         request = Request(self.ticket, instant_waiting(self.clock), asked)
-        return retry_or_quit(
-            self.bound.root, lambda _: Session(access, self.lookup), request
-        )
+        session = Session(access, self.lookup, self.listing)
+        return retry_or_quit(self.bound.root, lambda _: session, request)

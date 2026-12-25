@@ -10,7 +10,8 @@ import pytest
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 from fake_waiting import FakeClock, instant_waiting
-from settle_attempt_support import FakeLookup, Operator, access_to, pending, run, status
+from settle_attempt_support import FakeLookup, Operator, access_to, pending, status
+from settle_run_support import run
 
 from compute_ops.core.confirmation import Confirmation
 from compute_ops.core.settle_attempt import Request, SettlementDeclinedError

@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 import pytest
 from candidate_dismissal_support import FOREIGN, case
 from fake_terminal import FakeTerminal
-from settle_attempt_support import access_to, run
+from settle_attempt_support import access_to
+from settle_run_support import run
 
 from compute_ops.core.confirmation import Confirmation
 from compute_ops.core.settlement_refusals import CandidateStandsError, LiveMatchError

@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING
 
 from candidate_claim_support import owner_of_77, pending_with_77
 from candidate_release_support import NONE
-from settle_attempt_support import FakeLookup, Operator, access_to, run, status
+from settle_attempt_support import FakeLookup, Operator, access_to, status
+from settle_run_support import run
 from sighting_support import seen_ids, unseen
 
 from compute_ops.core.state.attempts import AttemptStatus

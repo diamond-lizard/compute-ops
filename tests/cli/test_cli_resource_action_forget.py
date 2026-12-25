@@ -50,7 +50,7 @@ def test_a_listed_instance_is_kept(installed_site: Site, tmp_path: Path) -> None
 
 def test_an_attempt_is_released_through_its_stored_provider(tmp_path: Path) -> None:
     bound, attempt = pending(tmp_path)
-    wire = ScriptedTransport([EMPTY, EMPTY])
+    wire = ScriptedTransport([EMPTY, EMPTY, EMPTY, EMPTY])
     at = Desk(tmp_path, bound.root, wire, ACCOUNT, ["yes"])
     done = at.invoke(forget_command, "--rental-attempt", attempt.attempt_id)
     assert done.exit_code == 0, done.stderr

@@ -9,12 +9,13 @@ from create_attempt_support import LOST
 from creation_support import status_of
 from readiness_fakes import INSTANCE, OTHER, VOLUME
 from rent_lifecycle_support import Fresh, Voices, rent_at
+from returned_listing_support import Listing
 from settle_attempt_support import FakeLookup
 from test_rent_delivery import deleter
 
 from compute_ops.core.rent_types import Status
 from compute_ops.core.retry_quit_choice import Disposition
-from compute_ops.core.settle_attempt import Session
+from compute_ops.core.settlement_session import Session
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.providers.base.provider_observation import CompleteNegative
 
@@ -23,7 +24,7 @@ if TYPE_CHECKING:
 
     from rent_delivery_support import Answer
 
-    from compute_ops.core.settle_attempt import Resolver
+    from compute_ops.core.settlement_session import Resolver
 
 
 def lost_instance_site(parent: Path) -> Fresh:
@@ -34,7 +35,7 @@ def lost_instance_site(parent: Path) -> Fresh:
 
 
 def sessions(site: Fresh) -> Resolver:
-    pair = Session(site.access, FakeLookup([CompleteNegative()]))
+    pair = Session(site.access, FakeLookup([CompleteNegative()]), Listing())
     return lambda _: pair
 
 

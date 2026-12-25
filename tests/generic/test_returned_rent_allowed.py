@@ -32,7 +32,11 @@ def test_healthy_foreign_and_unlabelled_instances_do_not_block(
     rows = (("9", label), ("70", "someone_else"), ("71", None))
     found = preview(scene_for(installed_site, showing(*rows)))
     assert isinstance(found, Preview)
-    assert found.notes == ()
+    (note,) = found.notes
+    assert "vast:70 (label someone_else)" in note
+    assert "vast:71 (no label)" in note
+    assert "vast:9 " not in note
+    assert "released rental attempt" not in note
 
 
 def test_a_new_record_after_deletion_does_not_block(installed_site: Site) -> None:
@@ -61,6 +65,7 @@ def test_unlabelled_neighbours_of_a_release_are_shown_and_do_not_block(
     found = preview(scene_for(installed_site, showing(("5", None), ("6", "x"))))
     assert isinstance(found, Preview)
     (note,) = found.notes
-    assert "vast:5" in note
-    assert "vast:6" not in note
+    assert "vast:5 (no label)" in note
+    assert "vast:6 (label x)" in note
+    assert "billing for a released rental attempt" in note
     assert note in preview_text(found.prepared, found.prior, *found.notes)

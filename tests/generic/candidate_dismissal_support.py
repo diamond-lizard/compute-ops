@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 
 from candidate_release_support import NONE, with_candidate
 from fake_terminal import FakeTerminal
-from settle_attempt_support import FakeLookup, Operator, access_to, run, status
+from settle_attempt_support import FakeLookup, Operator, access_to, status
+from settle_run_support import run
 
 from compute_ops.core.confirmation import Confirmation
 from compute_ops.providers.base.provider_observation import ExactMatch

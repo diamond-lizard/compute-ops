@@ -50,7 +50,7 @@ def test_it_can_be_destroyed_and_then_released(tmp_path: Path) -> None:
     assert done.exit_code == 0, done.stderr
     assert sent(at) == ["/api/v0/instances/9/"]
     assert status(root, attempt_id) is AttemptStatus.UNCLEAR
-    wire = ScriptedTransport([EMPTY, GONE, EMPTY, GONE])
+    wire = ScriptedTransport([EMPTY, GONE, EMPTY, EMPTY, GONE, EMPTY])
     release = Desk(tmp_path, root, wire, ACCOUNT, ["yes"])
     done = release.invoke(forget_command, "--rental-attempt", attempt_id)
     assert done.exit_code == 0, done.stderr

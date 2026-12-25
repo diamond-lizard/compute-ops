@@ -5,22 +5,19 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.rent_refusals import listing_refusal, review, stale
 from compute_ops.core.rent_returned import check_returned
-from compute_ops.core.rent_stop import with_prior
 from compute_ops.core.rent_terms import charge_request
 from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.rent_unseen import pending_unseen, unseen_stops
-from compute_ops.core.rental_charge_choice import UnacknowledgedError, confirm
 from compute_ops.core.rental_charge_review import assess
 from compute_ops.core.rental_selection import select_rental
 from compute_ops.core.rental_selection_types import Refusal, SelectionError
-from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
     from compute_ops.core.rent_preview import Preview
     from compute_ops.core.rent_types import Preflight, RentRequest
-    from compute_ops.core.rental_charge_review import Assessment
     from compute_ops.core.rental_selection_types import PreparedRental
     from compute_ops.core.state.exposure import ExposureReview, ExposureScope
     from compute_ops.core.state.locks import WriterLock
@@ -38,23 +35,6 @@ class Admitted:
     review: ExposureReview | None
 
 
-def _stale(why: str) -> RentResult:
-    text = f"{why}; nothing was sent. Run it again for a fresh preview."
-    return RentResult(Status.STALE, text)
-
-
-def _review(
-    found: Assessment, seen: Preview, acknowledged: ExposureScope | None
-) -> ExposureReview | RentResult | None:
-    """Require the exposure acknowledged for the preview still to be the whole."""
-    try:
-        return confirm(found, seen.assessment.scope, acknowledged)
-    except UnacknowledgedError as error:
-        return RentResult(Status.CHARGES, str(error))
-    except StateError as error:
-        return _stale(str(error))
-
-
 def admit(  # noqa: PLR0913
     owner: WriterLock,
     access: StateAccess,
@@ -68,15 +48,15 @@ def admit(  # noqa: PLR0913
 
     Nothing is resumed, recovered or spent. The local stamp, the exact accepted
     terms and the full assessment must equal what was shown; a vanished target,
-    a settled absence, a new exposure, a moved rate or a returned instance in a
-    fresh complete listing all refuse.
+    a settled absence, a new exposure, a moved rate, or a returned instance or
+    one without a record which was not shown, in a fresh listing, all refuse.
     """
     owner.require_root(access.root)
     if stops := unseen_stops((), pending_unseen(owner.root), access.tool):
         return RentResult(Status.BLOCKED, "\n".join(stops))
     original = seen.prepared
     if local_evidence(owner.root).observed != original.observed:
-        return _stale("local state changed since the preview")
+        return stale("local state changed since the preview")
     try:
         locked = select_rental(
             access, ports.selection, request.selection, accepted=original
@@ -84,11 +64,12 @@ def admit(  # noqa: PLR0913
     except SelectionError as error:
         if error.reason not in CHANGES:
             raise
-        return _stale(str(error))
-    if back := check_returned(access, ports.listing, locked.proof).stops:
-        return with_prior(Status.BLOCKED, "\n".join(back), seen.prior)
+        return stale(str(error))
+    returned = check_returned(access, ports.listing, locked.proof)
+    if refusal := listing_refusal(returned, seen):
+        return refusal
     found = assess(owner, charge_request(access, ports, locked))
-    review = _review(found, seen, acknowledged)
-    if isinstance(review, RentResult):
-        return review
-    return Admitted(original, locked, review)
+    reviewed = review(found, seen, acknowledged)
+    if isinstance(reviewed, RentResult):
+        return reviewed
+    return Admitted(original, locked, reviewed)

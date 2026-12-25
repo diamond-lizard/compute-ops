@@ -65,6 +65,7 @@ def instance_info(record: Record, *, expected: int | None = None) -> InstanceInf
     if identifier <= 0 or (expected is not None and identifier != expected):
         raise MalformedResponseError(DESCRIPTION, "instance identity does not match")
     state, raw_state = observed_state(record)
+    hourly = published_rate(record, "dph_total", "hour")
     inbound = published_rate(record, "inet_down_cost", "GB")
     outbound = published_rate(record, "inet_up_cost", "GB")
     return InstanceInfo(
@@ -80,4 +81,5 @@ def instance_info(record: Record, *, expected: int | None = None) -> InstanceInf
             outbound=outbound or RateAvailability.UNKNOWN,
         ),
         extras=instance_extras(record),
+        compute_rate=hourly or RateAvailability.UNKNOWN,
     )

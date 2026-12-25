@@ -2,10 +2,10 @@
 # Imported by rent preparation and admission: what a listing shows may stop a rental.
 """One complete listing of the bound account is compared with what state records."""
 
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Final, NamedTuple
 
-from compute_ops.core.instance_names import qualified
 from compute_ops.core.listed_stops import listed_stops
+from compute_ops.core.listed_without_record import listed_without_record
 from compute_ops.core.reports.inventory_kinds import read_kind
 from compute_ops.core.reports.inventory_results import Coverage
 from compute_ops.core.state.bindings import verify_account
@@ -17,14 +17,24 @@ from compute_ops.core.state.unrecorded_instances import was_restored
 if TYPE_CHECKING:
     from compute_ops.core.reports.inventory_types import InstanceListing
     from compute_ops.core.state_access import StateAccess
+    from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.verified_account import VerifiedAccount
+
+_HIDDEN: Final = (
+    "One of them could also be billing for a released rental attempt, or for a "
+    "rental which a restored backup does not hold."
+)
 
 
 class Checked(NamedTuple):
-    """Why this rental must stop, and what to show before consent otherwise."""
+    """Why this rental must stop, and what to show before consent otherwise.
+
+    ``shown`` names the instances which the notes list.
+    """
 
     stops: tuple[str, ...] = ()
     notes: tuple[str, ...] = ()
+    shown: frozenset[ResourceId] = frozenset()
 
 
 def check_returned(
@@ -52,19 +62,12 @@ def check_returned(
     with installation(access.root) as tree, snapshot(tree) as db:
         verify_account(db, proof)
         found_here = listed_stops(db, proof.provider, listed, access.tool)
+        stopping = {item.ref for item in found_here}
+        others = [row for ref, row in listed.items() if ref not in stopping]
+        unrecorded = listed_without_record(db, proof.provider, others)
         hidden = has_released(db, proof.provider) or was_restored(db)
     stops = tuple(item.text for item in found_here)
-    back = {item.ref for item in found_here if item.returned}
-    unlabelled = [
-        qualified(ref)
-        for ref, row in listed.items()
-        if not row.label and ref not in back
-    ]
-    if not (hidden and unlabelled):
+    if not unrecorded.refs:
         return Checked(stops)
-    note = (
-        f"Listed without a label: {', '.join(unlabelled)}. One of them could be "
-        "billing for a released rental attempt, or for a rental which a restored "
-        "backup does not hold; check them in the provider's console"
-    )
-    return Checked(stops, (note,))
+    note = f"{unrecorded.text}\n{_HIDDEN}" if hidden else unrecorded.text
+    return Checked(stops, (note,), unrecorded.refs)

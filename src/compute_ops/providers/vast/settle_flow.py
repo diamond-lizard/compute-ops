@@ -5,11 +5,13 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from compute_ops.core.settle_attempt import Session, settle_attempt
+from compute_ops.core.settle_attempt import settle_attempt
+from compute_ops.core.settlement_session import Session
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.provider_observation import ExactMatch
 from compute_ops.providers.vast.create_attempt_lookup import read_vast_label
 from compute_ops.providers.vast.instance_inventory import find_instance_info
+from compute_ops.providers.vast.report_inventory import report_inventory
 from compute_ops.providers.vast.volume_inventory import find_volume_info
 
 if TYPE_CHECKING:
@@ -56,8 +58,10 @@ def settle_vast_attempt(
     client: VastClient, access: StateAccess, request: Request
 ) -> None:
     """Settle one durable attempt; only a stored vast provider gets a session."""
+    inventory = report_inventory(client, lambda _: access.verify())
+    session = Session(access, VastLookup(client), inventory.list_instances)
 
     def resolve(provider: str) -> Session | None:
-        return Session(access, VastLookup(client)) if provider == PROVIDER else None
+        return session if provider == PROVIDER else None
 
     settle_attempt(access.root, resolve, request)

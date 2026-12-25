@@ -8,13 +8,12 @@ a refusal of that listing is reported by its status alone.
 """
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from compute_ops.providers.base.call_kinds import CallKind
 from compute_ops.providers.base.verified_account import VerifiedAccount
 from compute_ops.providers.vast.account_evidence import current_user
 from compute_ops.providers.vast.api_call import ApiCall
-from compute_ops.providers.vast.settle_flow import PROVIDER
 from compute_ops.providers.vast.vast_errors import (
     ApiStatusError,
     MalformedResponseError,
@@ -26,6 +25,7 @@ if TYPE_CHECKING:
 
     from compute_ops.providers.vast.vast_client import VastClient
 
+PROVIDER: Final = "vast"
 KEYS_PATH = "/api/v0/auth/apikeys/"
 DESCRIPTION = "read the Vast API key records"
 

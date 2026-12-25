@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from compute_ops.core.rental_selection_types import RentalSelection
     from compute_ops.core.reports.inventory_types import InstanceListing
     from compute_ops.core.retry_quit_choice import Outcome, Terminal
-    from compute_ops.core.settle_attempt import Resolver as SessionResolver
+    from compute_ops.core.settlement_session import Resolver as SessionResolver
     from compute_ops.core.waiting import Waiting
 
 

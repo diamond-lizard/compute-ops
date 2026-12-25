@@ -29,7 +29,7 @@ CHECK = "Check the Vast console for resources that may be billing."
 def _settling(folder: Path, sql: str) -> tuple[Desk, str]:
     bound, attempt = pending(folder)
     damaged(bound.root, sql)
-    wire = ScriptedTransport([EMPTY, EMPTY])
+    wire = ScriptedTransport([EMPTY, EMPTY, EMPTY, EMPTY])
     at = Desk(folder, bound.root, wire, ACCOUNT, ["yes"])
     return at, attempt.attempt_id
 

@@ -105,6 +105,7 @@ While `rent-instance` (refused today) waits for a new instance, it compares the 
 - `destroy-instance` shows any bandwidth billed so far. If it cannot be read, or Vast reports no usable start time, it says that it is unavailable and why, which does not mean zero, and goes on to the confirmation.
 - A missing amount is unknown, not zero.
 - Estimates use the accepted terms and projections describe future spend. Neither is a charge. A total can be partial.
+- For a recorded instance, `status` also shows the current hourly price the provider reports, which includes the instance's disk, or `unknown`. It does not replace the accepted price and enters no estimate or total.
 - An instance is shown as `provisioning`, `starting`, `running`, `rebooting`, `stopped`, `frozen`, `offline`, `failed` or `unknown`. A state Vast reports as null shows as `provisioning`. A missing or unrecognised state shows as `unknown`, with the provider's own word if it gave one. None of these states prevents `destroy-instance`. `forget` still requires that the instance is no longer listed.
 
 ## Returned instances
@@ -115,7 +116,7 @@ An instance recorded as gone, deleted or forgotten, or whose rental attempt was 
 
 - `rent-instance` reads the complete instance list before it asks you, and again before anything is created. It stops if such an instance is listed, or if the list cannot be read completely, also when unfinished earlier work stops the run. It names the instance, what was recorded, and its current and accepted rate (`unknown` when not established, which does not mean zero). The returned instance is not deleted automatically. Unfinished earlier work, which runs first in the same command, may still delete other resources.
 - A volume that a rental created for an instance is not deleted by that rental's cleanup, or by resuming an interrupted `destroy-volume`, while the instance or its label is listed or the list cannot be read completely. `destroy-volume` itself refuses in the same cases until that rental's cleanup is settled.
-- If rental attempts were released, or this state was ever restored from a backup, it also shows the IDs of listed instances without a label before it asks, because one of them could be billing unnoticed. That alone does not stop the rental.
+- Before it asks, it also lists the other instances without a local record (see [instances without a record](#instances-without-a-record)).
 - `status` and `reconcile` report a `returned_instance` issue from the same list, and nothing from a list that is incomplete. A released attempt that turned up keeps its `late_resource` issue, which says that it blocks rentals.
 
 Rentals stay blocked until you destroy the instance with `destroy-instance ID`, or deliberately keep it with `adopt --instance ID`. Keeping it needs its complete tool label; if the label was changed or removed, restore it in the provider's console first. Keeping is refused, and not offered, while another listed instance carries the same label, this state still records such an instance that is not listed, an unresolved rental attempt names the instance, or a deletion of it is pending. The message says what clears each.
@@ -125,6 +126,8 @@ An instance without a complete tool label which never had a record here, and was
 ### Instances without a record
 
 A listed instance whose label is this tool's complete label, and which this state has no record of, also stops the rental. A restore or lost state can remove a record. The instance may belong to another state directory that uses the same account, so check it before destroying it. The message names the instance, its label and its current rate. It is not deleted automatically. Neither `--yes`, acknowledging charges nor finishing a restoration recovery lifts this. `status` and `reconcile` report it as `unrecorded_resource` and say that it blocks rentals. Destroy it or keep it as above. An instance with another label, another tool's prefix or an incomplete label does not stop a rental, and neither does a volume.
+
+Every listed instance without a local record is still shown, whatever its label, with its ID, label and current rate (`unknown` when not established, which does not mean zero). One of them may be the instance of an earlier unclear request whose label was changed. Others may be your own or belong to another state directory, so check them in the provider's console. They are shown before `rent-instance` asks, in the retry-or-quit question, and in the question of `forget --rental-attempt` for an instance. They are never taken to be the lost instance, and they alone block nothing. If one that was not shown is listed after you answer, nothing is created or released; run the command again to see it.
 
 ## Examples that rent nothing
 

@@ -75,6 +75,7 @@ def test_no_terminal_asks_and_reads_nothing_but_names_forget(
     forget = f"{DEFAULT_TOOL_IDENTITY.command_name} forget --rental-attempt"
     assert f"{forget} {scene.ticket.attempt_id}" in outcome.report
     assert (scene.out.getvalue(), scene.clock.slept, lookup.calls) == ("", [], [])
+    assert scene.listing.reads == 0
     assert untouched(installed_bound, scene.ticket)
 
 

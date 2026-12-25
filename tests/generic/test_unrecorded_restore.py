@@ -55,4 +55,5 @@ def test_a_restored_state_shows_unlabelled_instances_without_blocking(
     found = preview(scene_for(place, showing(("5", None))))
     assert isinstance(found, Preview)
     (note,) = found.notes
-    assert "vast:5" in note
+    assert "vast:5 (no label)" in note
+    assert "which a restored backup does not hold" in note

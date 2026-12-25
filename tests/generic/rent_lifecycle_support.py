@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
     from compute_ops.core.rent_types import RentResult
     from compute_ops.core.rental_selection_types import RentalSelection
-    from compute_ops.core.settle_attempt import Resolver
+    from compute_ops.core.settlement_session import Resolver
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_inventory import VolumeInfo
     from compute_ops.providers.base.provider_observation import LookupResult
