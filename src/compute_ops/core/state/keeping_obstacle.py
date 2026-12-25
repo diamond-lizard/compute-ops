@@ -11,6 +11,7 @@ from compute_ops.core.state.obstacle_types import Obstacle, Why
 from compute_ops.core.state.resources import Target, recorded
 from compute_ops.core.state.returned_history import record_gone
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.slot_agreement import records_disagree
 from compute_ops.core.state.unresolved_links import unresolved_for
 from compute_ops.providers.base.identity import ResourceKind
 
@@ -72,6 +73,8 @@ def keeping_obstacle(
     listed: Iterable[tuple[ResourceId, str | None]],
 ) -> Obstacle | None:
     """Apply adoption's own refusals for the label it would be kept with."""
+    if records_disagree(db, ref):
+        return Obstacle(Why.DAMAGED)
     if label is not None:
         found = _shared(db, ref, label, tuple(listed))
         if found is not None:

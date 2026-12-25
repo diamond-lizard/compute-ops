@@ -14,6 +14,7 @@ from compute_ops.core.state.pins import HostKey, host_key, usable_pin
 from compute_ops.core.state.recovery import pending_recovery
 from compute_ops.core.state.resources import recorded
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.slot_agreement import require_own_slot
 from compute_ops.core.state.transactions import Stamp, stamp
 from compute_ops.providers.base.identity import ResourceKind
 
@@ -50,6 +51,8 @@ def preview_replacement(
     """Describe the recorded key only if it is current for this exact endpoint."""
     with installation(root) as tree, snapshot(tree) as db:
         found = recorded(db, instance, ResourceKind.INSTANCE)
+        if found is not None and found.slot is not None:
+            require_own_slot(db, instance, found.slot)
     if found is None or found.slot is None:
         message = "No recorded instance with a host key to replace"
         raise StateError(message)

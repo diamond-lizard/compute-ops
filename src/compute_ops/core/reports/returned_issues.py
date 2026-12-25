@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.reports.issues import Issue, IssueType
 from compute_ops.core.reports.listed_stop_rows import stopping
+from compute_ops.core.reports.misfit_issues import marked
 from compute_ops.core.reports.unseen_issues import with_exits
 from compute_ops.core.returned_text import ways_out
 from compute_ops.providers.base.identity import ResourceKind
@@ -45,13 +46,15 @@ def returned_issues(
     A released attempt which turned up keeps its late resource issue, which then
     says that it blocks rentals and how to end that. An unrecorded instance says
     the same, and an unseen one names its two commands. Every other issue stays.
+    No issue about an instance whose saved records disagree offers a command.
     """
     stops = stopping(root, inventory, tool)
+    misfits = inventory.evidence.inventory.facts.misfits
     back = {ref: stop for ref, stop in stops.items() if stop.returned}
     late = {i.ref for i in reported if i.type is IssueType.LATE_RESOURCE}
     kept: list[Issue] = []
     for found in reported:
-        named = with_exits(found, tool)
+        named = with_exits(marked(found, misfits), tool)
         issue: Issue | None = named
         if found.kind is _INSTANCE and found.ref in stops:
             issue = _reworded(named, stops[found.ref], tool)
@@ -60,6 +63,7 @@ def returned_issues(
     added = (
         Issue(
             IssueType.RETURNED_INSTANCE,
+            misfit=ref in misfits,
             provider=ref.provider,
             kind=_INSTANCE,
             ref=ref,

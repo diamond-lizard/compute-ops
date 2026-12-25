@@ -5,6 +5,8 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
+from compute_ops.core.misfit_text import CANNOT_FORGET, CANNOT_KEEP
+from compute_ops.core.obstacle_text import refused
 from compute_ops.core.state.obstacle_types import Why
 from compute_ops.providers.base.provider_rates import PublishedRate
 
@@ -13,34 +15,6 @@ if TYPE_CHECKING:
     from compute_ops.core.tool_identity import ToolIdentity
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_rates import ObservedRate
-
-
-def _refused(tool: ToolIdentity, obstacle: Obstacle) -> str:
-    """Say what is in the way of keeping it and what clears that."""
-    why, subject = obstacle
-    if why is Why.LISTED:
-        return (
-            f"listed instance {subject} carries the same label; that works once only "
-            "one listed instance carries it"
-        )
-    if why is Why.RECORDED:
-        return (
-            f"this state still records instance {subject}, which is not listed, under "
-            "that label; check the console, then remove that record with "
-            f"'{tool.command_name} forget --instance {subject}' first"
-        )
-    if why is Why.RELABELLED:
-        return (
-            f"this state records instance {subject} under that label although it is "
-            "now listed under another; that works once "
-            f"'{tool.command_name} destroy-instance {subject}' has removed it"
-        )
-    if why is Why.ATTEMPT:
-        return (
-            f"unresolved rental attempt {subject} names it; settle that first with "
-            f"'{tool.command_name} forget --rental-attempt {subject}'"
-        )
-    return "its deletion is pending; the destroy command finishes that"
 
 
 def current_rate(rate: ObservedRate) -> str:
@@ -57,15 +31,19 @@ def destroy_text(tool: ToolIdentity, target: str) -> str:
 
 def exits(tool: ToolIdentity, target: str, obstacle: Obstacle | None) -> str:
     """Offer destroying, and keeping only where adoption would accept it."""
+    if obstacle is not None and obstacle.why is Why.DAMAGED:
+        return CANNOT_KEEP
     keep = f"'{tool.command_name} adopt --instance {target}'"
     if obstacle is None:
         return f"{destroy_text(tool, target)}, or keep it with {keep}."
-    why = _refused(tool, obstacle)
+    why = refused(tool, obstacle)
     return f"{destroy_text(tool, target)}. It cannot be kept with {keep} while {why}."
 
 
-def unseen_exits(tool: ToolIdentity, instance: ResourceId) -> str:
+def unseen_exits(tool: ToolIdentity, instance: ResourceId, *, misfit: bool) -> str:
     """Offer the two commands which can end an unseen instance's pending state."""
+    if misfit:
+        return CANNOT_FORGET
     target = qualified(instance)
     return (
         f"{destroy_text(tool, target)}, or, once the console is checked, discard its "
@@ -83,10 +61,14 @@ def describe_unrecorded(
 ) -> str:
     """Name a tool instance without a record, what it may cost and the ways out."""
     target = qualified(ref)
+    found = (
+        " but this state has no current record of it",
+        "It may belong to another state directory that uses this account. ",
+    )
+    if obstacle is not None and obstacle.why is Why.DAMAGED:
+        found = ("", "")
     return (
-        f"Instance {target} (label {label}) carries this tool's label but this "
-        "state has no current record of it. It may be billing: "
-        f"{current_rate(current)}. "
-        "It may belong to another state directory that uses this account. This "
-        f"instance is not deleted automatically. {exits(tool, target, obstacle)}"
+        f"Instance {target} (label {label}) carries this tool's label{found[0]}. "
+        f"It may be billing: {current_rate(current)}. {found[1]}"
+        f"This instance is not deleted automatically. {exits(tool, target, obstacle)}"
     )

@@ -5,11 +5,11 @@
 import sqlite3
 from typing import TYPE_CHECKING
 
-from compute_ops.core.recovery.assess_prompt import forget_commands, resume_command
+from compute_ops.core.recovery.assess_pending import pending
+from compute_ops.core.recovery.assess_prompt import resume_command
 from compute_ops.core.recovery.assess_results import (
     NoRecovery,
     RecoveryComplete,
-    RecoveryPending,
     RecoverySuperseded,
     Stop,
 )
@@ -19,31 +19,9 @@ from compute_ops.core.state.schema import StateError
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from compute_ops.core.recovery.assess_collect import Reading
     from compute_ops.core.recovery.assess_ports import AssessPorts
     from compute_ops.core.recovery.assess_results import Progress, ResumeResult
-    from compute_ops.core.state.recovery import Recovery
     from compute_ops.core.state.recovery_snapshot import Gate
-
-
-def pending(
-    ports: AssessPorts,
-    stop: Stop,
-    reason: str,
-    recovery: Recovery | None,
-    reading: Reading | None = None,
-) -> RecoveryPending:
-    """Keep the last typed findings beside the exact resume command."""
-    held, shown = ((), ()) if reading is None else (reading.blockers, reading.findings)
-    return RecoveryPending(
-        stop=stop,
-        reason=reason,
-        next_step=resume_command(ports.tool, ports.config_file),
-        recovery=recovery,
-        blockers=held,
-        findings=shown,
-        forget_commands=forget_commands(held + shown, ports.tool, ports.config_file),
-    )
 
 
 def outcome_of(

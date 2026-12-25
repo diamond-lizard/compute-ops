@@ -19,10 +19,11 @@ if TYPE_CHECKING:
 
 
 def with_exits(issue: Issue, tool: ToolIdentity) -> Issue:
-    """Add to an unseen instance's issue the commands which can end its state."""
+    """Add to an unseen instance's issue the ways which can end its state."""
     if issue.type is not IssueType.UNSEEN_INSTANCE or issue.ref is None:
         return issue
-    return replace(issue, action=f"{issue.action}. {unseen_exits(tool, issue.ref)}")
+    ways = unseen_exits(tool, issue.ref, misfit=issue.misfit)
+    return replace(issue, action=f"{issue.action}. {ways}")
 
 
 def never_shown(

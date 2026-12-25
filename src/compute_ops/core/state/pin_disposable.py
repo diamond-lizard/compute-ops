@@ -10,6 +10,8 @@ from compute_ops.core.state.pin_paths import pinned_hosts, writer_tree
 from compute_ops.core.state.pin_replace_sibling import sibling_name
 from compute_ops.core.state.pin_slots import inspect_pins, slot_name
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.slot_agreement import require_matching_record
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -25,12 +27,12 @@ _SLOTS = (
 
 
 def _check(tree: Installation, refs: Iterable[ResourceId]) -> None:
+    slots: list[int] = []
     with snapshot(tree) as db:
-        slots = [
-            row[0]
-            for ref in refs
-            for row in db.execute(_SLOTS, (ref.provider, ref.native_id))
-        ]
+        for ref in refs:
+            require_matching_record(db, ref, ResourceKind.INSTANCE)
+            key = (ref.provider, ref.native_id)
+            slots.extend(row[0] for row in db.execute(_SLOTS, key))
     with pinned_hosts(tree) as hosts:
         for slot in slots:
             hosts.lookup(slot_name(slot))
@@ -43,8 +45,9 @@ def _check(tree: Installation, refs: Iterable[ResourceId]) -> None:
 def require_disposable(owner: WriterLock, instances: Iterable[ResourceId]) -> None:
     """Refuse, before anything is written, pin files that could not be disposed of.
 
-    Checks each instance's slot file and replacement sibling, the directory
-    inventory and that the next slot's name is free.
+    Checks each instance's saved record against its slot, its slot file and
+    replacement sibling, the directory inventory and that the next slot's name
+    is free.
     """
     try:
         with writer_tree(owner) as tree:

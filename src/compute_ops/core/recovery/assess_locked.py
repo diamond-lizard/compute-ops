@@ -5,7 +5,8 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.recovery.assess_collect import Reading, collect
-from compute_ops.core.recovery.assess_finish import outcome_of, pending
+from compute_ops.core.recovery.assess_finish import outcome_of
+from compute_ops.core.recovery.assess_pending import pending
 from compute_ops.core.recovery.assess_results import RecoveryComplete, Stop
 from compute_ops.core.state.connections import connection
 from compute_ops.core.state.installation import installation

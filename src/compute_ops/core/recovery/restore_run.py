@@ -4,7 +4,8 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.recovery.assess_finish import durable, pending
+from compute_ops.core.recovery.assess_finish import durable
+from compute_ops.core.recovery.assess_pending import pending
 from compute_ops.core.recovery.assess_results import Progress, Stop
 from compute_ops.core.recovery.assess_run import INTERRUPTED, assess
 from compute_ops.core.recovery.install_published import (

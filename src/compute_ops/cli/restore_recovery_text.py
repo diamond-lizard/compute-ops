@@ -5,6 +5,7 @@
 import shlex
 from typing import TYPE_CHECKING
 
+from compute_ops.cli.damaged_record_text import RECOVERY_STOPPED
 from compute_ops.cli.restore_preview_text import charge_line
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.recovery.preflight_charges import quote_charges
@@ -68,13 +69,14 @@ def _pending(found: RecoveryPending) -> list[str]:
     limit = None if found.recovery is None else found.recovery.inspection_gap
     noted = [] if limit is None else [f"Outgoing state was not fully read: {limit}"]
     shown = dict.fromkeys((*found.blockers, *found.findings))
+    step = found.next_step
     return [
         f"RECOVERY MODE IS ACTIVE ({found.stop.value}): {found.reason}",
         "The backup is already installed; do not install it again.",
         *finding_lines(tuple(shown)),
         *noted,
         *command_lines(found.forget_commands),
-        f"Next: {shlex.join(found.next_step)}",
+        f"Next: {shlex.join(step)}" if step else RECOVERY_STOPPED,
     ]
 
 

@@ -15,6 +15,7 @@ class StepKind(StrEnum):
     CHECK_UNKNOWN_CREATION = "check_unknown_creation"
     RESOLVE_INSTANCE = "resolve_instance"
     CHECK_UNREADABLE_INSTANCE = "check_unreadable_instance"
+    CHECK_DAMAGED_INSTANCE = "check_damaged_instance"
     RESOLVE_FORGOTTEN = "resolve_forgotten"
     RESOLVE_VOLUME = "resolve_volume"
     PRESERVING_SNAPSHOT = "preserving_snapshot"

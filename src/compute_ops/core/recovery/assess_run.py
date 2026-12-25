@@ -10,6 +10,7 @@ from compute_ops.core.recovery.assess_finish import durable
 from compute_ops.core.recovery.assess_locked import first_pass, second_pass
 from compute_ops.core.recovery.assess_prompt import FindingsPrompt, forget_commands
 from compute_ops.core.recovery.assess_results import Progress, Stop
+from compute_ops.core.state.damaged_record import DamagedRecordError
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.schema import StateError
 
@@ -56,6 +57,8 @@ def assess(root: Path, ports: AssessPorts, expected: str | None) -> ResumeResult
         return _run(root, ports, progress)
     except KeyboardInterrupt:
         return durable(root, ports, progress, Stop.INTERRUPTED, INTERRUPTED)
+    except DamagedRecordError as error:
+        return durable(root, ports, progress, Stop.DAMAGED, str(error))
     except StateError as error:
         return durable(root, ports, progress, Stop.FAILED, str(error))
     except (OSError, sqlite3.Error) as error:

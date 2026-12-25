@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 from compute_ops.core.exit_text import current_rate, destroy_text, exits
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.labels import parse_label
+from compute_ops.core.state.obstacle_types import Why
 from compute_ops.core.state.returned_history import Past
 
 if TYPE_CHECKING:
@@ -83,8 +84,11 @@ def describe_returned(
 ) -> str:
     """Name the instance, its history, what it may cost and the two ways out."""
     label = "no label" if item.label is None else f"label {item.label}"
+    listed = f"listed again, although {_history(item)}"
+    if obstacle is not None and obstacle.why is Why.DAMAGED:
+        listed = "listed"  # what state recorded cannot be told from damaged records
     return (
-        f"Instance {qualified(item.instance)} ({label}) is listed again, although "
-        f"{_history(item)}. It may be billing: {_charges(item, current)}. This "
+        f"Instance {qualified(item.instance)} ({label}) is {listed}. "
+        f"It may be billing: {_charges(item, current)}. This "
         f"instance is not deleted automatically. {ways_out(item, tool, obstacle)}"
     )

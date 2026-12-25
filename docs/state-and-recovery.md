@@ -132,7 +132,7 @@ Before you `forget` anything:
 | Missing or lost installation | Check that `state_dir` is right and the storage is mounted before considering a restore |
 | `status` or `reconcile` exits 1 with no report | Read the message. With no state at `state_dir` this is expected; use the Vast console |
 | Report exits 3 | Treat the report as incomplete, and use the Vast console |
-| A message says a saved record is missing, damaged (`cannot be read`) or does not fit together | The change it was making was not saved. Check the resource in the Vast console and destroy it there if it is not needed. Keep the state directory as it is |
+| A message says a saved record is missing, damaged (`cannot be read`) or does not fit together | The change it was making was not saved. A delete authorised before the damage can still be sent by a later rental or cleanup, which then stops with the same message. Check the resource in the Vast console and destroy it there if it is not needed. Keep the state directory as it is |
 
 `compute-ops status`, `reconcile` and `setup-check` are read-only. `backup-state` writes only a new backup, creating `backups/` if needed.
 
@@ -179,6 +179,7 @@ Read the output and act on what it reports.
   - If Vast lists it, keep it with `adopt --instance` or remove it with `destroy-instance`.
   - If Vast does not list it, recovery stays blocked while it is pending. `destroy-instance` can still send its delete. `forget --instance` clears the blocker, but does not prove that the instance is gone.
 - **Recovery is active (exit 5).** The backup is installed; do not install it again. Advance consent is not accepted for destroying while it is pending. `forget` needs an answer at a terminal meanwhile, and volume records cannot be forgotten.
+- **A saved record is damaged (exit 5).** The message says that resuming will stop at the same record, and shows no command to run next. The restored state stays installed and new rentals stay blocked. Check the Vast console for resources that may be billing.
 - **Installation is uncertain.** Do not assume the old state is still in place. Keep the whole state directory and inspect the path the message names. The message also suggests `--resume`; that only reassesses a pending recovery and does not finish or repair an installation. If an interrupted publication is reported, stop and keep the directory as it is.
 - **A superseded tree was not removed.** Leave that tree in place.
 

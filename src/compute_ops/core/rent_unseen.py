@@ -77,7 +77,7 @@ def unseen_stops(
     lines = [
         f"The provider has never shown {item}; it may exist and be billing. "
         "Nothing is rented while it is pending; check the provider's console. "
-        f"{unseen_exits(tool, item.instance)}"
+        f"{unseen_exits(tool, item.instance, misfit=item.misfit)}"
         for item in after
     ]
     lines += [

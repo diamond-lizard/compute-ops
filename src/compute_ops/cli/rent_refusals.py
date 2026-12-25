@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import click
 
+from compute_ops.core.state.damaged_record import DamagedRecordError
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.providers.vast.ssh_access import SshKeyUnusableError
 from compute_ops.types import (
@@ -34,6 +35,9 @@ INTERRUPTED = (
     f"billing: check `{_COMMAND} status`. The next rent-instance rechecks "
     "unfinished rentals before it rents."
 )
+DAMAGED = (
+    "Resources recorded here may still exist and be billing; check the Vast console."
+)
 
 
 @contextmanager
@@ -41,6 +45,9 @@ def stops() -> Iterator[None]:
     """Report a refused or stopped rental as exit 1."""
     try:
         yield
+    except DamagedRecordError as error:
+        message = f"{error}. {DAMAGED}"
+        raise click.ClickException(message) from None
     except (
         CandidateStandsError,
         ConfirmationRequiredError,

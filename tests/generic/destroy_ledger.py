@@ -25,14 +25,22 @@ def deletions(place: Site) -> tuple[tuple[str, str, str], ...]:
 
 
 def try_replies(place: Site) -> tuple[str, ...]:
-    """List the reply recorded for every charged try, oldest first."""
+    """List the reply recorded for every charged try, oldest first.
+
+    The charge revision gives the order, so no clock is relied on. A restore
+    restarts revisions: tries charged on both sides of one are not ordered.
+    """
     with viewed(place.bound.root) as db:
-        rows = db.execute("SELECT reason_code FROM delete_try ORDER BY charged_at")
+        sql = "SELECT reason_code FROM delete_try ORDER BY charged_revision"
+        rows = db.execute(sql)
         return tuple(row[0] for row in rows)
 
 
 def try_outcomes(place: Site) -> tuple[str, ...]:
-    """List the recorded outcome of every charged try, oldest first."""
+    """List the recorded outcome of every charged try, oldest first.
+
+    Ordered as ``try_replies`` orders them.
+    """
     with viewed(place.bound.root) as db:
-        rows = db.execute("SELECT outcome FROM delete_try ORDER BY charged_at")
+        rows = db.execute("SELECT outcome FROM delete_try ORDER BY charged_revision")
         return tuple(row[0] for row in rows)

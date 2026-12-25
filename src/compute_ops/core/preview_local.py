@@ -14,6 +14,7 @@ from compute_ops.core.state.recovery import pending_recovery
 from compute_ops.core.state.resources import recorded
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.send_first import sends_first
+from compute_ops.core.state.slot_agreement import require_matching_record
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.core.state.term_reads import accepted_terms
 from compute_ops.core.state.transactions import stamp
@@ -44,6 +45,7 @@ def read_under(
         raise StateError(message)
     with installation(root) as tree, snapshot(tree) as db:
         verify_account(db, proof)
+        require_matching_record(db, identity, kind)
         item = recorded(db, identity, kind)
         quote = None if item is None else accepted_terms(db, item)
         label = None if item is None else item.target.label

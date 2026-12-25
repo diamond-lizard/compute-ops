@@ -14,6 +14,7 @@ class Why(Enum):
     RELABELLED = auto()
     ATTEMPT = auto()
     DELETING = auto()
+    DAMAGED = auto()  # its saved records disagree, so it cannot be destroyed either
 
 
 class Obstacle(NamedTuple):

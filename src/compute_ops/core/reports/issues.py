@@ -33,6 +33,7 @@ class Issue:
 
     ``provider`` stays explicit for conditions that have no resource ID.
     ``action`` is plain advice, naming a command only when one exists and is safe.
+    ``misfit`` says the instance's saved records disagree, so no command helps.
     """
 
     type: IssueType
@@ -49,3 +50,4 @@ class Issue:
     label: str | None = None
     pin_name: str | None = None
     delete_id: str | None = None
+    misfit: bool = False
