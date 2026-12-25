@@ -10,6 +10,7 @@ import click
 
 from compute_ops import types
 from compute_ops.cli.action_session import opened_session
+from compute_ops.cli.damaged_record_text import database_failure
 from compute_ops.cli.marketplace import read_inputs
 from compute_ops.cli.marketplace_errors import refusals
 from compute_ops.cli.resource_action_host import live_resource_host
@@ -58,8 +59,7 @@ def reported() -> Iterator[None]:
         except _REFUSALS as error:
             raise click.ClickException(line_safe(error)) from None
         except sqlite3.Error as error:
-            message = f"State database operation failed: {line_safe(error)}"
-            raise click.ClickException(message) from None
+            raise click.ClickException(database_failure(error)) from None
 
 
 def loaded(
