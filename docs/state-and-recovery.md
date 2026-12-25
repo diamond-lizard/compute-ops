@@ -132,6 +132,7 @@ Before you `forget` anything:
 | Missing or lost installation | Check that `state_dir` is right and the storage is mounted before considering a restore |
 | `status` or `reconcile` exits 1 with no report | Read the message. With no state at `state_dir` this is expected; use the Vast console |
 | Report exits 3 | Treat the report as incomplete, and use the Vast console |
+| A message says a saved record is missing, damaged (`cannot be read`) or does not fit together | The change it was making was not saved. Check the resource in the Vast console and destroy it there if it is not needed. Keep the state directory as it is |
 
 `compute-ops status`, `reconcile` and `setup-check` are read-only. `backup-state` writes only a new backup, creating `backups/` if needed.
 

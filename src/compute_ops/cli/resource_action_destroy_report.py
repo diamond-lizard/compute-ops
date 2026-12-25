@@ -6,7 +6,9 @@ from typing import TYPE_CHECKING
 
 import click
 
+from compute_ops.cli.damaged_record_text import unfinishable
 from compute_ops.core.reports.report_text import line_safe
+from compute_ops.core.state.damaged_record import DamagedRecordError
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.lifecycle import destroy
 from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
@@ -78,6 +80,8 @@ def destroy_reporting(
         raise click.ClickException(_gone(gone, command)) from None
     except (UnseenPendingError, AcknowledgedError) as pending:
         raise click.ClickException(line_safe(pending)) from None
+    except DamagedRecordError as damaged:
+        raise click.ClickException(unfinishable(damaged, target)) from None
     except (PresenceUnknownError, RefusedError, StateError, VastApiError) as error:
         message = f"{line_safe(error)}. {_survivor(target, command)}"
         raise click.ClickException(message) from None

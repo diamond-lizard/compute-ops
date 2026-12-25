@@ -4,6 +4,10 @@
 
 from typing import TYPE_CHECKING, Final
 
+from compute_ops.core.state.damaged_record import (
+    DamagedRecordError,
+    UnreadableRecordError,
+)
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.term_rows import instance_from_row, volume_from_row
 from compute_ops.core.state.terms import Quote
@@ -48,16 +52,16 @@ def read_terms(
 ) -> InstanceTerms | VolumeTerms:
     """Reconstruct the original quote or fail closed on missing evidence."""
     key = (attempt_id, attempt_id)
-    if kind is ResourceKind.VOLUME:
-        volume = db.execute(_VOLUME, key).fetchone()
-        if volume is not None:
-            return volume_from_row(volume)
-    else:
-        instance = db.execute(_INSTANCE, key).fetchone()
-        if instance is not None:
-            return instance_from_row(instance)
-    message = "Missing accepted terms for creation attempt"
-    raise StateError(message)
+    volume = kind is ResourceKind.VOLUME
+    row = db.execute(_VOLUME if volume else _INSTANCE, key).fetchone()
+    if row is None:
+        message = "Missing accepted terms for creation attempt"
+        raise DamagedRecordError(message)
+    try:
+        return volume_from_row(row) if volume else instance_from_row(row)
+    except (ValueError, TypeError) as error:
+        message = f"The accepted terms of creation attempt {attempt_id} cannot be read"
+        raise UnreadableRecordError(message) from error
 
 
 def accepted_terms(db: sqlite3.Connection, resource: Resource) -> Quote | None:
@@ -72,7 +76,7 @@ def accepted_terms(db: sqlite3.Connection, resource: Resource) -> Quote | None:
     row = db.execute(_OFFER, (attempt_id, attempt_id)).fetchone()
     if row is None or row[2] != resource.target.kind.value:
         message = "Missing accepted terms for creation attempt"
-        raise StateError(message)
+        raise DamagedRecordError(message)
     terms = read_terms(db, attempt_id, resource.target.kind)
     return Quote(row[0], row[1], terms)
 
