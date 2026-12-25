@@ -5,10 +5,10 @@ billed after the fact, from bytes actually moved at whatever rate the host
 published. Where telling those apart matters most --- just before destroying
 something --- this fetches vast.ai's own numbers instead of deriving any.
 
-Absence and zero are distinguished here: a contract never billed has no rows
-yet, while a row without bandwidth entries really did move nothing chargeable.
-A ledger that cannot be read whole, or holds a row or item that cannot be
-attributed, gives neither: it is refused.
+Absence and zero are kept apart: a direction with no entry in any matching row
+is not listed, which shows nothing about what moved. Only listed amounts are
+summed. A ledger that cannot be read whole, or holds a row or item that cannot
+be attributed, gives no amounts at all: it is refused.
 """
 
 from collections.abc import Mapping, Sequence
@@ -30,10 +30,10 @@ LARGEST_EXPONENT = 12  # no contract is billed trillions of dollars
 
 @dataclass(frozen=True)
 class BandwidthCharges:
-    """What vast.ai reports billing one contract for moving data, in dollars."""
+    """Dollars vast.ai lists for moving data; None where it lists no entry."""
 
-    down_dollars: Decimal
-    up_dollars: Decimal
+    down_dollars: Decimal | None
+    up_dollars: Decimal | None
 
 
 def item_amounts(items: Sequence[object], kind: str) -> list[Decimal]:
@@ -60,13 +60,18 @@ def item_amounts(items: Sequence[object], kind: str) -> list[Decimal]:
     return amounts
 
 
+def _total(amounts: Sequence[Decimal]) -> Decimal | None:
+    """Return the sum of the listed amounts, or None where none is listed."""
+    return sum(amounts, Decimal(0)) if amounts else None
+
+
 def bandwidth_charges(
     client: VastClient,
     contract_id: int,
     since_unix: int,
     until_unix: int,
-) -> BandwidthCharges | None:
-    """Sum bwd/bwu charges for one contract over a window, or None if never billed.
+) -> BandwidthCharges:
+    """Sum the listed bwd/bwu charges for one contract over a window.
 
     Every page is followed to the counted end --- instances bill one row per
     day, and stopping early would read as "billed nothing yet" when the answer
@@ -74,9 +79,8 @@ def bandwidth_charges(
     (x-rate-limit threshold 1.0), whose refusals Recovery already retries like
     any other read, so nothing here adds pacing of its own.
     """
-    down = Decimal(0)
-    up = Decimal(0)
-    matched = False
+    down: list[Decimal] = []
+    up: list[Decimal] = []
     source = f"instance-{contract_id}"
     for row in charge_rows(client, ResourceKind.INSTANCE, since_unix, until_unix):
         billed_to = row.get("source")
@@ -84,12 +88,11 @@ def bandwidth_charges(
             raise MalformedResponseError(DESCRIPTION, "missing charge source")
         if billed_to != source:
             continue
-        matched = True
         items = row.get("items")
         if not isinstance(items, Sequence) or isinstance(items, str | bytes):
             raise MalformedResponseError(
                 DESCRIPTION, "a matching charge row holds no item list"
             )
-        down = sum(item_amounts(items, "bwd"), down)
-        up = sum(item_amounts(items, "bwu"), up)
-    return BandwidthCharges(down, up) if matched else None
+        down += item_amounts(items, "bwd")
+        up += item_amounts(items, "bwu")
+    return BandwidthCharges(_total(down), _total(up))

@@ -71,7 +71,12 @@ def test_a_record_publishing_no_rates_keeps_the_original_terms(
     )
     assert "(instance only; volume storage is charged separately)" in preview.detail
     assert "bandwidth at" not in preview.detail
-    assert "billed" not in preview.detail
+    assert (
+        "; billed bandwidth: none shown yet by vast.ai; this does not mean zero; "
+        in preview.detail
+    )
+    assert "has billed" not in preview.detail
+    assert "$0.00" not in preview.detail
     assert "unavailable" not in preview.detail
 
 
@@ -85,13 +90,3 @@ def test_a_price_without_a_start_time_is_shown_without_an_estimate(
     assert "$0.012/hour" in preview.detail
     assert "so far" not in preview.detail
     assert len(transport.requests) == 1
-
-
-def test_a_billed_half_cent_is_shown_rounded_up(installed_site: Site) -> None:
-    place = installed_site
-    instance(place)
-    row = '{"source": "instance-9", "items": [{"type": "bwd", "amount": 2.675}]}'
-    billed = ok(f'{{"results": [{row}], "total": 1, "next_token": null}}')
-    wire = ScriptedTransport([INSTANCE_ANSWER, billed])
-    preview = instance_preview_for(scripted_client(wire), place.access, 9, NOW)
-    assert "has billed $2.68 downloading and $0.00 uploading" in preview.detail

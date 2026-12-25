@@ -62,5 +62,6 @@ def resource(
         ref=row.ref,
         covered=covered,
         cause=cause,
+        none_listed=ledger.none_listed,
     )
     return out, entry

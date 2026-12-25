@@ -34,7 +34,8 @@ class BillingCoverage:
 
     ``eligible`` None means not knowable. A resource entry names ``kind`` and
     ``ref``; ``covered`` is only the interval that evidence proves, and
-    ``cause`` is a classified failure, never provider text.
+    ``cause`` is a classified failure, never provider text. ``none_listed``
+    says a whole read of the provider's list showed nothing for the resource.
     """
 
     provider: str
@@ -44,6 +45,7 @@ class BillingCoverage:
     ref: ResourceId | None = field(default=None, kw_only=True)
     covered: ChargeWindow | None = field(default=None, kw_only=True)
     cause: FailureCause | None = field(default=None, kw_only=True)
+    none_listed: bool = field(default=False, kw_only=True)
 
     @property
     def incomplete(self) -> bool:

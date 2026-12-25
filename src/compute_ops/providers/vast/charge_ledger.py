@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # Read a requested Vast contract ledger without asserting unproved coverage.
-"""Keep the verified prefix after failure and never infer zero from no rows."""
+"""Keep the verified prefix after failure and never infer zero from no rows.
+
+A whole read that holds nothing for the resource is recorded as such, which
+says only what the list shows now.
+"""
 
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -22,7 +26,6 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.identity import ResourceId, ResourceKind
     from compute_ops.providers.base.provider_ledger import Charge, ChargeWindow
     from compute_ops.providers.vast.vast_client import VastClient
-    from compute_ops.providers.vast.vast_payloads import Record
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
@@ -32,25 +35,26 @@ def _wire_seconds(stamp: datetime) -> int:
     return offset.days * 86400 + offset.seconds
 
 
-def _parse(row: Record, ref: ResourceId, kind: ResourceKind) -> Charge | None:
-    try:
-        return parent_charge(row, ref, kind)
-    except MalformedResponseError:
-        return None
-
-
 def _observed(
     client: VastClient, ref: ResourceId, kind: ResourceKind, window: ChargeWindow
-) -> Iterator[Charge]:
-    """Query the whole-second inclusive wire day filter, then attribute exactly."""
+) -> Iterator[Charge | None]:
+    """Query the whole-second inclusive wire day filter, then attribute exactly.
+
+    Yield each charge inside the window, and None for a row which gives none
+    but is, or may be, this resource's: unreadable, unattributed or straddling.
+    """
     since, until = _wire_seconds(window.start), _wire_seconds(window.end)
     for row in charge_rows(client, kind, since, until):
-        charge = _parse(row, ref, kind)
-        if (
-            charge is not None
-            and window.place(charge.start, charge.end) is Placement.INSIDE
-        ):
-            yield charge
+        try:
+            charge = parent_charge(row, ref, kind)
+        except MalformedResponseError:
+            yield None
+            continue
+        if charge is None:
+            continue
+        placed = window.place(charge.start, charge.end)
+        if placed is not Placement.OUTSIDE:
+            yield charge if placed is Placement.INSIDE else None
 
 
 def read_contract_charges(
@@ -64,7 +68,7 @@ def read_contract_charges(
     if ref.provider != "vast" or native_number(ref.native_id) <= 0:
         message = "expected a positive Vast resource reference"
         raise ValueError(message)
-    observed: list[Charge] = []
+    observed: list[Charge | None] = []
     failure = None
     empty_state = LedgerCoverage.UNAVAILABLE
     try:
@@ -74,10 +78,15 @@ def read_contract_charges(
     except VastApiError:
         failure = "a charge request failed"
         empty_state = LedgerCoverage.FAILED
-    charges = nonoverlapping_charges(observed)
+    charges = nonoverlapping_charges(c for c in observed if c is not None)
     detail = failure or "attribution and complete billing coverage are not established"
     if charges:
         return ChargeLedger(
             charges=charges, coverage=LedgerCoverage.PARTIAL, detail=detail
         )
-    return ChargeLedger(charges=(), coverage=empty_state, detail=detail)
+    return ChargeLedger(
+        charges=(),
+        coverage=empty_state,
+        detail=detail,
+        none_listed=failure is None and not observed,
+    )

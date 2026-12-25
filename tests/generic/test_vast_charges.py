@@ -75,11 +75,11 @@ def test_another_contract_rows_change_nothing_here() -> None:
     stranger = page([source_row("instance-8", {"bwd": 40.0})], None)
     transport = ScriptedTransport([ok(stranger)])
     charges = bandwidth_charges(scripted_client(transport), CONTRACT, SINCE, UNTIL)
-    assert charges is None
+    assert charges == BandwidthCharges(down_dollars=None, up_dollars=None)
 
 
-def test_a_matched_row_without_bandwidth_entries_reads_as_zeroes() -> None:
+def test_a_matched_row_without_bandwidth_entries_lists_neither_direction() -> None:
     row = source_row("instance-9", {"gpu": 4.0, "disk": 2.0})
     transport = ScriptedTransport([ok(page([row], None))])
     charges = bandwidth_charges(scripted_client(transport), CONTRACT, SINCE, UNTIL)
-    assert charges == BandwidthCharges(down_dollars=Decimal(0), up_dollars=Decimal(0))
+    assert charges == BandwidthCharges(down_dollars=None, up_dollars=None)
