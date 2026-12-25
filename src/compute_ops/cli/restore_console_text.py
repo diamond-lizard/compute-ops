@@ -58,9 +58,22 @@ def _unreadable_instance(target: str | None) -> list[str]:
     ]
 
 
+def _damaged_instance(target: str | None) -> list[str]:
+    """Point at the console for an instance whose saved records disagree."""
+    return [
+        f"Next: check instance {target} in the Vast console; it may be billing.",
+        "  If it is listed and not needed, destroy it there.",
+        (
+            f"  {_NAME} cannot destroy, keep or forget it, because its saved records "
+            "do not fit together."
+        ),
+    ]
+
+
 CONSOLE_CHECKS: Final[Mapping[StepKind, Callable[[str | None], list[str]]]] = {
     StepKind.CHECK_INSTANCE_CREATION: _instance_creation,
     StepKind.CHECK_VOLUME_CREATION: _volume_creation,
     StepKind.CHECK_UNKNOWN_CREATION: _unknown_creation,
     StepKind.CHECK_UNREADABLE_INSTANCE: _unreadable_instance,
+    StepKind.CHECK_DAMAGED_INSTANCE: _damaged_instance,
 }

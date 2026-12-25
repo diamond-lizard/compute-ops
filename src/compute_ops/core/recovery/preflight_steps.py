@@ -34,6 +34,8 @@ def _create_step(lost: LostCreate) -> Step:
         kind = _unresolved_kind(attempt.quote.kind)
         return Step(kind=kind, argument=attempt.attempt_id)
     target = f"{attempt.provider}:{attempt.result_id}"
+    if lost.old.misfit:
+        return Step(kind=StepKind.CHECK_DAMAGED_INSTANCE, argument=target)
     kind = StepKind.RESOLVE_FORGOTTEN if lost.forgotten else StepKind.RESOLVE_INSTANCE
     return Step(kind=kind, argument=target)
 

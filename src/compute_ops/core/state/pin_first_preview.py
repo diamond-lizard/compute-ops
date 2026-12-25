@@ -20,6 +20,7 @@ from compute_ops.core.state.pins import HostKey, host_key, pending_pin
 from compute_ops.core.state.recovery import pending_recovery
 from compute_ops.core.state.resources import Resource, recorded
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.slot_agreement import require_own_slot
 from compute_ops.core.state.transactions import Stamp, stamp
 from compute_ops.providers.base.identity import ResourceKind
 
@@ -70,6 +71,7 @@ def preview_first(
         if found is None or slot is None:
             message = "No recorded instance with a pin slot to record a key for"
             raise StateError(message)
+        require_own_slot(db, wanted.instance, slot)
         if pending_pin(db, slot) is not None:
             raise StateError(PENDING)
         saved, before = host_key(db, slot), payload_or_none(tree, slot)

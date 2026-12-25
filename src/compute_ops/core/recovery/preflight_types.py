@@ -41,6 +41,7 @@ class CreateExposure:
     account: str
     attempt: Attempt
     volume: VolumeLink | None
+    misfit: bool = False  # its saved record and host-key slot disagree
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

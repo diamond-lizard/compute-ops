@@ -21,6 +21,10 @@ _HAS_RECORD: Final = (
 )
 _KEPT: Final = "AND " + _HAS_RECORD + " "
 _OLDEST: Final = "ORDER BY created_at, attempt_id"
+# Whether the instance's attempt attached a volume made for it.
+FRESH_VOLUME: Final = (
+    "SELECT 1 FROM instance_terms WHERE attempt_id = ? AND fresh_attempt_id IS NOT NULL"
+)
 # Every created instance not proven gone, forgotten ones included.
 CREATED: Final = _RECORDED + _OLDEST
 # Never seen, forgotten ones included: replacing state must not lose one.

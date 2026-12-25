@@ -25,6 +25,7 @@ class Stop(StrEnum):
     INTERRUPTED = "interrupted"
     FAILED = "failed"
     DISPOSAL_PENDING = "disposal_pending"
+    DAMAGED = "damaged"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -46,6 +47,8 @@ class RecoveryComplete:
 class RecoveryPending:
     """The snapshot stays installed; ``next_step`` resumes and never reinstalls.
 
+    Over a damaged record ``stop`` is ``Stop.DAMAGED``, and ``next_step`` and
+    ``forget_commands`` are empty, as resuming would stop at the same record.
     ``recovery`` is None when the gate could not be read again, so it is not
     proven lifted.
     """

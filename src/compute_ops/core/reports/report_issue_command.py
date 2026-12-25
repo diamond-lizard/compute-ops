@@ -18,7 +18,7 @@ def issue_command(issue: Issue, tool: ToolIdentity) -> tuple[str, ...] | None:
 
     A destroy command starts a fresh confirmation; it never passes ``--yes``.
     """
-    if issue.kind is None or issue.ref is None:
+    if issue.kind is None or issue.ref is None or issue.misfit:
         return None
     target = qualified(issue.ref)
     if issue.type is IssueType.GONE_AFTER_DESTROY and issue.stage != ACKNOWLEDGED:

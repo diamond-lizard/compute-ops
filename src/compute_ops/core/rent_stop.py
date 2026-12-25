@@ -11,18 +11,20 @@ from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.rental_selection_types import SelectionError
 from compute_ops.core.retry_quit import Request as RetryRequest
 from compute_ops.core.retry_quit import retry_or_quit
-from compute_ops.core.retry_quit_choice import unresolved
+from compute_ops.core.retry_quit_choice import Disposition, Outcome, unresolved
 from compute_ops.core.settlement_refusals import (
     CandidateStandsError,
     LiveMatchError,
     UnverifiedAbsenceError,
 )
+from compute_ops.core.state.damaged_record import DamagedRecordError
 from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from compute_ops.core.rent_delivery_types import Delivery
     from compute_ops.core.rent_report import Prior
     from compute_ops.core.rent_types import Askers, RentPorts, RentRequest
+    from compute_ops.core.retry_quit_state import Ticket
     from compute_ops.core.state_access import StateAccess
 
 type Arguments = tuple[StateAccess, RentRequest, RentPorts, Askers]
@@ -48,6 +50,16 @@ def refused(error: Exception, prior: Prior) -> RentResult:
     return with_prior(Status.BLOCKED, str(error), prior)
 
 
+def _unreleasable(ticket: Ticket) -> Outcome:
+    """Leave the attempt untouched; over a damaged record no command releases it."""
+    report = (
+        f"Rental attempt {ticket.attempt_id} (label {ticket.label}) stays "
+        "unresolved and may still bill. compute-ops cannot release it because its "
+        "record is damaged. Check the Vast console for its label."
+    )
+    return Outcome(Disposition.UNRESOLVED, ticket.attempt_id, ticket.label, report)
+
+
 def settle(args: Arguments, delivery: Delivery) -> RentResult:
     """Ask retry-or-quit for an unready delivery; an unproven negative frees nothing."""
     access, request, ports, askers = args
@@ -60,6 +72,8 @@ def settle(args: Arguments, delivery: Delivery) -> RentResult:
     ask, why = RetryRequest(ticket, request.waiting, askers.retry, access.tool), ""
     try:
         outcome = retry_or_quit(access.root, ports.sessions, ask)
+    except DamagedRecordError as error:
+        outcome, why = _unreleasable(ticket), f"\n{error}"
     except UNSETTLED as error:
         outcome, why = unresolved(ticket, access.tool.command_name), f"\n{error}"
     return RentResult(

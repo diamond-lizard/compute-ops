@@ -12,7 +12,9 @@ from compute_ops.core.recovery.preflight_types import CreateExposure
 from compute_ops.core.recovery.preflight_unreadable import unreadable
 from compute_ops.core.recovery.preflight_unreadable_types import UnreadableCreate
 from compute_ops.core.state.attempts import read_attempt
+from compute_ops.core.state.slot_agreement import records_disagree
 from compute_ops.core.state.unresolved_attempts import UNRESOLVED
+from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
     import sqlite3
@@ -31,10 +33,16 @@ def _create(
         return unreadable(db, attempt_id, reason, usable=False)
     try:
         volume = read_link(db, attempt)
+        native = attempt.result_id
+        misfit = native is not None and records_disagree(
+            db, ResourceId(attempt.provider, native)
+        )
     except READ_ERRORS as error:
         reason = gaps.add(GapSection.ATTEMPT, error, attempt_id)
         return unreadable(db, attempt_id, reason, usable=True)
-    return CreateExposure(account=account, attempt=attempt, volume=volume)
+    return CreateExposure(
+        account=account, attempt=attempt, volume=volume, misfit=misfit
+    )
 
 
 def read_creates(

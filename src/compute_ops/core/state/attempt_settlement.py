@@ -4,6 +4,7 @@
 
 from typing import TYPE_CHECKING, NamedTuple
 
+from compute_ops.core.state.attempt_operation import operation_of
 from compute_ops.core.state.attempts import AttemptStatus, read_attempt
 from compute_ops.core.state.bindings import verify_account
 from compute_ops.core.state.database import snapshot
@@ -23,8 +24,6 @@ if TYPE_CHECKING:
     from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.providers.base.verified_account import VerifiedAccount
-
-_OPERATION = "SELECT origin_installation, ended_at FROM operation WHERE op_id = ?"
 
 
 class Seen(NamedTuple):
@@ -46,7 +45,7 @@ def view(root: Path, proof: VerifiedAccount, attempt_id: str) -> Seen:
         with snapshot(tree) as db:
             verify_account(db, proof)
             attempt, first = read_attempt(db, attempt_id), stamp(db)
-            origin, ended = db.execute(_OPERATION, (attempt.op_id,)).fetchone()
+            origin, ended = operation_of(db, attempt)
         if attempt.provider != proof.provider:
             message = "The verified account belongs to another provider"
             raise StateError(message)

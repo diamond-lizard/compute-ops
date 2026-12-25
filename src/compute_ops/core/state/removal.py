@@ -9,6 +9,7 @@ from compute_ops.core.state.attempts import authorize
 from compute_ops.core.state.pin_replace_sibling import sibling_name
 from compute_ops.core.state.pin_slots import PinInventory, slot_name
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.slot_agreement import require_matching_record
 from compute_ops.core.state.transactions import Stamp, stamp
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
@@ -39,7 +40,11 @@ def pending_disposal(db: sqlite3.Connection, instance: ResourceId) -> Disposal |
 
 
 def remove_record(db: sqlite3.Connection, target: TargetCheck) -> None:
-    """Remove exactly the settled record and queue any instance pin for disposal."""
+    """Remove exactly the settled record and queue any instance pin for disposal.
+
+    A record which does not fit its host-key slot raises ``DamagedRecordError``.
+    """
+    require_matching_record(db, target.identity, target.kind)
     db.execute(
         "DELETE FROM resource WHERE provider = ? AND kind = ? AND native_id = ?",
         target.key,

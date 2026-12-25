@@ -7,9 +7,15 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.state.attempts import read_attempt
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.slot_agreement import records_disagree
 from compute_ops.core.state.term_reads import attached_volume
 from compute_ops.core.state.terms import InstanceTerms
-from compute_ops.core.state.unseen_queries import NEVER_SHOWN, ONE_UNSEEN, UNSEEN
+from compute_ops.core.state.unseen_queries import (
+    FRESH_VOLUME,
+    NEVER_SHOWN,
+    ONE_UNSEEN,
+    UNSEEN,
+)
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
@@ -28,6 +34,7 @@ class UnseenInstance:
     currency: str
     fresh_volume: ResourceId | None
     volume: ResourceId | None
+    misfit: bool  # its saved record and host-key slot disagree
 
     def __str__(self) -> str:
         """Name the instance, its label and what it was accepted to cost."""
@@ -38,15 +45,6 @@ class UnseenInstance:
         )
 
 
-def _is_fresh(db: sqlite3.Connection, attempt_id: str) -> bool:
-    row = db.execute(
-        "SELECT 1 FROM instance_terms WHERE attempt_id = ? "
-        "AND fresh_attempt_id IS NOT NULL",
-        (attempt_id,),
-    ).fetchone()
-    return row is not None
-
-
 def _unseen(db: sqlite3.Connection, attempt_id: str) -> UnseenInstance:
     attempt = read_attempt(db, attempt_id)
     terms, native = attempt.quote.terms, attempt.result_id
@@ -54,14 +52,16 @@ def _unseen(db: sqlite3.Connection, attempt_id: str) -> UnseenInstance:
         message = "Instance attempt lacks its accepted terms or ID; restore state"
         raise StateError(message)
     volume = attached_volume(db, attempt_id)
+    ref = ResourceId(attempt.provider, native)
     return UnseenInstance(
         attempt_id,
-        ResourceId(attempt.provider, native),
+        ref,
         attempt.label,
         terms.hourly_rate,
         attempt.quote.currency,
-        volume if _is_fresh(db, attempt_id) else None,
+        volume if db.execute(FRESH_VOLUME, (attempt_id,)).fetchone() else None,
         volume,
+        records_disagree(db, ref),
     )
 
 
