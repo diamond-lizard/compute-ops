@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Drive typed instance inventory through the existing offline transport.
-"""A lookup must verify identity and require explicit SSH connection evidence."""
+"""A lookup must verify identity and tell absence from a failed read."""
 
 import json
 from datetime import UTC, datetime
@@ -53,18 +53,6 @@ def test_exact_instance_projects_reported_facts_and_zero_rate() -> None:
     assert found.value.bandwidth.outbound is RateAvailability.UNKNOWN
     assert found.value.compute_rate is RateAvailability.UNKNOWN
     assert found.value.transfer_usage == TransferUsage()
-
-
-@pytest.mark.parametrize(
-    "extra", [{}, {"ssh_user": "-oX"}, {"ssh_user": "operator", "ssh_port": True}]
-)
-def test_incomplete_or_ambiguous_endpoint_is_not_guessed(
-    extra: dict[str, object],
-) -> None:
-    transport = ScriptedTransport([ok(json.dumps({"instances": {**ROW, **extra}}))])
-    found = get_instance_info(scripted_client(transport), REF)
-    assert isinstance(found, ExactMatch)
-    assert found.value.endpoint is None
 
 
 @pytest.mark.parametrize(

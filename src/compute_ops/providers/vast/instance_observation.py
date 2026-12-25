@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Project one Vast instance observation without supplying invented SSH facts.
-"""Decode only evidence reported for the exact instance identity."""
+# Project one Vast instance observation without inventing an SSH address.
+"""Decode what the provider reports for the exact instance identity."""
 
 import re
 from datetime import UTC, datetime
@@ -10,6 +10,7 @@ from compute_ops.providers.base.endpoint_kind import EndpointKind
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.provider_inventory import InstanceInfo, SshEndpoint
 from compute_ops.providers.base.provider_rates import BandwidthRates, RateAvailability
+from compute_ops.providers.base.ssh_target import DEFAULT_USER
 from compute_ops.providers.vast.instance_extras import instance_extras
 from compute_ops.providers.vast.instance_start import started_at
 from compute_ops.providers.vast.observed_state import observed_state
@@ -31,8 +32,10 @@ def _text(record: Record, field: str) -> str | None:
 
 
 def _endpoint(record: Record, identifier: int) -> SshEndpoint | None:
-    user = _text(record, "ssh_user")
-    if user is None or not _SSH_USER.fullmatch(user):
+    user = record.get("ssh_user")
+    if user is None:
+        user = DEFAULT_USER
+    elif not isinstance(user, str) or not _SSH_USER.fullmatch(user):
         return None
     reported = reported_endpoint(record, identifier)
     if reported is None:
@@ -54,7 +57,10 @@ def _started(record: Record) -> datetime | None:
 
 
 def instance_info(record: Record, *, expected: int | None = None) -> InstanceInfo:
-    """Verify identity and map the state; absent SSH fields remain absent."""
+    """Verify identity and map the state.
+
+    No SSH host or port is invented; an omitted or null user is the default one.
+    """
     identifier = whole_number_under(record, "id", DESCRIPTION)
     if identifier <= 0 or (expected is not None and identifier != expected):
         raise MalformedResponseError(DESCRIPTION, "instance identity does not match")
