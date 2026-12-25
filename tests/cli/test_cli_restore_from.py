@@ -5,11 +5,14 @@
 from typing import TYPE_CHECKING
 
 import pytest
+from attempt_support import FRESH
 from cli_restore_support import Machine, plain_backup
 from installation_support import install
+from rental_fixtures import running
 from restore_install_script import OTHER
 from restore_install_support import gate
 from restore_preflight_support import fresh_unclear
+from state_fixtures import bind
 from state_support import ACCOUNT
 
 from compute_ops.core.state.snapshots import local_evidence
@@ -75,4 +78,21 @@ def test_lost_unresolved_create_is_refused_with_its_settlement(
     assert (result.exit_code, machine.asked) == (1, 0)
     assert sent.label in result.stderr
     assert f"forget --rental-attempt {sent.attempt_id}" in result.stderr
+    assert local_evidence(machine.root).observed == before
+
+
+def test_lost_unresolved_volume_create_is_refused_without_a_release(
+    tmp_path: Path,
+) -> None:
+    with running(bind(tmp_path), FRESH) as execution:
+        execution.unclear()
+        sent = execution.attempt
+    machine = Machine(tmp_path, proof=ACCOUNT)
+    before = local_evidence(machine.root).observed
+    result = machine.run("--from", str(plain_backup(tmp_path)))
+    assert (result.exit_code, machine.asked) == (1, 0)
+    assert sent.label in result.stderr
+    assert f"volume whose name or label ends in {sent.attempt_id}" in result.stderr
+    assert "cannot release an unresolved volume creation" in result.stderr
+    assert "forget --rental-attempt" not in result.stderr
     assert local_evidence(machine.root).observed == before

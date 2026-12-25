@@ -65,5 +65,5 @@ def blocker_lines(preview: InstallPreview) -> list[str]:
         *gap_lines(found.incoming_gaps),
         *map(charge_line, preview.base.charges),
         *(line for step in preview.base.steps for line in step_lines(step)),
-        "Use the same configuration for these commands.",
+        "Use the same configuration for any command shown here.",
     ]

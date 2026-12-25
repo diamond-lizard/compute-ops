@@ -50,7 +50,7 @@ def test_blockers_name_exact_ids_labels_and_safe_steps() -> None:
     shown = preview(compare(outgoing, exposure()), outgoing, SCOPE)
     assert shown.steps == (
         Step(kind=StepKind.SETTLE_ATTEMPT, argument=attempt_id(1)),
-        Step(kind=StepKind.SETTLE_ATTEMPT, argument=attempt_id(2)),
+        Step(kind=StepKind.CHECK_UNKNOWN_CREATION, argument=attempt_id(2)),
         Step(kind=StepKind.RESOLVE_VOLUME, argument=f"{PROVIDER}:vol-3"),
         Step(kind=StepKind.PRESERVING_SNAPSHOT, argument=None),
     )
