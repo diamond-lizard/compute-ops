@@ -2,38 +2,17 @@
 # Name the safe next steps for a replacement that is blocked; no I/O.
 """Restoring never releases uncertainty; each step points to its source."""
 
-from dataclasses import dataclass
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
+from compute_ops.core.recovery.preflight_step_types import Step, StepKind
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core.recovery.preflight_compare_types import LostCreate
     from compute_ops.core.recovery.preflight_comparison import Comparison
-    from compute_ops.core.recovery.preflight_types import UnreadableCreate
-
-
-class StepKind(StrEnum):
-    """Resolutions, or checks where none exists; restoring releases nothing."""
-
-    SETTLE_ATTEMPT = "settle_attempt"
-    CHECK_VOLUME_CREATION = "check_volume_creation"
-    CHECK_UNKNOWN_CREATION = "check_unknown_creation"
-    RESOLVE_INSTANCE = "resolve_instance"
-    RESOLVE_FORGOTTEN = "resolve_forgotten"
-    RESOLVE_VOLUME = "resolve_volume"
-    PRESERVING_SNAPSHOT = "preserving_snapshot"
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Step:
-    """One recovery step: local attempt ID, or qualified instance or volume."""
-
-    kind: StepKind
-    argument: str | None
+    from compute_ops.core.recovery.preflight_unreadable_types import UnreadableCreate
 
 
 def _unresolved_kind(kind: ResourceKind | None) -> StepKind:
@@ -60,20 +39,30 @@ def _create_step(lost: LostCreate) -> Step:
 
 
 def _unreadable_step(item: UnreadableCreate) -> Step | None:
-    """Like a readable create; an unseen instance needs a readable ID."""
+    """Like a readable create; an unseen instance needs a readable ID.
+
+    An instance whose own record cannot be read is only checked in the console,
+    because no command can release, destroy or forget it.
+    """
     if item.status is not AttemptStatus.CONFIRMED:
-        return Step(kind=_unresolved_kind(item.kind), argument=item.attempt_id)
+        kind = _unresolved_kind(item.kind)
+        if kind is StepKind.SETTLE_ATTEMPT and not item.usable:
+            kind = StepKind.CHECK_INSTANCE_CREATION
+        return Step(kind=kind, argument=item.attempt_id)
     if item.provider is None or item.result_id is None:
         return None
-    target = f"{item.provider}:{item.result_id}"
-    return Step(kind=StepKind.RESOLVE_INSTANCE, argument=target)
+    kind = StepKind.CHECK_UNREADABLE_INSTANCE
+    if item.usable:
+        kind = StepKind.RESOLVE_INSTANCE
+    return Step(kind=kind, argument=f"{item.provider}:{item.result_id}")
 
 
 def next_steps(found: Comparison) -> tuple[Step, ...]:
     """Name each exact attempt, instance or volume, then a preserving snapshot.
 
-    No snapshot satisfies an unreadable attempt of the current state, so none is
-    suggested while that is all that blocks.
+    Every backup is refused while an attempt of the current state is unreadable,
+    since none can be matched with it, or while a lost delete has no known
+    account, since none can repeat it. No snapshot is suggested then.
     """
     steps = [_create_step(c) for c in found.lost_creates]
     unreadable = map(_unreadable_step, found.lost_unreadable)
@@ -82,11 +71,9 @@ def next_steps(found: Comparison) -> tuple[Step, ...]:
         Step(kind=StepKind.RESOLVE_VOLUME, argument=qualified(d.old.identity))
         for d in found.lost_deletes
     ]
-    if (
-        found.lost_creates
-        or found.lost_deletes
-        or found.incoming_gaps
-        or found.incoming_unreadable
-    ):
+    unmatchable = found.lost_unreadable or any(
+        d.old.account is None for d in found.lost_deletes
+    )
+    if found.blocked and not unmatchable:
         steps.append(Step(kind=StepKind.PRESERVING_SNAPSHOT, argument=None))
     return tuple(steps)

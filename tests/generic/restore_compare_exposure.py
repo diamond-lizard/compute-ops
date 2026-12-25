@@ -16,8 +16,8 @@ from compute_ops.core.recovery.preflight_types import (
     CreateExposure,
     DeleteExposure,
     Exposure,
-    UnreadableCreate,
 )
+from compute_ops.core.recovery.preflight_unreadable_types import UnreadableCreate
 from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
@@ -36,7 +36,11 @@ def delete(n: int, account: str | None = OLD, ordinal: int = 1) -> DeleteExposur
 
 
 def unreadable(
-    n: int, kind: ResourceKind | None = None, status: AttemptStatus | None = None
+    n: int,
+    kind: ResourceKind | None = None,
+    status: AttemptStatus | None = None,
+    *,
+    usable: bool = False,
 ) -> UnreadableCreate:
     """Build a known unresolved attempt whose terms could not be read."""
     return UnreadableCreate(
@@ -46,6 +50,7 @@ def unreadable(
         label=None,
         status=status,
         reason=GapReason.UNREADABLE,
+        usable=usable,
     )
 
 

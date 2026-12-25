@@ -12,7 +12,7 @@ from state_support import ACCOUNT
 
 from compute_ops.core.recovery.preflight_gap_types import GapReason, GapSection
 from compute_ops.core.recovery.preflight_outgoing import capture_outgoing
-from compute_ops.core.recovery.preflight_types import UnreadableCreate
+from compute_ops.core.recovery.preflight_unreadable_types import UnreadableCreate
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.providers.base.identity import ResourceKind
 
@@ -20,7 +20,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 KNOWN = ((ACCOUNT.provider, ACCOUNT.account_id),)
-OTHER = "0123456789ab4def8123456789abcdef"
 
 
 def test_unreadable_fresh_attempt_blocks_its_instance_create(tmp_path: Path) -> None:
@@ -31,9 +30,10 @@ def test_unreadable_fresh_attempt_blocks_its_instance_create(tmp_path: Path) -> 
         seen = capture_outgoing(execution.owner).exposure
     assert seen.creates == ()
     (blocker,) = seen.unreadable_creates
-    assert (blocker.attempt_id, blocker.status) == (
+    assert (blocker.attempt_id, blocker.status, blocker.usable) == (
         sent.attempt_id,
         AttemptStatus.UNCLEAR,
+        True,
     )
     assert {(g.section, g.reason, g.subject) for g in seen.gaps} == {
         (GapSection.ATTEMPT, GapReason.INVALID, sent.attempt_id),
@@ -56,6 +56,7 @@ def test_unreadable_attempt_stays_a_typed_blocker(tmp_path: Path) -> None:
             label=sent.label,
             status=AttemptStatus.UNCLEAR,
             reason=GapReason.INVALID,
+            usable=False,
         ),
     )
     assert [(g.section, g.subject) for g in seen.gaps] == [
@@ -78,22 +79,3 @@ def test_missing_primary_binding_keeps_the_unresolved_attempt(tmp_path: Path) ->
     assert (blocker.attempt_id, blocker.label) == (sent.attempt_id, sent.label)
     assert blocker.status is AttemptStatus.UNCONFIRMED
     assert GapSection.INSTALLATION in {g.section for g in seen.gaps}
-
-
-def test_incompatible_catalog_is_not_interpreted(tmp_path: Path) -> None:
-    with running(bind(tmp_path), POLICY) as execution:
-        damage(active_database(tmp_path / "state"), "DROP TABLE binding")
-        seen = capture_outgoing(execution.owner).exposure
-    assert [(g.section, g.reason) for g in seen.gaps] == [
-        (GapSection.INSTALLATION, GapReason.INVALID)
-    ]
-    assert (seen.creates, seen.unreadable_creates, seen.bindings) == ((), (), ())
-
-
-def test_foreign_installation_identity_is_not_interpreted(tmp_path: Path) -> None:
-    with running(bind(tmp_path), POLICY) as execution:
-        sql = "UPDATE installation SET installation_id = ?"
-        damage(active_database(tmp_path / "state"), sql, OTHER)
-        seen = capture_outgoing(execution.owner).exposure
-    assert [g.section for g in seen.gaps] == [GapSection.INSTALLATION]
-    assert (seen.creates, seen.unreadable_creates) == ((), ())

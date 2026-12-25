@@ -8,8 +8,9 @@ from compute_ops.core.recovery.preflight_gap_types import GapReason, GapSection
 from compute_ops.core.recovery.preflight_gaps import READ_ERRORS
 from compute_ops.core.recovery.preflight_links import read_link
 from compute_ops.core.recovery.preflight_rows import account_for, rows_of
-from compute_ops.core.recovery.preflight_types import CreateExposure, UnreadableCreate
+from compute_ops.core.recovery.preflight_types import CreateExposure
 from compute_ops.core.recovery.preflight_unreadable import unreadable
+from compute_ops.core.recovery.preflight_unreadable_types import UnreadableCreate
 from compute_ops.core.state.attempts import read_attempt
 from compute_ops.core.state.unresolved_attempts import UNRESOLVED
 
@@ -25,12 +26,15 @@ def _create(
     try:
         attempt = read_attempt(db, attempt_id)
         account = account_for(accounts, attempt.provider)
-        return CreateExposure(
-            account=account, attempt=attempt, volume=read_link(db, attempt)
-        )
     except READ_ERRORS as error:
         reason = gaps.add(GapSection.ATTEMPT, error, attempt_id)
-        return unreadable(db, attempt_id, reason)
+        return unreadable(db, attempt_id, reason, usable=False)
+    try:
+        volume = read_link(db, attempt)
+    except READ_ERRORS as error:
+        reason = gaps.add(GapSection.ATTEMPT, error, attempt_id)
+        return unreadable(db, attempt_id, reason, usable=True)
+    return CreateExposure(account=account, attempt=attempt, volume=volume)
 
 
 def read_creates(

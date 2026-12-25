@@ -7,14 +7,15 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from compute_ops.core.recovery.preflight_gap_types import GapReason, InspectionGap
-    from compute_ops.core.state.attempts import Attempt, AttemptStatus
+    from compute_ops.core.recovery.preflight_gap_types import InspectionGap
+    from compute_ops.core.recovery.preflight_unreadable_types import UnreadableCreate
+    from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state.layout import Status
     from compute_ops.core.state.recovery import Recovery
     from compute_ops.core.state.resources import Resource
     from compute_ops.core.state.terms import Quote
     from compute_ops.core.state.transactions import Stamp
-    from compute_ops.providers.base.identity import ResourceId, ResourceKind
+    from compute_ops.providers.base.identity import ResourceId
 
 
 class VolumeAttachment(StrEnum):
@@ -40,22 +41,6 @@ class CreateExposure:
     account: str
     attempt: Attempt
     volume: VolumeLink | None
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class UnreadableCreate:
-    """A known unresolved or unseen attempt whose terms or link could not be read.
-
-    Other fields are None if even the attempt row failed; it never matches by ID.
-    """
-
-    attempt_id: str
-    provider: str | None
-    kind: ResourceKind | None
-    label: str | None
-    status: AttemptStatus | None
-    reason: GapReason
-    result_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

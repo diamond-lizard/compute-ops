@@ -13,7 +13,7 @@ from restore_compare_support import NEW, PROVIDER, attempt, attempt_id, create, 
 from compute_ops.core.recovery.preflight_charges import Charge, possible_charges
 from compute_ops.core.recovery.preflight_compare import compare
 from compute_ops.core.recovery.preflight_preview import Scope, preview
-from compute_ops.core.recovery.preflight_steps import Step, StepKind
+from compute_ops.core.recovery.preflight_step_types import Step, StepKind
 from compute_ops.core.recovery.preflight_types import ResourceTerms
 from compute_ops.core.state.resources import Provenance, Resource, Target
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
@@ -52,7 +52,6 @@ def test_blockers_name_exact_ids_labels_and_safe_steps() -> None:
         Step(kind=StepKind.SETTLE_ATTEMPT, argument=attempt_id(1)),
         Step(kind=StepKind.CHECK_UNKNOWN_CREATION, argument=attempt_id(2)),
         Step(kind=StepKind.RESOLVE_VOLUME, argument=f"{PROVIDER}:vol-3"),
-        Step(kind=StepKind.PRESERVING_SNAPSHOT, argument=None),
     )
     assert shown.charges == possible_charges(old)
     assert shown.comparison.lost_creates[0].old.attempt.label == attempt(1).label

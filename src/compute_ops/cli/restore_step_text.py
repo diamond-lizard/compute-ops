@@ -2,8 +2,14 @@
 # Imported by compute_ops.cli.restore_blocker_text to spell the next steps.
 """Each step points to a blocker's source; none releases it by restoring."""
 
-from compute_ops.core.recovery.preflight_steps import Step, StepKind
+from typing import TYPE_CHECKING
+
+from compute_ops.cli.restore_console_text import CONSOLE_CHECKS
+from compute_ops.core.recovery.preflight_step_types import StepKind
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
+
+if TYPE_CHECKING:
+    from compute_ops.core.recovery.preflight_step_types import Step
 
 _NAME = DEFAULT_TOOL_IDENTITY.command_name
 
@@ -40,47 +46,13 @@ def _forgotten_step(target: str | None) -> list[str]:
     ]
 
 
-def _volume_creation_step(attempt_id: str | None) -> list[str]:
-    """Point at the console; no command releases a volume creation."""
-    return [
-        (
-            "Next: check the Vast console for a volume whose name or label ends in "
-            f"{attempt_id}; it may be billing."
-        ),
-        (
-            f"  {_NAME} cannot release an unresolved volume creation, because a "
-            "volume listing does not prove that nothing was created."
-        ),
-    ]
-
-
-def _unknown_creation_step(attempt_id: str | None) -> list[str]:
-    """Point at the console when the requested kind cannot be read."""
-    return [
-        (
-            "Next: check the Vast console for an instance or volume whose name or "
-            f"label ends in {attempt_id}; it may be billing."
-        ),
-        "  Its record cannot be read, so it is not known which kind was requested.",
-    ]
-
-
-def _creation_step(step: Step) -> list[str]:
-    """Spell the check for a creation that no command releases."""
-    if step.kind is StepKind.CHECK_VOLUME_CREATION:
-        return _volume_creation_step(step.argument)
-    return _unknown_creation_step(step.argument)
-
-
 def step_lines(step: Step) -> list[str]:
     """Spell one safe next step as commands or choices."""
     if step.kind is StepKind.SETTLE_ATTEMPT:
         return [f"Next: {_NAME} forget --rental-attempt {step.argument}"]
-    if step.kind in (
-        StepKind.CHECK_VOLUME_CREATION,
-        StepKind.CHECK_UNKNOWN_CREATION,
-    ):
-        return _creation_step(step)
+    check = CONSOLE_CHECKS.get(step.kind)
+    if check is not None:
+        return check(step.argument)
     if step.kind is StepKind.RESOLVE_INSTANCE:
         return _instance_step(step.argument)
     if step.kind is StepKind.RESOLVE_FORGOTTEN:

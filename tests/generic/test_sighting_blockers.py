@@ -51,7 +51,9 @@ def test_an_unreadable_unseen_instance_suggests_no_backup(tmp_path: Path) -> Non
     damage(active_database(place.bound.root), sql)
     text = _refusal(tmp_path, place, source)
     assert "Unreadable unseen rental attempt" in text
-    assert "destroy-instance vast:9" in text
+    assert "check instance vast:9 in the Vast console" in text
+    assert "destroy-instance" not in text
+    assert "forget --" not in text
     assert "preserves this evidence" not in text
 
 

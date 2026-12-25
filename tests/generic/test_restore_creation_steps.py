@@ -11,7 +11,8 @@ from restore_compare_support import attempt_id, create
 
 from compute_ops.cli.restore_step_text import step_lines
 from compute_ops.core.recovery.preflight_compare import compare
-from compute_ops.core.recovery.preflight_steps import Step, StepKind, next_steps
+from compute_ops.core.recovery.preflight_step_types import Step, StepKind
+from compute_ops.core.recovery.preflight_steps import next_steps
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.providers.base.identity import ResourceKind
 
@@ -31,17 +32,23 @@ def readable_volume() -> Exposure:
     return exposure(creates=(create(1, VOLUME, UNCONFIRMED),))
 
 
-def unread(kind: ResourceKind | None, status: AttemptStatus | None) -> Exposure:
-    return exposure(unreadable_creates=(unreadable(1, kind, status),))
+def unread(
+    kind: ResourceKind | None,
+    status: AttemptStatus | None,
+    *,
+    usable: bool = False,
+) -> Exposure:
+    item = unreadable(1, kind, status, usable=usable)
+    return exposure(unreadable_creates=(item,))
 
 
 @pytest.mark.parametrize(
     ("outgoing", "after"),
     [
         (readable_instance(), (SNAPSHOT,)),
-        (unread(ResourceKind.INSTANCE, UNCONFIRMED), ()),
+        (unread(ResourceKind.INSTANCE, UNCONFIRMED, usable=True), ()),
     ],
-    ids=["readable", "unreadable"],
+    ids=["readable", "unreadable-link"],
 )
 def test_instance_creation_is_offered_its_release(
     outgoing: Exposure, after: tuple[Step, ...]

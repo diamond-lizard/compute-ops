@@ -12,7 +12,7 @@ from sighting_support import seen, seen_ids, unseen
 from compute_ops.core.recovery.install_kinds import RefusalKind
 from compute_ops.core.recovery.install_published import Installed
 from compute_ops.core.recovery.install_results import Refused
-from compute_ops.core.recovery.preflight_steps import Step, StepKind
+from compute_ops.core.recovery.preflight_step_types import Step, StepKind
 
 if TYPE_CHECKING:
     from pathlib import Path
