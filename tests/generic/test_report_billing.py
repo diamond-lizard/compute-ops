@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check which resources an explicit charge request reads, once, in one window.
-"""Only verified, owned, recorded resources are read, once each, in one window."""
+"""Only verified, recorded resources are read, once each, in one window."""
 
 from typing import TYPE_CHECKING
 
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 VOLUME = ResourceKind.VOLUME
 
 
-def test_only_recorded_owned_resources_are_read_once_each_across_all_rows(
+def test_only_recorded_resources_are_read_once_each_across_all_rows(
     installed_bound: Bound,
 ) -> None:
     kept = adopted(installed_bound, "0021", INSTANCE)

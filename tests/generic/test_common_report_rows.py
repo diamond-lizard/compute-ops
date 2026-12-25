@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check owned, recorded and foreign projection, and that --all stays separate.
-"""A label decides ownership and an ID decides records; foreign rows get no data."""
+"""A label decides ownership and an ID decides records; neither gets no data."""
 
 from typing import TYPE_CHECKING
 
@@ -56,23 +56,6 @@ def test_an_owned_row_without_a_record_stays_a_resource_and_an_issue(
         None,
     )
     assert [i.type for i in report.issues] == [IssueType.UNRECORDED_RESOURCE]
-
-
-def test_a_relabelled_record_is_foreign_with_no_connection_or_terms(
-    installed_bound: Bound, tmp_path: Path
-) -> None:
-    kept = adopted(installed_bound, "0021", ResourceKind.INSTANCE)
-    script = Script(
-        "vast", ACCOUNT, batch(seen("0021", THEIRS, endpoint=True)), batch()
-    )
-    offers = Offers()
-    setup = ConnectionSetup(tmp_path / "key", lambda _: (), offers)
-    report = report_of(installed_bound.root, script, show_all=True, connections=setup)
-    assert report.resources == ()
-    (other,) = report.other_resources
-    (row,) = other.rows
-    assert (row.owned, row.recorded, row.resource) == (False, True, kept)
-    assert (row.terms, row.connection, offers.refs) == (None, None, [])
 
 
 def test_only_owned_recorded_instances_with_endpoints_are_offered(

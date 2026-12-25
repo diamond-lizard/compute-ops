@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Read accepted terms for owned, recorded rows in one stamp-checked snapshot.
+# Read accepted terms for recorded rows in one stamp-checked snapshot.
 """Terms are the original agreement; no current price ever replaces them."""
 
 from dataclasses import replace
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 def with_terms(
     root: Path, observed: Stamp, rows: Sequence[ReportRow]
 ) -> tuple[ReportRow, ...]:
-    """Attach accepted terms to owned, recorded rows, or refuse a changed frame.
+    """Attach accepted terms to recorded rows, or refuse a changed frame.
 
     No snapshot is opened when no row is eligible. A manual record has no
     accepted terms, which stays unknown rather than zero.
@@ -30,7 +30,7 @@ def with_terms(
     chosen = {
         index: row.resource
         for index, row in enumerate(rows)
-        if row.owned and row.resource is not None
+        if row.resource is not None
     }
     if not chosen:
         return tuple(rows)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Gather every cost fact of a report row into one typed projection.
-"""Only owned, recorded rows have costs; others have none, never zeros."""
+"""Only recorded rows have costs; others have none, never zeros."""
 
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -27,11 +27,11 @@ if TYPE_CHECKING:
 
 def eligible(row: ReportRow) -> bool:
     """Whether the row may show any financial fact at all."""
-    return row.owned and row.recorded
+    return row.recorded
 
 
 def row_costs(row: ReportRow, now: datetime) -> RowCosts | None:
-    """Return the row's costs, or None for a foreign or unrecorded row."""
+    """Return the row's costs, or None for an unrecorded row."""
     if not eligible(row):
         return None
     info = row.observation

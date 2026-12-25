@@ -66,14 +66,14 @@ def unrecorded(found: ReportRow) -> ReportRow:
     return replace(found, recorded=False, resource=None, terms=None, connection=None)
 
 
+def relabelled(
+    found: ReportRow, label: str | None, *, owned: bool = False
+) -> ReportRow:
+    """List the row under another label; only a recognised one stays owned."""
+    info = replace(found.observation, label=label)
+    return replace(found, owned=owned, label=label, observation=info)
+
+
 def foreign(found: ReportRow) -> ReportRow:
-    """Give the row someone else's label, which removes cost and connection."""
-    info = replace(found.observation, label="not-ours")
-    return replace(
-        found,
-        owned=False,
-        label="not-ours",
-        observation=info,
-        terms=None,
-        connection=None,
-    )
+    """Give an unrecorded row someone else's label: neither owned nor recorded."""
+    return relabelled(unrecorded(found), "not-ours")

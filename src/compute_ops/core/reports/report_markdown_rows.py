@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Render live resources as markdown tables with provider extras as generic columns.
-"""Foreign groups show a count; their rows appear only when the report carries them."""
+"""Other groups show a count; their rows appear only when the report carries them."""
 
 from typing import TYPE_CHECKING
 
@@ -75,10 +75,10 @@ def _table(rows: tuple[ReportRow, ...], costs: Sequence[RowCosts | None]) -> str
 
 
 def resources_section(report: Report, costs: Sequence[RowCosts | None]) -> str:
-    """Show tool-labelled rows, or an explicit note that none were seen."""
+    """Show tool-labelled and recorded rows, or a note that none were seen."""
     if report.resources:
         return "## Resources\n\n" + _table(report.resources, costs)
-    note = "No tool-labelled resources were listed."
+    note = "No tool-labelled or recorded resources were listed."
     if report.provider_errors:
         note += " Inventory is incomplete, so this does not show absence."
     return f"## Resources\n\n{note}"

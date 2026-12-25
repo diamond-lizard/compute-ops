@@ -101,6 +101,7 @@ While `rent-instance` (refused today) waits for a new instance, it compares the 
 ## What reports can and cannot tell you
 
 - An incomplete inventory does not show that a resource is absent.
+- `status` and `reconcile` list every instance and volume that carries this tool's label or has a record here; the others are only counted, unless `status --all` is given. A recorded one whose label was changed or removed stays listed, with its accepted price, estimates and charges, and both labels are shown. If the new label is not this tool's, no connection details are given.
 - Reports read billed charges only with `status --charges`, over the last `charges_lookback_days` days. Their coverage is never claimed to be complete.
 - `destroy-instance` shows any bandwidth billed so far. If it cannot be read, or Vast reports no usable start time, it says that it is unavailable and why, which does not mean zero, and goes on to the confirmation.
 - A missing amount is unknown, not zero.

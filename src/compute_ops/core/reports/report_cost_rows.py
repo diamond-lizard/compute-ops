@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RowCosts:
-    """Every cost fact of one owned, recorded row; missing stays None."""
+    """Every cost fact of one recorded row; missing stays None."""
 
     rates: Mapping[Category, ObservedRate]
     compute: Estimate | None = None

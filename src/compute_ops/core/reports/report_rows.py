@@ -59,10 +59,10 @@ def provider_rows(
 def foreign_rows(
     provider: ProviderInventory, rows: tuple[ReportRow, ...], *, show_all: bool
 ) -> ForeignRows | None:
-    """Count unowned rows of a listed provider; a failed one has no count at all."""
+    """Count rows neither owned nor recorded; a failed provider has no count."""
     if not listed(provider):
         return None
-    others = tuple(row for row in rows if not row.owned)
+    others = tuple(row for row in rows if not (row.owned or row.recorded))
     partial = any(result.coverage in _GAPS for _, result in kinds(provider))
     return ForeignRows(provider.name, len(others), partial, others if show_all else ())
 
