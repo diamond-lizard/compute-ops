@@ -7,13 +7,14 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.recovery.preflight_account_preview import account_previews
 from compute_ops.core.recovery.preflight_charges import Charge, possible_charges
-from compute_ops.core.recovery.preflight_steps import Step, next_steps
+from compute_ops.core.recovery.preflight_steps import next_steps
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.recovery.preflight_account_preview import AccountPreview
     from compute_ops.core.recovery.preflight_comparison import Comparison
+    from compute_ops.core.recovery.preflight_step_types import Step
     from compute_ops.core.recovery.preflight_types import Exposure
 
 

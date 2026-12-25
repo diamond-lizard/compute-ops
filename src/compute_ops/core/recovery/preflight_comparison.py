@@ -12,10 +12,8 @@ if TYPE_CHECKING:
         LostDelete,
     )
     from compute_ops.core.recovery.preflight_gap_types import InspectionGap
-    from compute_ops.core.recovery.preflight_types import (
-        DeleteExposure,
-        UnreadableCreate,
-    )
+    from compute_ops.core.recovery.preflight_types import DeleteExposure
+    from compute_ops.core.recovery.preflight_unreadable_types import UnreadableCreate
     from compute_ops.core.state.recovery import Recovery
 
 

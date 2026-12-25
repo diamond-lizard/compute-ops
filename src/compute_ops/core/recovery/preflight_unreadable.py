@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.recovery.preflight_gaps import READ_ERRORS
-from compute_ops.core.recovery.preflight_types import UnreadableCreate
+from compute_ops.core.recovery.preflight_unreadable_types import UnreadableCreate
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.providers.base.identity import ResourceKind, nonempty_text
 
@@ -20,9 +20,12 @@ _PLAIN: Final = (
 
 
 def unreadable(
-    db: sqlite3.Connection, attempt_id: str, reason: GapReason
+    db: sqlite3.Connection, attempt_id: str, reason: GapReason, *, usable: bool
 ) -> UnreadableCreate:
-    """Keep what the plain attempt row still shows, or only the ID and reason."""
+    """Keep what the plain attempt row still shows, or only the ID and reason.
+
+    usable says that only the volume link failed; it is dropped with the row.
+    """
     try:
         row = db.execute(_PLAIN, (attempt_id,)).fetchone()
         return UnreadableCreate(
@@ -32,6 +35,7 @@ def unreadable(
             label=nonempty_text(row[2], "label"),
             status=AttemptStatus(row[3]),
             reason=reason,
+            usable=usable,
             result_id=row[4] if isinstance(row[4], str) and row[4] else None,
         )
     except READ_ERRORS:
@@ -42,4 +46,5 @@ def unreadable(
             label=None,
             status=None,
             reason=reason,
+            usable=False,
         )

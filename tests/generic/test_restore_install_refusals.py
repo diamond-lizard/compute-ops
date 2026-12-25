@@ -14,7 +14,7 @@ from restore_stage_fixtures import consistent
 
 from compute_ops.core.recovery.install_kinds import RefusalKind
 from compute_ops.core.recovery.install_results import Refused
-from compute_ops.core.recovery.preflight_steps import Step, StepKind
+from compute_ops.core.recovery.preflight_step_types import Step, StepKind
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.terms import InstanceTerms
 

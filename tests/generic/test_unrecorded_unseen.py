@@ -9,7 +9,7 @@ from rent_preview_support import Scene
 from test_rent_admission import Talk, run
 
 from compute_ops.cli.restore_step_text import step_lines
-from compute_ops.core.recovery.preflight_steps import Step, StepKind
+from compute_ops.core.recovery.preflight_step_types import Step, StepKind
 from compute_ops.core.rent_types import Status
 
 pytest_plugins = ("installed_fixtures",)
