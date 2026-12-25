@@ -65,4 +65,6 @@ def test_neither_yes_nor_outstanding_charges_waive_it(installed_site: Site) -> N
 def test_other_instances_do_not_stop(installed_site: Site, label: str | None) -> None:
     found = preview(scene_for(installed_site, showing(("88", label))))
     assert isinstance(found, Preview)
-    assert found.notes == ()
+    (note,) = found.notes
+    shown = "no label" if label is None else f"label {label}"
+    assert f"vast:88 ({shown}): current rate unknown" in note

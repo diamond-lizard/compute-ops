@@ -8,11 +8,14 @@ import pytest
 from fake_waiting import FakeClock, instant_waiting
 from held_writer import held_by_child
 from installation_support import restore_copy
-from settle_attempt_support import FakeLookup, Operator, access_to, pending, run, status
+from returned_listing_support import Listing
+from settle_attempt_support import FakeLookup, Operator, access_to, pending, status
+from settle_run_support import run
 from state_fixtures import viewed
 from state_support import ACCOUNT
 
-from compute_ops.core.settle_attempt import Request, Session, settle_attempt
+from compute_ops.core.settle_attempt import Request, settle_attempt
+from compute_ops.core.settlement_session import Session
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.core.state.locks import WriterBusyError
 from compute_ops.core.state.recovery import pending_recovery
@@ -57,8 +60,9 @@ def test_contention_is_bounded_and_leaves_the_attempt_unsettled(tmp_path: Path) 
     clock, lookup = FakeClock(), FakeLookup([NEGATIVE])
     waiting = instant_waiting(clock, timeout=25)
     request = Request(attempt.attempt_id, Operator().confirmation(), waiting)
+    session = Session(access, lookup, Listing())
     with held_by_child(bound.root), pytest.raises(WriterBusyError, match="settlement"):
-        settle_attempt(access.root, lambda _: Session(access, lookup), request)
+        settle_attempt(access.root, lambda _: session, request)
     assert (clock.slept, len(lookup.calls)) == ([10, 10, 5], 1)
     assert status(bound.root, attempt.attempt_id) is AttemptStatus.UNCLEAR
 

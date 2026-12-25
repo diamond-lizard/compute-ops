@@ -45,7 +45,7 @@ def test_a_creation_without_its_own_terms_names_no_command(tmp_path: Path) -> No
 def test_a_creation_without_its_volume_terms_can_be_released(tmp_path: Path) -> None:
     sent, said = _unclear(tmp_path, LINKED)
     assert f"compute-ops forget --rental-attempt {sent.attempt_id}" in said
-    wire = ScriptedTransport([EMPTY, EMPTY])
+    wire = ScriptedTransport([EMPTY, EMPTY, EMPTY, EMPTY])
     desk = Desk(tmp_path, tmp_path / "state", wire, ACCOUNT, ["yes"])
     done = desk.invoke(forget_command, "--rental-attempt", sent.attempt_id)
     assert done.exit_code == 0, done.stderr

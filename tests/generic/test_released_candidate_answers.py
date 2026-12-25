@@ -12,7 +12,8 @@ from destroy_support import site, site_from_bound
 from released_candidate_support import release_rows, released_with
 from retry_quit_support import Scene
 from returned_scene_support import found
-from settle_attempt_support import FakeLookup, Operator, access_to, run
+from settle_attempt_support import FakeLookup, Operator, access_to
+from settle_run_support import run
 from test_candidate_retry_quit import cleaned
 
 pytest_plugins = ("installed_fixtures",)

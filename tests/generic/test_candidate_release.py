@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 from candidate_release_support import NONE, STANDING, with_candidate
-from settle_attempt_support import FakeLookup, Operator, access_to, run, status
+from settle_attempt_support import FakeLookup, Operator, access_to, status
+from settle_run_support import run
 
 from compute_ops.core.settlement_refusals import CandidateStandsError
 from compute_ops.core.state.attempts import AttemptStatus

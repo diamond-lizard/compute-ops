@@ -17,7 +17,8 @@ from rent_preview_support import preview
 from returned_adoption_checks import archived
 from returned_listing_support import showing
 from returned_scene_support import found, scene_for
-from settle_attempt_support import FakeLookup, Operator, access_to, run
+from settle_attempt_support import FakeLookup, Operator, access_to
+from settle_run_support import run
 from sighting_restore_support import backup, restore_over
 from state_fixtures import viewed
 

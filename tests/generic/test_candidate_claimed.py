@@ -9,7 +9,8 @@ from candidate_claim_support import owner_of_77, pending_with_77, stored
 from candidate_release_support import NONE
 from create_attempt_support import Lookup
 from creation_support import started
-from settle_attempt_support import FakeLookup, Operator, access_to, run, status
+from settle_attempt_support import FakeLookup, Operator, access_to, status
+from settle_run_support import run
 from state_fixtures import viewed
 
 from compute_ops.core.original_observation import observe_original

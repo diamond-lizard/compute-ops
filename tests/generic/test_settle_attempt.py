@@ -10,7 +10,8 @@ from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 from fake_waiting import FakeClock, instant_waiting
 from operation_support import start
-from settle_attempt_support import FakeLookup, Operator, access_to, pending, run, status
+from settle_attempt_support import FakeLookup, Operator, access_to, pending, status
+from settle_run_support import run
 from state_fixtures import bind, viewed
 from state_support import ACCOUNT
 
@@ -42,13 +43,13 @@ def test_negative_listings_release_durably_without_any_mutation(
 ) -> None:
     bound, attempt = pending(tmp_path)
     access, verifier = access_to(bound)
-    transport = ScriptedTransport([EMPTY, EMPTY])
+    transport = ScriptedTransport([EMPTY, EMPTY, EMPTY, EMPTY])
     operator = Operator(during=lambda: writer_free(bound.root))
     waiting = instant_waiting(FakeClock())
     request = Request(attempt.attempt_id, operator.confirmation(), waiting)
     settle_vast_attempt(scripted_client(transport), access, request)
     assert (operator.asked, verifier.calls) == (1, 2)
-    assert [sent.method for sent in transport.requests] == ["GET", "GET"]
+    assert [sent.method for sent in transport.requests] == ["GET"] * 4
     assert status(bound.root, attempt.attempt_id) is AttemptStatus.RELEASED
     with viewed(bound.root) as db:
         kind, label = ResourceKind.INSTANCE, attempt.label

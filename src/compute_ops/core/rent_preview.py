@@ -27,13 +27,15 @@ if TYPE_CHECKING:
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state.terms import Quote
     from compute_ops.core.state_access import StateAccess
+    from compute_ops.providers.base.identity import ResourceId
 
 
 @dataclass(frozen=True, slots=True)
 class Preview:
     """The terms shown, the exact first quote and the assessment answered.
 
-    ``notes`` are warnings to show before consent, which block nothing.
+    ``notes`` are warnings to show before consent, which block nothing;
+    ``shown`` names the instances without a record which they list.
     """
 
     prepared: PreparedRental
@@ -41,6 +43,7 @@ class Preview:
     assessment: Assessment
     prior: Prior
     notes: tuple[str, ...] = ()
+    shown: frozenset[ResourceId] = frozenset()
 
 
 def validate(access: StateAccess, ports: Preflight, request: RentRequest) -> None:
@@ -85,4 +88,4 @@ def prepare(
     except (SelectionError, StateError) as error:
         return refused(error, prior)
     quote = assessed.scope.quote
-    return Preview(prepared, quote, assessed, prior, returned.notes)
+    return Preview(prepared, quote, assessed, prior, returned.notes, returned.shown)

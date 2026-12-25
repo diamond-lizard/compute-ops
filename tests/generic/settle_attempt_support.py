@@ -10,13 +10,11 @@ from typing import TYPE_CHECKING
 from attempt_support import FRESH, POLICY
 from candidate_support import Candidates
 from fake_terminal import FakeTerminal
-from fake_waiting import FakeClock, instant_waiting
 from operation_support import start, update
 from state_fixtures import ScriptedOwner, bind, viewed
 from state_support import ACCOUNT
 
 from compute_ops.core.confirmation import Confirmation
-from compute_ops.core.settle_attempt import Request, Session, settle_attempt
 from compute_ops.core.state.attempts import mark_unclear, read_attempt
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state_access import StateAccess
@@ -27,7 +25,7 @@ if TYPE_CHECKING:
 
     from state_fixtures import Bound
 
-    from compute_ops.core.settlement_lookup import Lookup, Observed
+    from compute_ops.core.settlement_lookup import Observed
     from compute_ops.core.state.attempts import Attempt, AttemptStatus
     from compute_ops.providers.base.identity import ResourceKind
     from compute_ops.providers.base.verified_account import VerifiedAccount
@@ -83,14 +81,6 @@ def access_to(
     """Return access whose verifier answers each call with the next proof."""
     owner = ScriptedOwner(proofs or (bound.account,))
     return StateAccess(bound.root, owner, count(1000).__next__), owner
-
-
-def run(
-    access: StateAccess, lookup: Lookup, attempt_id: str, ask: Confirmation
-) -> None:
-    """Settle one attempt with this paired session, never really waiting."""
-    request = Request(attempt_id, ask, instant_waiting(FakeClock()))
-    settle_attempt(access.root, lambda _: Session(access, lookup), request)
 
 
 def status(root: Path, attempt_id: str) -> AttemptStatus:

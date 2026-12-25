@@ -32,7 +32,7 @@ READS = {
     "destroy-instance": (LIVE,),
     "destroy-volume": (LISTED,),
     "forget-instance": (EMPTY,),
-    "forget-attempt": (EMPTY,),
+    "forget-attempt": (EMPTY, EMPTY),
     "adopt": tuple(ok(text) for text in later_page()),
     "record-host-key": (ok(INSTANCE_ANSWER),),
 }

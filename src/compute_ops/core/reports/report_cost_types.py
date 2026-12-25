@@ -37,7 +37,7 @@ class Basis(StrEnum):
 
 
 SCOPES: Final = {
-    Category.COMPUTE: "instance compute only",
+    Category.COMPUTE: "instance with its disk; transfer and volumes excluded",
     Category.INBOUND: "instance inbound transfer only",
     Category.OUTBOUND: "instance outbound transfer only",
     Category.STORAGE: "volume storage only",

@@ -8,8 +8,13 @@ from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.confirmation import show
 from compute_ops.core.recovery_permissions import ask, recovery_pending, require_answer
-from compute_ops.core.settlement_lookup import weigh_release
+from compute_ops.core.settlement_lookup import require_negative, weigh_release
 from compute_ops.core.settlement_prompt import question
+from compute_ops.core.settlement_session import (
+    listed_for_release,
+    paired,
+    require_shown,
+)
 from compute_ops.core.state.attempt_settlement import release, stored_provider, view
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.dismissal import release_dismissed
@@ -17,12 +22,10 @@ from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.settlement_lock import settlement_writer
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
     from compute_ops.core.confirmation import Confirmation
-    from compute_ops.core.settlement_lookup import Lookup
-    from compute_ops.core.state_access import StateAccess
+    from compute_ops.core.settlement_session import Resolver
     from compute_ops.core.waiting import Waiting
 
 _ID: Final = re.compile(r"[0-9a-fA-F]{32}")
@@ -45,22 +48,13 @@ class Request:
     waiting: Waiting
 
 
-@dataclass(frozen=True, slots=True)
-class Session:
-    """A read-only lookup paired with the account access that verifies it."""
-
-    access: StateAccess
-    lookup: Lookup
-
-
-type Resolver = Callable[[str], Session | None]
-
-
 def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
     """Release one unresolved attempt after a fresh, locked, complete negative.
 
     The stored provider selects the paired session; only reads reach it. No writer
     or transaction is held while asking; the account and target are rechecked after.
+    An instance question also lists the instances without a record, and any that
+    it did not show refuses the answer.
     """
     attempt_id, confirmation = request.attempt_id, request.confirmation
     if not _ID.fullmatch(attempt_id):
@@ -69,16 +63,16 @@ def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
     recovering = recovery_pending(root)
     require_answer(confirmation, recovering=recovering)
     provider = stored_provider(root, attempt_id)
-    session = resolve(provider)
-    wanted = (root, provider)
-    if session is None or (session.access.root, session.lookup.provider) != wanted:
-        message = f"No paired read-only {provider} session is available"
-        raise StateError(message)
+    session = paired(resolve, root, provider)
     access, lookup = session.access, session.lookup
-    seen = view(root, require_proof(access.verify()), attempt_id)
+    proof = require_proof(access.verify())
+    seen = view(root, proof, attempt_id)
     attempt, command = seen.attempt, access.tool.command_name
     held = weigh_release(lookup, attempt, command)
+    shown = listed_for_release(session, proof, attempt.quote.kind)
     summary, kept = question(root, attempt, held, command)
+    if shown is not None and shown.text:
+        summary = f"{summary}\n{shown.text}"
     action = f"release attempt {attempt_id}"
     if not ask(action, summary, confirmation, recovering=recovering):
         raise SettlementDeclinedError
@@ -87,10 +81,9 @@ def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
         if view(owner.root, fresh, attempt_id) != seen:
             message = "The attempt or its installation changed; run it again"
             raise StateError(message)
-        now = weigh_release(lookup, attempt, command)
-        # The answer covers exactly the candidate state that was shown, or none.
-        if now is not None and (held is None or now.stands != held.stands):
-            raise now
+        require_negative(lookup, attempt, command, held)
+        if shown is not None:
+            require_shown(session, fresh, shown.refs)
         if held is None:
             release(owner, fresh, attempt, access.clock())
             return

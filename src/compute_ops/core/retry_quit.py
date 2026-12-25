@@ -5,6 +5,7 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from compute_ops.core.listed_without_record import UNREAD_NOTE
 from compute_ops.core.retry_quit_choice import (
     Outcome,
     Terminal,
@@ -15,11 +16,15 @@ from compute_ops.core.retry_quit_choice import (
 )
 from compute_ops.core.retry_quit_state import inspect, recheck
 from compute_ops.core.settlement_lookup import require_negative
+from compute_ops.core.settlement_session import (
+    paired,
+    read_unrecorded,
+    require_shown,
+)
 from compute_ops.core.state.attempt_settlement import release_as, stored_provider
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.locks import WriterBusyError, writer
 from compute_ops.core.state.operation_write import Decision
-from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.settlement_lock import settlement_writer
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY, ToolIdentity
 
@@ -27,7 +32,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.retry_quit_state import Ticket
-    from compute_ops.core.settle_attempt import Resolver
+    from compute_ops.core.settlement_session import Resolver
     from compute_ops.core.waiting import Waiting
 
 
@@ -59,6 +64,8 @@ def retry_or_quit(root: Path, resolve: Resolver, request: Request) -> Outcome:
 
     Nothing is asked, held or read unless somebody can answer. No writer is held
     while asking; the state is rechecked after, and the label read under the lock.
+    The question lists the instances without a record, and any that it did not
+    show refuses the answer.
     """
     ticket, terminal, command = (
         request.ticket,
@@ -69,22 +76,22 @@ def retry_or_quit(root: Path, resolve: Resolver, request: Request) -> Outcome:
         return unresolved(ticket, command)
     require_idle(root)
     provider = stored_provider(root, ticket.attempt_id)
-    session = resolve(provider)
-    if session is None or (session.access.root, session.lookup.provider) != (
-        root,
-        provider,
-    ):
-        message = f"No paired read-only {provider} session is available"
-        raise StateError(message)
+    session = paired(resolve, root, provider)
     access, lookup = session.access, session.lookup
-    before = inspect(root, require_proof(access.verify()), ticket)
+    proof = require_proof(access.verify())
+    before = inspect(root, proof, ticket)
     attempt = before[0].attempt
-    reason = choose(terminal, describe(attempt))
+    shown = read_unrecorded(session, proof)
+    listed = UNREAD_NOTE if shown is None else shown.text
+    summary = describe(attempt)
+    reason = choose(terminal, f"{summary}\n{listed}" if listed else summary)
     if reason is None:
         return unresolved(ticket, command)
     with settlement_writer(root, request.waiting) as owner:
         fresh = require_proof(access.verify())
         recheck(owner, fresh, ticket, before)
         require_negative(lookup, attempt, command)
+        named = frozenset() if shown is None else shown.refs
+        require_shown(session, fresh, named)
         release_as(owner, Decision(before[1], fresh, access.clock()), attempt, reason)
     return settled(reason, attempt, fresh.account_id)

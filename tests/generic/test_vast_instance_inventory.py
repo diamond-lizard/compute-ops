@@ -51,7 +51,9 @@ def test_exact_instance_projects_reported_facts_and_zero_rate() -> None:
         amount=Decimal(0), currency="USD", unit="GB"
     )
     assert found.value.bandwidth.outbound is RateAvailability.UNKNOWN
-    assert found.value.compute_rate is RateAvailability.UNKNOWN
+    assert found.value.compute_rate == PublishedRate(
+        amount=Decimal("0.5"), currency="USD", unit="hour"
+    )
     assert found.value.transfer_usage == TransferUsage()
 
 

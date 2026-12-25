@@ -60,7 +60,16 @@ def weigh_release(
     assert_never(found)
 
 
-def require_negative(lookup: Lookup, attempt: Attempt, command: str) -> None:
-    """Return only if no resource carries the label and no candidate stands."""
-    if refusal := weigh_release(lookup, attempt, command):
+def require_negative(
+    lookup: Lookup,
+    attempt: Attempt,
+    command: str,
+    shown: CandidateStandsError | None = None,
+) -> None:
+    """Return only if no resource carries the label and no unshown candidate stands.
+
+    An answer covers exactly the candidate state in ``shown``, or none.
+    """
+    refusal = weigh_release(lookup, attempt, command)
+    if refusal and (shown is None or refusal.stands != shown.stands):
         raise refusal

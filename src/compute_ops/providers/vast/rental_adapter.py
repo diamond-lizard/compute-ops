@@ -9,7 +9,7 @@ from compute_ops.core.rent import rent
 from compute_ops.core.rent_delivery_types import DeliveryPorts
 from compute_ops.core.rent_types import Preflight, RentPorts
 from compute_ops.core.rental_recovery_ports import Adapter, Ports
-from compute_ops.core.settle_attempt import Session
+from compute_ops.core.settlement_session import Session
 from compute_ops.providers.vast.create_attempt_lookup import VastAttemptLookup
 from compute_ops.providers.vast.creation_gate import require_instance_creation
 from compute_ops.providers.vast.destroy_resume import vast_resolver
@@ -59,14 +59,17 @@ def rental_ports(
         found = resolved(run, provider)
         return None if found is None else Adapter(found, lookup)
 
+    listing = report_inventory(client, wiring.verify).list_instances
+    session = Session(bound, VastLookup(client), listing)
+
     def settle(provider: str) -> Session | None:
-        return Session(bound, VastLookup(client)) if provider == PROVIDER else None
+        return session if provider == PROVIDER else None
 
     pre = Preflight(
         Market(client).selection(run, wiring.read_key),
         lambda provider: resolved(run, provider),
         Ports(adapter, reader, waiting.sleep, waiting.progress),
-        report_inventory(client, wiring.verify).list_instances,
+        listing,
         None,
         waiting.sleep,
     )

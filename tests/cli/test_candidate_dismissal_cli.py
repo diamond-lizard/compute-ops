@@ -38,7 +38,7 @@ def test_a_yes_at_the_terminal_dismisses_and_releases(
     tmp_path: Path, listing: Answer, read: Answer, known: str
 ) -> None:
     bound, attempt = with_candidate(tmp_path)
-    wire = ScriptedTransport([listing, read, listing, read])
+    wire = ScriptedTransport([listing, read, listing, listing, read, listing])
     at = Desk(tmp_path, bound.root, wire, ACCOUNT, ["yes"])
     done = at.invoke(forget_command, "--rental-attempt", attempt.attempt_id)
     assert done.exit_code == 0, done.stderr
@@ -51,7 +51,7 @@ def test_a_yes_at_the_terminal_dismisses_and_releases(
 @pytest.mark.parametrize("replies", [["no"], []])
 def test_without_a_yes_nothing_is_released(tmp_path: Path, replies: list[str]) -> None:
     bound, attempt = with_candidate(tmp_path)
-    wire = ScriptedTransport([EMPTY, FOREIGN])
+    wire = ScriptedTransport([EMPTY, FOREIGN, EMPTY])
     at = Desk(tmp_path, bound.root, wire, ACCOUNT, list(replies))
     done = at.invoke(forget_command, "--rental-attempt", attempt.attempt_id)
     assert done.exit_code != 0
