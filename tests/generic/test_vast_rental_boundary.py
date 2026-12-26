@@ -78,3 +78,22 @@ def test_a_rate_limit_is_never_read_as_a_proven_rejection() -> None:
     assert raised.failure.cause is FailureCause.RATE_LIMIT
     assert raised.failure.rejection is RejectionCertainty.UNKNOWN
     assert "SECRET" not in str(raised)
+
+
+@pytest.mark.parametrize("consents", [0, 1], ids=["first-read", "after-consent"])
+def test_a_gone_offer_is_refused_before_any_create(
+    tmp_path: Path, consents: int
+) -> None:
+    rig, asked = Rig(tmp_path), list[Rig]()
+    rig.wire.offers = [OFFER] * consents
+
+    def withdraw(rig: Rig) -> None:
+        asked.append(rig)
+        rig.wire.offers.clear()
+
+    with pytest.raises(SelectionError, match="no longer on the market") as caught:
+        rig.rent(change=withdraw)
+    assert caught.value.reason is Refusal.QUOTE
+    reads = [r for r in rig.wire.sent("POST") if r.url.endswith("/api/v0/bundles/")]
+    assert (len(asked), len(reads)) == (consents, consents + 1)
+    assert not rig.wire.sent("PUT")
