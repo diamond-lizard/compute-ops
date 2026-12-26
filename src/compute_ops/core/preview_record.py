@@ -26,7 +26,8 @@ class Recorded:
     ``recovery`` is the pending restoration recovery's current stamp, read with
     ``observed``, or None; ``progress`` is the pending deletion's spent budget.
     ``unseen`` holds never-shown instances: the target itself while it is pending,
-    or for a volume those it was attached to.
+    or for a volume those it was attached to. ``sees_every_instance`` is the
+    account proof's; it is not one of the compared facts.
     """
 
     observed: Stamp
@@ -44,6 +45,7 @@ class Recorded:
     attached: tuple[str, ...] = ()
     # An instance which a delete goes to although no listing shows it.
     sends_first: bool = False
+    sees_every_instance: bool = False
 
     def facts(self) -> tuple[str | None, Quote | None, Progress | None, object]:
         """Return what a preview showed, apart from where it was read."""

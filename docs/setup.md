@@ -188,8 +188,9 @@ reports, so a key for which Vast reports none is treated as personal. The key
 needs `user_read` and `instance_read` without constraints. Searching offers, and
 therefore `setup-check`, needs `misc`. Reading charges may also need
 `billing_read`. Vast documents `instance_write` for destroying instances and
-volumes, which has not been tested with a limited key. A constrained key cannot
-be detected and may hide resources. See
+volumes, which has not been tested with a limited key. If the key is not shown
+to see every instance, renting is refused and `setup-check` fails its account
+check; other commands still work. See
 [the account check](../README.md#the-account-check).
 
 `ssh_private_key_path` names the private key. Its public half must be next to

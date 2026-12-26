@@ -35,6 +35,7 @@ class Account:
     requests: list[HttpRequest]
     registered: bool
     team: int | None
+    rights: str = '{"instance_read": {}}'
 
     def __init__(self, *, registered: bool = True, team: int | None = None) -> None:
         """Start with no request seen and, by default, the key registered."""
@@ -47,7 +48,7 @@ class Account:
         if request.url.endswith(BUNDLES[1]):
             return ok(json.dumps({"offers": [OFFER]}))
         if request.url.endswith("/users/current/"):
-            return ok('{"id": 4, "key_id": 7}')
+            return ok(f'{{"id": 4, "key_id": 7, "rights": {{"api": {self.rights}}}}}')
         if request.url.endswith("/auth/apikeys/"):
             row = {"id": 7, "user_id": 4, "team_id": self.team}
             return ok(json.dumps({"apikeys": [row]}))

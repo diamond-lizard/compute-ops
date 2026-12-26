@@ -7,18 +7,18 @@ from typing import TYPE_CHECKING, Protocol
 from compute_ops.core.check_results import failed, not_attempted, passed
 from compute_ops.core.registration_advice import unverified
 from compute_ops.core.search import InstanceQuery, search_instances
+from compute_ops.core.setup_owner_check import owner_check
 from compute_ops.providers.base.key_registration import registration_matches
 from compute_ops.providers.base.marketplace import Marketplace
-from compute_ops.providers.base.provider_failures import FailureCause
 from compute_ops.providers.base.provider_filters import Requirement
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
-from compute_ops.providers.base.verified_account import UNPROVEN_KEY, VerifiedAccount
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from compute_ops.core.check_results import CheckResult
     from compute_ops.providers.base.provider_failures import ProviderFailure
+    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
 class SetupProvider(Marketplace, Protocol):
@@ -44,20 +44,6 @@ def held_checks(
     checks = ("account owner", "instance search", "SSH key registration")
     held = (not_attempted(f"{name} {check}", reason) for check in checks)
     return [access(f"{name} credentials", reason), *held]
-
-
-def _owner(provider: SetupProvider) -> CheckResult:
-    name = f"{provider.name} account owner"
-    evidence = provider.check_access()
-    if isinstance(evidence, VerifiedAccount):
-        if evidence.provider == provider.name:
-            return passed(name, "inventory owner verified")
-        reason = "owner evidence names a different provider"
-    elif evidence.cause is FailureCause.OWNER_PROOF_UNAVAILABLE:
-        reason = UNPROVEN_KEY
-    else:
-        reason = f"owner verification failed: {evidence.cause.value}"
-    return failed(name, reason)
 
 
 def _search(provider: SetupProvider) -> CheckResult:
@@ -93,7 +79,7 @@ def probe_provider(
     """Report independent ownership, marketplace and account registration checks."""
     return [
         passed(f"{provider.name} credentials", "credential was read"),
-        _owner(provider),
+        owner_check(provider.name, provider.check_access()),
         _search(provider),
         _registration(provider, key, command),
     ]

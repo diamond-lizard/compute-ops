@@ -11,7 +11,7 @@ from compute_ops.core.reports.report_text import line_safe
 from compute_ops.core.state.damaged_record import DamagedRecordError
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.lifecycle import destroy
-from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
+from compute_ops.providers.base.verified_account import key_warning
 from compute_ops.types import (
     AcknowledgedError,
     PresenceUnknownError,
@@ -47,11 +47,12 @@ def _gone(gone: TargetGoneError, command: str) -> str:
     target = gone.target
     stale = f"`{command} forget --{target.kind.value} {target.qualified}`"
     state = "its pending deletion is now closed" if gone.closed else "nothing changed"
+    warning = key_warning(target.kind, sees_every_instance=gone.sees_every_instance)
     return (
         f"{target.kind.value} {target.qualified} is not listed for this API key; "
         f"nothing was sent and {state}. Discard a stale record with {stale}. "
-        f"{RESTRICTED_KEY_WARNING}"
-    )
+        f"{warning}"
+    ).rstrip()
 
 
 def _survivor(target: Target, command: str) -> str:

@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.state.dismissal import fresh_volume
-from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -18,16 +17,24 @@ if TYPE_CHECKING:
 
 
 def question(
-    root: Path, attempt: Attempt, held: CandidateStandsError | None, command: str
+    root: Path,
+    attempt: Attempt,
+    held: CandidateStandsError | None,
+    command: str,
+    warning: str,
 ) -> tuple[str, str | None]:
-    """Return the summary to show, and the line about a volume a dismissal keeps."""
+    """Return the summary to show, and the line about a volume a dismissal keeps.
+
+    ``warning`` says what the API key may hide, or is empty.
+    """
     volume = fresh_volume(root, attempt.attempt_id)
     if held is None:
-        return describe_release(attempt, None if volume is None else volume[0]), None
+        new = None if volume is None else volume[0]
+        return describe_release(attempt, new, warning), None
     kept = None
     if volume is not None:
         kept = kept_volume(volume[0], command, unsettled=volume[1])
-    return describe_dismissal(attempt, held.stands, kept), kept
+    return describe_dismissal(attempt, held.stands, kept, warning), kept
 
 
 def kept_volume(volume: ResourceId, command: str, *, unsettled: bool) -> str:
@@ -41,7 +48,7 @@ def kept_volume(volume: ResourceId, command: str, *, unsettled: bool) -> str:
 
 
 def describe_dismissal(
-    attempt: Attempt, stands: CandidateStands, kept: str | None
+    attempt: Attempt, stands: CandidateStands, kept: str | None, warning: str
 ) -> str:
     """Return the summary shown before a candidate is dismissed with a release.
 
@@ -58,11 +65,11 @@ def describe_dismissal(
         f"instance that is not tracked may keep running and billing.\n"
         f"No {kind} is listed with the label now, but the create request may still "
         f"succeed later and bill. The candidate ID stays on record. Nothing is "
-        f"destroyed.\n{linked}{RESTRICTED_KEY_WARNING}"
-    )
+        f"destroyed.\n{linked}{warning}"
+    ).rstrip()
 
 
-def describe_release(attempt: Attempt, volume: ResourceId | None) -> str:
+def describe_release(attempt: Attempt, volume: ResourceId | None, warning: str) -> str:
     """Return the summary shown before an instance ``attempt`` is released.
 
     ``volume`` is the rental's own new volume, whose cleanup the release frees.
@@ -77,5 +84,5 @@ def describe_release(attempt: Attempt, volume: ResourceId | None) -> str:
         f"Release {attempt.status.value} rental attempt {attempt.attempt_id} "
         f"(label {attempt.label}). {attempt.provider} lists no such {kind} now, "
         f"but its request may still succeed later and bill. {destroyed} "
-        f"{RESTRICTED_KEY_WARNING}"
-    )
+        f"{warning}"
+    ).rstrip()

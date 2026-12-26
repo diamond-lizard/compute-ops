@@ -79,9 +79,9 @@ def destroy(
         require_bound(access.root, proof, target, preview)
         unsure = preview.unlisted or seen.acknowledged
         check = looked(port, target, preview, unsure=unsure)
-        closing = closes_acknowledged(preview, check)
+        closing = closes_acknowledged(preview, check, proof)
         try:
-            gone = not closing and is_gone(target, preview, check)
+            gone = not closing and is_gone(target, preview, check, proof)
         except TargetGoneError:
             # A missing exact read can reach here; only finish a disposal begun earlier.
             dispose_pin(owner, proof, target.identity, target.kind, access.clock())
@@ -95,5 +95,5 @@ def destroy(
             delete(tries, check, preview, plan.confirmation)
         dispose_pin(owner, proof, target.identity, target.kind, access.clock())
         if gone:
-            raise TargetGoneError(target, closed=True)
+            raise TargetGoneError.unlisted(target, proof, closed=True)
         return closing

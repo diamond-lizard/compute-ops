@@ -5,7 +5,8 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from compute_ops.core.rental_selection_key import ownership_warnings, require_bound
+from compute_ops.core.rental_ownership_notes import ownership_warnings
+from compute_ops.core.rental_selection_key import require_bound
 from compute_ops.core.rental_selection_types import Refusal, refuse
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation

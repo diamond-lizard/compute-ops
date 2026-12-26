@@ -69,6 +69,7 @@ def read_under(
             acknowledged=acked,
             attached=linked,
             sends_first=owed,
+            sees_every_instance=proof.sees_every_instance,
         )
 
 

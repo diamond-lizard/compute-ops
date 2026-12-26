@@ -70,7 +70,11 @@ def instance_preview_for(
             require_unchanged(access, seen)
             return unlisted(seen, instance_vast_id)
         if not (seen.pending_deletion or seen.acknowledged):
-            raise absent_for_destroy(instance_vast_id, access.tool.command_name)
+            raise absent_for_destroy(
+                instance_vast_id,
+                access.tool.command_name,
+                sees_every_instance=seen.sees_every_instance,
+            )
         require_unchanged(access, seen)
         return closing(seen, instance_vast_id)
     _require_requested(record, instance_vast_id)

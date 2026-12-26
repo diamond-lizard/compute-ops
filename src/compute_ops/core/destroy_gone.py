@@ -2,10 +2,11 @@
 # Decide what a destruction does when the account no longer lists its target.
 """A vanished target is only ever closed out, and only if that is what was shown."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from compute_ops.core.deletion_port import PresenceUnknownError
 from compute_ops.core.destroy_binding import CHANGED
+from compute_ops.core.key_sight import require_sight_kept
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
 
@@ -13,19 +14,32 @@ if TYPE_CHECKING:
     from compute_ops.core.deletion_port import Target
     from compute_ops.core.destroy_preview import DestructionPreview
     from compute_ops.core.state.unseen_instances import UnseenInstance
+    from compute_ops.providers.base.verified_account import Sighted
 
 
 class TargetGoneError(Exception):
     """Raised when the account does not list the target to be destroyed.
 
     ``closed`` says its pending deletion was just closed without any send.
+    ``sees_every_instance`` says the key was shown to see every instance.
     """
 
-    def __init__(self, target: Target, *, closed: bool = False) -> None:
-        """Record what is missing and whether its deletion was closed."""
+    def __init__(
+        self, target: Target, *, closed: bool = False, sees_every_instance: bool = False
+    ) -> None:
+        """Record what is missing, its deletion's closing and the key's sight."""
         self.target = target
         self.closed = closed
+        self.sees_every_instance = sees_every_instance
         super().__init__(f"{target.kind.value} {target.qualified} is not listed")
+
+    @classmethod
+    def unlisted(
+        cls, target: Target, evidence: Sighted, *, closed: bool = False
+    ) -> Self:
+        """Build the signal with the key's sight taken from the evidence."""
+        sighted = evidence.sees_every_instance
+        return cls(target, closed=closed, sees_every_instance=sighted)
 
 
 class UnseenPendingError(Exception):
@@ -55,8 +69,12 @@ def known(target: Target, presence: Presence) -> TargetCheck:
     return TargetCheck(target.identity, target.kind, presence)
 
 
-def is_gone(target: Target, preview: DestructionPreview, check: TargetCheck) -> bool:
+def is_gone(
+    target: Target, preview: DestructionPreview, check: TargetCheck, proof: Sighted
+) -> bool:
     """Return whether the target is gone, as the preview said it was.
+
+    A close asked without a key warning needs a fresh ``proof`` earning none.
 
     A target that vanished after it was shown as listed is refused, with the
     plain absence signal. One shown as gone that is listed again is refused
@@ -71,5 +89,10 @@ def is_gone(target: Target, preview: DestructionPreview, check: TargetCheck) -> 
             raise StateError(CHANGED)
         return False
     if gone != preview.absent:
-        raise TargetGoneError(target) if gone else StateError(CHANGED)
+        if not gone:
+            raise StateError(CHANGED)
+        raise TargetGoneError.unlisted(target, proof)
+    if gone:
+        asked = seen is not None and seen.sees_every_instance
+        require_sight_kept(target.kind, asked=asked, proof=proof)
     return gone

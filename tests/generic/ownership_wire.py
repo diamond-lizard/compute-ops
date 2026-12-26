@@ -23,7 +23,8 @@ if TYPE_CHECKING:
 
 USERS, KEYS = "/api/v0/users/current/", "/api/v0/auth/apikeys/"
 UNPROVEN = "could not be shown to belong to a personal account"
-BOUND = VerifiedAccount("vast", "42", 1_700_000_000_000_000)
+BOUND = VerifiedAccount("vast", "42", 1_700_000_000_000_000, sees_every_instance=True)
+NO_RIGHTS = object()
 LOST = NetworkFailureError("GET", "https://console.vast.ai" + USERS, "reset")
 UNAVAILABLE: dict[str, tuple[dict[str, object], str]] = {
     "401": ({"failure": refused(401, "auth", "bad key")}, "answered 401"),
@@ -48,6 +49,7 @@ class Owned:
     account: int = 42
     key_id: object = 7
     team: object = None
+    rights: object = field(default_factory=lambda: {"api": {"instance_read": {}}})
     failure: Answer | None = None
     requests: list[HttpRequest] = field(default_factory=list)
 
@@ -62,9 +64,13 @@ class Owned:
         if self.failure is not None:
             return self.failure
         if path == USERS:
-            return ok(json.dumps({"id": self.account, "key_id": self.key_id}))
+            return ok(json.dumps(self._user()))
         row = {"id": self.key_id, "user_id": self.account, "team_id": self.team}
         return ok(json.dumps({"apikeys": [row]}))
+
+    def _user(self) -> dict[str, object]:
+        user = {"id": self.account, "key_id": self.key_id, "rights": self.rights}
+        return {key: value for key, value in user.items() if value is not NO_RIGHTS}
 
     @property
     def others(self) -> list[HttpRequest]:

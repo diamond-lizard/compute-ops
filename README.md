@@ -57,9 +57,15 @@ It reads again each time it needs the answer.
   offers, and therefore `setup-check`, needs `misc`. Reading charges may also
   need `billing_read`. Vast documents `instance_write` for destroying instances
   and volumes, which has not been tested with a limited key.
-- **A constrained key cannot be detected and may hide resources,** so a resource
-  could look absent while it still bills. Before `forget`, confirm in the Vast
-  console if you are unsure.
+- **The key must be shown to see every instance before you can rent.** The tool
+  reads the key's own permissions and accepts only `instance_read` without
+  constraints. Otherwise, or if Vast does not report them, it refuses to rent.
+  Other commands still work. Where one closes or discards the record of an
+  unlisted instance without sending a delete, and in Markdown reports, it warns
+  that an instance may exist without being listed.
+- This relies on what Vast reports, and has not been tested with a running
+  instance. It says nothing about volumes, which a limited key may still hide.
+  Before `forget`, confirm in the Vast console if you are unsure.
 - A replacement key for the same account works.
 - The check cannot detect a reused account number.
 

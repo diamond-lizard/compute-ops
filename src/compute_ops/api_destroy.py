@@ -64,8 +64,8 @@ def _preview(
         return instance_preview_for(
             session.client, access, number, now, running_work=work
         )
-    except InstanceAbsentError:
-        raise TargetGoneError(target) from None
+    except InstanceAbsentError as absent:
+        raise TargetGoneError.unlisted(target, absent) from None
 
 
 def _new_budget(

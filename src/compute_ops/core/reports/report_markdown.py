@@ -13,6 +13,7 @@ from compute_ops.core.reports.report_markdown_attention import (
 )
 from compute_ops.core.reports.report_markdown_charges import charges_section
 from compute_ops.core.reports.report_markdown_cost_notes import cost_notes_section
+from compute_ops.core.reports.report_markdown_key import key_section
 from compute_ops.core.reports.report_markdown_notes import (
     billing_section,
     reach_section,
@@ -44,6 +45,7 @@ def render_markdown(
         recovery_section(report),
         resolution_section(report),
         problems_section(report),
+        key_section(report),
         attention_section(report, tool),
         operations_section(report),
         resources_section(report, costs),

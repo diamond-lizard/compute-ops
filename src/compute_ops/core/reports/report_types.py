@@ -82,6 +82,7 @@ class Report:
     provider_errors: tuple[ProviderProblem, ...]
     billing_coverage: tuple[BillingCoverage, ...]
     charge_window: ChargeWindow | None = None
+    unsighted: tuple[str, ...] = ()
 
     @property
     def status_exit(self) -> int:

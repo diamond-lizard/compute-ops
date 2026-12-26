@@ -13,6 +13,7 @@ from compute_ops.core.destroy_preview import (
 )
 from compute_ops.core.native_ids import native_text
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
+from compute_ops.providers.base.verified_account import key_warning
 from compute_ops.providers.vast.forget_absence import listed_record
 from compute_ops.providers.vast.vast_errors import VastApiError
 
@@ -35,10 +36,12 @@ def listed(client: VastClient, instance_vast_id: int) -> Record | None:
 
 def closing(seen: Recorded, instance_vast_id: int) -> DestructionPreview:
     """Offer to close a pending or acknowledged deletion, sending nothing."""
+    stated = CLOSES_ACKNOWLEDGED if seen.acknowledged else CLOSES_PENDING
+    warning = key_warning(seen.kind, sees_every_instance=seen.sees_every_instance)
     return DestructionPreview(
         what=f"instance {instance_vast_id}",
         label=UNCLAIMED if seen.label is None else seen.label,
-        detail=CLOSES_ACKNOWLEDGED if seen.acknowledged else CLOSES_PENDING,
+        detail=f"{stated} {warning}".rstrip(),
         read=seen,
         absent=True,
         acknowledged=seen.acknowledged,

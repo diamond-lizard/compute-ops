@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 from compute_ops.providers.base.call_kinds import CallKind
 from compute_ops.providers.base.verified_account import VerifiedAccount
 from compute_ops.providers.vast.account_evidence import current_user
+from compute_ops.providers.vast.account_rights import sees_every_instance
 from compute_ops.providers.vast.api_call import ApiCall
 from compute_ops.providers.vast.vast_errors import (
     ApiStatusError,
@@ -75,6 +76,7 @@ def verify_personal_account(
 ) -> VerifiedAccount | None:
     """Return the personal account owning ``client``'s key, or None if unproven.
 
+    The user reply also says whether the key is shown to see every instance.
     ``now`` returns integer UTC microseconds and is read after both replies.
     Both reads happen on every call. Transport, HTTP and unreadable-answer
     failures raise ``VastApiError``.
@@ -85,4 +87,5 @@ def verify_personal_account(
         return None
     if not _personal_key(_key_rows(client), key_id, account_id):
         return None
-    return VerifiedAccount(PROVIDER, str(account_id), now())
+    sighted = sees_every_instance(user)
+    return VerifiedAccount(PROVIDER, str(account_id), now(), sighted)
