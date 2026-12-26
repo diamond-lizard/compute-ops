@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Imported by the cleanup report: an unseen instance stays pending and is named.
-"""Neither spent tries nor an acknowledgement says anything about it."""
+"""Spent tries say nothing about it, nor does an acknowledgement alone."""
 
 from dataclasses import replace
 from typing import TYPE_CHECKING

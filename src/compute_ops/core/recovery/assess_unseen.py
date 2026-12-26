@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Block recovery on every created instance which no provider read has shown.
-"""A listing alone lifts nothing; only a recorded sighting ends the block."""
+"""A listing alone lifts nothing; a sighting or a settled instance ends the block."""
 
 from typing import TYPE_CHECKING
 

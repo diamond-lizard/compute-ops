@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 SIGHT_LOST: Final = (
     "The API key is not shown to see every instance, and the question did not say "
-    "so; nothing was changed; run the command again"
+    "so; nothing was sent or settled; run the command again"
 )
 
 

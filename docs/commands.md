@@ -74,7 +74,7 @@ A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines
 
 - `init-config`, `search`, `setup-check`, `status`, `reconcile` and `backup-state` ask nothing.
 - `forget`, `adopt`, `record-host-key`, `migrate-state` and `restore-state` accept only a terminal answer. They have no `--yes`.
-- `destroy-instance` on an instance Vast has [never shown](state-and-recovery.md#seen-instances) sends the delete although it is not listed, then exits 1 because the instance stays pending.
+- `destroy-instance` on an instance Vast has [never shown](state-and-recovery.md#seen-instances) sends the delete although it is not listed. If Vast acknowledges it and the complete list still does not have the instance, it counts as deleted. Otherwise, or if the API key is not shown to see every instance, it stays pending and the command exits 1.
 - `destroy-instance` and `destroy-volume` show what would be lost. `--yes` confirms in advance, except while a restoration recovery is pending.
 - `destroy-instance` reports success only once a complete instance list no longer shows the instance. After Vast acknowledges the delete it waits and reads the list; with the default settings that takes at least 30 seconds and at most 90 seconds of waiting, plus the reads. If an earlier acknowledged delete turns out to have removed it, it says so, sends nothing and exits 0. It exits 1 if the instance is still listed or cannot be read (see [deleting an instance](state-and-recovery.md#deleting-an-instance)).
 - `rent-instance --yes` consents to the rental only. It never acknowledges outstanding charges, chooses to retry an unresolved creation, or answers the question that creates local state.

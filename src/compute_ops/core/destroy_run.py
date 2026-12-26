@@ -9,14 +9,14 @@ from compute_ops.core.destroy_binding import CROSSED, require_bound, require_rea
 from compute_ops.core.destroy_delete import delete
 from compute_ops.core.destroy_disposal import dispose_pin
 from compute_ops.core.destroy_gone import TargetGoneError, is_gone
-from compute_ops.core.destroy_recheck import closes_acknowledged, looked
+from compute_ops.core.destroy_recheck import closes_acknowledged, looked, shown_again
 from compute_ops.core.destroy_tries import Tries
 from compute_ops.core.destruction import require_agreement
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.operation_effects import Absence
-from compute_ops.core.state.operation_handoff import settle
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.unseen_settled import note_shown, settle_saying
 from compute_ops.core.volume_instance import require_free
 
 if TYPE_CHECKING:
@@ -31,10 +31,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class Plan:
-    """How this destruction is agreed to, budgeted and paced.
-
-    A budget of None only resumes a pending deletion and never begins one.
-    """
+    """How it is agreed to and paced; a budget of None never begins a deletion."""
 
     confirmation: Confirmation
     budget: DeleteBudget | None
@@ -51,22 +48,22 @@ def destroy(
     """Destroy one target, disposing of its pin file first and again after.
 
     Return True where this run sent nothing because the instance of an earlier
-    acknowledged delete was already gone.
-
-    Nothing is sent unless the preview was read for exactly this target and
-    account, confirmed, verified under the writer and still listed, and the
-    answer must still stand for the installation and recorded facts it was read
-    from. Under a pending recovery it must be interactive, is refused before
-    anything is shown if given in advance, and must match the preview's reading.
+    acknowledged delete was already gone. Nothing is sent unless the preview was
+    read for exactly this target and account, confirmed, verified under the
+    writer and still listed, and the answer must still stand for the
+    installation and recorded facts it was read from. Under a pending recovery
+    it must be interactive, is refused before anything is shown if given in
+    advance, and must match the preview's reading.
     A target shown as gone has its pending deletion closed, only on evidence
     from a complete listing, without any send, and is then reported gone, except
     one whose delete was acknowledged, which is settled as deleted.
     An acknowledged instance delete is otherwise followed by listing reads and
     raises ``AcknowledgedError`` unless one omits the instance.
     Evidence that is unknown sends nothing and changes nothing. An unseen
-    instance is sent to even when unlisted, and raises ``UnseenPendingError``
-    unless a read shows it. A failed rental's instance whose delete was never
-    answered is likewise sent to when it was shown as unlisted.
+    instance is sent to even when unlisted; it raises ``UnseenPendingError``
+    unless a read shows it, or its acknowledged delete is followed by a listing
+    without it under a key which sees every instance. A failed rental's instance
+    whose delete was never answered is likewise sent to when shown as unlisted.
     """
     seen = require_read(preview)
     if (seen.identity, seen.kind) != (target.identity, target.kind):
@@ -79,6 +76,8 @@ def destroy(
         require_bound(access.root, proof, target, preview)
         unsure = preview.unlisted or seen.acknowledged
         check = looked(port, target, preview, unsure=unsure)
+        if shown_again(preview, check):
+            note_shown(owner, proof, target.identity, access.clock())
         closing = closes_acknowledged(preview, check, proof)
         try:
             gone = not closing and is_gone(target, preview, check, proof)
@@ -89,10 +88,10 @@ def destroy(
         dispose_pin(owner, proof, target.identity, target.kind, access.clock())
         tries = Tries(port, access, owner, proof, target, plan.budget, plan.sleep)
         if closing:
-            settle(owner, tries.decision(), Absence(check))
+            settle_saying(owner, tries.decision(), Absence(check), None)
         else:
             require_free(owner.root, port, target, unsettled_only=True)
-            delete(tries, check, preview, plan.confirmation)
+            closing = delete(tries, check, preview, plan.confirmation)
         dispose_pin(owner, proof, target.identity, target.kind, access.clock())
         if gone:
             raise TargetGoneError.unlisted(target, proof, closed=True)

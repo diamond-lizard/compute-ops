@@ -47,22 +47,16 @@ def hidden(tmp_path: Path) -> tuple[Site, DestructionPreview]:
 
 
 @pytest.mark.parametrize(
-    ("replies", "sends", "acknowledged"),
-    [
-        ([ACK], 1, True),
-        ([MISSED, MISSED], 2, False),
-        ([LOST, MISSED], 2, False),
-        ([MISSED, ACK], 2, True),
-    ],
+    ("replies", "sends"), [([MISSED, MISSED], 2), ([LOST, MISSED], 2)]
 )
 def test_no_reply_and_absent_listing_settle_it(
-    tmp_path: Path, replies: list[Sent], sends: int, *, acknowledged: bool
+    tmp_path: Path, replies: list[Sent], sends: int
 ) -> None:
     place, preview = hidden(tmp_path)
     port = KindPort([Presence.ABSENT], list(replies))
     with pytest.raises(UnseenPendingError) as raised:
         destroy(port, place.access, GOAL, preview, place.plan(2, 5))
-    assert raised.value.acknowledged is acknowledged
+    assert raised.value.acknowledged is False
     assert port.sends == [SEND] * sends
     assert place.naps.waits == [5] * (sends - 1)
     assert (unseen(place.access.root), recorded(place)) == (["9"], (SEND,))
@@ -88,12 +82,12 @@ def test_an_observed_absence_is_refused_by_the_state(tmp_path: Path) -> None:
     assert unseen(place.access.root) == ["9"]
 
 
-def test_an_interrupted_delete_is_resumed_and_stays_pending(tmp_path: Path) -> None:
+def test_an_interrupted_delete_is_resumed_and_settles_it(tmp_path: Path) -> None:
     place, preview = hidden(tmp_path)
     crash = KindPort([Presence.ABSENT], [Before(RuntimeError("killed"))])
     with pytest.raises(RuntimeError, match="killed"):
         destroy(crash, place.access, GOAL, preview, place.plan(3, 5))
     port = KindPort([Presence.ABSENT], [ACK])
     (done,) = resume(place, port)
-    assert (done.status, done.settled) == (Status.UNSEEN, False)
-    assert (port.sends, unseen(place.access.root)) == ([SEND], ["9"])
+    assert (done.status, done.settled) == (Status.DELETED, True)
+    assert (port.sends, unseen(place.access.root)) == ([SEND], [])

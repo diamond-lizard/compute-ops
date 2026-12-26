@@ -53,7 +53,8 @@ def instance_preview_for(
     """Return what destroying one instance means, priced where possible.
 
     An unlisted instance which was never shown, or whose failed rental still
-    owes a delete, is previewed from its record, and agreeing sends the delete.
+    owes a delete, is previewed from its record, and agreeing sends the delete,
+    unless its delete was acknowledged and the key sees every instance.
     Any other identifier the account does not list is refused here outright,
     before anything is shown or asked, unless a deletion is pending or
     acknowledged for it: the preview then offers to close that, which sends
@@ -63,10 +64,10 @@ def instance_preview_for(
     """
     seen = read_recorded(access, ResourceKind.INSTANCE, native_text(instance_vast_id))
     record = get_instance(client, instance_vast_id)
-    if record is None and seen.acknowledged and not seen.unseen:
+    if record is None and seen.absence_closes:
         record = listed(client, instance_vast_id)
     if record is None:
-        if seen.sends_first:
+        if seen.sends_first and not seen.absence_closes:
             require_unchanged(access, seen)
             return unlisted(seen, instance_vast_id)
         if not (seen.pending_deletion or seen.acknowledged):

@@ -12,6 +12,7 @@ from fake_waiting import FakeClock, instant_waiting
 from port_support import at
 from rental_charge_support import exhaust
 from test_unseen_startup import Hiding
+from test_unseen_startup_later import Unreadable
 from unheeded_support import unheeded
 from vast_rental_adapter_support import Rig
 from vast_rental_wire_support import NEW, RUNNING
@@ -50,7 +51,7 @@ def test_an_instance_both_reads_omit_is_refused_at_once() -> None:
 
 
 def test_outstanding_charges_do_not_lead_to_a_question(tmp_path: Path) -> None:
-    rig = Rig(tmp_path, wire=Hiding(range(10**6), listed=False))
+    rig = Rig(tmp_path, wire=Unreadable(range(10**6), listed=False))
     assert rig.rent().status is Status.FOLLOW_UP
     exhaust(site_from_bound(rig.bound), at("7"))
     refused = rig.rent()

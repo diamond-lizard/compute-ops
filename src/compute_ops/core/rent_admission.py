@@ -9,7 +9,7 @@ from compute_ops.core.rent_refusals import listing_refusal, review, stale
 from compute_ops.core.rent_returned import check_returned
 from compute_ops.core.rent_terms import charge_request
 from compute_ops.core.rent_types import RentResult, Status
-from compute_ops.core.rent_unseen import pending_unseen, unseen_stops
+from compute_ops.core.rent_unseen_stops import pending_unseen, unseen_stops
 from compute_ops.core.rental_charge_review import assess
 from compute_ops.core.rental_selection import select_rental
 from compute_ops.core.rental_selection_types import Refusal, SelectionError

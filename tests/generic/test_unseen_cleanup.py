@@ -5,7 +5,6 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-import pytest
 from destroy_resume_support import KindPort
 from rent_delivery_support import Site, plan_of, ports_of
 from sighting_support import seen_ids, unseen
@@ -60,14 +59,13 @@ def fail(tmp_path: Path, port: KindPort, *, sighted: bool = False) -> Delivery:
     return done
 
 
-@pytest.mark.parametrize("reply", [Reply.DELETED, Reply.NOT_FOUND])
 def test_an_unlisted_unseen_instance_is_sent_to_and_keeps_its_volume(
-    tmp_path: Path, reply: Reply
+    tmp_path: Path,
 ) -> None:
-    port = Hidden([Presence.ABSENT], [Sent(reply)] * 9)
+    port = Hidden([Presence.ABSENT], [Sent(Reply.NOT_FOUND)] * 9)
     done = fail(tmp_path, port)
     assert set(port.sends) == {MACHINE}
-    assert (len(port.sends) == 1) is (reply is Reply.DELETED)
+    assert len(port.sends) > 1
     assert "never shown" in done.detail
 
 
