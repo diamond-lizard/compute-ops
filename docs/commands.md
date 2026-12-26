@@ -129,6 +129,8 @@ An instance without a complete tool label which never had a record here, and was
 
 A listed instance whose label is this tool's complete label, and which this state has no record of, also stops the rental. A restore or lost state can remove a record. The instance may belong to another state directory that uses the same account, so check it before destroying it. The message names the instance, its label and its current rate. It is not deleted automatically. Neither `--yes`, acknowledging charges nor finishing a restoration recovery lifts this. `status` and `reconcile` report it as `unrecorded_resource` and say that it blocks rentals. Destroy it or keep it as above. An instance with another label, another tool's prefix or an incomplete label does not stop a rental, and neither does a volume.
 
+Before a rental, volumes with this tool's label and without a record are only counted in a warning. If the volume list cannot be read, `rent-instance` says on stderr that it could not check for them, and does not stop for that.
+
 Every listed instance without a local record is still shown, whatever its label, with its ID, label and current rate (`unknown` when not established, which does not mean zero). One of them may be the instance of an earlier unclear request whose label was changed. Others may be your own or belong to another state directory, so check them in the provider's console. They are shown before `rent-instance` asks, in the retry-or-quit question, and in the question of `forget --rental-attempt` for an instance. They are never taken to be the lost instance, and they alone block nothing. If one that was not shown is listed after you answer, nothing is created or released; run the command again to see it.
 
 ## Examples that rent nothing
