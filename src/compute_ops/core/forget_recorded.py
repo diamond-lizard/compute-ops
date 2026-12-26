@@ -16,6 +16,7 @@ from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.transactions import stamp
 from compute_ops.core.state.unseen_instances import unseen_instance
 from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.base.verified_account import key_warning
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -38,19 +39,17 @@ def has_record(root: Path, identity: ResourceId, kind: ResourceKind) -> bool:
 class Shown:
     """The record lines a forget prompt lists and the stamp they were read at.
 
-    ``unseen`` is set when the target is an instance no read has shown.
+    ``unseen`` is set for an instance no read has shown; ``warning`` is the key's.
     """
 
     observed: Stamp
     lines: list[str]
+    warning: str
     unseen: UnseenInstance | None = None
 
 
 def recorded_lines(
-    root: Path,
-    proof: VerifiedAccount,
-    identity: ResourceId,
-    kind: ResourceKind,
+    root: Path, proof: VerifiedAccount, identity: ResourceId, kind: ResourceKind
 ) -> Shown:
     """Return one line per local record the identity leaves behind, with its stamp.
 
@@ -66,14 +65,15 @@ def recorded_lines(
         )
         observed = stamp(db)
         unseen = unseen_instance(db, identity, kind)
+    warning = key_warning(kind, sees_every_instance=proof.sees_every_instance)
     if item is None:
         if stranded:
-            return Shown(observed, [STRANDED])
+            return Shown(observed, [STRANDED], warning)
         raise NothingRecordedError(identity.native_id)
     lines = [f"{kind.value} record '{item.target.label}'"]
     if kind is ResourceKind.INSTANCE and item.slot is not None:
         lines.append("host-key record")
-    return Shown(observed, lines, unseen)
+    return Shown(observed, lines, warning, unseen)
 
 
 def require_shown(

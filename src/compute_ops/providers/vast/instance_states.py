@@ -27,16 +27,27 @@ class InstanceAbsentError(Exception):
     at once rather than time out.
     """
 
-    def __init__(self, instance_vast_id: int, guidance: str = "") -> None:
-        """Record the absent identifier and advice for whoever raises it."""
+    def __init__(
+        self,
+        instance_vast_id: int,
+        guidance: str = "",
+        *,
+        sees_every_instance: bool = False,
+    ) -> None:
+        """Record the absent identifier, advice and what the key is shown to see."""
         self.instance_vast_id = instance_vast_id
+        self.sees_every_instance = sees_every_instance
         super().__init__(
             f"instance {instance_vast_id} is not on vast.ai's account{guidance}"
         )
 
 
 def absent_for_destroy(
-    instance_vast_id: int, command_name: str, *, closed: bool = False
+    instance_vast_id: int,
+    command_name: str,
+    *,
+    closed: bool = False,
+    sees_every_instance: bool = False,
 ) -> InstanceAbsentError:
     """Refuse to destroy an instance the account does not list, and say what next.
 
@@ -52,6 +63,7 @@ def absent_for_destroy(
         instance_vast_id,
         f"; {outcome}. If reconciliation reports a stale record for it, "
         f"discard it with '{command_name} forget --instance vast:{instance_vast_id}'",
+        sees_every_instance=sees_every_instance,
     )
 
 

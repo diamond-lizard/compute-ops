@@ -7,10 +7,12 @@ from typing import TYPE_CHECKING
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import BILLING, Result, Status, what
 from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.base.verified_account import key_warning
 
 if TYPE_CHECKING:
     from compute_ops.core.state.cleanup_origins import Origin
     from compute_ops.providers.base.identity import ResourceId
+    from compute_ops.providers.base.verified_account import Sighted
 
 SETTLED = {"deleted": Status.DELETED, "gone": Status.GONE}
 
@@ -30,15 +32,27 @@ def kept_volume(
 
 
 def describe(
-    target: Target, state: str, reply: str | None, *, again: str | None = None
+    target: Target,
+    state: str,
+    reply: str | None,
+    proof: Sighted,
+    *,
+    again: str | None = None,
 ) -> Result:
     """Name a target's ledger state, with the last reply when it was not deleted.
 
     ``again`` is given for an acknowledged, unconfirmed delete: the command
-    which sends a new one.
+    which sends a new one. ``proof`` says what to add of the key to an instance
+    found gone.
     """
     if state in SETTLED:
-        return Result(target, SETTLED[state], f"{what(target)} is {state}")
+        text = f"{what(target)} is {state}"
+        sighted = proof.sees_every_instance
+        warning = key_warning(target.kind, sees_every_instance=sighted)
+        instance = target.kind is ResourceKind.INSTANCE
+        if state == "gone" and instance and warning:
+            text = f"{text}. {warning}"
+        return Result(target, SETTLED[state], text)
     if again is not None:
         text = (
             f"the deletion of {what(target)} was acknowledged, but no listing has "

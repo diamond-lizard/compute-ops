@@ -68,9 +68,10 @@ def _results(c: look.Cleaner, work: Cleanup, found: look.Findings) -> list[Resul
         target, again = Target(origin.identity, kind), None
         if origin.acknowledged:
             again = destroy_command(target, c.run.tool.command_name)
-        result = describe(target, state, reply, again=again)
+        proof = c.resolved.proof
+        result = describe(target, state, reply, proof, again=again)
         if origin.gone and not state:
-            result = describe(target, "gone", None)
+            result = describe(target, "gone", None, proof)
         reported.append(hidden.get(kind) or found.stopped.get(kind) or result)
     return reported
 

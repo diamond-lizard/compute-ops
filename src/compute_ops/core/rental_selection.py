@@ -5,16 +5,16 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
-from compute_ops.core.rental_selection_key import checked_key, verified_account
+from compute_ops.core.rental_selection_key import (
+    checked_key,
+    require_every_instance_seen,
+    require_same_owner,
+    verified_account,
+)
 from compute_ops.core.rental_selection_ports import inspect_request
 from compute_ops.core.rental_selection_prices import live_quote
 from compute_ops.core.rental_selection_state import normal, settle
-from compute_ops.core.rental_selection_types import (
-    Basis,
-    PreparedRental,
-    Refusal,
-    refuse,
-)
+from compute_ops.core.rental_selection_types import Basis, PreparedRental
 from compute_ops.core.rental_selection_volume import volume_choice
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
@@ -31,7 +31,6 @@ if TYPE_CHECKING:
     from compute_ops.core.state.rental import Rental
     from compute_ops.core.state.transactions import Stamp
     from compute_ops.core.state_access import StateAccess
-    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 LEVEL: Final = {
     VerificationLevel.EXACT_IDENTITY: MountLevel.EXACT,
@@ -54,12 +53,6 @@ def strongest(policy: Rental, choice: VolumeChoice | None) -> Rental:
     return replace(policy, attachment=replace(att, level=LEVEL[choice.level]))
 
 
-def _same_owner(old: PreparedRental, now: Stamp, proof: VerifiedAccount) -> None:
-    then = (old.observed.installation_id, old.proof.provider, old.proof.account_id)
-    if then != (now.installation_id, proof.provider, proof.account_id):
-        refuse(Refusal.CHANGED, "the installation or account changed; nothing sent")
-
-
 def select_rental(
     access: StateAccess,
     ports: SelectionPorts,
@@ -77,7 +70,8 @@ def select_rental(
     before = begin(access.root)
     proof = verified_account(access.root, ports.check_access, ports.name)
     if accepted is not None:
-        _same_owner(accepted, before, proof)
+        require_same_owner(accepted, before, proof)
+    require_every_instance_seen(proof)
     command = f"{access.tool.command_name} setup-check"
     held = accepted.key if accepted else None
     key = checked_key(ports.list_ssh_keys, ports.read_key, held, command)

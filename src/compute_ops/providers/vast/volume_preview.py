@@ -10,6 +10,7 @@ from compute_ops.core.destroy_preview import (
 from compute_ops.core.native_ids import native_text
 from compute_ops.core.preview_local import read_recorded, require_unchanged
 from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.base.verified_account import key_warning
 from compute_ops.providers.vast.vast_volumes import find_volume
 from compute_ops.providers.vast.volume_reuse import whole
 
@@ -36,7 +37,9 @@ def volume_preview_for(
     require_unchanged(access, seen)
     absent = listed is None and seen.pending_deletion
     if absent:
-        detail = CLOSES_PENDING
+        sighted = seen.sees_every_instance
+        warning = key_warning(seen.kind, sees_every_instance=sighted)
+        detail = f"{CLOSES_PENDING} {warning}"
     else:
         where = "vast.ai does not list it, so its machine is unknown"
         if machine is not None:

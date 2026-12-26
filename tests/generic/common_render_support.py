@@ -38,6 +38,7 @@ class Parts:
     issues: tuple[Issue, ...] = ()
     errors: tuple[ProviderProblem, ...] = ()
     billing: tuple[BillingCoverage, ...] = ()
+    unsighted: tuple[str, ...] = ()
 
 
 def report(parts: Parts | None = None) -> Report:
@@ -51,6 +52,7 @@ def report(parts: Parts | None = None) -> Report:
         issues=parts.issues,
         provider_errors=parts.errors,
         billing_coverage=parts.billing,
+        unsighted=parts.unsighted,
     )
 
 

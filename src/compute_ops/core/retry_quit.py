@@ -5,6 +5,7 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from compute_ops.core.key_sight import require_sight_kept
 from compute_ops.core.listed_without_record import UNREAD_NOTE
 from compute_ops.core.retry_quit_choice import (
     Outcome,
@@ -16,18 +17,15 @@ from compute_ops.core.retry_quit_choice import (
 )
 from compute_ops.core.retry_quit_state import inspect, recheck
 from compute_ops.core.settlement_lookup import require_negative
-from compute_ops.core.settlement_session import (
-    paired,
-    read_unrecorded,
-    require_shown,
-)
+from compute_ops.core.settlement_session import paired, read_unrecorded, require_shown
 from compute_ops.core.state.attempt_settlement import release_as, stored_provider
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.locks import WriterBusyError, writer
 from compute_ops.core.state.operation_write import Decision
 from compute_ops.core.state.settlement_lock import settlement_writer
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY, ToolIdentity
-from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.base.verified_account import key_warning
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -66,14 +64,11 @@ def retry_or_quit(root: Path, resolve: Resolver, request: Request) -> Outcome:
     Nothing is asked, held or read unless somebody can answer. No writer is held
     while asking; the state is rechecked after, and the label read under the lock.
     The question lists the instances without a record, and any that it did not
-    show refuses the answer. It ends with a warning that a restricted API key can
-    hide resources.
+    show refuses the answer. Unless the key is shown to see every instance, it
+    ends with a warning that one may exist unlisted.
     """
-    ticket, terminal, command = (
-        request.ticket,
-        request.terminal,
-        request.tool.command_name,
-    )
+    ticket, command = request.ticket, request.tool.command_name
+    terminal = request.terminal
     if not terminal.interactive:
         return unresolved(ticket, command)
     require_idle(root)
@@ -85,13 +80,16 @@ def retry_or_quit(root: Path, resolve: Resolver, request: Request) -> Outcome:
     attempt = before[0].attempt
     shown = read_unrecorded(session, proof)
     listed = UNREAD_NOTE if shown is None else shown.text
-    parts = (describe(attempt), listed, RESTRICTED_KEY_WARNING)
+    sighted = proof.sees_every_instance
+    warning = key_warning(ResourceKind.INSTANCE, sees_every_instance=sighted)
+    parts = (describe(attempt), listed, warning)
     reason = choose(terminal, "\n".join(filter(None, parts)))
     if reason is None:
         return unresolved(ticket, command)
     with settlement_writer(root, request.waiting) as owner:
         fresh = require_proof(access.verify())
         recheck(owner, fresh, ticket, before)
+        require_sight_kept(ResourceKind.INSTANCE, asked=sighted, proof=fresh)
         require_negative(lookup, attempt, command)
         named = frozenset() if shown is None else shown.refs
         require_shown(session, fresh, named)

@@ -10,6 +10,7 @@ from compute_ops.core.destroy_disposal import dispose_pin
 from compute_ops.core.forget_question import agreed, kept
 from compute_ops.core.forget_recorded import has_record, recorded_lines, require_shown
 from compute_ops.core.forgetting import ForgetDeclinedError, StillOnAccountError
+from compute_ops.core.key_sight import require_sight_kept
 from compute_ops.core.recovery_permissions import refuse_advance
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.bound_account import require_bound_account
@@ -78,6 +79,7 @@ def forget(
             raise StateError(message)
         proof = fresh
         require_shown(owner.root, proof, (identity, kind), shown)
+        require_sight_kept(kind, asked=not shown.warning, proof=proof)
         require_absent(observer, target)
         dispose_pin(owner, proof, identity, kind, access.clock())
         if has_record(owner.root, identity, kind):

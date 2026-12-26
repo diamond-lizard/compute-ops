@@ -2,6 +2,7 @@
 # Check what retry-or-quit lists and what refuses its answer, make pytest.
 """Real failed rentals; the lookup, the listing and the answers are scripted."""
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -13,7 +14,10 @@ from state_fixtures import bind
 
 from compute_ops.core.retry_quit_choice import Disposition
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
+from compute_ops.providers.base.verified_account import (
+    RESTRICTED_KEY_WARNING,
+    UNSEEN_INSTANCES_WARNING,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -77,12 +81,15 @@ def test_an_unread_first_listing_is_said_and_the_recheck_decides(
 @pytest.mark.parametrize(
     "first", [showing(), ONE, PARTIAL], ids=["none", "one", "unread"]
 )
-def test_the_question_ends_with_the_restricted_key_warning(
-    tmp_path: Path, first: Answer
+@pytest.mark.parametrize("sighted", [True, False], ids=["sighted", "unproven"])
+def test_the_question_ends_with_a_warning_only_for_an_unproven_key(
+    tmp_path: Path, first: Answer, *, sighted: bool
 ) -> None:
     scene, shown = choice(tmp_path, first), list[str]()
+    scene.proofs = (replace(scene.bound.account, sees_every_instance=sighted),)
     scene.operator = Operator("wait", lambda: shown.append(scene.out.getvalue()))
     scene.decide()
     (question,) = shown
-    assert question.splitlines()[-1] == RESTRICTED_KEY_WARNING
-    assert question.count(RESTRICTED_KEY_WARNING) == 1
+    assert (question.splitlines()[-1] == UNSEEN_INSTANCES_WARNING) is not sighted
+    assert question.count(UNSEEN_INSTANCES_WARNING) == int(not sighted)
+    assert RESTRICTED_KEY_WARNING not in question

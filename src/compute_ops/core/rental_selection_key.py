@@ -1,31 +1,32 @@
 #!/usr/bin/env python3
-# Verify the account, the SSH key and volume ownership evidence, read-only.
+# Verify the account and the SSH key, read-only.
 """An unverified account or key blocks new spending; no key is ever registered."""
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.labels import parse_label
 from compute_ops.core.rental_selection_types import Refusal, refuse
 from compute_ops.core.state.bindings import verify_account
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
-from compute_ops.core.state.resources import recorded
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.key_registration import (
     key_material,
     registration_matches,
 )
 from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
-from compute_ops.providers.base.verified_account import UNPROVEN_KEY
+from compute_ops.providers.base.verified_account import (
+    UNPROVEN_KEY,
+    UNSEEN_INSTANCES_REFUSAL,
+)
 
 if TYPE_CHECKING:
     import sqlite3
     from collections.abc import Callable, Sequence
     from pathlib import Path
 
-    from compute_ops.providers.base.identity import ResourceId
+    from compute_ops.core.rental_selection_types import PreparedRental
+    from compute_ops.core.state.transactions import Stamp
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
@@ -56,6 +57,19 @@ def verified_account(
     return proof
 
 
+def require_same_owner(old: PreparedRental, now: Stamp, proof: VerifiedAccount) -> None:
+    """Refuse a recheck under another installation or account than was prepared."""
+    then = (old.observed.installation_id, old.proof.provider, old.proof.account_id)
+    if then != (now.installation_id, proof.provider, proof.account_id):
+        refuse(Refusal.CHANGED, "the installation or account changed; nothing sent")
+
+
+def require_every_instance_seen(proof: VerifiedAccount) -> None:
+    """Refuse new spending while an instance could exist and bill unseen."""
+    if not proof.sees_every_instance:
+        refuse(Refusal.ACCOUNT, UNSEEN_INSTANCES_REFUSAL)
+
+
 def checked_key(
     list_keys: Callable[[], Sequence[str]],
     read_key: Callable[[], str],
@@ -81,15 +95,3 @@ def checked_key(
         text = f"key not registered; register it with the provider, rerun {command}"
         refuse(Refusal.KEY_MISSING, text)
     return wanted
-
-
-def ownership_warnings(
-    db: sqlite3.Connection, ref: ResourceId, label: str | None, prefix: str
-) -> tuple[str, ...]:
-    """Say when a volume has no local record or was not shown to be tool-made."""
-    name, found = f"volume {ref.provider}:{ref.native_id}", []
-    if recorded(db, ref, ResourceKind.VOLUME) is None:
-        found.append(f"{name} has no record in this state")
-    if label is None or parse_label(prefix, label) is None:
-        found.append(f"{name} was not shown to be created by this tool")
-    return tuple(found)

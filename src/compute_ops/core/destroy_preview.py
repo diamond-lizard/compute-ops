@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.destroy_recovery_preview import REPEAT_HERE, progress_lines
-from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 
 if TYPE_CHECKING:
     from compute_ops.core.preview_record import Recorded
@@ -21,13 +20,12 @@ UNCLAIMED = "(not recorded in this state area)"
 
 CLOSES_PENDING = (
     "it is not listed for this API key; agreeing closes the deletion left "
-    f"pending for it, and nothing is sent. {RESTRICTED_KEY_WARNING}"
+    "pending for it, and nothing is sent."
 )
 
 CLOSES_ACKNOWLEDGED = (
     "the provider acknowledged an earlier delete and no longer lists it for this "
-    "API key; agreeing records it as deleted, and nothing is sent. "
-    f"{RESTRICTED_KEY_WARNING}"
+    "API key; agreeing records it as deleted, and nothing is sent."
 )
 
 RESUMES_LATER = (

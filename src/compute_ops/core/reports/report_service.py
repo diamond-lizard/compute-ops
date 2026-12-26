@@ -87,6 +87,7 @@ def build_report(  # noqa: PLR0913
         provider_errors(found, missing),
         coverage,
         None if charges is None else charges.window,
+        found.unsighted(),
         recovery_notice(evidence, tool),
         resolution_rows(evidence),
     )

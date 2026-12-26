@@ -35,7 +35,9 @@ class SetupMarket:
     def check_access(self) -> VerifiedAccount:
         """Report independently supplied account evidence."""
         self.reads.append(f"{self.name}:owner")
-        return VerifiedAccount(self.owner_provider, "synthetic-account", 1)
+        return VerifiedAccount(
+            self.owner_provider, "synthetic-account", 1, sees_every_instance=True
+        )
 
     def validate_filters(self, raw: Sequence[str], *, volume_offers: bool) -> Filters:
         """Accept only the unrestricted setup instance probe."""

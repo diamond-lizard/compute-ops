@@ -15,8 +15,13 @@ if TYPE_CHECKING:
     import sqlite3
     from pathlib import Path
 
-ACCOUNT: Final = VerifiedAccount("vast", "0001:owner", 1_700_000_000_000_000)
-SECOND: Final = VerifiedAccount("another", "0001:owner", ACCOUNT.verified_at)
+# A key shown to see every instance, so that rentals are allowed.
+ACCOUNT: Final = VerifiedAccount(
+    "vast", "0001:owner", 1_700_000_000_000_000, sees_every_instance=True
+)
+SECOND: Final = VerifiedAccount(
+    "another", "0001:owner", ACCOUNT.verified_at, sees_every_instance=True
+)
 
 
 @dataclass(frozen=True, slots=True)

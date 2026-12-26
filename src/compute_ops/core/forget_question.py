@@ -24,10 +24,10 @@ def agreed(
     """Show what forgetting means and return whether the operator agreed."""
     action = f"forget what is recorded about {target.kind.value} {target.qualified}"
     if shown.unseen is None:
-        summary = describe(target.qualified, shown.lines)
+        summary = describe(target.qualified, shown.lines, shown.warning)
     else:
         require_answer(confirmation, recovering=recovering)
-        summary = describe_unseen(shown.unseen, shown.lines, command)
+        summary = describe_unseen(shown.unseen, shown.lines, command, shown.warning)
     try:
         return ask(action, summary, confirmation, recovering=recovering)
     except EOFError:

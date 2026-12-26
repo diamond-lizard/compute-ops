@@ -15,6 +15,8 @@ from compute_ops.core.destroy_resume_results import (
     what,
 )
 from compute_ops.core.state.deletion_types import DeleteOutcome
+from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.base.verified_account import key_warning
 
 if TYPE_CHECKING:
     from compute_ops.core.destroy_tries import Tries
@@ -30,8 +32,12 @@ def outcome(
         return Result(target, Status.DELETED, f"{what(target)} was deleted")
     if now.outcome is DeleteOutcome.GONE:
         text = f"{what(target)} is no longer on the account; its record is kept"
-        forget = forget_command(target, command)
-        return Result(target, Status.GONE, f"{text}. Discard it with '{forget}'")
+        text = f"{text}. Discard it with '{forget_command(target, command)}'"
+        sighted = tries.proof.sees_every_instance
+        warning = key_warning(target.kind, sees_every_instance=sighted)
+        if target.kind is ResourceKind.INSTANCE and warning:
+            text = f"{text}. {warning}"
+        return Result(target, Status.GONE, text)
     if now.outcome is DeleteOutcome.EXHAUSTED:
         text = f"no deletion tries remain for {what(target)}; {BILLING}"
         again = destroy_command(target, command)

@@ -88,3 +88,11 @@ class AccountInventory:
     evidence: ReportEvidence
     providers: tuple[ProviderInventory, ...]
     releases: tuple[ReleasedLabel, ...]
+
+    def unsighted(self) -> tuple[str, ...]:
+        """Name the verified providers whose key was not shown to see everything."""
+        return tuple(
+            p.name
+            for p in self.providers
+            if p.account is not None and not p.account.sees_every_instance
+        )

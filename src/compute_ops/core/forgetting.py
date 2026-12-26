@@ -14,8 +14,6 @@ instance is never swept away with it.
 
 from typing import TYPE_CHECKING
 
-from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
-
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -67,9 +65,12 @@ def kept_volume(unseen: UnseenInstance, command: str) -> str | None:
 
 
 def describe_unseen(
-    unseen: UnseenInstance, recorded: Sequence[str], command: str
+    unseen: UnseenInstance, recorded: Sequence[str], command: str, warning: str
 ) -> str:
-    """Return what forgetting an instance the provider never showed risks."""
+    """Return what forgetting an instance the provider never showed risks.
+
+    ``warning`` says what the API key may hide, or is empty.
+    """
     listing = "\n".join(f"  - {item}" for item in recorded)
     volume = kept_volume(unseen, command)
     linked = "" if volume is None else f"Linked {volume}.\n"
@@ -79,16 +80,16 @@ def describe_unseen(
         "the instance may still exist and be billing, and forgetting it lets new "
         f"rentals start.\nForgetting it removes:\n{listing}\n"
         "Its rental attempt, ID and label stay on record. Nothing is destroyed.\n"
-        f"{linked}{RESTRICTED_KEY_WARNING}"
-    )
+        f"{linked}{warning}"
+    ).rstrip()
 
 
-def describe(qualified: str, recorded: Sequence[str]) -> str:
+def describe(qualified: str, recorded: Sequence[str], warning: str) -> str:
     """Return what will be forgotten, and what forgetting means."""
     listing = "\n".join(f"  - {item}" for item in recorded)
     return (
         f"Forgetting {qualified} removes:\n{listing}\n"
         "reconcile stops reporting them; if a cache lived on such a volume, "
         "the next rental on that machine starts cold.\n"
-        f"{RESTRICTED_KEY_WARNING}"
-    )
+        f"{warning}"
+    ).rstrip()
