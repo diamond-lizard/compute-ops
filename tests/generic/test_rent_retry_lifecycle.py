@@ -9,7 +9,7 @@ from create_attempt_support import LOST
 from creation_support import status_of
 from readiness_fakes import INSTANCE, OTHER, VOLUME
 from rent_lifecycle_support import Fresh, Voices, rent_at
-from returned_listing_support import Listing
+from returned_listing_support import Listing, Volumes
 from settle_attempt_support import FakeLookup
 from test_rent_delivery import deleter
 
@@ -35,7 +35,8 @@ def lost_instance_site(parent: Path) -> Fresh:
 
 
 def sessions(site: Fresh) -> Resolver:
-    pair = Session(site.access, FakeLookup([CompleteNegative()]), Listing())
+    lookup = FakeLookup([CompleteNegative()])
+    pair = Session(site.access, lookup, Listing(), Volumes())
     return lambda _: pair
 
 

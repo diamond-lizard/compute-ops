@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.cli.damaged_record_text import RECOVERY_STOPPED
 from compute_ops.cli.restore_preview_text import charge_line
+from compute_ops.cli.restore_release_text import release_lines
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.recovery.preflight_charges import quote_charges
 from compute_ops.core.reports.report_markdown_costs import rate_text
@@ -40,6 +41,7 @@ def _named(found: Finding) -> str:
 
 def _finding(found: Finding) -> Iterator[str]:
     yield _named(found)
+    yield from release_lines(found)
     if found.may_take_effect:
         yield "  an earlier delete may still take effect"
     if found.size_gb is not None:

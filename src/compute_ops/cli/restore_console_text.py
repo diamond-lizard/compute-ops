@@ -13,29 +13,25 @@ if TYPE_CHECKING:
 _NAME = DEFAULT_TOOL_IDENTITY.command_name
 
 
-def _instance_creation(attempt_id: str | None) -> list[str]:
-    """Point at the console when the instance attempt's record cannot be read."""
+def _unread_creation(sought: str, attempt_id: str | None) -> list[str]:
+    """Point at the console when the attempt's own record cannot be read."""
     return [
         (
-            "Next: check the Vast console for an instance whose name or label ends "
+            f"Next: check the Vast console for {sought} whose name or label ends "
             f"in {attempt_id}; it may be billing."
         ),
         f"  {_NAME} cannot release this creation, because its record cannot be read.",
     ]
 
 
+def _instance_creation(attempt_id: str | None) -> list[str]:
+    """Point at the console when the instance attempt's record cannot be read."""
+    return _unread_creation("an instance", attempt_id)
+
+
 def _volume_creation(attempt_id: str | None) -> list[str]:
-    """Point at the console; no command releases a volume creation."""
-    return [
-        (
-            "Next: check the Vast console for a volume whose name or label ends in "
-            f"{attempt_id}; it may be billing."
-        ),
-        (
-            f"  {_NAME} cannot release an unresolved volume creation, because a "
-            "volume listing does not prove that nothing was created."
-        ),
-    ]
+    """Point at the console when the volume attempt's record cannot be read."""
+    return _unread_creation("a volume", attempt_id)
 
 
 def _unknown_creation(attempt_id: str | None) -> list[str]:

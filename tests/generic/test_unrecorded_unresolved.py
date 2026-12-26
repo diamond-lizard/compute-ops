@@ -42,7 +42,7 @@ def open_attempt(bound: Bound) -> tuple[str, str]:
 
 
 @pytest.mark.parametrize("stage", ["instance", "volume"])
-def test_an_unresolved_creation_is_named_once_and_only_instances_are_released(
+def test_an_unresolved_creation_is_named_once_with_its_release(
     tmp_path: Path, stage: str
 ) -> None:
     bound = interrupted(tmp_path, stage)
@@ -55,7 +55,9 @@ def test_an_unresolved_creation_is_named_once_and_only_instances_are_released(
     assert "unresolved" in found.detail
     assert "no current record" not in found.detail
     command = f"'compute-ops forget --rental-attempt {attempt}'"
-    assert (command in found.detail) is (stage == "instance")
+    assert found.detail.count(command) == 1
+    assert f"For the {stage} creation of attempt {attempt}" in found.detail
+    assert ("checked the listed volumes" in found.detail) is (stage == "volume")
 
 
 def test_an_acknowledged_delete_keeps_its_own_rule(tmp_path: Path) -> None:

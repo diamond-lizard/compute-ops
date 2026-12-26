@@ -4,11 +4,12 @@
 
 from typing import TYPE_CHECKING, Final
 
+from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.provider_observation import Inconclusive, Unlabelled
 
 if TYPE_CHECKING:
     from compute_ops.core.candidate_evidence import CandidateStands
-    from compute_ops.providers.base.identity import ResourceId, ResourceKind
+    from compute_ops.providers.base.identity import ResourceId
 
 _REASONS: Final = {
     Inconclusive.LABELS_UNAVAILABLE: "the listing reports resources without names",
@@ -53,7 +54,9 @@ class CandidateStandsError(Exception):
                 f". If it is not, `{dismiss}` at a terminal offers to dismiss it "
                 f"once the listing is complete"
             )
-        if stands.labelled or stands.contradicted:
+        # Renaming helps only where a listing is known to return the name.
+        volume = stands.kind is ResourceKind.VOLUME
+        if stands.labelled or stands.contradicted or volume:
             advice = ""
         super().__init__(
             f"Cannot release the attempt labelled {label}: {stands.describe()}"

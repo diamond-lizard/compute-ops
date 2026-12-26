@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-# Imported by rent preparation: how to release an unresolved instance creation.
-"""Only instance attempts are named; releasing a volume attempt is refused."""
+# Imported by rent preparation: how to release each unresolved creation.
+"""Every unresolved attempt is named, of an instance or of a volume."""
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.release_line import release_line
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
-from compute_ops.core.state.unrecorded_instances import unresolved_instances
+from compute_ops.core.state.unresolved_attempts import unresolved_creations
 
 if TYPE_CHECKING:
     from compute_ops.core.rent_report import Prior
@@ -18,11 +19,6 @@ def release_advice(access: StateAccess, prior: Prior) -> tuple[str, ...]:
     if not prior.recovery.unresolved:
         return ()
     with installation(access.root) as tree, snapshot(tree) as db:
-        attempts = unresolved_instances(db)
+        attempts = unresolved_creations(db)
     command = access.tool.command_name
-    return tuple(
-        f"For the instance creation of attempt {attempt}: '{command} forget "
-        f"--rental-attempt {attempt}' releases it once complete listings show "
-        "nothing with its label"
-        for attempt in attempts
-    )
+    return tuple(release_line(found, kind, command) for found, kind in attempts)

@@ -5,9 +5,11 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
+from compute_ops.core.release_line import release_line
 from compute_ops.core.reports.destroy_issues import ACKNOWLEDGED, awaited
 from compute_ops.core.reports.issues import Issue, IssueType
-from compute_ops.providers.base.identity import ResourceId
+from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core.state.attempts import Attempt
@@ -16,19 +18,22 @@ if TYPE_CHECKING:
 
 def creation(attempt: Attempt, stage: str) -> Issue:
     """Report a creation whose outcome is unknown, with its candidate if recorded."""
-    native = attempt.candidate_id
+    native, kind = attempt.candidate_id, attempt.quote.kind
+    look = f"look for a resource labelled {attempt.label} at the provider"
+    if kind is ResourceKind.VOLUME:
+        label = attempt.label
+        look = f"check your volumes at the provider, which may not show label {label},"
+    command = DEFAULT_TOOL_IDENTITY.command_name
+    release = release_line(attempt.attempt_id, kind, command)
     return Issue(
         IssueType.UNRESOLVED_CREATION,
         provider=attempt.provider,
-        kind=attempt.quote.kind,
+        kind=kind,
         ref=None if native is None else ResourceId(attempt.provider, native),
         attempt_id=attempt.attempt_id,
         operation_id=attempt.op_id,
         stage=stage,
-        action=(
-            f"Creation outcome unknown; look for a resource labelled "
-            f"{attempt.label} at the provider before renting again"
-        ),
+        action=f"Creation outcome unknown; {look} before renting again. {release}",
     )
 
 

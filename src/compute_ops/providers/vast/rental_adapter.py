@@ -9,7 +9,6 @@ from compute_ops.core.rent import rent
 from compute_ops.core.rent_delivery_types import DeliveryPorts
 from compute_ops.core.rent_types import Preflight, RentPorts
 from compute_ops.core.rental_recovery_ports import Adapter, Ports
-from compute_ops.core.settlement_session import Session
 from compute_ops.providers.vast.create_attempt_lookup import VastAttemptLookup
 from compute_ops.providers.vast.creation_gate import require_instance_creation
 from compute_ops.providers.vast.destroy_resume import vast_resolver
@@ -18,7 +17,7 @@ from compute_ops.providers.vast.rental_adapter_readiness import Reach
 from compute_ops.providers.vast.rental_adapter_resolver import resolved
 from compute_ops.providers.vast.rental_adapter_runtime import PROVIDER, Runtime
 from compute_ops.providers.vast.report_inventory import report_inventory
-from compute_ops.providers.vast.settle_flow import VastLookup
+from compute_ops.providers.vast.settle_flow import vast_session
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -26,6 +25,7 @@ if TYPE_CHECKING:
 
     from compute_ops.core.command_runner import CommandRunner
     from compute_ops.core.rent_types import Askers, RentRequest, RentResult
+    from compute_ops.core.settlement_session import Session
     from compute_ops.core.state.pin_files import Reader
     from compute_ops.core.state_access import StateAccess
     from compute_ops.core.waiting import Waiting
@@ -60,7 +60,7 @@ def rental_ports(
         return None if found is None else Adapter(found, lookup)
 
     listing = report_inventory(client, wiring.verify).list_instances
-    session = Session(bound, VastLookup(client), listing)
+    session = vast_session(client, bound, listing)
 
     def settle(provider: str) -> Session | None:
         return session if provider == PROVIDER else None

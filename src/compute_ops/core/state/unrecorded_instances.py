@@ -19,10 +19,6 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.identity import ResourceId
 
 _INSTANCE: Final = ResourceKind.INSTANCE
-_ALL_UNRESOLVED: Final = (
-    "SELECT attempt_id FROM attempt WHERE kind = 'instance' "
-    "AND status IN ('unconfirmed', 'unclear') ORDER BY created_at, attempt_id"
-)
 
 
 def complete(label: str | None, prefix: str) -> bool:
@@ -73,8 +69,3 @@ def unrecorded_instances(
 def was_restored(db: sqlite3.Connection) -> bool:
     """Say whether this state was ever restored from a backup."""
     return db.execute("SELECT 1 FROM restoration LIMIT 1").fetchone() is not None
-
-
-def unresolved_instances(db: sqlite3.Connection) -> tuple[str, ...]:
-    """Name each instance attempt which ``forget --rental-attempt`` could release."""
-    return tuple(str(row[0]) for row in db.execute(_ALL_UNRESOLVED))

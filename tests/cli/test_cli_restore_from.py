@@ -81,7 +81,7 @@ def test_lost_unresolved_create_is_refused_with_its_settlement(
     assert local_evidence(machine.root).observed == before
 
 
-def test_lost_unresolved_volume_create_is_refused_without_a_release(
+def test_lost_unresolved_volume_create_is_refused_with_its_settlement(
     tmp_path: Path,
 ) -> None:
     with running(bind(tmp_path), FRESH) as execution:
@@ -92,7 +92,6 @@ def test_lost_unresolved_volume_create_is_refused_without_a_release(
     result = machine.run("--from", str(plain_backup(tmp_path)))
     assert (result.exit_code, machine.asked) == (1, 0)
     assert sent.label in result.stderr
-    assert f"volume whose name or label ends in {sent.attempt_id}" in result.stderr
-    assert "cannot release an unresolved volume creation" in result.stderr
-    assert "forget --rental-attempt" not in result.stderr
+    assert f"forget --rental-attempt {sent.attempt_id}" in result.stderr
+    assert "cannot release" not in result.stderr
     assert local_evidence(machine.root).observed == before
