@@ -28,7 +28,7 @@ new_volume_gb: CHANGE_ME
 mount_path: CHANGE_ME
 # Failed readiness triggers cleanup. An attachment has its own mount allowance
 # in addition to the startup allowance; neither is an overall rental deadline.
-readiness_timeout_seconds: 600
+readiness_timeout_seconds: 1200
 mount_timeout_seconds: 120
 charges_lookback_days: 30
 status_check_interval_seconds: 10

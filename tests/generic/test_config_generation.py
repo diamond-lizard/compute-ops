@@ -49,7 +49,7 @@ def test_independent_xdg_roots_preserve_custom_identity_and_absolute_state(
         "max_attempts": 6,
     }
     assert (data["readiness_timeout_seconds"], data["mount_timeout_seconds"]) == (
-        600,
+        1200,
         120,
     )
     assert (data["new_volume_gb"], data["mount_path"]) == ("CHANGE_ME", "CHANGE_ME")
