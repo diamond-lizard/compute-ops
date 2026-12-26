@@ -52,3 +52,38 @@ def test_advance_consent_rents_beside_it(
     assert rig.rent().status is Status.RENTED
     assert "vast:5 (label mine): current rate unknown" in capsys.readouterr().err
     assert len(rig.wire.sent("PUT")) == 1
+
+
+ODD_LABELS = pytest.mark.parametrize(
+    "label", [7, [], {}, "", None], ids=["number", "list", "object", "empty", "null"]
+)
+NO_LABEL = "vast:5 (no label): current rate unknown"
+
+
+@ODD_LABELS
+def test_one_without_a_usable_label_is_shown_and_rents_beside_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], label: object
+) -> None:
+    rig = Rig(tmp_path)
+    listed_at(FOREIGN | {"label": label}, rig)
+    assert rig.rent().status is Status.RENTED
+    assert NO_LABEL in capsys.readouterr().err
+    assert len(rig.wire.sent("PUT")) == 1
+
+
+@ODD_LABELS
+def test_one_without_a_usable_label_appearing_after_consent_stops(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], label: object
+) -> None:
+    rig, asked = Rig(tmp_path), list[Rig]()
+
+    def consented(seen: Rig) -> None:
+        asked.append(seen)
+        listed_at(FOREIGN | {"label": label}, seen)
+
+    result = rig.rent(change=consented)
+    assert result.status is Status.STALE
+    assert "now also shows vast:5 without a local record" in result.detail
+    assert "vast:5" not in capsys.readouterr().err
+    assert len(asked) == 1
+    assert rig.wire.sent("PUT") == []
