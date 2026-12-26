@@ -15,6 +15,7 @@ from compute_ops.core.reports.issues import Issue, IssueType
 from compute_ops.core.reports.report_types import ForeignRows, ProviderProblem
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.base.provider_failures import FailureCause
+from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 
 
 def test_issue_command_is_a_code_span_and_advice_stays_on_one_line() -> None:
@@ -32,6 +33,8 @@ def test_issue_command_is_a_code_span_and_advice_stays_on_one_line() -> None:
     at = lines.index("  - Advice for the operator.")
     assert lines[at + 1].startswith("  - ")
     assert lines[at + 1].endswith(f" `` {join(argv)} ``")
+    assert lines[at + 2] == f"  - {RESTRICTED_KEY_WARNING}"
+    assert text.count(RESTRICTED_KEY_WARNING) == 1
     assert "forget" not in lines[at]
     assert "  - Check\\nthis" in text.splitlines()
     assert "## Attention" not in markdown(report())

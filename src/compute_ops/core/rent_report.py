@@ -3,23 +3,16 @@
 """Reports come from typed evidence only and grant no authority to anything."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from compute_ops.core.rental_repair_pin import PinRepair
 from compute_ops.core.rental_resource_report import qualified
-from compute_ops.core.rental_selection_summary import describe
 
 if TYPE_CHECKING:
     from compute_ops.core.destroy_resume_results import Result
     from compute_ops.core.rent_delivery_types import Delivery
     from compute_ops.core.rental_cleanup_report import CleanupResult
     from compute_ops.core.rental_recovery_report import Handled, Recovery
-    from compute_ops.core.rental_selection_types import PreparedRental
-
-CLEANUP: Final = (
-    "Cleanup: a failed rental may destroy its instance and new volume, never an "
-    "existing one; what is not confirmed gone can still bill"
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,12 +73,6 @@ def blockers(prior: Prior) -> list[str]:
     if recovery.unresolved:
         found.append("An earlier creation is unresolved and may bill; resolve it first")
     return found
-
-
-def preview_text(prepared: PreparedRental, prior: Prior, *notes: str) -> str:
-    """Show the exact terms, cleanup warning, earlier work and other warnings."""
-    lines = ["About to rent:", *(f"  {line}" for line in describe(prepared))]
-    return "\n".join([*lines, f"  {CLEANUP}", *prior_lines(prior), *notes])
 
 
 def failure_text(delivery: Delivery) -> str:

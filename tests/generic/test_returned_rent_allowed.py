@@ -16,8 +16,9 @@ from returned_listing_support import showing
 from returned_scene_support import deleted_record, scene_for
 
 from compute_ops.core.rent_preview import Preview
-from compute_ops.core.rent_report import preview_text
+from compute_ops.core.rent_preview_text import preview_text
 from compute_ops.core.rent_types import RentResult, Status
+from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 
 pytest_plugins = ("installed_fixtures",)
 
@@ -68,4 +69,6 @@ def test_unlabelled_neighbours_of_a_release_are_shown_and_do_not_block(
     assert "vast:5 (no label)" in note
     assert "vast:6 (label x)" in note
     assert "billing for a released rental attempt" in note
-    assert note in preview_text(found.prepared, found.prior, *found.notes)
+    shown = preview_text(found.prepared, found.prior, *found.notes)
+    assert note in shown
+    assert shown.splitlines()[-1].strip() == RESTRICTED_KEY_WARNING
