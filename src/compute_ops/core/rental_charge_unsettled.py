@@ -44,8 +44,9 @@ def _judged(root: Path, item: Seen, resolve: Resolver) -> Seen:
         if not _label_listed(root, fact, resolve):
             return replace(item, fact=replace(fact, obligation=Obligation.RESUME))
         return item
+    # An unseen instance is settled before the assessment, which says so; never here.
     if item.presence is not Presence.ABSENT or absence_settles(
-        root, fact.identity, fact.kind
+        root, fact.identity, fact.kind, sighted=False
     ):
         return item
     return replace(item, presence=Presence.UNKNOWN)

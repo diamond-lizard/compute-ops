@@ -88,9 +88,9 @@ def destroy(
     Running work informs the answer and never overrides it. Advance consent is
     refused while a recovery is pending. An unlisted target raises
     ``TargetGoneError``; an instance never shown is sent to and raises
-    ``UnseenPendingError``; an unconfirmed acknowledged delete raises
-    ``AcknowledgedError``. Return True, having sent nothing, where the instance
-    of an earlier acknowledged delete is already gone.
+    ``UnseenPendingError`` while it stays pending; an unconfirmed acknowledged
+    delete raises ``AcknowledgedError``. Return True, having sent nothing, where
+    the instance of an earlier acknowledged delete is already gone.
     """
     access = session.state
     preview = _preview(session, access, target, policy.running_work)

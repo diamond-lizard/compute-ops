@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.destroy_recovery_preview import read_progress
 from compute_ops.core.preview_record import Recorded
+from compute_ops.core.state.awaited_absence import awaits_absence
 from compute_ops.core.state.bindings import require_proof, verify_account
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
@@ -18,7 +19,6 @@ from compute_ops.core.state.slot_agreement import require_matching_record
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.core.state.term_reads import accepted_terms
 from compute_ops.core.state.transactions import stamp
-from compute_ops.core.state.unlisted_sends import awaits_absence
 from compute_ops.core.state.unseen_instances import concerning
 from compute_ops.core.state.volume_links import attached_records
 from compute_ops.providers.base.identity import ResourceId, ResourceKind

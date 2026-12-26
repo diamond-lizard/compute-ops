@@ -13,7 +13,7 @@ from compute_ops.core.state.delete_resolution import observe_absence, settle_tar
 from compute_ops.core.state.delete_tries import authorized_delete, finish_failed_try
 from compute_ops.core.state.deletion_types import DeleteOutcome, Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
-from compute_ops.core.state.send_first import note_listed, sends_first
+from compute_ops.core.state.send_first import holds_absence, note_listed
 from compute_ops.core.state.unseen_settlement import verdict
 from compute_ops.core.state.values import checked_integer
 
@@ -89,7 +89,8 @@ def reconcile_delete(
     intent.require_pending()
     intent.check_target(check)
     note_listed(db, check, at)
-    held = sends_first(db, check.identity, check.kind)
+    sighted = proof.sees_every_instance
+    held = holds_absence(db, check.identity, check.kind, sighted=sighted)
     if check.presence is Presence.ABSENT and not held:
         observe_absence(scope, proof, check, at)
     elif check.presence is not Presence.UNKNOWN and intent.in_flight:

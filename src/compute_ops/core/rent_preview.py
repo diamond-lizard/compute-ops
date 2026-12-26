@@ -12,7 +12,8 @@ from compute_ops.core.rent_returned import check_returned
 from compute_ops.core.rent_stop import refused, with_prior
 from compute_ops.core.rent_terms import agreed_terms
 from compute_ops.core.rent_types import RentResult, Status
-from compute_ops.core.rent_unseen import look_for_unseen, pending_unseen, unseen_stops
+from compute_ops.core.rent_unseen import look_for_unseen
+from compute_ops.core.rent_unseen_stops import pending_unseen, seen_since, unseen_stops
 from compute_ops.core.rental_recovery import recover_rentals
 from compute_ops.core.rental_selection import begin
 from compute_ops.core.rental_selection_key import verified_account
@@ -68,18 +69,23 @@ def prepare(
     before any recovery; a missing key or quote never blocks that cleanup.
     Settling a vanished target moves the local stamp, so the terms are
     rechecked until they agree. A later refusal is blocked with that work.
-    Unseen instances are looked for first; any pending or just seen one stops
-    the rental after the earlier work. So does any listed instance which state
-    recorded as gone or let go of, or a listing which cannot show that; these
-    are named beside whatever else blocks the run.
+    Unseen instances are looked for first, and an acknowledged delete whose
+    instance is unlisted is settled, before the earlier work can delete its
+    volume. After that work, a failure to remove a settled one's pin stops the
+    rental, as do instances still pending or just seen, any listed instance
+    which state recorded as gone or let go of, and a listing which cannot show
+    that; all of these are named beside whatever else blocks the run.
     """
     begin(access.root)
     check, name = ports.selection.check_access, ports.selection.name
     proof = verified_account(access.root, check, name)
-    unseen = look_for_unseen(owner, access, ports.resolve)
+    shown = ports.recovery.progress
+    looked = look_for_unseen(owner, access, ports.resolve, shown)
     prior = earlier(owner, access, ports)
-    stops = unseen_stops(unseen, pending_unseen(owner.root), access.tool)
-    found = [*blockers(prior), *release_advice(access, prior), *stops]
+    failed = [] if looked.failed is None else [str(looked.failed)]
+    seen = seen_since(owner.root, looked.before)
+    stops = unseen_stops(seen, pending_unseen(owner.root), access.tool)
+    found = [*failed, *blockers(prior), *release_advice(access, prior), *stops]
     try:
         returned = check_returned(access, ports.listing, proof)
         if found := [*found, *returned.stops]:

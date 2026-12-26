@@ -13,6 +13,12 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.identity import ResourceId
 
 
+def has_sighting(db: sqlite3.Connection, attempt_id: str) -> bool:
+    """Say whether a provider read has returned this attempt's instance."""
+    query = "SELECT 1 FROM instance_sighting WHERE attempt_id = ?"
+    return db.execute(query, (attempt_id,)).fetchone() is not None
+
+
 def record_sighting(
     db: sqlite3.Connection, identity: ResourceId, kind: ResourceKind, at: int
 ) -> None:

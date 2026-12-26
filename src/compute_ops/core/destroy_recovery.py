@@ -80,8 +80,9 @@ def start(
     if pending is not None:
         resume(owner, choice, pending.op_id)
         target = tries.target
+        sighted = tries.proof.sees_every_instance
         sends = check.presence is Presence.LIVE or not absence_settles(
-            owner.root, target.identity, target.kind
+            owner.root, target.identity, target.kind, sighted=sighted
         )
         if recovering and sends:
             return renewed(tries, pending, check)

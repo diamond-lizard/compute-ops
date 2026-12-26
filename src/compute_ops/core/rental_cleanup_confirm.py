@@ -14,18 +14,19 @@ from compute_ops.core.state import operation_effects as effects
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.installation import installation
-from compute_ops.core.state.operation_handoff import settle
 from compute_ops.core.state.unseen_instances import unseen_instance
+from compute_ops.core.unseen_settled import note_shown, settle_saying
 
 if TYPE_CHECKING:
     from compute_ops.core.state.deletion_types import DeleteBudget
     from compute_ops.core.state.deletions import Deletion
     from compute_ops.core.state.operation_write import Decision
+    from compute_ops.core.state.unseen_instances import UnseenInstance
 
 
-def _unseen(c: look.Cleaner, target: Target) -> bool:
+def _unseen(c: look.Cleaner, target: Target) -> UnseenInstance | None:
     with installation(c.run.owner.root) as tree, snapshot(tree) as db:
-        return unseen_instance(db, target.identity, target.kind) is not None
+        return unseen_instance(db, target.identity, target.kind)
 
 
 def send(
@@ -50,19 +51,28 @@ def _confirm(
     """Read the listing within the recorded budget; send nothing more.
 
     Absent: settle as deleted and keep the rental's lock for its volume. Else
-    mark it stopped, which keeps the volume. An unseen one is not read: absence never
-    settles it.
+    mark it stopped, which keeps the volume. An unseen one is read only where a
+    listing without it could settle it: its record fits, and the keys which read
+    and settle both see every instance. A read which shows it records that;
+    still unseen and not absent, it is left pending for the report to name.
     """
-    if _unseen(c, target):
+    sighted = c.resolved.proof.sees_every_instance and c.run.proof.sees_every_instance
+    if (hidden := _unseen(c, target)) and (hidden.misfit or not sighted):
         return
 
     def read() -> Presence:
-        return out.presence(c, target, listed=True).presence
+        seen = out.presence(c, target, listed=True).presence
+        if seen is Presence.LIVE and _unseen(c, target):
+            note_shown(c.run.owner, c.run.proof, target.identity, c.run.clock())
+        return seen
 
     shown = listed_until_gone(target, read, budget, c.sleep, c.run.progress)
     if shown.seen is Presence.ABSENT:
         gone = effects.Absence(TargetCheck(target.identity, target.kind, shown.seen))
-        settle(c.run.owner, look.decide(c.run), gone, continue_cleanup=True)
+        decision, progress = look.decide(c.run), c.run.progress
+        settle_saying(c.run.owner, decision, gone, progress, continue_cleanup=True)
+        return
+    if _unseen(c, target):
         return
     live = shown.seen is Presence.LIVE
     status = Status.ACKNOWLEDGED if live else Status.UNKNOWN

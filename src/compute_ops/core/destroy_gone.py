@@ -9,6 +9,7 @@ from compute_ops.core.destroy_binding import CHANGED
 from compute_ops.core.key_sight import require_sight_kept
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.unseen_texts import pending
 
 if TYPE_CHECKING:
     from compute_ops.core.deletion_port import Target
@@ -49,17 +50,7 @@ class UnseenPendingError(Exception):
         """Say what was sent and what may still be billing."""
         self.unseen = unseen
         self.acknowledged = acknowledged
-        sent = (
-            "the delete was acknowledged"
-            if acknowledged
-            else "the deletion is not confirmed"
-        )
-        super().__init__(
-            f"{sent}, but the provider has never shown {unseen}, so it stays "
-            "pending: it may still exist and be billing, and no new rental is "
-            "allowed until it is seen or deliberately forgotten. Check the "
-            "provider's console"
-        )
+        super().__init__(pending(unseen, acknowledged=acknowledged))
 
 
 def known(target: Target, presence: Presence) -> TargetCheck:

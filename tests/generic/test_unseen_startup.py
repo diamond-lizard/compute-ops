@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 import pytest
-from sighting_support import seen_ids, unseen
+from sighting_support import seen_ids
 from vast_rental_adapter_support import Rig
 from vast_rental_wire_support import NEW, Wire, answer
 
@@ -77,21 +77,3 @@ def test_a_seen_instance_omitted_by_both_reads_fails(tmp_path: Path, read: int) 
     assert done is not None
     assert done.status is Status.FAILED
     assert len(rig.wire.sent("DELETE")) == 1
-
-
-def test_a_never_shown_instance_blocks_until_a_later_run_sees_it(
-    tmp_path: Path,
-) -> None:
-    wire = Hiding(range(10**6), listed=False)
-    rig = Rig(tmp_path, wire=wire)
-    assert rig.rent().status is Rented.FOLLOW_UP
-    assert (len(wire.sent("DELETE")), unseen(rig.access.root)) == (1, [str(NEW)])
-    refused = rig.rent()
-    assert refused.status is Rented.BLOCKED
-    assert f"instance vast:{NEW}" in refused.detail
-    assert "/hour" in refused.detail
-    wire.misses, wire.listed = (), True
-    first = rig.rent()
-    assert first.status is Rented.BLOCKED
-    assert "for the first time" in first.detail
-    assert (len(wire.sent("PUT")), seen_ids(rig.access.root)) == (1, [str(NEW)])

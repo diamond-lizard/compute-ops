@@ -78,11 +78,12 @@ An instance created from this state is *unseen* until a read of the account, mad
 
 A read that returns the instance records it as seen: startup, the check before a rental, `destroy-instance` on a listed instance, `record-host-key`, and `adopt --instance`. `status` and `reconcile` record nothing.
 
-While an instance is unseen, nothing Vast reports settles it: not a missing read, a listing without it, a not-found reply or an acknowledged delete. No time limit ends this.
+Only one thing Vast reports settles an unseen instance: it acknowledged the delete, and a complete list read afterwards does not have the instance. The tool then takes it to be deleted, says once that it never appeared, and allows new rentals. The list counts only if the API key is shown to see every instance, because a restricted key may be the reason the instance never appeared. A missing read, a list without the instance, a not-found reply or an acknowledged delete is not enough alone. No time limit ends this.
 
 - **Rentals are refused.** The message names the instance, its label and accepted hourly rate. Neither `--yes` nor acknowledging charges changes this. A rental that sees the instance for the first time records it, handles the earlier rental and stops without renting.
 - **Startup keeps looking.** An instance that is not visible yet is looked for until the readiness deadline. An instance already seen fails the rental only if a complete listing omits it too.
-- **Its delete is still sent.** A failed rental, and `destroy-instance` after its usual confirmation, send the delete although Vast does not list the instance. Tries are limited as usual; an acknowledgement ends them. The instance stays pending, and the rental's new volume is kept. If Vast cannot be read, nothing is sent. If it is seen later, the acknowledged delete is treated [like any other](#deleting-an-instance).
+- **Its delete is still sent.** A failed rental, and `destroy-instance` after its usual confirmation, send the delete although Vast does not list the instance. Tries are limited as usual; an acknowledgement ends them. The list is then read as for [any acknowledged delete](#deleting-an-instance). If the instance is absent, it counts as deleted, and a failed rental then deletes the new volume it created. After `destroy-instance`, that volume is deleted by the next `rent-instance`, without another question. After a restore nothing deletes it automatically: it bills until you run `destroy-volume`. A volume you already had is never deleted this way. If the delete was not acknowledged, the list cannot be read completely or the key is not shown to see every instance, the instance stays pending and the new volume is kept. If Vast cannot be read, nothing is sent.
+- **An acknowledged one is checked again.** With a key that is shown to see every instance, the check before a rental and `destroy-instance` read the list again, and settle an instance that is still absent without sending another delete. With any other key it stays pending, and agreeing to `destroy-instance` sends another delete.
 - **Its own volume is kept.** `destroy-volume` refuses the new volume of a rental while that rental's instance is pending, also after a restore. It warns before its question if any other volume, or one left by a forgotten instance, was attached to an instance that was never seen.
 - **`status` and `reconcile`** name an unlisted unseen instance as never shown and possibly billing, not as a stale record.
 
@@ -90,7 +91,7 @@ A failed rental's instance that was seen and is no longer visible also gets a de
 
 ### Forgetting an unseen instance
 
-`forget --instance` is the only other way to end the pending state. Check the Vast console first: forgetting does not prove the instance is gone, and it may still be billing.
+If the instance is neither seen nor settled by an acknowledged delete, only `forget --instance` ends the pending state. Check the Vast console first: forgetting does not prove the instance is gone, and it may still be billing.
 
 It needs an answer at a terminal and a complete listing without the instance, both before the question and after it. It removes the local record and host key and lets new rentals start. The rental attempt, instance ID and label stay on record, and a restore is refused if the backup does not hold them (see [Restoring](#restoring)). No volume is deleted, and automatic cleanup of that rental ends. For a volume the rental created, the command to delete it is shown; a volume you already had is only named.
 

@@ -19,7 +19,8 @@ from report_issue_support import issues_for, seen_instance
 from sighting_support import unseen
 from state_support import ACCOUNT
 from test_rent_delivery import go
-from test_unseen_cleanup import Hidden, never_ready
+from test_unseen_cleanup import never_ready
+from unseen_deleted_support import Blind
 
 from compute_ops.core.rent_unseen import look_for_unseen
 from compute_ops.core.rental_charge_choice import describe
@@ -72,8 +73,8 @@ def test_an_older_acknowledgement_still_counts_when_absent(tmp_path: Path) -> No
     assert absent.stage == "delete_acknowledged"
 
 
-def test_an_unseen_acknowledged_instance_waits_to_be_seen(tmp_path: Path) -> None:
-    port = Hidden([Presence.ABSENT], [ACK])
+def test_an_unconfirmed_unseen_acknowledgement_waits(tmp_path: Path) -> None:
+    port = Blind([Presence.ABSENT], [ACK])
     place = Site(parent=tmp_path, port=port)
     ports = replace(ports_of(place), target=never_ready(sighted=False))
     go(place, plan_of(place), ports)

@@ -51,18 +51,16 @@ def interrupted(tmp_path: Path, *, sighted: bool) -> Site:
     return place
 
 
-@pytest.mark.parametrize(
-    ("sighted", "sends"), [(True, [MACHINE, DISK]), (False, [MACHINE])]
-)
+@pytest.mark.parametrize("sighted", [True, False])
 def test_a_resumed_cleanup_sends_the_delete_that_never_left(
-    tmp_path: Path, sends: list[tuple[str, str]], *, sighted: bool
+    tmp_path: Path, *, sighted: bool
 ) -> None:
     place = interrupted(tmp_path, sighted=sighted)
     port = Hidden([Presence.ABSENT], [Sent(Reply.DELETED)] * 2)
     with resumed(place.bound) as run:
         cleanup_rental(run, place.lookup, Resolved(port, place.bound.account), nap)
-    assert port.sends == sends
-    assert unseen(place.access.root) == ([] if sighted else ["4242"])
+    assert port.sends == [MACHINE, DISK]
+    assert unseen(place.access.root) == []
 
 
 def test_the_charge_assessment_leaves_an_unsent_delete_open(tmp_path: Path) -> None:

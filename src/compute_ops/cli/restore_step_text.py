@@ -28,6 +28,11 @@ def _instance_step(target: str | None) -> list[str]:
             f"the record with {_NAME} forget --instance {target}, which does not "
             "prove that the instance is gone."
         ),
+        (
+            f"  One never shown also leaves that state when {_NAME} destroy-instance "
+            f"{target} is acknowledged and a key that sees every instance gets a "
+            "complete list without it."
+        ),
     ]
 
 

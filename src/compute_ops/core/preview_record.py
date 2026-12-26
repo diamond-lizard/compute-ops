@@ -53,6 +53,16 @@ class Recorded:
         return self.label, self.quote, self.progress, seen
 
     @property
+    def absence_closes(self) -> bool:
+        """Return whether a listing without the instance settles its acknowledgement.
+
+        For one never shown the key must see every instance and its record fit.
+        """
+        sighted = self.sees_every_instance
+        fits = all(sighted and not item.misfit for item in self.unseen)
+        return self.acknowledged and fits
+
+    @property
     def pending_deletion(self) -> bool:
         """Return whether a deletion is pending for the exact target."""
         return self.progress is not None

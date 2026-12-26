@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 import rental_charge_support as rc
-from acknowledged_support import ABSENT, ACK, LIVE, acknowledging
+from acknowledged_support import ABSENT, ACK, LIVE, UNKNOWN, acknowledging
 from destroy_answers import EMPTY, GONE
 from destroy_ledger import deletions, recorded
 from destroy_records import instance
@@ -52,7 +52,7 @@ def test_an_unseen_acknowledgement_is_settled_after_a_sighting(
     place = installed_site
     instance(place, unseen=True)
     preview = replace(shown(place), unlisted=True)
-    hidden = KindPort([ABSENT], [ACK])
+    hidden = KindPort([ABSENT, ABSENT, UNKNOWN], [ACK])
     with pytest.raises(UnseenPendingError):
         destroy(hidden, place.access, at(), preview, place.plan())
     seen = KindPort([LIVE])

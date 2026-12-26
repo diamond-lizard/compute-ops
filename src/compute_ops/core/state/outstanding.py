@@ -5,10 +5,10 @@
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
+from compute_ops.core.state.awaited_absence import awaits_absence
 from compute_ops.core.state.cleanup_state import Cleanup, cleanup_state
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
-from compute_ops.core.state.unlisted_sends import awaits_absence
 from compute_ops.core.state.volume_owner import made_for, unrecorded_acknowledged
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 

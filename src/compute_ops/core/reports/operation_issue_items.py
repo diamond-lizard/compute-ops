@@ -50,7 +50,9 @@ def destruction(item: Deletion, stage: str, *, unseen: bool = False) -> Issue:
         if unseen:
             settles = (
                 "has never shown the instance, so it stays pending until it is "
-                "seen or deliberately forgotten"
+                "seen, forgotten, or the next rental or destroy-instance reads a "
+                "complete list without it, with a key that sees every instance "
+                "(a report settles nothing)"
             )
         action = (
             f"The provider acknowledged deleting {name}, but {settles}; it may "

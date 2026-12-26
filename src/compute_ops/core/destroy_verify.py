@@ -2,14 +2,18 @@
 # Imported after an acknowledged instance delete: only a listing can settle it.
 """Read the complete listing within the recorded budget; never send again."""
 
-from functools import partial
 from typing import TYPE_CHECKING
 
+from compute_ops.core.destroy_gone import UnseenPendingError
 from compute_ops.core.destroy_resume_results import Status, destroy_command, what
 from compute_ops.core.listed_wait import listed_until_gone
-from compute_ops.core.state.deletion_types import Presence, TargetCheck
-from compute_ops.core.state.operation_effects import Absence
-from compute_ops.core.state.operation_handoff import settle
+from compute_ops.core.state.deletion_types import (
+    DeleteOutcome,
+    Presence,
+    TargetCheck,
+)
+from compute_ops.core.state.operation_effects import Absence, Recheck
+from compute_ops.core.unseen_settled import note_shown, settle_saying
 
 if TYPE_CHECKING:
     from compute_ops.core.deletion_port import Target
@@ -50,12 +54,32 @@ class AcknowledgedError(Exception):
         super().__init__(unconfirmed(target, found, command))
 
 
+def close_vanished(tries: Tries, intent: Deletion, check: TargetCheck) -> bool:
+    """Settle a target found absent; say whether as deleted, not merely gone."""
+    effect = Recheck(intent.delete_id, check)
+    settle_saying(tries.owner, tries.decision(), effect, tries.progress)
+    return tries.fresh(intent.delete_id).outcome is DeleteOutcome.DELETED
+
+
 def confirm_gone(tries: Tries, intent: Deletion) -> None:
-    """Settle an acknowledged instance as deleted once a listing omits it."""
+    """Settle an acknowledged instance as deleted once a listing omits it.
+
+    A read which shows a never shown one records that. Still never shown and
+    not found absent, it stays pending, as ``UnseenPendingError`` says.
+    """
     target = tries.target
-    read = partial(tries.port.observe, target, inventory=True)
+
+    def read() -> Presence:
+        seen = tries.port.observe(target, inventory=True)
+        if seen is Presence.LIVE and tries.unseen():
+            at = tries.access.clock()
+            note_shown(tries.owner, tries.proof, target.identity, at)
+        return seen
+
     found = listed_until_gone(target, read, intent.budget, tries.sleep, tries.progress)
     if found.seen is not Presence.ABSENT:
+        if hidden := tries.unseen():
+            raise UnseenPendingError(hidden, acknowledged=True)
         raise AcknowledgedError(target, found, tries.access.tool.command_name)
     gone = TargetCheck(target.identity, target.kind, found.seen)
-    settle(tries.owner, tries.decision(), Absence(gone))
+    settle_saying(tries.owner, tries.decision(), Absence(gone), tries.progress)

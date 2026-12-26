@@ -15,11 +15,11 @@ from compute_ops.cli.resource_action_destroy_report import (
 from compute_ops.cli.resource_action_run import loaded, opened, reported, settings
 from compute_ops.config.operation_fields import cleanup_budget
 from compute_ops.config.state_selection import StateOperation
+from compute_ops.core.state.awaited_absence import awaits_absence
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.deletions import pending_for
 from compute_ops.core.state.installation import installation
-from compute_ops.core.state.unlisted_sends import awaits_absence
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.lifecycle import DeleteBudget, DestroyPolicy
 from compute_ops.types import ResourceId, ResourceKind, Target

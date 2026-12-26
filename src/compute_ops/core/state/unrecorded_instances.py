@@ -5,10 +5,10 @@
 from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.state.adoption_unresolved import require_complete_label
+from compute_ops.core.state.awaited_absence import awaits_absence
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.resources import recorded
 from compute_ops.core.state.schema import StateError
-from compute_ops.core.state.unlisted_sends import awaits_absence
 from compute_ops.core.state.unresolved_links import unresolved_for
 from compute_ops.providers.base.identity import ResourceKind
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # Imported wherever a delete may go to an instance that no listing shows.
-"""A delete goes out before absence may settle; unseen, absence never settles."""
+"""A delete goes out before absence may settle; unseen, it must be acknowledged."""
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.state.awaited_absence import settles_unseen
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.installation import installation
@@ -49,10 +50,26 @@ def sends_first(
     return db.execute(_OWED, key).fetchone() is not None
 
 
-def absence_settles(root: Path, identity: ResourceId, kind: ResourceKind) -> bool:
+def holds_absence(
+    db: sqlite3.Connection, identity: ResourceId, kind: ResourceKind, *, sighted: bool
+) -> bool:
+    """Say whether a listing without this target may not close it yet.
+
+    As ``sends_first``, except that it closes a never shown instance whose delete
+    was acknowledged, where ``sighted`` says the key sees every instance.
+    """
+    if not sends_first(db, identity, kind):
+        return False
+    unseen = unseen_instance(db, identity, kind)
+    return unseen is None or not settles_unseen(db, unseen, sighted=sighted)
+
+
+def absence_settles(
+    root: Path, identity: ResourceId, kind: ResourceKind, *, sighted: bool
+) -> bool:
     """Say whether a listing without this target may close it."""
     with installation(root) as tree, snapshot(tree) as db:
-        return not sends_first(db, identity, kind)
+        return not holds_absence(db, identity, kind, sighted=sighted)
 
 
 def note_listed(db: sqlite3.Connection, check: TargetCheck | None, at: int) -> None:
