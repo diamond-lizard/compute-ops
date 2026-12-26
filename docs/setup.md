@@ -101,7 +101,7 @@ disk_gb: 64
 image: your-registry/your-image:tag
 new_volume_gb: 100
 mount_path: /workspace
-readiness_timeout_seconds: 600
+readiness_timeout_seconds: 1200
 mount_timeout_seconds: 120
 charges_lookback_days: 30
 status_check_interval_seconds: 10
