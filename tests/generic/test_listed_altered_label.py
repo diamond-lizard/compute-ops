@@ -62,10 +62,16 @@ def test_the_release_question_and_the_next_preview_show_it(
     assert line in out.getvalue().split("cleanup found no vast")[0]
 
 
-def test_without_a_label_nothing_is_released_or_rented_again(tmp_path: Path) -> None:
-    wire, out, operator = Altered(lambda _: None), io.StringIO(), Operator()
+@pytest.mark.parametrize(
+    "label", [None, 7, [], {}, ""], ids=["null", "number", "list", "object", "empty"]
+)
+def test_without_a_label_nothing_is_released_or_rented_again(
+    tmp_path: Path, label: object
+) -> None:
+    wire, out, operator = Altered(lambda _: label), io.StringIO(), Operator()
     rig = Rig(tmp_path, wire=wire)
     assert rented(rig, "retry", out).status is Status.FOLLOW_UP
+    assert wire.label() == label
     assert "cleanup found no vast" not in out.getvalue()
     with pytest.raises(UnverifiedAbsenceError, match=f"vast:{NEW}"):
         forget(rig, operator)

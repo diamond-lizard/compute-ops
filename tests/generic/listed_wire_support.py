@@ -33,7 +33,7 @@ PRICE = 0.42
 class Altered(Wire):
     """The create lands under another label and its reply is lost."""
 
-    def __init__(self, alter: Callable[[str], str | None]) -> None:
+    def __init__(self, alter: Callable[[str], object]) -> None:
         """Alter the label of whatever the one create makes."""
         super().__init__()
         self.alter = alter
