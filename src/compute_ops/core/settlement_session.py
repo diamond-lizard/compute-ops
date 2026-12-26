@@ -14,11 +14,11 @@ from compute_ops.core.state.bindings import verify_account
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from compute_ops.core.listed_volumes import VolumeListing
     from compute_ops.core.listed_without_record import Unrecorded
     from compute_ops.core.reports.inventory_types import InstanceListing
     from compute_ops.core.settlement_lookup import Lookup
@@ -31,11 +31,12 @@ _UNREAD: Final = "The instance listing could not be read completely"
 
 @dataclass(frozen=True, slots=True)
 class Session:
-    """A read-only lookup and listing paired with the access that verifies them."""
+    """A read-only lookup and listings paired with the access that verifies them."""
 
     access: StateAccess
     lookup: Lookup
     listing: InstanceListing
+    volumes: VolumeListing
 
 
 type Resolver = Callable[[str], Session | None]
@@ -64,15 +65,11 @@ def read_unrecorded(session: Session, proof: VerifiedAccount) -> Unrecorded | No
         return listed_without_record(db, proof.provider, found.rows)
 
 
-def listed_for_release(
-    session: Session, proof: VerifiedAccount, kind: ResourceKind
-) -> Unrecorded | None:
-    """Read what a release question must show; a volume release shows nothing.
+def listed_for_release(session: Session, proof: VerifiedAccount) -> Unrecorded:
+    """Read what an instance release question must show.
 
     Raises StateError if the listing cannot be read completely.
     """
-    if kind is not ResourceKind.INSTANCE:
-        return None
     if (found := read_unrecorded(session, proof)) is None:
         message = f"{_UNREAD}, so nothing was asked or released; run it again"
         raise StateError(message)

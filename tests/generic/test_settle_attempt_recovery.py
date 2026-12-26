@@ -8,7 +8,7 @@ import pytest
 from fake_waiting import FakeClock, instant_waiting
 from held_writer import held_by_child
 from installation_support import restore_copy
-from returned_listing_support import Listing
+from returned_listing_support import Listing, Volumes
 from settle_attempt_support import FakeLookup, Operator, access_to, pending, status
 from settle_run_support import run
 from state_fixtures import viewed
@@ -21,7 +21,6 @@ from compute_ops.core.state.locks import WriterBusyError
 from compute_ops.core.state.recovery import pending_recovery
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.snapshots import local_evidence
-from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.provider_observation import CompleteNegative
 from compute_ops.providers.base.verified_account import VerifiedAccount
 
@@ -60,7 +59,7 @@ def test_contention_is_bounded_and_leaves_the_attempt_unsettled(tmp_path: Path) 
     clock, lookup = FakeClock(), FakeLookup([NEGATIVE])
     waiting = instant_waiting(clock, timeout=25)
     request = Request(attempt.attempt_id, Operator().confirmation(), waiting)
-    session = Session(access, lookup, Listing())
+    session = Session(access, lookup, Listing(), Volumes())
     with held_by_child(bound.root), pytest.raises(WriterBusyError, match="settlement"):
         settle_attempt(access.root, lambda _: session, request)
     assert (clock.slept, len(lookup.calls)) == ([10, 10, 5], 1)
@@ -86,8 +85,8 @@ def test_a_restored_attempt_release_is_audited_and_recovery_stays_pending(
     restore_copy(bound.root, local_evidence(bound.root).observed)
     access, _ = access_to(bound)
     lookup = FakeLookup([NEGATIVE])
-    run(access, lookup, attempt.attempt_id, Operator().confirmation())
-    assert lookup.calls[0] == (ResourceKind.VOLUME, attempt.label)
+    reads = run(access, lookup, attempt.attempt_id, Operator().confirmation())
+    assert (lookup.calls, reads) == ([], 2)
     assert status(bound.root, attempt.attempt_id) is AttemptStatus.RELEASED
     with viewed(bound.root) as db:
         actions = db.execute("SELECT action, attempt_id, op_id FROM restoration_action")

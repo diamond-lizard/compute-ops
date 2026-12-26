@@ -9,7 +9,7 @@ from candidate_dismissal_support import FOREIGN
 from candidate_release_support import NONE, with_candidate
 from fake_waiting import FakeClock, instant_waiting
 from listed_wire_support import answered
-from returned_listing_support import FAILED, PARTIAL, Listing, showing
+from returned_listing_support import FAILED, PARTIAL, Listing, Volumes, showing
 from settle_attempt_support import FakeLookup, Operator, access_to, pending, status
 
 from compute_ops.core.settle_attempt import Request, settle_attempt
@@ -38,7 +38,7 @@ def release(
 ) -> str:
     """Settle the attempt over this listing and return what was shown."""
     access, _ = access_to(bound)
-    session = Session(access, lookup, listing)
+    session = Session(access, lookup, listing, Volumes())
     ask, out = answered(operator)
     request = Request(attempt.attempt_id, ask, instant_waiting(FakeClock()))
     settle_attempt(access.root, lambda _: session, request)
@@ -77,14 +77,6 @@ def test_a_release_refuses_what_it_did_not_show(
         release(bound, attempt, Listing(answers), operator, FakeLookup([NONE]))
     assert operator.asked == asked
     assert status(bound.root, attempt.attempt_id) is AttemptStatus.UNCLEAR
-
-
-def test_a_volume_release_lists_no_instance(tmp_path: Path) -> None:
-    bound, attempt = pending(tmp_path, volume=True)
-    listing = Listing([FAILED])
-    release(bound, attempt, listing, Operator(), FakeLookup([NONE]))
-    assert listing.reads == 0
-    assert status(bound.root, attempt.attempt_id) is AttemptStatus.RELEASED
 
 
 def test_a_dismissal_lists_the_candidate_with_the_rest(tmp_path: Path) -> None:

@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 PROVIDER = "vast"
 
 
-def _call_error(error: VastApiError) -> ProviderCallError:
+def call_error(error: VastApiError) -> ProviderCallError:
     """Keep the classification and drop every word the wire supplied."""
     failure = error.provider_failure
     return ProviderCallError(failure, f"the provider call failed ({failure.cause})")
@@ -50,7 +50,7 @@ class _Reads:
         try:
             rows = list_instance_info(self.client)
         except VastApiError as error:
-            raise _call_error(error) from None
+            raise call_error(error) from None
         return InventoryBatch(tuple(rows), complete=True)
 
     def list_volumes(self) -> InventoryBatch[VolumeInfo]:
@@ -58,7 +58,7 @@ class _Reads:
         try:
             rows = list_volume_info(self.client)
         except VastApiError as error:
-            raise _call_error(error) from None
+            raise call_error(error) from None
         return InventoryBatch(tuple(rows), complete=False)
 
 

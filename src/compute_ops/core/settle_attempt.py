@@ -8,13 +8,8 @@ from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.confirmation import show
 from compute_ops.core.recovery_permissions import ask, recovery_pending, require_answer
-from compute_ops.core.settlement_lookup import require_negative, weigh_release
-from compute_ops.core.settlement_prompt import question
-from compute_ops.core.settlement_session import (
-    listed_for_release,
-    paired,
-    require_shown,
-)
+from compute_ops.core.release_question import ask_about, require_still
+from compute_ops.core.settlement_session import paired
 from compute_ops.core.state.attempt_settlement import release, stored_provider, view
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.dismissal import release_dismissed
@@ -49,12 +44,13 @@ class Request:
 
 
 def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
-    """Release one unresolved attempt after a fresh, locked, complete negative.
+    """Release one unresolved attempt after an answer and a fresh, locked check.
 
     The stored provider selects the paired session; only reads reach it. No writer
     or transaction is held while asking; the account and target are rechecked after.
-    An instance question also lists the instances without a record, and any that
-    it did not show refuses the answer.
+    The question shows the listed resources of that kind without a record, and any
+    that it did not show refuses the answer. An instance also needs a complete
+    negative for its label; a volume never has one, so only the answer releases it.
     """
     attempt_id, confirmation = request.attempt_id, request.confirmation
     if not _ID.fullmatch(attempt_id):
@@ -64,29 +60,23 @@ def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
     require_answer(confirmation, recovering=recovering)
     provider = stored_provider(root, attempt_id)
     session = paired(resolve, root, provider)
-    access, lookup = session.access, session.lookup
+    access = session.access
     proof = require_proof(access.verify())
     seen = view(root, proof, attempt_id)
-    attempt, command = seen.attempt, access.tool.command_name
-    held = weigh_release(lookup, attempt, command)
-    shown = listed_for_release(session, proof, attempt.quote.kind)
-    summary, kept = question(root, attempt, held, command)
-    if shown is not None and shown.text:
-        summary = f"{summary}\n{shown.text}"
+    attempt = seen.attempt
+    asked = ask_about(session, proof, attempt)
     action = f"release attempt {attempt_id}"
-    if not ask(action, summary, confirmation, recovering=recovering):
+    if not ask(action, asked.summary, confirmation, recovering=recovering):
         raise SettlementDeclinedError
     with settlement_writer(root, request.waiting) as owner:
         fresh = require_proof(access.verify())
         if view(owner.root, fresh, attempt_id) != seen:
             message = "The attempt or its installation changed; run it again"
             raise StateError(message)
-        require_negative(lookup, attempt, command, held)
-        if shown is not None:
-            require_shown(session, fresh, shown.refs)
-        if held is None:
+        require_still(session, fresh, attempt, asked)
+        if asked.held is None:
             release(owner, fresh, attempt, access.clock())
             return
         release_dismissed(owner, fresh, attempt, access.clock())
-    if kept is not None:
-        show(kept, confirmation.output)
+    if asked.kept is not None:
+        show(asked.kept, confirmation.output)

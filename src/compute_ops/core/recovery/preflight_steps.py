@@ -18,13 +18,18 @@ if TYPE_CHECKING:
 def _unresolved_kind(kind: ResourceKind | None) -> StepKind:
     """Return the step for an unresolved creation of a kind, None if unreadable.
 
-    Only an instance creation can be released; an unknown one could be a volume.
+    A creation of either kind can be released; an unknown one is only checked.
     """
     if kind is None:
         return StepKind.CHECK_UNKNOWN_CREATION
-    if kind is ResourceKind.INSTANCE:
-        return StepKind.SETTLE_ATTEMPT
-    return StepKind.CHECK_VOLUME_CREATION
+    return StepKind.SETTLE_ATTEMPT
+
+
+def _console_check(kind: ResourceKind | None) -> StepKind:
+    """Return the console check for a creation whose own record cannot be read."""
+    if kind is ResourceKind.VOLUME:
+        return StepKind.CHECK_VOLUME_CREATION
+    return StepKind.CHECK_INSTANCE_CREATION
 
 
 def _create_step(lost: LostCreate) -> Step:
@@ -43,13 +48,16 @@ def _create_step(lost: LostCreate) -> Step:
 def _unreadable_step(item: UnreadableCreate) -> Step | None:
     """Like a readable create; an unseen instance needs a readable ID.
 
-    An instance whose own record cannot be read is only checked in the console,
-    because no command can release, destroy or forget it.
+    A creation or instance whose own record cannot be read is only checked in the
+    console, because no command can release, destroy or forget it. So is every
+    unreadable volume creation: only a volume link can fail on a usable record,
+    and a volume has none.
     """
     if item.status is not AttemptStatus.CONFIRMED:
         kind = _unresolved_kind(item.kind)
-        if kind is StepKind.SETTLE_ATTEMPT and not item.usable:
-            kind = StepKind.CHECK_INSTANCE_CREATION
+        volume = item.kind is ResourceKind.VOLUME
+        if kind is StepKind.SETTLE_ATTEMPT and (volume or not item.usable):
+            kind = _console_check(item.kind)
         return Step(kind=kind, argument=item.attempt_id)
     if item.provider is None or item.result_id is None:
         return None

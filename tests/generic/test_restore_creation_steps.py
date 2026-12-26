@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check the advice for a lost unresolved creation with make pytest.
-"""Only an instance creation is offered the command that releases it."""
+"""A creation whose own record was read is offered the command releasing it."""
 
 from typing import TYPE_CHECKING
 
@@ -47,10 +47,11 @@ def unread(
     [
         (readable_instance(), (SNAPSHOT,)),
         (unread(ResourceKind.INSTANCE, UNCONFIRMED, usable=True), ()),
+        (readable_volume(), (SNAPSHOT,)),
     ],
-    ids=["readable", "unreadable-link"],
+    ids=["readable", "unreadable-link", "readable-volume"],
 )
-def test_instance_creation_is_offered_its_release(
+def test_a_creation_is_offered_its_release(
     outgoing: Exposure, after: tuple[Step, ...]
 ) -> None:
     steps = next_steps(compare(outgoing, exposure()))
@@ -61,11 +62,10 @@ def test_instance_creation_is_offered_its_release(
 @pytest.mark.parametrize(
     ("outgoing", "kind", "after"),
     [
-        (readable_volume(), StepKind.CHECK_VOLUME_CREATION, (SNAPSHOT,)),
         (unread(ResourceKind.VOLUME, UNCLEAR), StepKind.CHECK_VOLUME_CREATION, ()),
         (unread(None, None), StepKind.CHECK_UNKNOWN_CREATION, ()),
     ],
-    ids=["readable-volume", "unreadable-volume", "unknown-kind"],
+    ids=["unreadable-volume", "unknown-kind"],
 )
 def test_other_creations_are_sent_to_the_console(
     outgoing: Exposure, kind: StepKind, after: tuple[Step, ...]

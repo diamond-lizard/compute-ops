@@ -2,6 +2,7 @@
 # Imported by the resource command CLI tests: real commands and state.
 """Only the provider wire, credential store, account owner and operator are fakes."""
 
+import io
 import json
 from dataclasses import dataclass, field
 from itertools import count
@@ -47,6 +48,7 @@ class Desk:
     during: Callable[[], object] | None = None
     sleep: Callable[[float], None] = lambda _: None
     verifier: AccountVerifier | None = None
+    terminal: bool = True
 
     def ask(self, prompt: str) -> str:
         """Act as scripted, then reply; having no reply left is the end of input."""
@@ -66,7 +68,8 @@ class Desk:
         """Compose the command's dependencies."""
         verify = self.verifier or (lambda _: self.proof)
         market = Host({}, SetupServices(self.read_key, no_transport, verify))
-        said = Confirmation(ask=self.ask, input_stream=FakeTerminal())
+        stream = FakeTerminal() if self.terminal else io.StringIO()
+        said = Confirmation(ask=self.ask, input_stream=stream)
         clock = count(5000).__next__
         session = ActionHost(market, opening(self.wire, verify), said, clock)
         return ResourceHost(session, self.run, self.sleep, self.folder)

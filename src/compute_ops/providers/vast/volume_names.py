@@ -10,10 +10,10 @@ if TYPE_CHECKING:
 NAME_FIELDS = ("name", "label", "volume_name")
 
 
-def volume_name(volume: Record) -> str | None:
-    """Return whichever field vast.ai reports a volume's own name in, if any."""
-    for field in NAME_FIELDS:
-        value = volume.get(field)
-        if isinstance(value, str) and value:
-            return value
-    return None
+def volume_names(volume: Record) -> frozenset[str]:
+    """Return every non-empty name that any field reports for a volume."""
+    return frozenset(
+        value
+        for field in NAME_FIELDS
+        if isinstance(value := volume.get(field), str) and value
+    )

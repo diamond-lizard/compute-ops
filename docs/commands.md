@@ -10,7 +10,7 @@ Commands that depend on your Vast account first check that the API key belongs t
 | --- | --- |
 | `rent-instance` | **Refused.** Instance creation on Vast has not been verified, so renting is off here and in the library. |
 | `destroy-instance`, `destroy-volume`, `record-host-key` | Work. |
-| `adopt`, `forget` | Work for instances and, for `forget`, rental attempts. **Volume records cannot be adopted or forgotten,** and volume creation attempts cannot be released. |
+| `adopt`, `forget` | Work for instances and, for `forget`, rental attempts. **Volume records cannot be adopted or forgotten.** An unresolved volume creation is released only on your answer, after its listed volumes are shown (see [state and recovery](state-and-recovery.md#unresolved-evidence)). |
 | `status`, `reconcile` | List and compare instances. Normally exit 3, because volume listings are incomplete. With no state they exit 1 and print no report. |
 | `setup-check` | Checks that the account can be proven, among other things. |
 | `restore-state` | Can install a backup, but cannot complete the recovery that follows. |
@@ -43,7 +43,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | `rent-instance` | `QUOTE`, `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--image`, `--volume`, `--create-volume`, `--new-volume-gb`, `--volume-offer`, `--mount-path`, `--yes` | The instance is ready (refused today) | 0, 1, 2 |
 | `destroy-instance` | `ID`, `--yes` | The instance was destroyed; volumes are kept | 0, 1, 2 |
 | `destroy-volume` | `ID`, `--yes` | The volume and its data were destroyed | 0, 1, 2 |
-| `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT` | A local record was discarded; nothing was destroyed (volume records and volume creation attempts are refused) | 0, 1, 2 |
+| `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT` | A local record was discarded; nothing was destroyed (volume records are refused) | 0, 1, 2 |
 | `adopt` | exactly one of `--instance ID`, `--volume ID` | An existing tool-labelled resource was recorded (volumes are refused) | 0, 1, 2 |
 | `record-host-key` | `ID` | An independently verified SSH host key was pinned | 0, 1, 2 |
 

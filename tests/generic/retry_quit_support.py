@@ -11,7 +11,7 @@ from destroy_resume_support import KindPort
 from fake_terminal import FakeTerminal
 from fake_waiting import FakeClock, instant_waiting
 from rental_recovery_support import drive, failed, original
-from returned_listing_support import Listing
+from returned_listing_support import Listing, Volumes
 from settle_attempt_support import Operator, access_to, status
 from state_fixtures import viewed
 
@@ -95,5 +95,5 @@ class Scene:
         access, _ = access_to(self.bound, *self.proofs)
         asked = terminal or self.terminal()
         request = Request(self.ticket, instant_waiting(self.clock), asked)
-        session = Session(access, self.lookup, self.listing)
+        session = Session(access, self.lookup, self.listing, Volumes())
         return retry_or_quit(self.bound.root, lambda _: session, request)

@@ -24,7 +24,7 @@ available.
 | `destroy-instance`, `destroy-volume` | Destroy after confirmation |
 | `adopt` | Records an existing labelled instance, creating state after a question. Volumes are refused |
 | `record-host-key` | Pins a host key you verified independently |
-| `forget` | Discards records of instances and rental attempts that are not listed. For an instance Vast has never shown it asks at a terminal, and proves nothing about it. Volume records and volume creation attempts cannot be forgotten |
+| `forget` | Discards records of instances and rental attempts that are not listed. For an instance Vast has never shown it asks at a terminal, and proves nothing about it. A volume creation attempt is released only on your answer after you check the listed volumes; the volume may still exist and bill. Volume records cannot be forgotten |
 | `rent-instance` | Refused: instance creation on Vast is not verified |
 | `backup-state` | Local only; needs existing state |
 | `migrate-state` | Local only; with no state it exits 0 and creates nothing |

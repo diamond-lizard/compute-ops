@@ -3,6 +3,7 @@
 """A rental reads the whole listing before consent and again before any create."""
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from report_issue_support import seen_instance
 
@@ -11,10 +12,26 @@ from compute_ops.providers.base.provider_failures import FailureCause, ProviderF
 from compute_ops.providers.base.provider_inventory import InstanceInfo
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
 
+if TYPE_CHECKING:
+    from compute_ops.core.listed_volumes import ListedVolume
+
 type Answer = InventoryBatch[InstanceInfo] | ProviderCallError
 
 FAILED = ProviderCallError(ProviderFailure(FailureCause.SERVER), "unavailable")
 PARTIAL: Answer = InventoryBatch((), complete=False)
+
+
+@dataclass(slots=True)
+class Volumes:
+    """Give the same full volume listing at every read, and count the reads."""
+
+    rows: tuple[ListedVolume, ...] = ()
+    reads: int = 0
+
+    def __call__(self) -> tuple[ListedVolume, ...]:
+        """Hand back the scripted listing."""
+        self.reads += 1
+        return self.rows
 
 
 def showing(*rows: tuple[str, str | None]) -> Answer:

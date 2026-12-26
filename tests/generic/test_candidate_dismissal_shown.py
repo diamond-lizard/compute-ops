@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
 # Check what each release question says is known and at stake, with make pytest.
-"""A listed but unreadable candidate, a freed volume and a volume candidate."""
+"""A listed but unreadable candidate and a freed volume."""
 
 from typing import TYPE_CHECKING
 
 import pytest
 from candidate_dismissal_support import Case, case
 from candidate_release_support import NONE
-from operation_support import update
 from rental_recovery_support import failed
-from settle_attempt_support import pending
-from state_support import ACCOUNT
 
 from compute_ops.core.settlement_refusals import CandidateStandsError
-from compute_ops.core.state.attempts import AttemptStatus, mark_unclear
-from compute_ops.core.state.locks import writer
+from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.providers.base.provider_observation import Inconclusive, Unlabelled
 
 pytest_plugins = ("installed_fixtures",)
@@ -55,15 +51,3 @@ def test_an_ordinary_release_says_the_new_volume_may_be_deleted(
     assert "Nothing is destroyed now, but a later rental may automatically" in said
     assert "delete this rental's new volume vast:11." in said
     assert at.status() is AttemptStatus.RELEASED
-
-
-def test_a_volume_candidate_is_never_offered_for_dismissal(tmp_path: Path) -> None:
-    bound, attempt = pending(tmp_path, volume=True)
-    with writer(bound.root) as owner, update(owner) as db:
-        mark_unclear(db, ACCOUNT, attempt.attempt_id, 3, "77")
-    at = Case(bound, attempt)
-    at.script([Inconclusive.FAILED_READ])
-    with pytest.raises(CandidateStandsError) as caught:
-        at.forget()
-    assert "forget --rental-attempt" not in str(caught.value)
-    assert (at.operator.asked, at.status()) == (0, AttemptStatus.UNCLEAR)

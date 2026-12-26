@@ -12,7 +12,7 @@ from compute_ops.core.candidate_evidence import (
     read_candidate,
 )
 from compute_ops.core.settlement_refusals import CandidateStandsError, LiveMatchError
-from compute_ops.providers.base.identity import ResourceId, ResourceKind
+from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     Unlabelled,
@@ -21,6 +21,7 @@ from compute_ops.providers.base.provider_observation import (
 if TYPE_CHECKING:
     from compute_ops.core.candidate_evidence import CandidateReader
     from compute_ops.core.state.attempts import Attempt
+    from compute_ops.providers.base.identity import ResourceKind
     from compute_ops.providers.base.provider_observation import LookupResult
 
 
@@ -51,15 +52,11 @@ def weigh_candidate(
     alone = found == Unlabelled((native,))
     if alone and read.unreadable:
         read = replace(read, problem="is listed with no label, but could not be read")
-    # A volume listing never proves absence, so no volume candidate is dismissed.
-    volume = kind is ResourceKind.VOLUME
-    dismiss = (
-        "" if volume else f"{command} forget --rental-attempt {attempt.attempt_id}"
-    )
+    dismiss = f"{command} forget --rental-attempt {attempt.attempt_id}"
     named = detail(found, attempt.provider)
     refusal = CandidateStandsError(read, label, named, dismiss)
     complete = alone or isinstance(found, CompleteNegative)
-    if volume or read.labelled or not complete:
+    if read.labelled or not complete:
         raise refusal
     return refusal
 

@@ -9,22 +9,22 @@ from typing import TYPE_CHECKING
 import pytest
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
-from fake_waiting import FakeClock, instant_waiting
 from settle_attempt_support import FakeLookup, Operator, access_to, pending, status
 from settle_run_support import run
 
 from compute_ops.core.confirmation import Confirmation
-from compute_ops.core.settle_attempt import Request, SettlementDeclinedError
+from compute_ops.core.settle_attempt import SettlementDeclinedError
 from compute_ops.core.settlement_refusals import LiveMatchError, UnverifiedAbsenceError
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     ExactMatch,
     Inconclusive,
 )
-from compute_ops.providers.vast.settle_flow import settle_vast_attempt
+from compute_ops.providers.vast.create_attempt_lookup import VastAttemptLookup
+from compute_ops.providers.vast.settle_flow import VastLookup
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -60,17 +60,14 @@ def test_a_live_match_or_unproved_absence_never_releases(
 
 @pytest.mark.parametrize("listing", [{"volumes": []}, {"volumes": [{"id": 1}]}])
 def test_vast_volume_listings_never_prove_absence(
-    tmp_path: Path, listing: dict[str, object]
+    listing: dict[str, object],
 ) -> None:
-    bound, attempt = pending(tmp_path, volume=True)
-    access, _ = access_to(bound)
-    transport = ScriptedTransport([ok(json.dumps(listing))])
-    operator, waiting = Operator(), instant_waiting(FakeClock())
-    request = Request(attempt.attempt_id, operator.confirmation(), waiting)
-    with pytest.raises(UnverifiedAbsenceError, match="console"):
-        settle_vast_attempt(scripted_client(transport), access, request)
-    assert (operator.asked, len(transport.requests)) == (0, 1)
-    assert status(bound.root, attempt.attempt_id) is AttemptStatus.UNCLEAR
+    reply = ok(json.dumps(listing))
+    client = scripted_client(ScriptedTransport([reply, reply]))
+    automatic = VastAttemptLookup(client).observe(ResourceKind.VOLUME, "wanted")
+    settling = VastLookup(client).observe(ResourceKind.VOLUME, "wanted")
+    for found in (automatic, settling):
+        assert isinstance(found, Inconclusive)
 
 
 @pytest.mark.parametrize("case", ASKS)
