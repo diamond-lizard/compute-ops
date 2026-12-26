@@ -27,6 +27,7 @@ from compute_ops.core.state.locks import WriterBusyError, writer
 from compute_ops.core.state.operation_write import Decision
 from compute_ops.core.state.settlement_lock import settlement_writer
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY, ToolIdentity
+from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -65,7 +66,8 @@ def retry_or_quit(root: Path, resolve: Resolver, request: Request) -> Outcome:
     Nothing is asked, held or read unless somebody can answer. No writer is held
     while asking; the state is rechecked after, and the label read under the lock.
     The question lists the instances without a record, and any that it did not
-    show refuses the answer.
+    show refuses the answer. It ends with a warning that a restricted API key can
+    hide resources.
     """
     ticket, terminal, command = (
         request.ticket,
@@ -83,8 +85,8 @@ def retry_or_quit(root: Path, resolve: Resolver, request: Request) -> Outcome:
     attempt = before[0].attempt
     shown = read_unrecorded(session, proof)
     listed = UNREAD_NOTE if shown is None else shown.text
-    summary = describe(attempt)
-    reason = choose(terminal, f"{summary}\n{listed}" if listed else summary)
+    parts = (describe(attempt), listed, RESTRICTED_KEY_WARNING)
+    reason = choose(terminal, "\n".join(filter(None, parts)))
     if reason is None:
         return unresolved(ticket, command)
     with settlement_writer(root, request.waiting) as owner:

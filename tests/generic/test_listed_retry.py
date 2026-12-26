@@ -13,6 +13,7 @@ from state_fixtures import bind
 
 from compute_ops.core.retry_quit_choice import Disposition
 from compute_ops.core.state.schema import StateError
+from compute_ops.providers.base.verified_account import RESTRICTED_KEY_WARNING
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -71,3 +72,17 @@ def test_an_unread_first_listing_is_said_and_the_recheck_decides(
     assert scene.decide().disposition is Disposition.RETRY
     assert f"{UNREAD}, so instances without a local record" in scene.out.getvalue()
     assert released(scene.bound, scene.ticket) is not None
+
+
+@pytest.mark.parametrize(
+    "first", [showing(), ONE, PARTIAL], ids=["none", "one", "unread"]
+)
+def test_the_question_ends_with_the_restricted_key_warning(
+    tmp_path: Path, first: Answer
+) -> None:
+    scene, shown = choice(tmp_path, first), list[str]()
+    scene.operator = Operator("wait", lambda: shown.append(scene.out.getvalue()))
+    scene.decide()
+    (question,) = shown
+    assert question.splitlines()[-1] == RESTRICTED_KEY_WARNING
+    assert question.count(RESTRICTED_KEY_WARNING) == 1

@@ -9,7 +9,7 @@ from compute_ops.core.confirmation import ConfirmationRequiredError, confirmed
 from compute_ops.core.rent_admission import admit
 from compute_ops.core.rent_delivery import deliver
 from compute_ops.core.rent_preview import prepare, validate
-from compute_ops.core.rent_report import preview_text
+from compute_ops.core.rent_preview_text import preview_text
 from compute_ops.core.rent_stop import STOPS, refused, settle, with_prior
 from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.rental_charge_choice import MISSING, acknowledge
