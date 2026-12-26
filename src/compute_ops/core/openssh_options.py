@@ -7,14 +7,12 @@ an option. The destination and known-hosts path must each be one literal token.
 """
 
 import os
-import re
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from compute_ops.core.endpoint_syntax import checked_host, checked_port
+from compute_ops.core.endpoint_syntax import checked_host, checked_port, checked_user
 from compute_ops.core.state.pin_path_rules import require_plain_path
 from compute_ops.core.state.pin_slots import PinSlotError
-from compute_ops.core.unverified_pin import UnverifiedPinError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -24,7 +22,6 @@ if TYPE_CHECKING:
 SSH_COMMAND = "ssh"
 SCP_COMMAND = "scp"
 CONNECT_TIMEOUT_SECONDS = 10
-_USER = re.compile(r"[a-z_][a-z0-9_-]{0,31}")
 # Other sources of trust, switched off so only the pinned file decides.
 OTHER_KEY_SOURCES = (
     "GlobalKnownHostsFile=none",
@@ -58,9 +55,7 @@ def connection_options(
     """Return the options for one connection, refusing any token ssh could misread."""
     checked_host(target.host)
     checked_port(target.port)
-    if not _USER.fullmatch(target.user):
-        message = f"Refusing an ambiguous account name: {target.user!r}"
-        raise UnverifiedPinError(message)
+    checked_user(target.user)
     require_plain_path(str(known_hosts), PinSlotError)
     settings = (
         "IdentitiesOnly=yes",

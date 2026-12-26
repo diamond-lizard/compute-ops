@@ -45,6 +45,8 @@ def look(record: dict[str, object], proof: VerifiedAccount = PROOF) -> SshTarget
         ({**FULL, "ssh_host": "Bad Host"}, False),
         ({**FULL, "ssh_port": "100"}, False),
         ({"id": NEW, "ssh_port": True}, False),
+        ({**FULL, "ssh_user": "Operator"}, False),
+        ({"id": NEW, "ssh_port": PORT, "ssh_user": "-oX"}, False),
     ],
 )
 def test_only_an_exact_record_lacking_host_or_port_is_pending(
