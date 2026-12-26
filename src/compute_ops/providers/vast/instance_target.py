@@ -13,6 +13,7 @@ from compute_ops.core.instance_names import qualified
 from compute_ops.core.native_ids import native_number
 from compute_ops.providers.base.ssh_target import SshTarget
 from compute_ops.providers.vast.instance_states import InstanceAbsentError
+from compute_ops.providers.vast.provider_endpoint import login_user
 from compute_ops.providers.vast.vast_instances import get_instance
 from compute_ops.providers.vast.vast_payloads import (
     Record,
@@ -52,4 +53,5 @@ def target_for_record(
         host=text_under(record, "ssh_host", description),
         port=whole_number_under(record, "ssh_port", description),
         private_key_path=private_key_path,
+        user=login_user(record),
     )

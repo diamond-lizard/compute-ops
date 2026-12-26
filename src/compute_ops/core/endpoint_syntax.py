@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # Reject ambiguous SSH endpoint spellings.
-"""Unambiguous host and port spelling for an endpoint ssh will be pointed at.
+"""Unambiguous host, port and user spelling for an endpoint ssh is pointed at.
 
-A host is one literal lowercase DNS or IPv4 token and a port is a decimal
-number in range. Anything that could be read as an option, a list, a pattern,
-a user, a bracketed address or a second port is refused, never normalised.
+A host is one literal lowercase DNS or IPv4 token, a port is a decimal number
+in range and a user is one short lowercase account name. Anything that could be
+read as an option, a list, a pattern, a bracketed address, a second user or a
+second port is refused, never normalised.
 """
 
 import re
@@ -13,6 +14,7 @@ from compute_ops.core.unverified_pin import UnverifiedPinError
 
 _HOST = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?")
 _PORT = re.compile(r"[1-9][0-9]{0,4}")
+_USER = re.compile(r"[a-z_][a-z0-9_-]{0,31}")
 MAX_PORT = 65535
 
 
@@ -22,6 +24,14 @@ def checked_host(host: object) -> str:
         message = f"Refusing an ambiguous host name: {host!r}"
         raise UnverifiedPinError(message)
     return host
+
+
+def checked_user(user: object) -> str:
+    """Return the user only if it is one literal account name."""
+    if not isinstance(user, str) or not _USER.fullmatch(user):
+        message = f"Refusing an ambiguous account name: {user!r}"
+        raise UnverifiedPinError(message)
+    return user
 
 
 def checked_port(port: object) -> int:

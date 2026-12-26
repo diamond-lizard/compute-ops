@@ -56,6 +56,8 @@ def test_the_vast_route_is_a_proxy_that_supports_file_transfer(
         {**ROW, "ssh_user": ""},
         {**ROW, "ssh_user": 7},
         {**ROW, "ssh_user": True},
+        {**ROW, "ssh_user": "Operator"},
+        {**ROW, "ssh_user": "a.b"},
         _without("ssh_host"),
         _without("ssh_port"),
         {**ROW, "ssh_port": True},

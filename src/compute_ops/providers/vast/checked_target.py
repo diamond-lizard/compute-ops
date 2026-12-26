@@ -48,7 +48,11 @@ def exact_record(
 
 
 def literal_target(path: Path, instance: ResourceId, record: Record) -> SshTarget:
-    """Return the record's endpoint only if host and port are exact literals."""
+    """Return the record's endpoint only if it can be used as it is.
+
+    Host and port must be exact literals, and a login user the record names
+    must be usable.
+    """
     target = target_for_record(path, instance, record)
     checked_host(target.host)
     checked_port(target.port)
@@ -64,8 +68,9 @@ def fresh_target(
     """Return where the instance is reached now, or refuse.
 
     Refused: an instance of another provider than the proven account's, one
-    the account no longer lists, a record naming a different instance, and a
-    host or port that is not one unambiguous literal endpoint.
+    the account no longer lists, a record naming a different instance, a host
+    or port that is not one unambiguous literal endpoint, and a named login
+    user that is not usable.
     """
     record = exact_record(client, instance, proof)
     return literal_target(private_key_path, instance, record)
@@ -76,8 +81,9 @@ def fresh_endpoint(
 ) -> tuple[str, int]:
     """Return the host and port the provider reports for the instance now.
 
-    The same refusals as ``fresh_target``, with the record judged by
-    ``reported_endpoint``; no private key is involved.
+    The refusals of ``fresh_target``, except that the login user is not judged,
+    because nothing logs in here. The record is judged by ``reported_endpoint``,
+    and no private key is involved.
     """
     if instance.provider != proof.provider:
         message = "The instance belongs to another provider than the account"
