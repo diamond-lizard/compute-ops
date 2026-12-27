@@ -146,7 +146,7 @@ run the command in, so use an absolute or `~/` path.
 `state_dir` may lead through symbolic links, also to storage on another
 filesystem. It must not contain `..`, and the commands that use the state
 refuse a broken link, a loop of links or something that is not a directory.
-`setup-check` does not test this yet. See
+`setup-check` reports these on its `state directory` line. See
 [the state directory](state-and-recovery.md#the-state-directory).
 
 Paths you pass to the library are not taken from this file. Give
@@ -220,17 +220,51 @@ connections run in batch mode with `IdentityAgent=none`, so nothing prompts and
 compute-ops setup-check
 ```
 
-This changes nothing. It checks the settings and the key pair, reads the
-credential, checks which account the key belongs to, searches the marketplace and
-reads the registered SSH keys. Each
+This changes no setting, record or anything at the provider, and creates no
+state directory. It checks the settings and the key pair, inspects the state
+directory, reads the credential, checks which account the key belongs to,
+searches the marketplace and reads the registered SSH keys. Each
 line begins with `ok`, `failed` or `not attempted`.
 
 It exits 0 when every line is `ok`. `vast account owner` fails for a team key or
 a key that is not shown to see every instance, and names the cause when a read
 fails.
 
-It does not look at the state directory or the requirements for managed state
-above, and does not check that the two halves of the SSH key pair match.
+The `state directory` line reads `state_dir` as the other commands do. It names
+the real location, and also the configured path when a link leads there. It
+passes when the state database opens and no restoration recovery is pending, or
+when no records are found there and the tests below find nothing against
+creating them. It creates no directory and no record. It fails with the reason
+for, among other things, a broken link, a loop of links, `..`, something that is
+not a directory, lost or interrupted state, a damaged or older database, a
+pending recovery, or a new state directory you cannot write to. It also fails
+where this system cannot use managed state, for example with an unsupported
+SQLite. It is `not attempted` when `state_dir` or the configuration file is
+unusable.
+
+No records found is what a new installation looks like, but a wrong `state_dir`
+or a disk which is not mounted can look the same. If you have rented or adopted
+anything with this program before, check both before you answer any question
+about creating state.
+
+Opening existing records is the same read `status` makes: it can leave SQLite's
+own `-wal` and `-shm` files beside the database, exactly as `status` does. It
+waits, printing nothing, while another command creates, replaces or briefly
+locks the installation.
+
+The line cannot show everything:
+
+- It does not read individual records, so a damaged one may go unnoticed, and
+  it does not test that existing records can be written.
+- Existing records are bound to one Vast account. It does not compare that
+  account with your API key.
+- The last test of the filesystem, the atomic renames that publishing needs,
+  runs only when records are created, because it creates temporary directories.
+- When the storage's own directory entry cannot be verified, the first use also
+  asks you to declare that it survives a crash, and the line says so.
+
+`setup-check` does not check that the storage is persistent, or that the two
+halves of the SSH key pair match.
 
 A search rents and reserves nothing:
 

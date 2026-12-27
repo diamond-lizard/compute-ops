@@ -13,10 +13,12 @@ if TYPE_CHECKING:
 
     from compute_ops.cli.marketplace import Host
 
-_HELP = """Check the configuration, SSH key and every configured provider.
+_HELP = """Check the configuration, SSH key, state directory and every configured
+provider.
 
-All problems are reported together and nothing is changed. Exit 1 means at
-least one check failed or could not be attempted.
+All problems are reported together. No records and no state directory are
+created or changed. Exit 1 means at least one check failed or could not be
+attempted.
 
 The account owner check passes only for a personal Vast account; team keys are
 refused.

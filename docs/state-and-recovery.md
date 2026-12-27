@@ -193,7 +193,7 @@ Before you `forget` anything, and above all before `forget --instance --force`:
 | Report exits 3 | Treat the report as incomplete, and use the Vast console |
 | A message says a saved record is missing, damaged (`cannot be read`) or does not fit together | The change it was making was not saved. A delete authorised before the damage can still be sent by a later rental or cleanup, which then stops with the same message. Check the resource in the Vast console and destroy it there if it is not needed. Where an instance's records contradict each other, [`forget --instance ID --force`](#forcing-a-forget) then discards them. Otherwise keep the state directory as it is |
 
-`compute-ops status`, `reconcile` and `setup-check` are read-only. `backup-state` writes only a new backup, creating `backups/` if needed.
+`compute-ops status`, `reconcile` and `setup-check` are read-only. `setup-check` also reports, on its `state directory` line, whether an existing state database opens or new records could be created; see [checking the setup](setup.md#checking-the-setup). `backup-state` writes only a new backup, creating `backups/` if needed.
 
 ## Restoring
 

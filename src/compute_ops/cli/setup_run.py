@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.cli.marketplace import live_host
 from compute_ops.cli.marketplace_errors import refusals
+from compute_ops.cli.setup_state import check_state_directory
 from compute_ops.core.check_results import CheckStatus
 from compute_ops.core.reports.report_text import line_safe
 from compute_ops.providers.vast.setup_check import run_checks
@@ -24,7 +25,10 @@ def run_setup_check(
     with refusals(frozenset()):
         machine = (host or live_host)()
         results = run_checks(
-            machine.env, selected=config_file, services=machine.services
+            machine.env,
+            selected=config_file,
+            services=machine.services,
+            check_state=check_state_directory,
         )
     # Provider names come from the configuration file, so escape whole lines.
     text = "\n".join(

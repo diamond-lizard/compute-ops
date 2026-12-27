@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
 # Aggregate independent configuration, SSH key, and provider setup diagnostics.
-"""Read only viable provider scopes and never open local state for setup."""
+"""Read only viable provider scopes; local state is left to an injected check."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.check_results import (
-    CONFIGURATION,
-    SSH_KEY,
-    failed,
-    not_attempted,
-    passed,
-)
+from compute_ops.core.check_results import CONFIGURATION, failed, passed
 from compute_ops.core.credential_errors import CredentialError
+from compute_ops.core.setup_local import key_check, state_checks
 from compute_ops.core.setup_probe import held_checks, probe_provider
-from compute_ops.providers.base.key_registration import key_material
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -29,32 +23,17 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class SetupDependencies:
-    """Inject a local key reader and a scoped opener per installed provider."""
+    """Inject a local key reader and a scoped opener per installed provider.
+
+    ``check_state`` reports on the configured state directory; without it the
+    listing has no such line.
+    """
 
     read_key: Callable[[Path], str]
     providers: Mapping[
         str, Callable[[ReadAccess], AbstractContextManager[SetupProvider]]
     ]
-
-
-def _local_key(
-    config: SetupInputs, services: SetupDependencies
-) -> tuple[CheckResult, str | None]:
-    if config.key_path is None:
-        return not_attempted(SSH_KEY, "ssh_private_key_path is not usable"), None
-    try:
-        key = services.read_key(config.key_path)
-    except OSError, UnicodeError:
-        return failed(SSH_KEY, "the configured SSH key pair cannot be read"), None
-    try:
-        material = key_material(key)
-    except ValueError:
-        return failed(
-            SSH_KEY, "ssh_private_key_path companion is not an OpenSSH public key"
-        ), None
-    return passed(
-        SSH_KEY, "the configured key and its public companion are readable"
-    ), material
+    check_state: Callable[[Path], CheckResult] | None = None
 
 
 def _provider(
@@ -91,8 +70,9 @@ def run_setup(
         if detail
         else passed(CONFIGURATION, "settings are usable")
     )
-    key_check, key = _local_key(config, services)
-    checks = [result, key_check]
+    key_line, key = key_check(config.key_path, services.read_key)
+    state_lines = state_checks(config.state_dir, services.check_state)
+    checks = [result, key_line, *state_lines]
     for name in config.providers:
         checks.extend(_provider(name, config, services, key, command))
     return checks
