@@ -4,7 +4,8 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.cli.durable_ancestor import durable_ancestor, storage_notice
+from compute_ops.cli.durable_ancestor import durable_ancestor
+from compute_ops.cli.storage_text import storage_notice
 from compute_ops.core.reports.report_text import line_safe
 from compute_ops.core.state.filesystem import native_filesystem
 
@@ -23,4 +24,4 @@ def looked_up(root: Path) -> DurableAncestor:
 
 def printed(shown: DurableAncestor) -> str:
     """Return the notice as a terminal must receive it."""
-    return line_safe(storage_notice(shown))
+    return "\n".join(map(line_safe, storage_notice(shown)))

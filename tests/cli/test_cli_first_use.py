@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-DECLARATION = "No state exists yet"
+DECLARATION = "No records were found"
 
 
 def test_a_first_rental_declares_storage_even_with_advance_consent(

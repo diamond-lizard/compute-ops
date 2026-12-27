@@ -54,12 +54,17 @@ def _emit(lines: list[str], code: int, answers: TerminalAnswers) -> int:
 
 
 def _from(
-    host: RestoreHost, access: Access, source: Path, config_file: Path | None
+    host: RestoreHost,
+    access: Access,
+    source: Path,
+    config_file: Path | None,
+    configured: Path,
 ) -> int:
-    storage = ShownStorage.find(access.local.root, native_filesystem())
+    fs = native_filesystem()
+    storage = ShownStorage.find(configured=configured, root=access.local.root, fs=fs)
     answers = InstallAnswers(host.confirmation, storage=storage)
     asked = RestoreAnswers(answers, answers, host.pins)
-    found = install(access, source, storage.ancestor.path, asked, config_file)
+    found = install(access, source, storage, asked, config_file)
     return _emit(result_lines(found), restore_exit(found), answers)
 
 
@@ -70,11 +75,12 @@ def _resume(host: RestoreHost, access: Access, config_file: Path | None) -> int:
 
 
 def _dispatch(host: RestoreHost, source: Path | None, config_file: Path | None) -> int:
-    local, reads = restore_settings(host, config_file, resuming=source is None)
+    resuming = source is None
+    local, reads, configured = restore_settings(host, config_file, resuming=resuming)
     with opened_access(host, reads, local) as access:
         if source is None:
             return _resume(host, access, config_file)
-        return _from(host, access, source, config_file)
+        return _from(host, access, source, config_file, configured)
 
 
 def run_restore(

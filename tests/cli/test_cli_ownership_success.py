@@ -63,5 +63,5 @@ def test_a_first_adoption_binds_the_proven_account_after_the_answer(
     at.replies = ["yes", "yes"]
     done = at.invoke(adopt_command, "--instance", "vast:9")
     assert done.exit_code == 0, done.stderr
-    assert "bound to Vast account 42" in done.stderr
+    assert "tied to Vast\n  account ID 42\n" in done.stderr
     assert "Recorded instance vast:9 (manual)." in done.stdout

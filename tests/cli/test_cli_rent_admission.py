@@ -64,7 +64,7 @@ def test_a_rental_without_a_volume_is_rented_after_one_create(
     assert done.exit_code == 0, done.stderr
     assert machine.creates() == 1
     assert "Rented instance vast:4242" in done.stdout
-    assert ("No state exists yet" in done.stderr) is fresh
+    assert ("No records were found" in done.stderr) is fresh
 
 
 @pytest.mark.parametrize(("args", "text"), VOLUMES.values(), ids=VOLUMES)

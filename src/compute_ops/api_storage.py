@@ -15,6 +15,7 @@ from compute_ops.core.state.publication import ensure_bound
 from compute_ops.core.state.publication_context import Storage
 from compute_ops.core.state.restore_anchor import require_anchored
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.state_root import real_root
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -62,13 +63,15 @@ def bind_state(session: VastSession, durable: DurableStorage) -> None:
     """Create the session's state area, bound to the account proven now.
 
     An area already bound to that account is left as it is. Lost, interrupted
-    or foreign state is refused, and nothing is migrated.
+    or foreign state is refused, and nothing is migrated. The ancestor must be
+    above where the state root really leads.
     """
     state = session.state
-    if durable.ancestor not in state.root.absolute().parents:
+    root = real_root(state.root)
+    if durable.ancestor not in root.parents:
         message = "The durable directory must be above the state area"
         raise StateError(message)
     storage = qualified_storage(durable)
-    require_anchored(state.root, storage)
-    with writer(state.root, create=True, inputs=storage) as owner:
+    require_anchored(root, storage)
+    with writer(root, create=True, inputs=storage) as owner:
         ensure_bound(owner, storage, state.verify)

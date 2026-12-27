@@ -164,12 +164,18 @@ with open_vast_session(api_key, local, retry) as session:
 `state_root`, `utc_microseconds` and `api_key` are yours to provide. Searching
 does not ask for the account check.
 
+`state_root` may lead through symbolic links. Opening a session,
+`backup_state` and `migrate_state` find its real location once and work only
+there. A path with `..`, a broken link, a loop of links or a non-directory
+raises `StateError`, also when the session is only used for searching.
+
 ## What you supply
 
 - `DurableStorage(ancestor)` (`compute_ops.maintenance`), for creating or
   restoring state, names an existing directory above the state area that you
-  have already made durable on a local disk. The library checks that it stays in
-  place, not that it is durable.
+  have already made durable on a local disk. Give it as an absolute resolved
+  path; it must be above where the state root really leads. The library checks
+  that it stays in place, not that it is durable.
 
 The library proves the account itself; see
 [the account check](#the-account-check). Operations on a session refuse a key

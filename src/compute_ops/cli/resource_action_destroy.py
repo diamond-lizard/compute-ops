@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import click
 
+from compute_ops.cli.real_state import located
 from compute_ops.cli.resource_action_destroy_report import (
     destroy_reporting,
     destroyed,
@@ -68,7 +69,7 @@ def run_destroy(
     operation = StateOperation(f"destroy-{asked.kind}")
     with reported():
         machine, inputs = loaded(host, asked.config_file)
-        found = settings(inputs, operation, provider, saved_budget=True)
+        found = located(settings(inputs, operation, provider, saved_budget=True))
         if not _budget_can_wait(found.state_dir, target):
             _new_budget(inputs)
         budget = partial(_new_budget, inputs)

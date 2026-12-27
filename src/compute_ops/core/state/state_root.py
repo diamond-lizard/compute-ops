@@ -34,6 +34,21 @@ def bindings(root: Path, source: Inputs | None) -> Protection | None:
     return Protection.capture(root, source.protected, source.input_stat)
 
 
+def real_root(root: Path) -> Path:
+    """Return where ``root`` really leads, with its absent components appended."""
+    try:
+        path, missing = _ancestor(root)
+        usable = bool(missing) or path.is_dir()
+    except OSError as error:
+        reason = f"{error.strerror}; check its links and that the disk is mounted"
+        message = f"Cannot use state directory {root}: {reason}"
+        raise StateError(message) from error
+    if not usable:
+        message = f"State directory {root} is not a directory"
+        raise StateError(message)
+    return path.joinpath(*reversed(missing))
+
+
 def existing_root(root: Path) -> Path | None:
     """Distinguish genuine absence from a dangling or inaccessible alias."""
     path, missing = _ancestor(root)

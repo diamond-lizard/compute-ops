@@ -23,6 +23,7 @@ from compute_ops.cli.rent_warning import warn_before_rent
 from compute_ops.config.location import config_path
 from compute_ops.config.rent_inputs import resolve_rent
 from compute_ops.config.resolve import load_inputs
+from compute_ops.core.state.state_root import real_root
 from compute_ops.lifecycle import rent
 from compute_ops.providers.vast.ssh_access import check_private_key
 
@@ -48,8 +49,9 @@ def _rent(
     access = found.reads.access[PROVIDER]
     request = rent_request(machine, found, selected, access.retry.max_attempts)
     tools = rental_tools(machine, found)
-    with opened_session(machine.actions, found.state_dir, access) as session:
-        bind_absent_state(session, machine.actions.confirmation)
+    root = real_root(found.state_dir)
+    with opened_session(machine.actions, root, access) as session:
+        bind_absent_state(session, machine.actions.confirmation, found.state_dir)
         askers = _askers(machine, yes=yes)
         warn_before_rent(session)
         with interruption_notice():

@@ -16,6 +16,7 @@ from compute_ops.core.state.migration_preview import (
 )
 from compute_ops.core.state.migration_source import MigrationRequest
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.state_root import real_root
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -63,6 +64,7 @@ def _migrate(
     media: BackupMedia,
     recipe: Recipe | None,
 ) -> MigrationResult:
+    root = real_root(root)
     with migration_writer(root) as owner:
         step = None if recipe is None else recipe.step
         inspection = None if owner is None else inspect_candidate(owner, step)

@@ -141,9 +141,13 @@ built-in fallbacks. A command that needs a removed key reports it as missing.
 
 In the configuration, a leading `~/` in `state_dir` or `ssh_private_key_path`
 is expanded. A relative path is accepted but is resolved from the directory you
-run the command in, so use an absolute or `~/` path. `state_dir` must not
-contain `..`, and creating state is refused if the path leaves its storage
-directory through a link; use the resolved path.
+run the command in, so use an absolute or `~/` path.
+
+`state_dir` may lead through symbolic links, also to storage on another
+filesystem. It must not contain `..`, and the commands that use the state
+refuse a broken link, a loop of links or something that is not a directory.
+`setup-check` does not test this yet. See
+[the state directory](state-and-recovery.md#the-state-directory).
 
 Paths you pass to the library are not taken from this file. Give
 `compute_ops.ansible.extra_vars` a report built with an absolute key path; it

@@ -15,6 +15,7 @@ from compute_ops.core.state.backup_media import BackupMedia
 from compute_ops.core.state.backup_pins import assess_pins
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.state_root import real_root
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -66,5 +67,5 @@ def backup_state(
     media: BackupMedia | None = None,
 ) -> BackupResult:
     """Capture an existing installation without initialization or provider access."""
-    with writer(root) as owner:
+    with writer(real_root(root)) as owner:
         return backup_locked(owner, reader, media or BackupMedia(), to)
