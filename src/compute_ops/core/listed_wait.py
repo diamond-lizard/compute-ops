@@ -5,11 +5,11 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.confirmation import show
 from compute_ops.core.destroy_resume_results import what
 from compute_ops.core.progress import waiting_progress
 from compute_ops.core.progress_preference import ProgressPreference
 from compute_ops.core.state.deletion_types import Presence
+from compute_ops.core.stderr_line import warn_on_stderr
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -74,7 +74,7 @@ def listed_until_gone(
         f"The delete of {what(target)} was acknowledged and saved. Checking that "
         f"the listing omits it, waiting at most {longest} seconds."
     )
-    show(notice, shown.stream)
+    warn_on_stderr(notice, shown.stream)
     label = f"Waiting for {what(target)} to leave the listing"
     with waiting_progress(label, shown, max(longest, 1)) as advance:
         return _reads(read, budget, sleep, advance)

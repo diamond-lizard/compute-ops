@@ -46,6 +46,10 @@ def acknowledging() -> Provider:
     return Provider(ok('{"success": true}'), removes=True)
 
 
+class Killed(BaseException):
+    """Stands for the process dying; a rental handles every ordinary error."""
+
+
 class CutCleanup(Deleting):
     """Die as the rental's own cleanup delete leaves."""
 
@@ -53,5 +57,5 @@ class CutCleanup(Deleting):
         """Answer as a rental up to the delete."""
         if request.method == "DELETE":
             message = "killed while sending"
-            raise RuntimeError(message)
+            raise Killed(message)
         return RentWire.send(self, request)

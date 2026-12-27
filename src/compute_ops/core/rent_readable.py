@@ -76,6 +76,9 @@ def read_failure(root: Path, attempt_id: str) -> Unread | None:
         return Unread(error, damaged=True)
     except (StateError, sqlite3.Error, OSError) as error:
         return Unread(error, damaged=False)
+    except Exception as error:  # noqa: BLE001 - a report must survive any failure
+        message = f"unexpected error in the program ({type(error).__name__})"
+        return Unread(StateError(message), damaged=False)
     return None
 
 

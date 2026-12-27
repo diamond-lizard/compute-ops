@@ -22,7 +22,7 @@ from compute_ops.core.state.resources import Observation, Provenance, Target
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.core.state.term_reads import attached_volume
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
-from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
@@ -48,6 +48,7 @@ class RentalRun:
     attempt: Attempt
     tool: ToolIdentity = DEFAULT_TOOL_IDENTITY
     progress: ProgressPreference | None = None
+    unsaved: tuple[ResourceKind, ResourceId] | None = None  # a create not saved
     grant: DispatchGrant = field(default_factory=DispatchGrant, init=False)
 
     @contextmanager

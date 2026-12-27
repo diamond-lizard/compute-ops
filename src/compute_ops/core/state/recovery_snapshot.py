@@ -2,6 +2,7 @@
 # Read the current installation's recovery gate in one guarded snapshot.
 """No writer is needed. An interrupted publication is judged by names alone."""
 
+import sqlite3
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -67,6 +68,10 @@ def publication_evidence(root: Path) -> Evidence:
 
 def read_gate(root: Path) -> Gate:
     """Read identity, pending recovery and completion together."""
-    with installation(root) as tree, snapshot(tree) as db:
-        current = stamp(db).installation_id
-        return Gate(current, pending_recovery(db), recovery_completed(db))
+    try:
+        with installation(root) as tree, snapshot(tree) as db:
+            current = stamp(db).installation_id
+            return Gate(current, pending_recovery(db), recovery_completed(db))
+    except sqlite3.Error as error:
+        message = "Cannot read the recovery gate; check locks, WAL access and integrity"
+        raise StateError(message) from error

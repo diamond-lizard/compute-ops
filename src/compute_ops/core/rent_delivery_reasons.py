@@ -2,16 +2,56 @@
 # Word why a delivery could not finish, from typed evidence and noted facts.
 """No provider text is quoted here."""
 
-from typing import TYPE_CHECKING
+import sqlite3
+from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.candidate_evidence import detail
 from compute_ops.core.instance_names import qualified
+from compute_ops.core.mount_check import VolumeNotMountedError
+from compute_ops.core.readiness_terms import (
+    AttachmentNotVerifiedError,
+    AttachmentRejectedError,
+)
+from compute_ops.core.rental_selection_types import SelectionError
+from compute_ops.core.ssh_errors import SshError, cause_of
+from compute_ops.core.state.schema import StateError
+from compute_ops.core.unverified_pin import UnverifiedPinError
+from compute_ops.providers.base.provider_outcomes import ProviderCallError
 
 if TYPE_CHECKING:
     from compute_ops.core.create_attempt_types import Unresolved
     from compute_ops.core.state.rental import Rental
     from compute_ops.core.state.resources import Resource
     from compute_ops.providers.base.identity import ResourceKind
+
+# Failures of the instance or the provider, worded as the instance not being ready.
+_UNREADY: Final = (
+    SshError,
+    AttachmentRejectedError,
+    AttachmentNotVerifiedError,
+    VolumeNotMountedError,
+    UnverifiedPinError,
+)
+
+
+def reason(error: Exception) -> str:
+    """Describe a failure by kind and cause; no provider text.
+
+    Local state and system errors keep their own text. Anything else is named
+    by its class alone, as its text could hold anything.
+    """
+    if isinstance(error, SelectionError):
+        return str(error)
+    if isinstance(error, ProviderCallError):
+        return f"provider call failed ({error.failure.cause.value})"
+    name = type(error).__name__
+    if isinstance(error, _UNREADY):
+        return f"{name}: the instance did not become ready{cause_of(error)}"
+    if isinstance(error, (StateError, OSError)):
+        return str(error)
+    if isinstance(error, sqlite3.Error):
+        return f"State database operation failed: {error}"
+    return f"unexpected error in the program ({name})"
 
 
 def unresolved_reason(provider: str, outcome: Unresolved, kind: ResourceKind) -> str:

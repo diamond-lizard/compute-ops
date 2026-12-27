@@ -39,4 +39,7 @@ def is_enabled(preference: ProgressPreference) -> bool:
     if not preference.wanted or preference.structured_output:
         return False
     stream = destination(preference)
-    return stream is not None and stream.isatty()
+    try:
+        return stream is not None and stream.isatty()
+    except OSError, ValueError:  # a closed or broken stream has no watcher
+        return False

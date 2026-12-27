@@ -6,13 +6,14 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.confirmation import ConfirmationRequiredError, confirmed
-from compute_ops.core.rent_admission import admit
-from compute_ops.core.rent_delivery import deliver
+from compute_ops.core.rent_delivery_reasons import reason
+from compute_ops.core.rent_locked import locked
 from compute_ops.core.rent_preview import prepare, validate
-from compute_ops.core.rent_preview_text import preview_text
-from compute_ops.core.rent_stop import STOPS, refused, settle, with_prior
+from compute_ops.core.rent_preview_text import preview_text, unasked
+from compute_ops.core.rent_stop import refused, settle, with_prior
 from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.rental_charge_choice import MISSING, acknowledge
+from compute_ops.core.rental_selection_types import SelectionError
 from compute_ops.core.state.locks import writer
 
 if TYPE_CHECKING:
@@ -35,6 +36,10 @@ def _once(args: Arguments, consent: Confirmation) -> RentResult:
         seen = prepare(owner, access, request, pre)
     if isinstance(seen, RentResult):
         return seen
+    try:
+        pre.programs()  # after earlier rentals are dealt with, before any question
+    except SelectionError as error:
+        return refused(error, seen.prior)
     scope = acknowledge(askers.charges, seen.assessment, access.tool.command_name)
     if seen.assessment.items and scope is None:
         return with_prior(Status.CHARGES, MISSING, seen.prior)
@@ -42,17 +47,12 @@ def _once(args: Arguments, consent: Confirmation) -> RentResult:
     text = preview_text(seen.prepared, seen.prior, *seen.notes)
     try:
         said = confirmed(f"rent instance {ref.provider}:{ref.native_id}", text, consent)
-    except ConfirmationRequiredError as error:
-        return refused(error, seen.prior)
+    except (ConfirmationRequiredError, EOFError, OSError, ValueError) as error:
+        return refused(unasked(error), seen.prior)  # consent is never assumed
     if not said:
         return with_prior(Status.DECLINED, "The rental was not confirmed", seen.prior)
-    with writer(access.root) as owner:
-        admitted = admit(owner, access, request, pre, seen, acknowledged=scope)
-        if isinstance(admitted, RentResult):
-            return admitted
-        plan, review = admitted.locked, admitted.review
-        done = deliver(owner, access, plan, pre.selection, ports.delivery, review)
-    return settle(args, done)
+    done = locked(args, seen, scope)
+    return done if isinstance(done, RentResult) else settle(args, done)
 
 
 def _round(
@@ -60,10 +60,15 @@ def _round(
 ) -> RentResult:
     try:
         found = _once(args, consent)
-    except STOPS as error:
+    except Exception as error:
         if not past:
             raise
-        found = RentResult(Status.FOLLOW_UP, f"{error}\n{STOPPED}")
+        why = (
+            str(error)
+            if isinstance(error, ConfirmationRequiredError)
+            else reason(error)
+        )
+        found = RentResult(Status.FOLLOW_UP, f"{why}\n{STOPPED}")
     keep = past[-1].delivery if past else None
     return replace(found, delivery=found.delivery or keep)
 

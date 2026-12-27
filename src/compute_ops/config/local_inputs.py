@@ -22,7 +22,7 @@ def local_state_dir(inputs: Inputs, *, home: Path | None = None) -> Path:
         return home.joinpath(*path.parts[1:])
     try:
         return path.expanduser()
-    except RuntimeError:
+    except RuntimeError, ValueError:  # ValueError: a NUL or lone surrogate
         raise EffectiveSettingError(
             STATE_DIR.path, "could not expand the configured home"
         ) from None

@@ -3,8 +3,10 @@
 """Borrowed client and injected live verifier; nothing here opens a connection."""
 
 from dataclasses import dataclass
+from functools import partial
 from typing import TYPE_CHECKING
 
+from compute_ops.core.local_programs import require_programs
 from compute_ops.core.rent import rent
 from compute_ops.core.rent_delivery_types import DeliveryPorts
 from compute_ops.core.rent_types import Preflight, RentPorts
@@ -68,6 +70,7 @@ def rental_ports(
         lambda provider: resolved(run, provider),
         Ports(adapter, reader, waiting.sleep, waiting.progress),
         listing,
+        partial(require_programs, wiring.runner, reader),
         None,
         waiting.sleep,
     )

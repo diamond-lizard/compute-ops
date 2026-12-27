@@ -2,6 +2,7 @@
 # Stand in for ssh and ssh-keygen against real known-hosts files in a test.
 """Appends the presented key under accept-new, and refuses anything else."""
 
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -11,6 +12,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
 KEY_PREFIX = "key "
+# The launch checks made before any spend; they touch no instance and no file.
+PROBES = (("ssh", "-V"), ("ssh-keygen", "-l", "-f", os.devnull))
 
 
 def option(command: Sequence[str], name: str) -> str:
@@ -44,9 +47,16 @@ class FakeOpenSsh:
         self.up = True
         self.keygen_fails = False
         self.commands: list[list[str]] = []
+        self.probes: list[str] = []
+        self.missing: set[str] = set()
 
     def __call__(self, command: Sequence[str]) -> CommandResult:
-        """Answer one ssh or ssh-keygen command."""
+        """Answer one ssh or ssh-keygen command; a launch check is kept apart."""
+        if command[0] in self.missing:
+            raise FileNotFoundError(2, "No such file or directory", command[0])
+        if tuple(command) in PROBES:
+            self.probes.append(command[0])
+            return CommandResult(0, "", "")
         self.commands.append(list(command))
         self.during()
         if command[0] == "ssh-keygen":

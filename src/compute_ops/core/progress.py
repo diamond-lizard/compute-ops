@@ -15,6 +15,7 @@ from compute_ops.core.progress_preference import (
     destination,
     is_enabled,
 )
+from compute_ops.core.quiet_stream import QuietStream
 
 SECONDS = "s"
 BYTES = "B"
@@ -43,14 +44,16 @@ def progress(  # noqa: PLR0913
     A total makes this a bar against that bound; without one it is an
     elapsed-time indicator naming what is being waited for.
     """
+    stream = destination(preference)
     with tqdm(
         desc=description,
         total=total,
         disable=not is_enabled(preference),
-        file=destination(preference),
+        file=None if stream is None else QuietStream(stream),
         unit=unit,
         unit_scale=scale_unit,
         leave=False,
+        dynamic_ncols=True,  # the wrapped stream is not recognised by identity
         bar_format=bar_format,
     ) as bar:
 

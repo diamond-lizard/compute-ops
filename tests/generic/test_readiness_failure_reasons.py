@@ -9,7 +9,7 @@ from readiness_support import access_to, account
 from unheeded_support import unheeded
 
 from compute_ops.core.command_runner import CommandResult
-from compute_ops.core.rent_delivery_stages import reason
+from compute_ops.core.rent_delivery_reasons import reason
 from compute_ops.core.ssh_diagnosis import diagnose
 from compute_ops.core.ssh_errors import SshError
 from compute_ops.core.ssh_wording import shown_detail

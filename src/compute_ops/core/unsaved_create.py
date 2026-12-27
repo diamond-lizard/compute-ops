@@ -59,12 +59,16 @@ def saving(
 
     ``subject`` says what the ID is, so that a candidate is never called created.
     An error becomes ``UnsavedCreateError`` with the original as its cause. An
-    interrupt stays itself and carries the same words as notes.
+    interrupt stays itself and carries the same words as notes. Either way the
+    run keeps the ID of a created resource, never of a candidate.
     """
     try:
         yield
     except BaseException as error:
-        name = qualified(ResourceId(attempt.provider, native_id))
+        made = ResourceId(attempt.provider, native_id)
+        if subject == "created":
+            run.unsaved = (attempt.quote.kind, made)
+        name = qualified(made)
         said = (
             f"Saving {subject} {attempt.quote.kind.value} {name} for the attempt "
             f"labelled {attempt.label} did not complete; it may exist and be billing"

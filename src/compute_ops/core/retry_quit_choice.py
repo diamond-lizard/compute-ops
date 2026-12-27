@@ -74,11 +74,11 @@ def describe(attempt: Attempt) -> str:
 
 
 def choose(terminal: Terminal, summary: str) -> ReleaseReason | None:
-    """Show the summary and read an exact word; end of input or anything else waits."""
-    show(summary, terminal.output)
+    """Show and read an exact word; anything else, or no way to ask, waits."""
     try:
+        show(summary, terminal.output)
         answer = terminal.ask(PROMPT)
-    except EOFError:
+    except EOFError, OSError, ValueError:
         return None
     return _WORDS.get(answer.strip().lower())
 

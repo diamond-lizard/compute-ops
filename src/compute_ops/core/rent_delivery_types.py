@@ -66,7 +66,11 @@ class Status(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Delivery:
-    """The settled result; ``cleanup`` carries any retry ticket it earned."""
+    """The settled result; ``cleanup`` carries any retry ticket it earned.
+
+    A READY result may lack ``readiness``: its record could not be read after
+    readiness was proven. ``instance`` then still names the rental.
+    """
 
     status: Status
     detail: str

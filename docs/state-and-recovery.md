@@ -74,6 +74,10 @@ The tool does not encrypt backups. Protect them like the state itself.
 
 State with an older schema is refused and left unchanged; use the release that wrote it. Other commands that use the state, `status`, `reconcile` and `backup-state` included, refuse it too. State with a newer schema is also refused unchanged; use a newer release.
 
+## A failed rental
+
+After a create request has been sent, a rental that fails for any ordinary reason tries to clean up what it rented, once, instance first; one whose readiness is already recorded is kept and reported as ready. A failing local machine can prevent that: nothing is deleted without first being recorded, an ID that is not proven to be the rental's is never deleted, and an unreadable saved host-key file stops the cleanup. The result then names each instance or volume that may still exist, and you can destroy it in the Vast console, or run `destroy-instance` or `destroy-volume` once the problem is solved. A later `rent-instance` also retries the cleanup of an unfinished rental.
+
 ## Deleting an instance
 
 Vast acknowledging a delete does not show that the instance is gone. After an acknowledgement, the tool saves it and then reads the complete instance list, waiting `cleanup_destroy_wait_seconds` before each read, up to `cleanup_destroy_attempts` reads. Both are the values recorded when the deletion began. It says on standard error that the delete was acknowledged and how long it may wait, and shows progress at a terminal. It stops at the first list without the instance, and only then removes the record and host key and reports the instance destroyed. With the default settings (3 reads, 30 seconds apart) `destroy-instance` therefore waits at least 30 seconds before it reports success and at most 90 seconds, plus the time the reads and their retries take.

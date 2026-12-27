@@ -22,7 +22,7 @@ prerequisites depend on what you do:
 | `adopt` | The API key and a terminal; it creates missing state after a question |
 | `record-host-key` | Existing state, the API key, `ssh-keyscan`, `ssh-keygen` and a terminal |
 | `restore-state` | A backup and a terminal for `--from`, or pending recovery for `--resume`; `ssh-keygen` for saved host keys. The API key is read if possible |
-| `rent-instance` (only without a volume) | The API key in `pass`, an SSH key pair registered with Vast, `ssh`, `ssh-keygen`, and a terminal unless advance consent applies; missing state is created only after a question at a terminal |
+| `rent-instance` (only without a volume) | The API key in `pass`, an SSH key pair registered with Vast, `ssh`, `ssh-keygen` (the OpenSSH client; both are checked before the charge and consent questions), and a terminal unless advance consent applies; missing state is created only after a question at a terminal |
 
 Operations on managed state (anything under `state_dir`) also need:
 
