@@ -117,6 +117,18 @@ discards this instance's records anyway. **An instance which still runs keeps bi
 
 Afterwards a never-shown instance no longer blocks rentals. One which is listed, then or later, stops the next rental as described under [returned instances](#returned-instances), and `adopt --instance` can record it afresh. Where two instance records held each other's host-key records, or their rental attempts were swapped, forcing one of them leaves the other still contradicting itself, and `adopt` of the first is refused until the other is forced too.
 
+### Contradicting records
+
+The database's own rules prevent an instance's three records from naming different IDs, so if they do, something outside compute-ops changed or damaged it. A new rental depends on the same database to find and destroy its instance later. While such records remain, `rent-instance` therefore refuses, and neither `--yes` nor acknowledging charges changes that.
+
+`status` and `reconcile` report each set of such records once, as `contradictory_records`, with every ID and label found. They do not say which record is right. Records of two instances which are mixed up count as one set.
+
+1. Check the Vast console for every ID and label shown.
+2. Run the `forget --instance ID --force` command which the message names (see [forcing a forget](#forcing-a-forget)). A mixed set can need it once for each instance; the next report says what is left.
+3. If an instance is still listed afterwards, destroy it or keep it with `adopt --instance`.
+
+If the message says that no command can clear the records, they are damaged in other ways too. Destroy the instance in the Vast console if it is not needed. This state cannot rent again; keep the state directory as it is. Restoring a backup does not help at present, because a restored state cannot yet finish its recovery for Vast (see [restoring](#restoring)).
+
 ## Returned instances
 
 An instance recorded as gone, deleted, forgotten or released can appear in Vast's list again. It may be billing, so a new rental stops and names it (see [returned instances](commands.md#returned-instances) for what is checked). A rental also stops for [any instance with this tool's label and no record](commands.md#instances-without-a-record), such as one whose record a restore or lost state removed. Destroy it with `destroy-instance`, or keep it on purpose:

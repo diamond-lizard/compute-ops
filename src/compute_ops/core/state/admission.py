@@ -4,7 +4,9 @@
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.contradiction_text import refusals
 from compute_ops.core.state.bindings import verify_account
+from compute_ops.core.state.contradictory_records import contradictory_records
 from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.outstanding import Obligation, Target, outstanding
 from compute_ops.core.state.schema import StateError
@@ -56,6 +58,9 @@ def require_admission(
     request: CreateRequest,
 ) -> None:
     """Check a separate acknowledgement without changing any existing obligation."""
+    if found := contradictory_records(db):
+        command = DEFAULT_TOOL_IDENTITY.command_name
+        raise StateError(" ".join(refusals(found, command)))
     if unseen := unseen_instances(db):
         named = "; ".join(map(str, unseen))
         message = f"Never shown by the provider and may be billing: {named}"

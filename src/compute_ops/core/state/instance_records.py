@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     import sqlite3
 
-_ROWS: Final = (
+_RECORDS: Final = (
     "SELECT r.provider, r.native_id, r.label, r.attempt_id, r.slot, "
     "p.provider, p.instance_id, p.state, a.provider, a.result_id, a.label, "
     "a.status = 'confirmed' AND a.gone_at IS NULL AND NOT EXISTS "
@@ -16,9 +16,12 @@ _ROWS: Final = (
     "FROM resource r LEFT JOIN pin_slot p ON p.slot = r.slot "
     "LEFT JOIN attempt a ON a.attempt_id = r.attempt_id "
     "WHERE r.kind = 'instance' "
-    "AND (r.provider = ?1 OR p.provider = ?1 OR a.provider = ?1) "
-    "AND (r.native_id = ?2 OR p.instance_id = ?2 OR a.result_id = ?2) "
-    "ORDER BY r.provider, r.native_id"
+)
+_ORDER: Final = "ORDER BY r.provider, r.native_id"
+_ALL: Final = _RECORDS + _ORDER
+_ROWS: Final = (
+    _RECORDS + "AND (r.provider = ?1 OR p.provider = ?1 OR a.provider = ?1) "
+    "AND (r.native_id = ?2 OR p.instance_id = ?2 OR a.result_id = ?2) " + _ORDER
 )
 _LOOSE: Final = (
     "SELECT slot, instance_id, state FROM pin_slot p WHERE provider = ? "
@@ -76,12 +79,19 @@ class Row:
         )
 
 
+def _read(db: sqlite3.Connection, sql: str, *values: str) -> tuple[Row, ...]:
+    rows = db.execute(sql, values)
+    return tuple(Row(*(*row[:-1], bool(row[-1]))) for row in rows)
+
+
 def rows_naming(db: sqlite3.Connection, provider: str, native: str) -> tuple[Row, ...]:
     """Read every instance record which names this ID in any of its records."""
-    return tuple(
-        Row(*(*row[:-1], bool(row[-1])))
-        for row in db.execute(_ROWS, (provider, native))
-    )
+    return _read(db, _ROWS, provider, native)
+
+
+def all_rows(db: sqlite3.Connection) -> tuple[Row, ...]:
+    """Read every instance record, of every provider."""
+    return _read(db, _ALL)
 
 
 def loose_keys(db: sqlite3.Connection, provider: str) -> tuple[Key, ...]:

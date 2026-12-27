@@ -25,6 +25,7 @@ class IssueType(StrEnum):
     ORPHANED_HOST_KEY = "orphaned_host_key"
     UNSEEN_INSTANCE = "unseen_instance"
     RETURNED_INSTANCE = "returned_instance"
+    CONTRADICTORY_RECORDS = "contradictory_records"
 
 
 @dataclass(frozen=True, slots=True)
