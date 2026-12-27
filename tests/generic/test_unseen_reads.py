@@ -21,7 +21,7 @@ from compute_ops.core.rent_types import Status
 from compute_ops.core.unverified_pin import UnverifiedPinError
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.verified_account import VerifiedAccount
-from compute_ops.providers.vast.startup_wait import seen_target
+from compute_ops.providers.vast.rental_adapter_recheck import seen_target
 
 if TYPE_CHECKING:
     from compute_ops.providers.base.ssh_target import SshTarget

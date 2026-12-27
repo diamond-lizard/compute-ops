@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Word why a delivery could not finish, from typed evidence and noted facts.
-"""No provider text is quoted here."""
+"""Provider text is quoted only where an ``SshError`` carries it in its cause."""
 
 import sqlite3
 from typing import TYPE_CHECKING, Final
@@ -35,10 +35,12 @@ _UNREADY: Final = (
 
 
 def reason(error: Exception) -> str:
-    """Describe a failure by kind and cause; no provider text.
+    """Describe a failure by kind and cause.
 
-    Local state and system errors keep their own text. Anything else is named
-    by its class alone, as its text could hold anything.
+    Local state and system errors keep their own text. An ``SshError`` adds its
+    cause, which may quote ssh or the provider: what is quoted is escaped, and a
+    provider message or ssh text is also cut short. Anything else is named by its
+    class alone, as its text could hold anything.
     """
     if isinstance(error, SelectionError):
         return str(error)

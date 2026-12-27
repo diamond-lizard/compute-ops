@@ -1,27 +1,44 @@
 #!/usr/bin/env python3
-# Imported by the rental adapter: startup reads that may not show the instance.
-"""A missed read ends a wait only for a seen instance a listing omits too."""
+# Imported by the rental adapter: look for an endpoint inside one budget.
+"""Looks are paced and timed; what a late reply says is not acted on."""
 
 from typing import TYPE_CHECKING
 
 from compute_ops.core.pacing import remaining_delay
 from compute_ops.core.readiness_deadlines import Deadline
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
-from compute_ops.providers.vast.checked_target import literal_target
-from compute_ops.providers.vast.classified_reads import classified
-from compute_ops.providers.vast.reported_terms import reported_terms
-from compute_ops.providers.vast.startup_record import startup_record
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
-    from compute_ops.core.reported_terms import Report
     from compute_ops.core.waiting import Waiting
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.ssh_target import SshTarget
-    from compute_ops.providers.base.verified_account import VerifiedAccount
-    from compute_ops.providers.vast.vast_client import VastClient
+
+
+def _unjudged() -> None:
+    """Judge nothing."""
+
+
+def _looked(
+    look: Callable[[], SshTarget | None],
+    deadline: Deadline,
+    judged: Callable[[], None],
+) -> SshTarget | None:
+    """Look once and judge what it showed, unless the reply is late.
+
+    A failing look, such as one which met a flawed endpoint, is judged first, so
+    that a startup reported as failed is what ends the wait.
+    """
+    try:
+        found = look()
+    except Exception:
+        if not deadline.expired():
+            judged()
+        raise
+    if not deadline.expired():
+        judged()
+    return found
 
 
 def wait_for_target(
@@ -29,12 +46,16 @@ def wait_for_target(
     instance: ResourceId,
     waiting: Waiting,
     last: float | None = None,
+    *,
+    judged: Callable[[], None] = _unjudged,
 ) -> SshTarget:
     """Look, pace and look again until an endpoint shows or the budget is spent.
 
     No look starts at or after the deadline and a reply that lands after it is
     discarded, so a late endpoint is never returned. ``last`` is when a look was
-    already made, so that the first one here is paced after it.
+    already made, so that the first one here is paced after it. ``judged`` is
+    called after each look whose reply is not late, also a failing one, and ends
+    the wait by raising.
     """
     deadline = Deadline(waiting.timeout_seconds, waiting.clock)
     while True:
@@ -45,37 +66,10 @@ def wait_for_target(
         if deadline.expired():
             break
         last = waiting.clock()
-        found = look()
-        if found is not None and not deadline.expired():
-            return found
+        found = _looked(look, deadline, judged)
         if deadline.expired():
             break
+        if found is not None:
+            return found
     detail = "the provider reported no endpoint before the deadline"
     raise InstanceNeverReadyError(instance, waiting.timeout_seconds, detail)
-
-
-def seen_target(  # noqa: PLR0913
-    client: VastClient,
-    key: Path,
-    instance: ResourceId,
-    prove: Callable[[], VerifiedAccount],
-    waiting: Waiting,
-    *,
-    report: Report,
-) -> SshTarget:
-    """Return the endpoint of an instance already seen, reading again if missed."""
-
-    def read() -> SshTarget | None:
-        record = startup_record(client, instance, prove(), sighted=True)
-        if record is None:
-            return None
-        report(reported_terms(record))
-        return literal_target(key, instance, record)
-
-    def look() -> SshTarget | None:
-        return classified(read)
-
-    found = look()
-    if found is not None:
-        return found
-    return wait_for_target(look, instance, waiting, waiting.clock())
