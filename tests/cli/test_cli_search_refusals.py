@@ -76,4 +76,6 @@ def test_help_documents_filters_without_reading_anything(
     assert code == 0
     assert "vast.min_reliability" in out
     assert "vast.location" in out
+    assert "vast.verification (instances)" in out
+    assert "unverified or unknown" in out
     assert (world.entries, world.opened) == ([], 0)

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.providers.base.provider_quotes import Quote
 from compute_ops.providers.base.provider_rates import BandwidthRates, RateAvailability
+from compute_ops.providers.vast.host_verification import host_verification
 from compute_ops.providers.vast.offers import MEGABYTES_PER_GIGABYTE
 from compute_ops.providers.vast.quote_prices import published_rate
 from compute_ops.providers.vast.vast_errors import MalformedResponseError
@@ -84,11 +85,10 @@ def instance_quote(record: Record, need: Requirement) -> Quote:
 
 def _details(record: Record, machine: int) -> dict[str, object]:
     location = record.get("geolocation")
-    verified = record.get("verified")
     return {
         "machine_id": machine,
         "location": location if isinstance(location, str) else None,
-        "verified": verified if isinstance(verified, bool) else None,
+        "verification": host_verification(record),
         "reliability": approximate(record.get("reliability")),
         "disk_space": exact(record.get("disk_space")),
         "inet_down_cost": exact(record.get("inet_down_cost")),

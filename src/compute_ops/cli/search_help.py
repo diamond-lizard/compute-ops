@@ -13,9 +13,15 @@ default to the config keys of the same name; the model is optional.
 \b
 --filter values, with the output field each constrains:
   vast.machine_id=N           vast.machine_id (both modes)
-  vast.verified=true|false    vast.verified (instances)
+  vast.verified=true|false    vast.verification (instances)
   vast.min_reliability=0..1   vast.reliability (instances)
   vast.region=CODE            vast.location (instances)
+
+vast.verification is verified, deverified, unverified or unknown; unknown
+means the offer reported none of the other three. Vast shows a temporarily
+deverified host as unverified. A search warns when a returned offer does not
+match vast.verified: true expects verified, false expects unverified or
+deverified.
 
 \b
 Exit codes: 0 success, 1 refused or failed, 2 invalid usage.
