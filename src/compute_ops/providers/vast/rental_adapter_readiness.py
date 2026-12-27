@@ -2,17 +2,17 @@
 # Build readiness for each created instance from fresh, account-proven reads.
 """Endpoint, startup wait and pin reads always follow a fresh verified account."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import partial
 from typing import TYPE_CHECKING
 
 from compute_ops.core.openssh_transport import OpenSshTransport
-from compute_ops.core.progress_preference import ProgressPreference
 from compute_ops.core.readiness_deadlines import Deadline, ReadinessPorts
 from compute_ops.core.readiness_terms import BootstrapPorts
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.core.unverified_pin import UnverifiedPinError
 from compute_ops.providers.vast.classified_reads import classified
+from compute_ops.providers.vast.narration import Narration
 from compute_ops.providers.vast.readiness import wait_until_ready
 from compute_ops.providers.vast.rental_adapter_startup import Unproven, pending_target
 from compute_ops.providers.vast.startup_wait import seen_target, wait_for_target
@@ -41,6 +41,7 @@ class Reach:
     waiting: Waiting
     runner: CommandRunner
     reader: Reader
+    narration: Narration = field(default_factory=Narration)
 
     def target(
         self, resource: Resource, report: Report, waiting: Waiting | None = None
@@ -58,9 +59,11 @@ class Reach:
         """Wait for the instance's endpoint, telling ``seen`` once a read has it."""
         rt, ref, key = self.runtime, resource.target.identity, self.key
 
+        told = self.narration.follow(ref.native_id, waiting)
+
         def look() -> SshTarget | None:
             return classified(
-                lambda: pending_target(rt.client, key, ref, rt.fresh(), seen)
+                lambda: pending_target(rt.client, key, ref, rt.fresh(), seen, told=told)
             )
 
         return wait_for_target(look, ref, waiting)
@@ -76,9 +79,9 @@ class Reach:
         if left <= 0:
             detail = "the endpoint check used the whole startup budget"
             raise InstanceNeverReadyError(access.instance, stage.seconds, detail)
-        quiet = replace(waiting, progress=ProgressPreference(wanted=False))
-        wait = replace(quiet, timeout_seconds=left)
-        classified(lambda: wait_until_ready(self.runtime.client, access, wait, report))
+        wait, story = replace(waiting, timeout_seconds=left), self.narration
+        client = self.runtime.client
+        classified(lambda: wait_until_ready(client, access, wait, report, story))
 
     def ports(self, resource: Resource, report: Report) -> ReadinessPorts:
         """Return the readiness ports bound to this created instance alone."""

@@ -34,6 +34,8 @@ def read_api_key(entry: str, run: CommandRunner = run_command) -> str:
     key = first_line(result.stdout)
     if not key:
         raise EmptyEntryError(entry)
+    if "\ufffd" in key:  # a byte which was not text; never send a guess
+        raise EntryUnreadableError(entry, "its first line is not valid text")
     return key
 
 

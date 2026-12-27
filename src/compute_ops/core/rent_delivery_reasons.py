@@ -5,9 +5,12 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.candidate_evidence import detail
+from compute_ops.core.instance_names import qualified
 
 if TYPE_CHECKING:
     from compute_ops.core.create_attempt_types import Unresolved
+    from compute_ops.core.state.rental import Rental
+    from compute_ops.core.state.resources import Resource
     from compute_ops.providers.base.identity import ResourceKind
 
 
@@ -25,3 +28,11 @@ def interrupted_reason(error: BaseException) -> str:
     """Keep what the interrupted step noted, such as a create it could not save."""
     notes = getattr(error, "__notes__", ())
     return "; ".join(["interrupted by the operator", *notes])
+
+
+def recorded_notice(instance: Resource, policy: Rental) -> str:
+    """Name a just-recorded instance, which bills while it is still starting."""
+    return (
+        f"Instance {qualified(instance.target.identity)} is created and recorded; "
+        f"it now bills. Startup may take up to {policy.readiness_timeout_s} seconds."
+    )

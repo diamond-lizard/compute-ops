@@ -188,6 +188,10 @@ charges and choosing retry or quit are separate questions. `restore_state` asks
 through the answers you pass it. `backup_state` does not ask. Prompts and
 notices default to the terminal and standard error.
 
+`rent` always names a newly created, billing instance on standard error. At a
+terminal it also narrates startup where `RentalTools.waiting.progress` points;
+`ProgressPreference(wanted=False)` there silences the narration.
+
 ## Migration
 
 `migrate_state(root, confirm, reader)` works on local state only. It upgrades
