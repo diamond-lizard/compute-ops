@@ -33,7 +33,10 @@ def rent(
     """Rent exactly the named quote and wait until it is ready or settled.
 
     Spends money. Read ``status``: only ``RENTED`` is a ready rental. Raises
-    ``SelectionError`` while instance creation on Vast is not verified.
+    ``SelectionError`` for a refused rental, such as one with an unproven
+    account, an unregistered key, a quote which cannot be read exactly or any
+    volume. After earlier unfinished work or an earlier round did something, the
+    result may report the refusal instead.
     """
     wiring = VastRentalWiring(
         session.client,
@@ -43,7 +46,6 @@ def rent(
         tools.waiting,
         tools.runner,
         tools.reader,
-        session.instance_creation,
     )
     return rent_vast(wiring, session.state, request, askers)
 

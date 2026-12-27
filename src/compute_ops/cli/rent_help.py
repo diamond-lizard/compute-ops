@@ -4,20 +4,22 @@
 
 RENT_HELP = """Rent exactly the instance quote named as <provider>:<handle>.
 
-Renting is not available yet: instance creation on Vast has not been verified,
-so every rental is refused and nothing is sent. What follows describes the
-command once it is enabled.
+Only a rental without a volume works. Volume rentals are refused, because
+attachment and size are not established for Vast volumes. Renting through this
+command has been checked only against simulated replies, and no SSH login to a
+rented instance has been observed.
 
 This spends money. The quote is checked again and never replaced by another.
 --gpu-count, --min-gpu-ram-gb, --disk-gb and --image default to the config keys
-of the same name. A volume is attached only with --volume <provider>:<id> or
---create-volume; either needs --mount-path (config key mount_path).
---new-volume-gb (config key new_volume_gb) and --volume-offer apply to
---create-volume only.
+of the same name. A volume is asked for only with --volume <provider>:<id> or
+--create-volume, and both are refused. Either needs --mount-path (config key
+mount_path). --new-volume-gb (config key new_volume_gb) and --volume-offer
+apply to --create-volume only.
 
-The terms are shown before anything is sent. --yes consents to the rental only:
-it never acknowledges outstanding charges or chooses to retry an unresolved
-create, which are asked at a terminal.
+The terms are shown before the rental is sent. Unfinished earlier work is
+handled first and may delete resources without a question. --yes consents to
+the rental only: it never acknowledges outstanding charges or chooses to retry
+an unresolved create, which are asked at a terminal.
 
 Where the state directory holds no state yet, a terminal question first asks to
 create it for the proven Vast account and shows where it will be stored, which

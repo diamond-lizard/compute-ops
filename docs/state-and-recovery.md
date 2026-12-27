@@ -8,7 +8,7 @@ See the [README](../README.md), [setup](setup.md) and [commands](commands.md). R
 
 It must be on persistent local storage, available at the same path after every restart. The program does not check this. Providing it, including the source of any bind mount, is up to you.
 
-Renting is refused, so from the command line new state is created by `adopt`, after a question, or restored from a backup. With no state, `status` and `reconcile` exit 1 and print no report.
+From the command line, new state is created by `adopt` or `rent-instance`, each only after a question at a terminal, or restored from a backup. With no state, `status` and `reconcile` exit 1 and print no report.
 
 ## Storage questions
 
