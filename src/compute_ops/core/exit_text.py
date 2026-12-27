@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
-from compute_ops.core.misfit_text import CANNOT_FORGET, CANNOT_KEEP
+from compute_ops.core.misfit_text import unfit
 from compute_ops.core.obstacle_text import refused
 from compute_ops.core.state.obstacle_types import Why
 from compute_ops.providers.base.provider_rates import PublishedRate
@@ -32,7 +32,7 @@ def destroy_text(tool: ToolIdentity, target: str) -> str:
 def exits(tool: ToolIdentity, target: str, obstacle: Obstacle | None) -> str:
     """Offer destroying, and keeping only where adoption would accept it."""
     if obstacle is not None and obstacle.why is Why.DAMAGED:
-        return CANNOT_KEEP
+        return unfit(tool.command_name, target)
     keep = f"'{tool.command_name} adopt --instance {target}'"
     if obstacle is None:
         return f"{destroy_text(tool, target)}, or keep it with {keep}."
@@ -42,9 +42,9 @@ def exits(tool: ToolIdentity, target: str, obstacle: Obstacle | None) -> str:
 
 def unseen_exits(tool: ToolIdentity, instance: ResourceId, *, misfit: bool) -> str:
     """Offer the two commands which can end an unseen instance's pending state."""
-    if misfit:
-        return CANNOT_FORGET
     target = qualified(instance)
+    if misfit:
+        return unfit(tool.command_name, target)
     return (
         f"{destroy_text(tool, target)}, or, once the console is checked, discard its "
         f"record with '{tool.command_name} forget --instance {target}', which does "

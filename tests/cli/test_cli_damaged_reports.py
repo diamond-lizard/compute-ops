@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Check reports offer no command for an instance whose saved records disagree.
+# Check reports offer only forced forgetting where saved records disagree.
 """Real state and commands; only the wire and the owner are fakes."""
 
 import json
@@ -24,10 +24,8 @@ if TYPE_CHECKING:
 
 UNFIT = "Its saved records do not fit together, so compute-ops can neither"
 CONSOLE = "Destroy it in the Vast console if it is not needed."
-COMMANDS = tuple(
-    f"{verb} vast:9"
-    for verb in ("destroy-instance", "forget --instance", "adopt --instance")
-)
+COMMANDS = ("destroy-instance vast:9", "adopt --instance vast:9")
+FORCE = "'compute-ops forget --instance vast:9 --force'"
 
 
 def _cut_destroy(place: Site, folder: Path) -> None:
@@ -43,7 +41,7 @@ def _cut_destroy(place: Site, folder: Path) -> None:
     ("unseen", "listed", "pending"),
     [(False, True, False), (True, False, False), (False, True, True)],
 )
-def test_a_report_names_only_the_console(
+def test_a_report_names_the_console_then_force(
     tmp_path: Path, command: str, *, unseen: bool, listed: bool, pending: bool
 ) -> None:
     place = site(tmp_path / "s")
@@ -61,6 +59,7 @@ def test_a_report_names_only_the_console(
     for said in (text.stdout, structured.stdout):
         assert UNFIT in said
         assert CONSOLE in said
+        assert FORCE in said
         assert "recorded it as forgotten" not in said
         assert all(named not in said for named in COMMANDS)
     issues = json.loads(structured.stdout)["issues"]

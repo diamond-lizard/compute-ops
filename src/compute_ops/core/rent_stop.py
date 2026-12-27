@@ -5,8 +5,8 @@
 from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.confirmation import ConfirmationRequiredError
-from compute_ops.core.release_line import release_line
 from compute_ops.core.rent_delivery_types import Status as Delivered
+from compute_ops.core.rent_readable import read_failure, volume_line
 from compute_ops.core.rent_report import failure_text, prior_lines
 from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.rental_selection_types import SelectionError
@@ -20,7 +20,6 @@ from compute_ops.core.settlement_refusals import (
 )
 from compute_ops.core.state.damaged_record import DamagedRecordError
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core.rent_delivery_types import Delivery
@@ -31,6 +30,7 @@ if TYPE_CHECKING:
 
 type Arguments = tuple[StateAccess, RentRequest, RentPorts, Askers]
 
+DAMAGED: Final = "compute-ops cannot release it because its record is damaged."
 STOPS: Final = (ConfirmationRequiredError, SelectionError, StateError)
 UNSETTLED: Final = (
     StateError,
@@ -52,12 +52,11 @@ def refused(error: Exception, prior: Prior) -> RentResult:
     return with_prior(Status.BLOCKED, str(error), prior)
 
 
-def _unreleasable(ticket: Ticket) -> Outcome:
-    """Leave the attempt untouched; over a damaged record no command releases it."""
+def _unreleasable(ticket: Ticket, why: str = DAMAGED) -> Outcome:
+    """Leave the attempt untouched and name the console, not a release command."""
     report = (
         f"Rental attempt {ticket.attempt_id} (label {ticket.label}) stays "
-        "unresolved and may still bill. compute-ops cannot release it because its "
-        "record is damaged. Check the Vast console for its label."
+        f"unresolved and may still bill. {why} Check the Vast console for its label."
     )
     return Outcome(Disposition.UNRESOLVED, ticket.attempt_id, ticket.label, report)
 
@@ -72,12 +71,17 @@ def settle(args: Arguments, delivery: Delivery) -> RentResult:
     if ticket is None:
         held = delivery.unresolved
         if delivery.status is Delivered.UNRESOLVED_VOLUME and held is not None:
-            volume, command = ResourceKind.VOLUME, access.tool.command_name
-            text = f"{text}\n{release_line(held.attempt_id, volume, command)}"
+            text = f"{text}\n{volume_line(access, held.attempt_id)}"
         return RentResult(Status.FOLLOW_UP, text, delivery)
     ask, why = RetryRequest(ticket, request.waiting, askers.retry, access.tool), ""
+    # Read first: no question is asked which could not be carried out.
+    failed = read_failure(access.root, ticket.attempt_id)
     try:
-        outcome = retry_or_quit(access.root, ports.sessions, ask)
+        if failed is None:
+            outcome = retry_or_quit(access.root, ports.sessions, ask)
+        else:
+            outcome = _unreleasable(ticket, failed.why)
+            why = f"\n{failed.error}"
     except DamagedRecordError as error:
         outcome, why = _unreleasable(ticket), f"\n{error}"
     except UNSETTLED as error:

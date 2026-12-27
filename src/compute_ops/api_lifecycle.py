@@ -7,13 +7,11 @@ from typing import TYPE_CHECKING
 from compute_ops.core.adopt import adopt as adopt_recorded
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_gone import TargetGoneError
-from compute_ops.core.forget_run import forget as forget_vanished
 from compute_ops.core.host_key_record_types import HostKeyRecording
 from compute_ops.core.record_host_key import record_host_key as record_presented
 from compute_ops.core.settle_attempt import Request
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.vast.adoption import VastAdoptionAccess, vast_adoption
-from compute_ops.providers.vast.destroy_send import VastDeletionPort
 from compute_ops.providers.vast.host_key_recording import VastHostKeyPort
 from compute_ops.providers.vast.instance_states import InstanceAbsentError
 from compute_ops.providers.vast.rental_adapter import VastRentalWiring, rent_vast
@@ -59,14 +57,6 @@ def adopt(
         session.client, session.verify, local.root, local.clock, local.tool
     )
     return adopt_recorded(vast_adoption(access, confirmation), request)
-
-
-def forget(
-    session: VastSession, target: Target, confirmation: Confirmation
-) -> list[str]:
-    """Discard the record of a resource not listed, and return what went."""
-    port = VastDeletionPort(session.client)
-    return forget_vanished(port, session.state, target, confirmation)
 
 
 def settle_attempt(

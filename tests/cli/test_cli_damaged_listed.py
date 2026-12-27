@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Check a rent offers no command for an instance whose saved records disagree.
+# Check a rent offers only forced forgetting where saved records disagree.
 """Real commands and state; only the wire, the owner and ssh are fakes."""
 
 from typing import TYPE_CHECKING
@@ -15,7 +15,8 @@ if TYPE_CHECKING:
 
 UNFIT = "Its saved records do not fit together, so compute-ops can neither"
 CONSOLE = "Destroy it in the Vast console if it is not needed."
-COMMANDS = ("destroy-instance vast:4242", "forget --instance vast:4242")
+COMMANDS = ("destroy-instance vast:4242",)
+FORCE = "'compute-ops forget --instance vast:4242 --force'"
 
 
 def _rented(folder: Path) -> Machine:
@@ -31,6 +32,7 @@ def _refused(machine: Machine) -> Result:
     assert done.exit_code == 1, (done.stderr, done.exception)
     assert machine.creates() == 1
     assert CONSOLE in done.stderr
+    assert FORCE in done.stderr
     for command in (*COMMANDS, "adopt --instance vast:4242"):
         assert command not in done.stderr
     return done
@@ -50,4 +52,4 @@ def test_a_never_seen_instance_gets_console_advice(tmp_path: Path) -> None:
     machine.wire.record = None
     done = _refused(machine)
     assert "The provider has never shown instance vast:4242" in done.stderr
-    assert f"{UNFIT} destroy nor forget it." in done.stderr
+    assert f"{UNFIT} destroy nor keep it." in done.stderr

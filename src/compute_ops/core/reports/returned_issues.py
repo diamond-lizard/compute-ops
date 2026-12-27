@@ -54,7 +54,7 @@ def returned_issues(
     late = {i.ref for i in reported if i.type is IssueType.LATE_RESOURCE}
     kept: list[Issue] = []
     for found in reported:
-        named = with_exits(marked(found, misfits), tool)
+        named = with_exits(marked(found, misfits, tool), tool)
         issue: Issue | None = named
         if found.kind is _INSTANCE and found.ref in stops:
             issue = _reworded(named, stops[found.ref], tool)

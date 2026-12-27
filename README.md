@@ -24,7 +24,7 @@ available.
 | `destroy-instance`, `destroy-volume` | Destroy after confirmation |
 | `adopt` | Records an existing labelled instance, creating state after a question. Volumes are refused |
 | `record-host-key` | Pins a host key you verified independently |
-| `forget` | Discards records of instances and rental attempts that are not listed. For an instance Vast has never shown it asks at a terminal, and proves nothing about it. A volume creation attempt is released only on your answer after you check the listed volumes; the volume may still exist and bill. Volume records cannot be forgotten |
+| `forget` | Discards records of instances and rental attempts that are not listed; `--instance ID --force` also discards records of a listed or unverifiable instance or contradicting ones, so one that still runs keeps billing and may go unnoticed. For an instance Vast has never shown it asks at a terminal, and proves nothing about it. A volume creation attempt is released only on your answer after you check the listed volumes; the volume may still exist and bill. Volume records cannot be forgotten |
 | `rent-instance` | Refused: instance creation on Vast is not verified |
 | `backup-state` | Local only; needs existing state |
 | `migrate-state` | Local only; with no state it exits 0 and creates nothing |
@@ -170,7 +170,8 @@ failure instead.
 Operations that change state take the writer lock themselves. `adopt`,
 `settle_attempt` and `record_host_key` need an interactive answer. `rent`,
 `destroy` and `forget` also accept consent given in advance, except `destroy`
-and `forget` while a restoration recovery is pending. Acknowledging outstanding
+and `forget` while a restoration recovery is pending, and `forget` with
+`force=True`, which needs an interactive answer. Acknowledging outstanding
 charges and choosing retry or quit are separate questions. `restore_state` asks
 through the answers you pass it. `backup_state` does not ask. Prompts and
 notices default to the terminal and standard error.

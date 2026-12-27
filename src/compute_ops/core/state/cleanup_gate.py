@@ -8,7 +8,7 @@ from compute_ops.core.state.cleanup_state import Cleanup, cleanup_state
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.transactions import stamp
-from compute_ops.core.state.unlisted_sends import require_unclaimed
+from compute_ops.core.state.unlisted_sends import VolumeHeldError, require_unclaimed
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -95,5 +95,5 @@ def require_instance_gone(db: sqlite3.Connection, check: TargetCheck) -> None:
         work = cleanup_state(db, linked[0])
         if work.first is ResourceKind.INSTANCE:
             message = "Confirm removal of the rental instance before its volume"
-            raise StateError(message)
+            raise VolumeHeldError(message)
         _check_lookup(db, work, check)

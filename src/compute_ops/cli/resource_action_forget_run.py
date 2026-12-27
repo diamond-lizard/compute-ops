@@ -10,6 +10,7 @@ from compute_ops.api_interaction import Waiting
 from compute_ops.cli.resource_action_run import loaded, opened, reported, settings
 from compute_ops.config.local_inputs import local_state_dir
 from compute_ops.config.state_selection import StateOperation
+from compute_ops.core.forget_outcome_text import only_leftovers
 from compute_ops.core.state.attempt_settlement import stored_provider
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.lifecycle import forget, settle_attempt
@@ -30,15 +31,24 @@ def forget_resource(
     kind: str,
     ref: tuple[str, str],
     config_file: Path | None,
+    *,
+    force: bool = False,
 ) -> None:
-    """Forget the records of one resource the account shows to be absent."""
+    """Forget the records of one resource, absent unless ``force`` is given."""
     target = Target(ResourceId(*ref), ResourceKind(kind))
     with reported():
         machine, inputs = loaded(host, config_file)
         found = settings(inputs, StateOperation(f"forget-{kind}"), ref[0])
         with opened(machine, found, ref[0]) as session:
-            lines = forget(session, target, machine.session.confirmation)
-    click.echo(f"Forgot what was recorded about {kind} {target.qualified}:")
+            consent = machine.session.confirmation
+            lines = forget(session, target, consent, force=force)
+    head = f"Forgot what was recorded about {kind} {target.qualified}:"
+    if only_leftovers(lines, target.qualified):
+        head = (
+            f"No record of {kind} {target.qualified} was found. Finished these "
+            "interrupted host-key removals:"
+        )
+    click.echo(head)
     for line in lines:
         click.echo(f"  - {line}")
 

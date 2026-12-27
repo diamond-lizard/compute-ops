@@ -39,10 +39,18 @@ def pending_disposal(db: sqlite3.Connection, instance: ResourceId) -> Disposal |
     return None if row is None else Disposal(instance, row[0], stamp(db))
 
 
+def queue_disposal(db: sqlite3.Connection, slot: int) -> None:
+    """Drop an active slot's saved host key and queue its file for removal."""
+    db.execute("DELETE FROM pin_write WHERE slot = ?", (slot,))
+    db.execute("DELETE FROM host_key WHERE slot = ?", (slot,))
+    db.execute("UPDATE pin_slot SET state = 'removing' WHERE slot = ?", (slot,))
+
+
 def remove_record(db: sqlite3.Connection, target: TargetCheck) -> None:
     """Remove exactly the settled record and queue any instance pin for disposal.
 
-    A record which does not fit its host-key slot raises ``DamagedRecordError``.
+    A record which does not fit its host key or attempt raises
+    ``DamagedRecordError``.
     """
     require_matching_record(db, target.identity, target.kind)
     db.execute(
@@ -57,11 +65,8 @@ def remove_record(db: sqlite3.Connection, target: TargetCheck) -> None:
         "AND state = 'active'",
         key,
     ).fetchone()
-    if row is None:
-        return
-    db.execute("DELETE FROM pin_write WHERE slot = ?", row)
-    db.execute("DELETE FROM host_key WHERE slot = ?", row)
-    db.execute("UPDATE pin_slot SET state = 'removing' WHERE slot = ?", row)
+    if row is not None:
+        queue_disposal(db, row[0])
 
 
 def retire_slot(

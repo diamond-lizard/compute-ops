@@ -89,8 +89,8 @@ def destroy(
     refused while a recovery is pending. An unlisted target raises
     ``TargetGoneError``; an instance never shown is sent to and raises
     ``UnseenPendingError`` while it stays pending; an unconfirmed acknowledged
-    delete raises ``AcknowledgedError``. Return True, having sent nothing, where
-    the instance of an earlier acknowledged delete is already gone.
+    delete raises ``AcknowledgedError``; a damaged record, ``DamagedRecordError``.
+    Return True, having sent nothing, where an acknowledged instance is gone.
     """
     access = session.state
     preview = _preview(session, access, target, policy.running_work)

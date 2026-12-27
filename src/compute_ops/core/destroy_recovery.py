@@ -5,7 +5,7 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from compute_ops.core.destroy_binding import CHANGED
+from compute_ops.core.destroy_binding import CHANGED, ChangedAnswerError
 from compute_ops.core.destroy_spend import recheck
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.delete_intent import Consent
@@ -75,7 +75,7 @@ def start(
     choice = tries.decision()
     if recovering:
         if seen != choice.expected:
-            raise StateError(CHANGED)
+            raise ChangedAnswerError(CHANGED)
         check = replace(check, interactive_at=seen)
     if pending is not None:
         resume(owner, choice, pending.op_id)
@@ -88,7 +88,7 @@ def start(
             return renewed(tries, pending, check)
         return pending, check
     if tries.budget is None:
-        raise StateError(CHANGED)
+        raise ChangedAnswerError(CHANGED)
     started = begin(owner, choice, Consent(check, tries.budget, confirmed=True))
     if not isinstance(started, Deletion):
         message = "Expected a deletion"
