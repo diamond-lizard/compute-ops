@@ -27,8 +27,12 @@ def _params() -> list[click.Parameter]:
         click.Option(["--min-gpu-ram-gb"], type=float, help="Minimum VRAM per GPU."),
         click.Option(["--disk-gb"], type=int, help="Instance disk to allocate."),
         click.Option(["--image"], help="Image the instance runs."),
-        click.Option(["--volume"], type=QualifiedId(), help="Attach this volume."),
-        click.Option(["--create-volume"], is_flag=True, help="Create a new volume."),
+        click.Option(
+            ["--volume"], type=QualifiedId(), help="Attach a volume; refused today."
+        ),
+        click.Option(
+            ["--create-volume"], is_flag=True, help="New volume; refused today."
+        ),
         click.Option(["--new-volume-gb"], type=int, help="Size of the new volume."),
         click.Option(
             ["--volume-offer"], type=QualifiedId(), help="Capacity for the new volume."

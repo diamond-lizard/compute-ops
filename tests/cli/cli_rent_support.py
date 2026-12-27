@@ -44,7 +44,6 @@ class Machine:
     wire: RentWire = field(default_factory=RentWire)
     entries: list[str] = field(default_factory=list)
     prove: Callable[[str], VerifiedAccount | None] | None = None
-    instance_creation: bool = True
 
     def __post_init__(self) -> None:
         """Publish the state area and write the operator's key pair."""
@@ -63,8 +62,7 @@ class Machine:
     ) -> AbstractContextManager[VastSession]:
         """Borrow the rig's scripted client under this machine's account proof."""
         prove = self.prove or (lambda _: self.rig.owner.account)
-        client, on = self.rig.client, self.instance_creation
-        return nullcontext(VastSession(client, lambda _: prove(key), local, on))
+        return nullcontext(VastSession(self.rig.client, lambda _: prove(key), local))
 
     def pace(self, timeout: float, interval: float) -> Waiting:
         """Keep the requested bounds on a clock that only moves when waited on."""

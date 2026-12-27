@@ -9,12 +9,18 @@ Requires Python 3.14.10 or newer. Only Vast is configured.
 
 **This is not ready for operational use with paid resources.** Nearly all
 behaviour described here has been checked only offline, against simulated
-provider responses. No SSH login to a rented instance has been observed. Paths
-that lack the evidence they need are gated and refuse.
+provider responses. Volume rentals lack the evidence they need and are refused.
+
+**Renting spends real money.** `rent-instance` works only without a volume:
+rentals with a new or existing volume are refused. The command itself has been
+checked only offline. No SSH login to a rented instance has been observed, so a
+first rental may fail. compute-ops then tries to destroy the instance, which can
+also fail. If the reply to the create is lost and the instance cannot be
+identified, nothing is destroyed and it may keep billing. Watch the instance in
+the Vast console.
 
 The tool proves which account an API key belongs to before anything that
-depends on it (see [the account check](#the-account-check)). Renting is not
-available.
+depends on it (see [the account check](#the-account-check)).
 
 | Command | Current behaviour |
 | --- | --- |
@@ -26,7 +32,7 @@ available.
 | `adopt` | Records an existing labelled instance, creating state after a question. Volumes are refused |
 | `record-host-key` | Pins a host key you verified independently |
 | `forget` | Discards records of instances and rental attempts that are not listed; `--instance ID --force` also discards records of a listed or unverifiable instance or contradicting ones, so one that still runs keeps billing and may go unnoticed. For an instance Vast has never shown it asks at a terminal, and proves nothing about it. A volume creation attempt is released only on your answer after you check the listed volumes; the volume may still exist and bill. Volume records cannot be forgotten |
-| `rent-instance` | Refused: instance creation on Vast is not verified |
+| `rent-instance` | **Spends real money.** Rents an instance without a volume after confirmation. With no state, first asks at a terminal whether to create it. Rentals with a volume are refused |
 | `backup-state` | Local only; needs existing state |
 | `migrate-state` | Local only; with no state it exits 0 and creates nothing |
 | `restore-state` | Can install a compatible backup; recovery then stays pending |
@@ -80,8 +86,10 @@ Other limits:
 - Vast volume creation and attachment are gated. The current adapter cannot
   establish the size and attachment evidence a volume rental needs, and refuses
   it. Searching volume offers is available.
-- Renting is refused from the library too: `rent` raises `SelectionError`, and
-  no setting enables it.
+- The library's `rent` also rents, and spends real money the same way. It
+  refuses a rental with a volume.
+- Disk sizes are shown in GB as Vast gives them. Whether Vast means GB or GiB is
+  not confirmed.
 - Offline checks do not establish that destruction or recovery behaves correctly
   against the live Vast service.
 - Managed state is supported on Linux only.

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from cli_rent_support import Machine
+from test_cli_rent_admission import VOLUMES, LiveMachine
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -48,6 +49,21 @@ def test_an_unproven_owner_is_refused_without_a_question(tmp_path: Path) -> None
     assert "could not be shown to belong" in done.stderr
     assert DECLARATION not in done.stderr
     assert not root.exists()
+
+
+def test_a_first_volume_rental_is_refused_after_state_is_created(
+    tmp_path: Path,
+) -> None:
+    machine = LiveMachine(tmp_path, lambda _: "yes")
+    root = tmp_path / "fresh"
+    args, text = VOLUMES["new"]
+    done = machine.run("vast:77", *args, state_dir=str(root))
+    assert done.exit_code == 1, done.stderr
+    assert DECLARATION in done.stderr
+    assert (root / "active").is_dir()
+    assert text in done.stderr
+    assert "About to rent" not in done.stderr
+    assert machine.creates() == 0
 
 
 def test_a_lost_installation_is_never_recreated(tmp_path: Path) -> None:

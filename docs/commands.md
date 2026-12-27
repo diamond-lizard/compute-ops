@@ -8,7 +8,7 @@ Commands that depend on your Vast account first check that the API key belongs t
 
 | Command | What happens today |
 | --- | --- |
-| `rent-instance` | **Refused.** Instance creation on Vast has not been verified, so renting is off here and in the library. |
+| `rent-instance` | **Spends real money.** Rents an instance without a volume. Rentals with a new or existing volume are refused. |
 | `destroy-instance`, `destroy-volume`, `record-host-key` | Work, with existing state. |
 | `adopt`, `forget` | Work for instances and, for `forget`, rental attempts. **Volume records cannot be adopted or forgotten.** An unresolved volume creation is released only on your answer, after its listed volumes are shown (see [state and recovery](state-and-recovery.md#unresolved-evidence)). |
 | `status`, `reconcile` | List and compare instances. Normally exit 3, because volume listings are incomplete. With no state they exit 1 and print no report. |
@@ -18,9 +18,11 @@ Commands that depend on your Vast account first check that the API key belongs t
 
 Volume creation and attachment are refused.
 
+Renting through this command has been checked only offline, and no SSH login to a rented instance has been observed. A first rental may fail; compute-ops then tries to destroy the instance, which can also fail. If the reply to the create is lost and the instance cannot be identified, nothing is destroyed and it may keep billing. Watch the instance in the Vast console.
+
 **Do not rely on this tool alone to see or stop spending.** Check running instances and volumes in the Vast console.
 
-Descriptions below of what a refused command does explain its design, not something you can do today.
+Descriptions below of rentals with a volume explain their design, not something you can do today.
 
 ## Running
 
@@ -40,7 +42,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | `backup-state` | `--to PATH` | A verified backup was created; its path is printed | 0, 1, 2 |
 | `migrate-state` | none | The state is current or does not exist; this release has no upgrade to apply | 0, 1, 2 |
 | `restore-state` | exactly one of `--from PATH`, `--resume` | Recovery is complete | 0, 1, 2, 5 |
-| `rent-instance` | `QUOTE`, `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--image`, `--volume`, `--create-volume`, `--new-volume-gb`, `--volume-offer`, `--mount-path`, `--yes` | The instance is ready (refused today) | 0, 1, 2 |
+| `rent-instance` | `QUOTE`, `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--image`, `--volume`, `--create-volume`, `--new-volume-gb`, `--volume-offer`, `--mount-path`, `--yes` | The instance is ready | 0, 1, 2 |
 | `destroy-instance` | `ID`, `--yes` | The instance was destroyed; volumes are kept | 0, 1, 2 |
 | `destroy-volume` | `ID`, `--yes` | The volume and its data were destroyed | 0, 1, 2 |
 | `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT`; `--force` with `--instance` only | A local record was discarded; nothing was destroyed (volume records are refused) | 0, 1, 2 |
@@ -75,7 +77,7 @@ Results go to standard output. Errors, warnings and questions go to standard err
 A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines. Without a terminal the command line treats the question as unanswered. Some questions ask for something else, such as a fingerprint, or the word `retry` or `quit`; follow the prompt.
 
 - `init-config`, `search`, `setup-check`, `status`, `reconcile` and `backup-state` ask nothing.
-- With no state yet, `adopt` first asks whether to create it and shows where. The state stays even if the adoption is then refused or declined.
+- With no state yet, `adopt` and `rent-instance` first ask whether to create it and show where. The state stays even if the adoption or rental is then refused or declined.
 - `forget`, `adopt`, `record-host-key`, `migrate-state` and `restore-state` accept only a terminal answer. They have no `--yes`.
 - `destroy-instance` on an instance Vast has [never shown](state-and-recovery.md#seen-instances) sends the delete although it is not listed. If Vast acknowledges it and the complete list still does not have the instance, it counts as deleted. Otherwise, or if the API key is not shown to see every instance, it stays pending and the command exits 1. If an earlier delete of it was already acknowledged and the key is shown to see every instance, agreeing takes it as deleted and sends nothing.
 - `destroy-instance` and `destroy-volume` show what would be lost. `--yes` confirms in advance, except while a restoration recovery is pending.
@@ -84,7 +86,7 @@ A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines
 
 ## Locks
 
-One process at a time may change a state directory. A command that finds it busy normally stops at once; wait for the other command and retry. The exception is releasing an unresolved rental attempt after you have answered the question for it, in `forget --rental-attempt` or during `rent-instance`: that waits up to `lock_wait_seconds`. `rent-instance` is refused today. Do not delete files in the state directory to clear a busy message.
+One process at a time may change a state directory. A command that finds it busy normally stops at once; wait for the other command and retry. The exception is releasing an unresolved rental attempt after you have answered the question for it, in `forget --rental-attempt` or during `rent-instance`: that waits up to `lock_wait_seconds`. Do not delete files in the state directory to clear a busy message.
 
 A `Cannot guard` or `Cannot lock` message does not necessarily mean another command is running. It can also mean a problem with access to the state directory or with its contents.
 
@@ -99,7 +101,7 @@ Use one state directory for one account. Separate directories share no lock, rec
 - A search result reserves nothing, and its price may differ later.
 - A rental spends money. A failed or interrupted one can leave resources running.
 
-While `rent-instance` (refused today) waits for a new instance, it compares the hourly price and allocated disk that the provider reports with the terms you accepted. Prices may differ by up to 0.001% of the accepted price; disk sizes must be equal. A difference is warned about on standard error as soon as it is seen and again in the final result, with both values, the instance ID and the command that destroys it. The command is left out once a failed rental has removed the instance. The first readable value of each is used; later changes are not compared. A value that was not reported or could not be read is said not to have been compared. The check never fails the rental, destroys anything, changes the exit code or the accepted terms, and is not saved. It does not cover `adopt` or later reports.
+While `rent-instance` waits for a new instance, it compares the hourly price and allocated disk that the provider reports with the terms you accepted. Prices may differ by up to 0.001% of the accepted price; disk sizes must be equal. A difference is warned about on standard error as soon as it is seen and again in the final result, with both values, the instance ID and the command that destroys it. The command is left out once a failed rental has removed the instance. The first readable value of each is used; later changes are not compared. A value that was not reported or could not be read is said not to have been compared. The check never fails the rental, destroys anything, changes the exit code or the accepted terms, and is not saved. It does not cover `adopt` or later reports.
 
 ## What reports can and cannot tell you
 

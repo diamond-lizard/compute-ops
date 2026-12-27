@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Compose the internal typed Vast rental over core.rent, with no owner of its own.
-"""Borrowed client, injected live verifier; real setup stays gated elsewhere."""
+"""Borrowed client and injected live verifier; nothing here opens a connection."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -10,7 +10,6 @@ from compute_ops.core.rent_delivery_types import DeliveryPorts
 from compute_ops.core.rent_types import Preflight, RentPorts
 from compute_ops.core.rental_recovery_ports import Adapter, Ports
 from compute_ops.providers.vast.create_attempt_lookup import VastAttemptLookup
-from compute_ops.providers.vast.creation_gate import require_instance_creation
 from compute_ops.providers.vast.destroy_resume import vast_resolver
 from compute_ops.providers.vast.rental_adapter_market import Market
 from compute_ops.providers.vast.rental_adapter_readiness import Reach
@@ -35,7 +34,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class VastRentalWiring:
-    """Everything injected, and whether instance creation may be sent at all."""
+    """Everything a Vast rental borrows from its caller."""
 
     client: VastClient
     verify: AccountVerifier
@@ -44,7 +43,6 @@ class VastRentalWiring:
     waiting: Waiting
     runner: CommandRunner
     reader: Reader
-    instance_creation: bool
 
 
 def rental_ports(
@@ -89,11 +87,7 @@ def rental_ports(
 def rent_vast(
     wiring: VastRentalWiring, access: StateAccess, request: RentRequest, askers: Askers
 ) -> RentResult:
-    """Rent through core.rent with owner proof taken only from the same client.
-
-    Refuses before anything else unless instance creation is enabled.
-    """
-    require_instance_creation(enabled=wiring.instance_creation)
+    """Rent through core.rent with owner proof taken only from the same client."""
     run = Runtime(wiring.client, wiring.verify, access.root)
     bound = run.bound(access)
     return rent(bound, request, rental_ports(wiring, run, bound), askers)

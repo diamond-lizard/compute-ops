@@ -63,7 +63,7 @@ def session_at(place: Site, *answers: Answer) -> tuple[VastSession, ScriptedTran
 def rig_session(rig: Rig) -> VastSession:
     """Open a session over the rental rig's wire, verifier and state."""
     local = LocalState(rig.access.root, rig.access.clock)
-    return VastSession(rig.client, rig.owner, local, instance_creation=True)
+    return VastSession(rig.client, rig.owner, local)
 
 
 def rig_tools(rig: Rig, key_path: Path) -> RentalTools:
