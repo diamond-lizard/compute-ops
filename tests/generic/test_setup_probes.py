@@ -25,9 +25,9 @@ def test_scope_failures_do_not_hide_an_independent_provider(tmp_path: Path) -> N
     reads: list[str] = []
     bad = SetupMarket("bad", "other", reads, unavailable=True)
     good = SetupMarket("good", "good", reads)
-    config = SetupInputs(
-        ("held", "bad", "good"), tmp_path / "key", {"bad": _ACCESS, "good": _ACCESS}, ()
-    )
+    providers = ("held", "bad", "good")
+    accesses = {"bad": _ACCESS, "good": _ACCESS}
+    config = SetupInputs(providers, tmp_path / "key", tmp_path, accesses, ())
     services = SetupDependencies(
         lambda _: PUBLIC_KEY + " local",
         {
@@ -73,7 +73,7 @@ def test_unusable_local_key_does_not_hide_marketplace(
     key_path = tmp_path / "key.pub"
     if contents is not None:
         key_path.write_text(contents, encoding="utf-8")
-    config = SetupInputs(("good",), key_path, {"good": _ACCESS}, ())
+    config = SetupInputs(("good",), key_path, tmp_path, {"good": _ACCESS}, ())
     services = SetupDependencies(
         lambda path: path.read_text(encoding="utf-8"),
         {
@@ -84,6 +84,7 @@ def test_unusable_local_key_does_not_hide_marketplace(
         item.name: item.status
         for item in run_setup(config, services, command="setup-check")
     }
+    assert "state directory" not in report
     assert report["SSH private key"] is CheckStatus.FAILED
     assert report["good SSH key registration"] is CheckStatus.NOT_ATTEMPTED
     assert reads == ["good:owner", "good:search"]

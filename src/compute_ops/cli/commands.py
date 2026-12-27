@@ -21,7 +21,7 @@ COMMANDS = {
     ),
     "setup-check": (
         "compute_ops.cli.setup_check:setup_check",
-        "Check configuration, credentials and provider access.",
+        "Check configuration, credentials, state directory and provider access.",
     ),
     "status": ("compute_ops.cli.report:status", "Show resources and issues."),
     "reconcile": ("compute_ops.cli.report:reconcile", "Report state discrepancies."),

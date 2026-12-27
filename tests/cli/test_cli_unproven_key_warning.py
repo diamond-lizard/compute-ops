@@ -78,6 +78,6 @@ def test_setup_check_fails_the_owner_line_while_renting_is_refused(
     account = Account()
     account.rights = "{}"
     done = run(path, account)
-    owner = done.stdout.splitlines()[3]
+    owner = done.stdout.splitlines()[4]
     assert done.exit_code == 1
     assert owner.startswith("failed: vast account owner: renting is refused")

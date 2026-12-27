@@ -6,7 +6,13 @@ from typing import TYPE_CHECKING
 from compute_ops.config.location import config_path
 from compute_ops.config.resolve import load_inputs
 from compute_ops.config.setup_inputs import resolve_setup
-from compute_ops.core.check_results import CONFIGURATION, SSH_KEY, failed, not_attempted
+from compute_ops.core.check_results import (
+    CONFIGURATION,
+    SSH_KEY,
+    STATE_DIRECTORY,
+    failed,
+    not_attempted,
+)
 from compute_ops.core.config_errors import ConfigError
 from compute_ops.core.setup import SetupDependencies, run_setup
 from compute_ops.core.setup_probe import held_checks
@@ -22,7 +28,7 @@ from compute_ops.providers.vast.ssh_access import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
     from pathlib import Path
 
     from compute_ops.core.check_results import CheckResult
@@ -45,20 +51,28 @@ def run_checks(
     tool: ToolIdentity = DEFAULT_TOOL_IDENTITY,
     selected: Path | None = None,
     services: SetupServices | None = None,
+    check_state: Callable[[Path], CheckResult] | None = None,
 ) -> list[CheckResult]:
-    """Parse one config, then check every viable scope without mutating state."""
+    """Parse one config, then check every viable scope without mutating state.
+
+    ``check_state`` adds the state directory line; its caller supplies it.
+    """
     try:
         path = config_path(env, tool=tool, selected=selected)
         inputs = resolve_setup(load_inputs(path, {}, tool=tool))
     except ConfigError as error:
         reason = "no usable configuration file"
+        state_lines = (
+            [] if check_state is None else [not_attempted(STATE_DIRECTORY, reason)]
+        )
         return [
             failed(CONFIGURATION, str(error)),
             not_attempted(SSH_KEY, reason),
+            *state_lines,
             *held_checks("vast", reason),
         ]
     vast = services if services is not None else live_setup_services()
     dependencies = SetupDependencies(
-        _read_key, {"vast": partial(open_vast_setup, vast)}
+        _read_key, {"vast": partial(open_vast_setup, vast)}, check_state
     )
     return run_setup(inputs, dependencies, command=f"{tool.command_name} setup-check")

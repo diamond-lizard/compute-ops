@@ -50,6 +50,7 @@ class SetupInputs:
 
     providers: tuple[str, ...]
     key_path: Path | None
+    state_dir: Path | None
     accesses: Mapping[str, ReadAccess]
     errors: tuple[EffectiveSettingError, ...]
 
@@ -76,7 +77,7 @@ def _retry(inputs: Inputs, errors: list[EffectiveSettingError]) -> RetryConfig |
 def resolve_setup(inputs: Inputs, *, home: Path | None = None) -> SetupInputs:
     """Validate settings independently; an unfilled optional model is harmless."""
     errors: list[EffectiveSettingError] = []
-    _collect(errors, partial(local_state_dir, inputs, home=home))
+    state_dir = _collect(errors, partial(local_state_dir, inputs, home=home))
     key = _collect(errors, partial(fields.operator_key_path, inputs, home=home))
     for setting in _REQUIRED:
         _collect(errors, partial(inputs.require, setting))
@@ -92,4 +93,4 @@ def resolve_setup(inputs: Inputs, *, home: Path | None = None) -> SetupInputs:
         entry = _collect(errors, partial(credential_entry, inputs, provider))
         if retry is not None and entry is not None:
             accesses[provider] = ReadAccess(retry, entry)
-    return SetupInputs(providers or (), key, accesses, tuple(errors))
+    return SetupInputs(providers or (), key, state_dir, accesses, tuple(errors))

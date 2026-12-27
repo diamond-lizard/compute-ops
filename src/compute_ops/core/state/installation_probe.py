@@ -2,6 +2,7 @@
 # Classify state for non-creating callers without binding, migration or repair.
 """Keep absence distinct from a published database with no current resources."""
 
+import sqlite3
 from contextlib import ExitStack
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -59,4 +60,13 @@ def _inspect(path: Path) -> Inspection:
         if layout.status is not Status.MANAGED:
             return Inspection(layout)
         with guarded_installation(guard) as tree, snapshot(tree) as db:
-            return Inspection(layout, stamp(db), pending_recovery(db))
+            return _recorded(layout, db)
+
+
+def _recorded(layout: Layout, db: sqlite3.Connection) -> Inspection:
+    """Read the stamp and recovery gate; damage there is unusable state too."""
+    try:
+        return Inspection(layout, stamp(db), pending_recovery(db))
+    except sqlite3.Error as error:
+        message = "Cannot inspect state; check locks, WAL access and integrity"
+        raise StateError(message) from error

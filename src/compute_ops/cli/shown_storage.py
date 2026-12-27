@@ -16,6 +16,15 @@ if TYPE_CHECKING:
     from compute_ops.core.state.filesystem import Filesystem
 
 
+def spelled_path(configured: Path) -> Path:
+    """Return ``configured`` so that only a link can set it apart from the real path."""
+    spelled = configured.absolute()
+    # A doubled leading slash is kept by Path, but it is no link.
+    if spelled.anchor == "//":
+        return Path("/", *spelled.parts[1:])
+    return spelled
+
+
 @dataclass(frozen=True, slots=True)
 class ShownStorage:
     """A state directory, what was found above it and how it was looked up.
@@ -31,11 +40,7 @@ class ShownStorage:
     @classmethod
     def find(cls, *, configured: Path, root: Path, fs: Filesystem) -> ShownStorage:
         """Look up the location to show for ``root``; nothing is changed."""
-        spelled = configured.absolute()
-        # A doubled leading slash is kept by Path, but it is no link.
-        if spelled.anchor == "//":
-            spelled = Path("/", *spelled.parts[1:])
-        return cls(root, spelled, durable_ancestor(root, fs), fs)
+        return cls(root, spelled_path(configured), durable_ancestor(root, fs), fs)
 
     def linked(self) -> list[str]:
         """Return the lines naming a link to the root, none without one."""

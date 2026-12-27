@@ -87,6 +87,7 @@ def test_setup_check_reports_a_missing_config_as_a_failed_check(
     env = {"HOME": str(tmp_path)}
     results = check_setup(env, selected=tmp_path / "missing.yml")
     assert results[0].status is CheckStatus.FAILED
+    assert "state directory" not in {item.name for item in results}
     assert list(tmp_path.iterdir()) == []
 
 

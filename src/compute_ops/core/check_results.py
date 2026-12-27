@@ -11,6 +11,7 @@ from enum import Enum
 
 CONFIGURATION = "configuration"
 SSH_KEY = "SSH private key"
+STATE_DIRECTORY = "state directory"
 
 
 class CheckStatus(Enum):

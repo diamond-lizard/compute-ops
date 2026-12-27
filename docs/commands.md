@@ -12,7 +12,7 @@ Commands that depend on your Vast account first check that the API key belongs t
 | `destroy-instance`, `destroy-volume`, `record-host-key` | Work, with existing state. |
 | `adopt`, `forget` | Work for instances and, for `forget`, rental attempts. **Volume records cannot be adopted or forgotten.** An unresolved volume creation is released only on your answer, after its listed volumes are shown (see [state and recovery](state-and-recovery.md#unresolved-evidence)). |
 | `status`, `reconcile` | List and compare instances. Normally exit 3, because volume listings are incomplete. With no state they exit 1 and print no report. |
-| `setup-check` | Checks that the account can be proven, among other things. |
+| `setup-check` | Checks, among other things, that the account can be proven and that the state directory can be used or created. |
 | `restore-state` | Can install a backup, but cannot complete the recovery that follows. |
 | `init-config`, `search`, `backup-state`, `migrate-state` | Do not check the account. |
 
@@ -182,7 +182,7 @@ Search filters are `vast.machine_id=N` (both modes), `vast.verified=true|false`,
 
 ## Safe troubleshooting
 
-1. Run `compute-ops setup-check` and read every line. A failed account check names the reason.
+1. Run `compute-ops setup-check` and read every line. A failed account check or `state directory` line names the reason.
 2. Run `compute-ops status`. With existing usable state, expect an incomplete report (typically exit 3), because volume listings are incomplete. With no state, it exits 1 and prints no report.
 3. Look at running resources and charges in the Vast console, especially before `forget`: an API key with limited permissions can hide resources. `setup-check` fails its account check if the key is not shown to see every instance.
 4. Keep the state directory as it is. Do not edit or delete files in it.

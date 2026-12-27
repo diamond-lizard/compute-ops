@@ -26,7 +26,7 @@ depends on it (see [the account check](#the-account-check)).
 | --- | --- |
 | `init-config` | Creates a configuration file |
 | `search` | Reads marketplace offers with your API key |
-| `setup-check` | Checks settings, the key pair, the account, the marketplace and SSH key registration |
+| `setup-check` | Checks settings, the key pair, the state directory, the account, the marketplace and SSH key registration |
 | `status`, `reconcile` | Need existing readable state. List and compare instances; normally exit 3 because volume listings are incomplete |
 | `destroy-instance`, `destroy-volume` | Need existing state. Destroy after confirmation |
 | `adopt` | Records an existing labelled instance, creating state after a question. Volumes are refused |

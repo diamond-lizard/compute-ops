@@ -33,8 +33,8 @@ def test_every_check_is_listed_and_the_owner_is_proven_or_refused(
     lines = done.stdout.splitlines()
     assert (done.exit_code, done.stderr) == (code, "")
     outcomes = [line.split(":")[0] for line in lines]
-    assert outcomes == ["ok", "ok", "ok", owner, "ok", "ok"]
-    assert ("team keys are not supported" in lines[3]) is (team is not None)
+    assert outcomes == ["ok", "ok", "ok", "ok", owner, "ok", "ok"]
+    assert ("team keys are not supported" in lines[4]) is (team is not None)
     assert not (tmp_path / "state").exists()
 
 
@@ -84,3 +84,16 @@ def test_a_missing_file_points_to_init_config(tmp_path: Path) -> None:
     done = run(tmp_path / "absent.yml", Account())
     assert done.exit_code == 1
     assert "init-config" in done.stdout
+    assert done.stdout.splitlines()[2] == (
+        "not attempted: state directory: no usable configuration file"
+    )
+
+
+def test_an_unusable_state_setting_leaves_the_state_line_untried(
+    tmp_path: Path,
+) -> None:
+    done = run(written(tmp_path, state_dir="CHANGE_ME"), Account())
+    assert done.exit_code == 1
+    assert done.stdout.splitlines()[2] == (
+        "not attempted: state directory: state_dir is not usable"
+    )
