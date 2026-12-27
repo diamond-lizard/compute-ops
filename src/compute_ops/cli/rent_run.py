@@ -24,12 +24,15 @@ from compute_ops.config.location import config_path
 from compute_ops.config.rent_inputs import resolve_rent
 from compute_ops.config.resolve import load_inputs
 from compute_ops.core.state.state_root import real_root
+from compute_ops.core.stderr_line import warn_on_stderr
 from compute_ops.lifecycle import rent
 from compute_ops.providers.vast.ssh_access import check_private_key
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from compute_ops.api import VastSession
+    from compute_ops.api_inputs import RentalTools, RentRequest
     from compute_ops.api_outcomes import RentResult
     from compute_ops.cli.rent_host import RentHost
     from compute_ops.cli.rent_values import RentValues
@@ -43,6 +46,19 @@ def _askers(machine: RentHost, *, yes: bool) -> Askers:
     return Askers(consent, machine.charges, machine.retry)
 
 
+def _asked(
+    machine: RentHost,
+    session: VastSession,
+    wanted: tuple[RentRequest, RentalTools],
+    *,
+    yes: bool,
+) -> RentResult:
+    askers = _askers(machine, yes=yes)
+    warn_before_rent(session)
+    with interruption_notice():
+        return rent(session, *wanted, askers)
+
+
 def _rent(
     machine: RentHost, found: RentInputs, selected: Selectors, *, yes: bool
 ) -> RentResult:
@@ -50,12 +66,17 @@ def _rent(
     request = rent_request(machine, found, selected, access.retry.max_attempts)
     tools = rental_tools(machine, found)
     root = real_root(found.state_dir)
-    with opened_session(machine.actions, root, access) as session:
-        bind_absent_state(session, machine.actions.confirmation, found.state_dir)
-        askers = _askers(machine, yes=yes)
-        warn_before_rent(session)
-        with interruption_notice():
-            return rent(session, request, tools, askers)
+    done: RentResult | None = None
+    try:
+        with opened_session(machine.actions, root, access) as session:
+            bind_absent_state(session, machine.actions.confirmation, found.state_dir)
+            done = _asked(machine, session, (request, tools), yes=yes)
+    except Exception as error:
+        if done is None:
+            raise
+        name = type(error).__name__
+        warn_on_stderr(f"Closing the provider session failed ({name}).")
+    return done
 
 
 def run_rent(host: Callable[[], RentHost] | None, values: RentValues) -> str:

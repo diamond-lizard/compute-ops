@@ -66,8 +66,13 @@ def begin_locked_rental[T](  # noqa: PLR0913
     run.grant.arm(started.attempt_id)
     try:
         yield run, checked
-    finally:
-        _release(run)
+    except BaseException as error:
+        try:
+            _release(run)
+        except Exception as again:  # noqa: BLE001 - the first error stands
+            error.add_note(f"Releasing the rental's lock failed too: {again}")
+        raise
+    _release(run)
 
 
 @contextmanager

@@ -15,7 +15,7 @@ from compute_ops.providers.base.provider_observation import CompleteNegative
 if TYPE_CHECKING:
     from compute_ops.core.create_attempt_types import RateWindow, Refused
     from compute_ops.core.rent_delivery_types import Delivery
-    from compute_ops.core.rent_dispatch import Flow
+    from compute_ops.core.rent_flow import Flow
 
 
 def stopped(

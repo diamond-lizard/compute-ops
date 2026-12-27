@@ -4,7 +4,6 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.confirmation import show
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.installation import installation
@@ -14,6 +13,7 @@ from compute_ops.core.state.recovery_progress import Action
 from compute_ops.core.state.send_first import note_listed
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.core.state.unseen_instances import unseen_instance
+from compute_ops.core.stderr_line import warn_on_stderr
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -63,4 +63,4 @@ def settle_saying(
         "complete list does not have it, so it is taken to be deleted. If it "
         "appears later, new rentals stop and name it."
     )
-    show(notice, None if progress is None else progress.stream)
+    warn_on_stderr(notice, None if progress is None else progress.stream)

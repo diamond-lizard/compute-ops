@@ -10,10 +10,12 @@ from compute_ops.core import rent_delivery_reasons as said
 from compute_ops.core import rent_delivery_stages as stage
 from compute_ops.core.create_attempt_lookup import require_bounds
 from compute_ops.core.create_attempt_types import Created
-from compute_ops.core.rent_delivery_failure import abort
+from compute_ops.core.rent_delivery_guard import guarded
+from compute_ops.core.rent_delivery_lost import unreleased
 from compute_ops.core.rent_delivery_stopped import stopped
 from compute_ops.core.rent_delivery_types import Delivery, Status
-from compute_ops.core.rent_dispatch import Flow, make_instance, make_volume
+from compute_ops.core.rent_dispatch import make_instance, make_volume
+from compute_ops.core.rent_flow import Flow
 from compute_ops.core.rental_readiness import ready_rental
 from compute_ops.core.rental_sighting import sighting
 from compute_ops.core.rental_start import begin_locked_rental
@@ -21,8 +23,6 @@ from compute_ops.core.terms_check import terms_check
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from compute_ops.core.rent_delivery_types import DeliveryPorts
     from compute_ops.core.rental_selection_ports import SelectionPorts
     from compute_ops.core.rental_selection_types import PreparedRental
@@ -49,27 +49,17 @@ def _forward(flow: Flow) -> Delivery:
         if not isinstance(made, Created):
             return stopped(flow, made, ResourceKind.VOLUME)
         flow.volume = made.resource
+        flow.sent.identified(ResourceKind.VOLUME, made.resource.target.identity)
     sent = make_instance(flow)
     if not isinstance(sent, Created):
         return stopped(flow, sent, ResourceKind.INSTANCE)
     resource, command = sent.resource, flow.access.tool.command_name
     quote, ref = flow.run.attempt.quote, resource.target.identity
+    flow.sent.identified(ResourceKind.INSTANCE, ref)
+    flow.instance = resource
     check = terms_check(quote, ref, command, flow.ports.warn)
-    done = _guarded(flow, partial(_ready, flow, resource, check))
+    done = guarded(flow, partial(_ready, flow, resource, check))
     return replace(done, compared=check.comparison)
-
-
-def _guarded(flow: Flow, step: Callable[[], Delivery]) -> Delivery:
-    try:
-        return step()
-    except KeyboardInterrupt as error:
-        if flow.cleaning:
-            raise
-        return abort(flow, Status.INTERRUPTED, said.interrupted_reason(error))
-    except stage.CLASSIFIED as error:
-        if flow.cleaning:
-            raise
-        return abort(flow, Status.FAILED, stage.reason(error))
 
 
 def deliver(  # noqa: PLR0913, PLR0917
@@ -93,7 +83,15 @@ def deliver(  # noqa: PLR0913, PLR0917
         exposure=exposure,
         expected=plan.observed,
     )
-    with start as (run, _):
-        run.progress = ports.waiting.progress
-        flow = Flow(run, access, selection, ports, plan, first, plan)
-        return _guarded(flow, partial(_forward, flow))
+    done: Delivery | None = None
+    try:
+        with start as (run, _):
+            run.progress = ports.waiting.progress
+            flow = Flow(run, access, selection, ports, plan, first, plan)
+            done = guarded(flow, partial(_forward, flow))
+    except Exception as error:
+        if done is None:
+            raise
+        name = access.tool.command_name
+        return unreleased(done, error, name, flow.sent.named())
+    return done

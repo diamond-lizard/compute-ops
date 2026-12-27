@@ -71,7 +71,10 @@ class Scene:
         selection = selection_ports(self.market, self.volumes)
         prices = lambda _: Rate(self.price, "USD", "hour")  # noqa: E731
         sleep = lambda _: None  # noqa: E731
-        return Preflight(selection, resolve, recovery, self.listing, prices, sleep)
+        programs = lambda: None  # noqa: E731
+        return Preflight(
+            selection, resolve, recovery, self.listing, programs, prices, sleep
+        )
 
 
 def reopened(bound: Bound, answer: object = None) -> Scene:

@@ -18,7 +18,7 @@ Commands that depend on your Vast account first check that the API key belongs t
 
 Volume creation and attachment are refused.
 
-Renting through this command has been checked only offline, and no SSH login to a rented instance has been observed. A first rental may fail; compute-ops then tries to destroy the instance, which can also fail. If the reply to the create is lost and the instance cannot be identified, nothing is destroyed and it may keep billing. Watch the instance in the Vast console.
+Renting through this command has been checked only offline, and no SSH login to a rented instance has been observed. A first rental may fail; compute-ops then tries to destroy the instance, which can also fail, above all if this machine's disk or state is failing. If the reply to the create is lost and the instance cannot be identified, nothing is destroyed and it may keep billing. Watch the instance in the Vast console.
 
 **Do not rely on this tool alone to see or stop spending.** Check running instances and volumes in the Vast console.
 
@@ -102,6 +102,10 @@ Use one state directory for one account. Separate directories share no lock, rec
 - A rental spends money. A failed or interrupted one can leave resources running.
 
 As soon as a new instance is recorded, `rent-instance` names it on standard error, at a terminal or not, and says that it now bills and how long startup may take (`readiness_timeout_seconds`). At a terminal it then shows each change of the state and message Vast reports, `no change` once a minute, and that a refused SSH key is being tried again. Standard output is unchanged.
+
+Before it asks about charges or consent, `rent-instance` checks that `ssh` and `ssh-keygen` can be started, and refuses if not, naming the program; install the OpenSSH client. Unfinished earlier work is done before this check.
+
+Once a create request has been sent, any ordinary error, also a local one such as a full disk or a damaged state database, leads to the same cleanup: it tries to destroy the instance and any new volume. This does not always work. It sends no delete it cannot first record, none for an instance whose ID is not proven, and none while the saved host-key file cannot be checked (for example because `ssh-keygen` has stopped working). Read the final result. It says which instance may still exist and be billing, and what to do: destroy it in the Vast console, or run `destroy-instance` once the local problem is solved. If cleanup itself fails, the result gives both reasons, the ID and label, and says that the instance was not destroyed, or, if a delete was already sent, that its deletion could not be confirmed here: check the console first, and destroy it only if it is still listed. A rental whose readiness is already recorded is reported as ready and kept, with a note of what went wrong afterwards. An error before any create request is reported as it is, and nothing is cleaned up.
 
 A refused key is tried again while the instance starts. Once Vast has reported it `running`, the first refusal begins a period of up to 600 seconds in which it is still tried again; an unanswered attempt in between does not restart the period. The startup limit (`readiness_timeout_seconds`) still applies and can end the wait sooner. The 600 seconds is this tool's choice, not a figure from Vast. A changed host key ends the wait at once. A rental whose SSH login did not succeed says why, using one line of what `ssh` said, without the host, port or key path, and tries to destroy its instance.
 

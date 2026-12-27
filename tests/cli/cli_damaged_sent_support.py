@@ -4,7 +4,8 @@
 
 from typing import TYPE_CHECKING
 
-from cli_damaged_sent_wire import CutCleanup
+import pytest
+from cli_damaged_sent_wire import CutCleanup, Killed
 from cli_rent_support import Machine
 from cli_resource_action_destroy_support import DESTROY
 from cli_resource_action_support import Desk
@@ -30,8 +31,8 @@ def cleanup_pending(folder: Path) -> Machine:
     """Fail a rental over ssh and cut its cleanup short as the delete leaves."""
     machine = Machine(folder, wire=CutCleanup())
     machine.rig.ssh.up = False
-    cut = machine.run("vast:77", "--yes")
-    assert isinstance(cut.exception, RuntimeError), (cut.exception, cut.stderr)
+    with pytest.raises(Killed):
+        machine.run("vast:77", "--yes")
     return machine
 
 
@@ -42,11 +43,11 @@ def unfinished_rental(folder: Path) -> Machine:
     def die() -> None:
         if machine.creates():
             message = "killed while checking ssh"
-            raise RuntimeError(message)
+            raise Killed(message)
 
     machine.rig.ssh.during = die
-    cut = machine.run("vast:77", "--yes")
-    assert isinstance(cut.exception, RuntimeError), (cut.exception, cut.stderr)
+    with pytest.raises(Killed):
+        machine.run("vast:77", "--yes")
     return machine
 
 

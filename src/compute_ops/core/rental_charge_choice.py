@@ -67,19 +67,21 @@ def acknowledge(
 ) -> ExposureScope | None:
     """Ask once, with no writer held; yes returns exactly the scope shown.
 
-    Nothing outstanding asks nothing. A held writer refuses before any prompt;
-    no terminal, end of input or any other answer acknowledges nothing.
+    Nothing outstanding asks nothing. A held writer refuses before any prompt; no
+    terminal, a question which cannot be shown or any other answer acknowledges
+    nothing.
     """
     if not assessment.items:
         return None
     require_idle(assessment.access.root)
-    show(describe(assessment, command), terminal.output)
-    if not terminal.interactive:
-        show("Nobody can answer here; run it again at a terminal.", terminal.output)
-        return None
+    question = describe(assessment, command)
     try:
+        show(question, terminal.output)
+        if not terminal.interactive:
+            show("Nobody can answer here; run it again at a terminal.", terminal.output)
+            return None
         answer = terminal.ask(PROMPT)
-    except EOFError:
+    except EOFError, OSError, ValueError:
         return None
     return assessment.scope if answer.strip().lower() in AFFIRMATIVE else None
 

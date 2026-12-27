@@ -93,7 +93,7 @@ def ready_rental(
         found = _endpoint(instance, target, waiting, stage)
         bootstrap_pin(run, instance, found, ports.boot, waiting, stage)
         _mount(run, instance, ports, read_terms(root, attempt))
-    at = run.clock()
+    proven, at = read_terms(root, attempt).facts, run.clock()
     with run.step(at) as db:
         completion.complete_rental(db, run.proof, attempt, at)
-    return read_terms(root, attempt).facts
+    return replace(proven, completed_at=at)  # no read can fail after the commit

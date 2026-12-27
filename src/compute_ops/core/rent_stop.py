@@ -2,14 +2,14 @@
 # Settle an unready rent and report a stop together with what earlier work did.
 """Reports come from typed evidence only; nothing here sends, releases or spends."""
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
-from compute_ops.core.confirmation import ConfirmationRequiredError
+from compute_ops.core.rent_delivery_reasons import reason
 from compute_ops.core.rent_delivery_types import Status as Delivered
 from compute_ops.core.rent_readable import read_failure, volume_line
 from compute_ops.core.rent_report import failure_text, prior_lines
 from compute_ops.core.rent_types import RentResult, Status
-from compute_ops.core.rental_selection_types import SelectionError
 from compute_ops.core.retry_quit import Request as RetryRequest
 from compute_ops.core.retry_quit import retry_or_quit
 from compute_ops.core.retry_quit_choice import Disposition, Outcome, unresolved
@@ -31,7 +31,6 @@ if TYPE_CHECKING:
 type Arguments = tuple[StateAccess, RentRequest, RentPorts, Askers]
 
 DAMAGED: Final = "compute-ops cannot release it because its record is damaged."
-STOPS: Final = (ConfirmationRequiredError, SelectionError, StateError)
 UNSETTLED: Final = (
     StateError,
     CandidateStandsError,
@@ -74,10 +73,9 @@ def settle(args: Arguments, delivery: Delivery) -> RentResult:
             text = f"{text}\n{volume_line(access, held.attempt_id)}"
         return RentResult(Status.FOLLOW_UP, text, delivery)
     ask, why = RetryRequest(ticket, request.waiting, askers.retry, access.tool), ""
-    # Read first: no question is asked which could not be carried out.
-    failed = read_failure(access.root, ticket.attempt_id)
     try:
-        if failed is None:
+        # Read first: no question is asked which could not be carried out.
+        if (failed := read_failure(access.root, ticket.attempt_id)) is None:
             outcome = retry_or_quit(access.root, ports.sessions, ask)
         else:
             outcome = _unreleasable(ticket, failed.why)
@@ -86,6 +84,15 @@ def settle(args: Arguments, delivery: Delivery) -> RentResult:
         outcome, why = _unreleasable(ticket), f"\n{error}"
     except UNSETTLED as error:
         outcome, why = unresolved(ticket, access.tool.command_name), f"\n{error}"
+    except Exception as error:  # noqa: BLE001 - the delivery report must survive
+        name, attempt = access.tool.command_name, ticket.attempt_id
+        report = (
+            f"Rental attempt {attempt} (label {ticket.label}) may still bill. Its "
+            f"release may already be saved: check `{name} status`. If it is still "
+            f"unresolved, run `{name} forget --rental-attempt {attempt}`."
+        )
+        outcome = replace(unresolved(ticket, name), report=report)
+        why = f"\n{reason(error)}"
     return RentResult(
         Status.FOLLOW_UP, f"{text}{why}\n{outcome.report}", delivery, outcome
     )

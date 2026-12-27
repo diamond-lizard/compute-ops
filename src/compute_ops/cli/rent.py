@@ -47,9 +47,10 @@ def _invoke(
     host: Callable[[], RentHost] | None, /, **values: Unpack[RentValues]
 ) -> None:
     # Parsing and --help must not pay for, or depend on, the library.
+    from compute_ops.cli.rent_outcome import emit  # noqa: PLC0415
     from compute_ops.cli.rent_run import run_rent  # noqa: PLC0415
 
-    click.echo(run_rent(host, values))
+    emit(run_rent(host, values))
 
 
 def rent_instance_command(

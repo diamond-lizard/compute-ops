@@ -49,12 +49,13 @@ class Askers:
 
 @dataclass(frozen=True, slots=True)
 class Preflight:
-    """What is needed before any spend; ``listing`` reads every instance."""
+    """Before spending: ``listing`` reads all, ``programs`` checks local tools."""
 
     selection: SelectionPorts
     resolve: Resolver
     recovery: RecoveryPorts
     listing: InstanceListing
+    programs: Callable[[], None]
     prices: Reader | None = None
     sleep: Callable[[float], None] = time.sleep
 
@@ -81,9 +82,8 @@ class RentRequest:
         checked_integer(self.retries)
         wait = self.waiting
         usable = isfinite(wait.timeout_seconds) and wait.timeout_seconds >= 0
-        if not (
-            usable and isfinite(wait.interval_seconds) and wait.interval_seconds > 0
-        ):
+        paced = isfinite(wait.interval_seconds) and wait.interval_seconds > 0
+        if not (usable and paced):
             message = "The settlement wait needs a finite timeout and a positive pace"
             raise ValueError(message)
 
