@@ -25,7 +25,7 @@ OFFER: dict[str, object] = {
     "is_bid": False,
     "disk_space": 500.0,
     "geolocation": "DE",
-    "verified": True,
+    "verification": "verified",
     "reliability": 0.99,
 }
 ROOM: dict[str, object] = {

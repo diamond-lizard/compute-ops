@@ -180,6 +180,13 @@ compute-ops reconcile --json
 
 Search filters are `vast.machine_id=N` (both modes), `vast.verified=true|false`, `vast.min_reliability=0..1` and `vast.region=CODE` (instances only).
 
+The filter is `vast.verified`; the status of each offer is shown as `vast.verification`, in search results and before you accept a rental. It is one of:
+
+- `verified`, `deverified` or `unverified`, as Vast reports it. Vast shows a [temporarily deverified host](https://docs.vast.ai/host/verification-stages) as unverified.
+- `unknown`: the offer reported none of those three. Do not treat it as verified.
+
+After a search with `vast.verified=true` or `false`, a warning on standard error counts the returned offers that are not shown to match: `true` expects `verified`, `false` expects `unverified` or `deverified`. Those offers stay in the results. After you accept a rental, the offer is read again before the create; if its status has changed, the rental is refused. A change after that last read is not noticed.
+
 ## Safe troubleshooting
 
 1. Run `compute-ops setup-check` and read every line. A failed account check or `state directory` line names the reason.
