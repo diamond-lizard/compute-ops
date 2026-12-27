@@ -77,6 +77,9 @@ def test_last_available_slot_then_exhaustion(tmp_path: Path) -> None:
         )
         slot = allocate_slot(db, key, EMPTY_PINS, 2)
         assert slot_name(slot) == "7fffffffffffffff"
+        # Its instance is gone: an active slot without one would refuse the rental.
+        db.execute("UPDATE pin_slot SET state = 'removing' WHERE slot = ?", (slot,))
+        db.execute("UPDATE pin_slot SET state = 'retired' WHERE slot = ?", (slot,))
     with snapshot(path) as db, pytest.raises(PinSlotError, match="exhausted"):
         next_slot(db, EMPTY_PINS)
     current = observed(path)

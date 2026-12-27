@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.state.attempts import read_attempt
 from compute_ops.core.state.damaged_record import DamagedRecordError
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
@@ -21,7 +22,12 @@ def require_readable(db: sqlite3.Connection, records: Records) -> None:
     target = records.target
     if target is None or target.attempt_id is None or target.made_by is None:
         return
-    op_id = read_attempt(db, target.attempt_id).op_id
+    attempt = read_attempt(db, target.attempt_id)
+    if attempt.quote.kind is not ResourceKind.INSTANCE:
+        name = f"instance {target.provider}:{target.native_id}"
+        message = f"The saved record of {name} names an attempt which is not its own"
+        raise DamagedRecordError(message)
+    op_id = attempt.op_id
     if db.execute("SELECT 1 FROM rental WHERE op_id = ?", (op_id,)).fetchone() is None:
         message = f"The saved record of rental {op_id} is missing"
         raise DamagedRecordError(message)

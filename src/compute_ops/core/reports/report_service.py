@@ -4,6 +4,7 @@
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.reports.contradiction_issues import contradiction_issues
 from compute_ops.core.reports.inventory_service import collect_inventory
 from compute_ops.core.reports.operation_issues import operation_issues
 from compute_ops.core.reports.report_billing import billed
@@ -83,7 +84,10 @@ def build_report(  # noqa: PLR0913
         rows,
         tuple(item for item in others if item is not None),
         active_operations(evidence),
-        returned_issues(root, found, found_issues, tool),
+        (
+            *returned_issues(root, found, found_issues, tool),
+            *contradiction_issues(evidence.inventory.facts.contradictions, tool),
+        ),
         provider_errors(found, missing),
         coverage,
         None if charges is None else charges.window,

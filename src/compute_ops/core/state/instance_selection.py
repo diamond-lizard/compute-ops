@@ -41,16 +41,19 @@ def _held(provider: str, target: Row | None, claimed: frozenset[str]) -> list[Ke
     return [Key(target.slot, target.key_id, target.key_state)]
 
 
-def select_records(
-    db: sqlite3.Connection, instance: ResourceId, *, interrupted: bool = False
+def records_of(
+    db: sqlite3.Connection,
+    instance: ResourceId,
+    target: Row | None,
+    *,
+    interrupted: bool = False,
 ) -> Records:
-    """Read what this ID leads to.
+    """Read what goes with ``target``, the record taken for this ID, if any.
 
     With ``interrupted``, every host-key removal left unfinished is included,
     whatever ID it names, since the records which led to it may be gone.
     """
     provider, named = instance.provider, instance.native_id
-    target = chosen_target(db, provider, named)
     others = _others(db, provider, target)
     claimed = frozenset[str]().union(*(row.claims for row in others))
     own = {named} if target is None else (target.ids | {named}) - claimed
@@ -63,3 +66,11 @@ def select_records(
     loose.sort(key=lambda key: key.instance_id not in own)
     keys = (*_held(provider, target, claimed), *loose)
     return Records(provider, named, target, others, keys)
+
+
+def select_records(
+    db: sqlite3.Connection, instance: ResourceId, *, interrupted: bool = False
+) -> Records:
+    """Read what this ID leads to; ``interrupted`` is as for ``records_of``."""
+    target = chosen_target(db, instance.provider, instance.native_id)
+    return records_of(db, instance, target, interrupted=interrupted)

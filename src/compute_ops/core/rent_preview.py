@@ -5,6 +5,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.contradiction_text import pending_refusals
 from compute_ops.core.destroy_resume import resume_interrupted
 from compute_ops.core.release_advice import release_advice
 from compute_ops.core.rent_report import Prior, blockers
@@ -74,7 +75,7 @@ def prepare(
     volume. After that work, a failure to remove a settled one's pin stops the
     rental, as do instances still pending or just seen, any listed instance
     which state recorded as gone or let go of, and a listing which cannot show
-    that; all of these are named beside whatever else blocks the run.
+    that; these and contradicting records are named beside any other blocker.
     """
     begin(access.root)
     check, name = ports.selection.check_access, ports.selection.name
@@ -85,6 +86,7 @@ def prepare(
     failed = [] if looked.failed is None else [str(looked.failed)]
     seen = seen_since(owner.root, looked.before)
     stops = unseen_stops(seen, pending_unseen(owner.root), access.tool)
+    stops += pending_refusals(owner.root, access.tool.command_name)
     found = [*failed, *blockers(prior), *release_advice(access, prior), *stops]
     try:
         returned = check_returned(access, ports.listing, proof)
