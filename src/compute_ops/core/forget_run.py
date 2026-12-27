@@ -4,12 +4,12 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.deletion_port import PresenceUnknownError
 from compute_ops.core.destroy_binding import CHANGED
 from compute_ops.core.destroy_disposal import dispose_pin
+from compute_ops.core.forget_checks import require_absent, require_consistent
 from compute_ops.core.forget_question import agreed, kept
 from compute_ops.core.forget_recorded import has_record, recorded_lines, require_shown
-from compute_ops.core.forgetting import ForgetDeclinedError, StillOnAccountError
+from compute_ops.core.forgetting import ForgetDeclinedError
 from compute_ops.core.key_sight import require_sight_kept
 from compute_ops.core.recovery_permissions import refuse_advance
 from compute_ops.core.state.bindings import require_proof
@@ -21,20 +21,12 @@ from compute_ops.core.state.operation_handoff import settle
 from compute_ops.core.state.operation_write import Decision
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.snapshots import local_evidence
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core.confirmation import Confirmation
     from compute_ops.core.deletion_port import Observer, Target
     from compute_ops.core.state_access import StateAccess
-
-
-def require_absent(observer: Observer, target: Target) -> None:
-    """Refuse unless a complete listing of this kind shows the target absent."""
-    presence = observer.observe(target, inventory=True)
-    if presence is Presence.LIVE:
-        raise StillOnAccountError(target.kind.value, target.qualified)
-    if presence is Presence.UNKNOWN:
-        raise PresenceUnknownError(target)
 
 
 def forget(
@@ -65,9 +57,11 @@ def forget(
         raise StateError(message)
     recovering = refuse_advance(access.root, confirmation)
     require_bound_account(access.root, proof)
-    require_absent(observer, target)
-    shown = recorded_lines(access.root, proof, identity, kind)
     command = access.tool.command_name
+    if kind is ResourceKind.INSTANCE:
+        require_consistent(access.root, proof, identity, command)
+    require_absent(observer, access, proof, target)
+    shown = recorded_lines(access.root, proof, identity, kind)
     if not agreed(shown, target, command, confirmation, recovering=recovering):
         raise ForgetDeclinedError
     with writer(access.root) as owner:
@@ -78,9 +72,11 @@ def forget(
             message = "The provider account changed since you answered; run it again"
             raise StateError(message)
         proof = fresh
+        if kind is ResourceKind.INSTANCE:
+            require_consistent(owner.root, proof, identity, command)
         require_shown(owner.root, proof, (identity, kind), shown)
         require_sight_kept(kind, asked=not shown.warning, proof=proof)
-        require_absent(observer, target)
+        require_absent(observer, access, proof, target)
         dispose_pin(owner, proof, identity, kind, access.clock())
         if has_record(owner.root, identity, kind):
             stamp = local_evidence(owner.root).observed

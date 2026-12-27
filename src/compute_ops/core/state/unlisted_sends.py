@@ -17,6 +17,10 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.identity import ResourceId
 
 
+class VolumeHeldError(StateError):
+    """Raised when a volume is deliberately not deleted for its instance's sake."""
+
+
 def may_send(db: sqlite3.Connection, check: TargetCheck) -> bool:
     """Say whether consent covers a send: listed, or sent to although unlisted."""
     if check.presence is Presence.LIVE:
@@ -39,7 +43,7 @@ def require_unclaimed(db: sqlite3.Connection, volume: ResourceId) -> None:
     for item in unseen_instances(db):
         if item.fresh_volume == volume:
             message = f"The provider has never shown {item}, so its volume is kept"
-            raise StateError(message)
+            raise VolumeHeldError(message)
 
 
 def admit_dispatch(

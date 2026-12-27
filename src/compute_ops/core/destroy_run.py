@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.destroy_binding import CROSSED, require_bound, require_read
-from compute_ops.core.destroy_delete import delete
+from compute_ops.core.destroy_delete import carry_out
 from compute_ops.core.destroy_disposal import dispose_pin
 from compute_ops.core.destroy_gone import TargetGoneError, is_gone
 from compute_ops.core.destroy_recheck import closes_acknowledged, looked, shown_again
@@ -14,9 +14,8 @@ from compute_ops.core.destroy_tries import Tries
 from compute_ops.core.destruction import require_agreement
 from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.locks import writer
-from compute_ops.core.state.operation_effects import Absence
 from compute_ops.core.state.schema import StateError
-from compute_ops.core.unseen_settled import note_shown, settle_saying
+from compute_ops.core.unseen_settled import note_shown
 from compute_ops.core.volume_instance import require_free
 
 if TYPE_CHECKING:
@@ -87,12 +86,7 @@ def destroy(
             raise
         dispose_pin(owner, proof, target.identity, target.kind, access.clock())
         tries = Tries(port, access, owner, proof, target, plan.budget, plan.sleep)
-        if closing:
-            settle_saying(owner, tries.decision(), Absence(check), None)
-        else:
-            require_free(owner.root, port, target, unsettled_only=True)
-            closing = delete(tries, check, preview, plan.confirmation)
-        dispose_pin(owner, proof, target.identity, target.kind, access.clock())
+        closing = carry_out(tries, check, preview, plan.confirmation, closing=closing)
         if gone:
             raise TargetGoneError.unlisted(target, proof, closed=True)
         return closing

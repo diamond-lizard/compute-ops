@@ -5,7 +5,8 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
-from compute_ops.core.misfit_text import CANNOT_FORGET
+from compute_ops.core.misfit_text import unfit
+from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 
 if TYPE_CHECKING:
     from compute_ops.core.state.unseen_instances import UnseenInstance
@@ -64,8 +65,10 @@ def pending(item: UnseenInstance, *, acknowledged: bool) -> str:
         "missing from a complete list read with a key that sees every instance. "
         "Check the provider's console"
     )
-    if item.misfit:  # Neither forgetting nor settling works on such a record.
-        ways = f"while its record is damaged. {CANNOT_FORGET}"
+    if item.misfit:  # Neither plain forgetting nor settling works on such a record.
+        target = qualified(item.instance)
+        advice = unfit(DEFAULT_TOOL_IDENTITY.command_name, target)
+        ways = f"while its records are damaged. {advice}"
     return (
         f"{sent}, but the provider has never shown {item}, so it stays pending: it "
         f"may still exist and be billing, and no new rental is allowed {ways}"

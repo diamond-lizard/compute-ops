@@ -34,7 +34,7 @@ class UnseenInstance:
     currency: str
     fresh_volume: ResourceId | None
     volume: ResourceId | None
-    misfit: bool  # its saved record and host-key slot disagree
+    misfit: bool  # records which name it disagree
 
     def __str__(self) -> str:
         """Name the instance, its label and what it was accepted to cost."""

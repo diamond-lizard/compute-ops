@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Imported by compute_ops.cli.restore_step_text to spell the console checks.
-"""No command releases what these point at, so each sends to the console."""
+"""Each sends to the console first; only a damaged one then names a command."""
 
 from typing import TYPE_CHECKING, Final
 
@@ -60,9 +60,14 @@ def _damaged_instance(target: str | None) -> list[str]:
         f"Next: check instance {target} in the Vast console; it may be billing.",
         "  If it is listed and not needed, destroy it there.",
         (
-            f"  {_NAME} cannot destroy, keep or forget it, because its saved records "
-            "do not fit together."
+            f"  {_NAME} cannot destroy or keep it, because its saved records do not "
+            "fit together."
         ),
+        (
+            f"  Once the console is checked, {_NAME} forget --instance {target} "
+            "--force discards its records, which does not prove that it is gone."
+        ),
+        "  If that ID leads to two instances, the command says which ID to use.",
     ]
 
 

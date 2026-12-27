@@ -4,7 +4,7 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.forgetting import describe, describe_unseen, kept_volume
+from compute_ops.core.forget_text import describe, describe_unseen, kept_volume
 from compute_ops.core.recovery_permissions import ask, require_answer
 
 if TYPE_CHECKING:
@@ -36,5 +36,9 @@ def agreed(
 
 def kept(shown: Shown, command: str) -> list[str]:
     """Return the line about the volume a forgotten unseen instance leaves."""
-    volume = None if shown.unseen is None else kept_volume(shown.unseen, command)
+    item = shown.unseen
+    if item is None:
+        return []
+    fresh = item.fresh_volume is not None
+    volume = kept_volume(item.volume, fresh=fresh, command=command)
     return [] if volume is None else [volume]

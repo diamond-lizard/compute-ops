@@ -93,7 +93,29 @@ A failed rental's instance that was seen and is no longer visible also gets a de
 
 If the instance is neither seen nor settled by an acknowledged delete, only `forget --instance` ends the pending state. Check the Vast console first: forgetting does not prove the instance is gone, and it may still be billing.
 
-It needs an answer at a terminal and a complete listing without the instance, both before the question and after it. It removes the local record and host key and lets new rentals start. The rental attempt, instance ID and label stay on record, and a restore is refused if the backup does not hold them (see [Restoring](#restoring)). No volume is deleted, and automatic cleanup of that rental ends. For a volume the rental created, the command to delete it is shown; a volume you already had is only named.
+Without [`--force`](#forcing-a-forget) it needs an answer at a terminal and a complete listing without the instance, both before the question and after it. It removes the local record and host key and lets new rentals start. The rental attempt, instance ID and label stay on record, and a restore is refused if the backup does not hold them (see [Restoring](#restoring)). No volume is deleted, and automatic cleanup of that rental ends. For a volume the rental created, the command to delete it is shown; a volume you already had is only named.
+
+### Forcing a forget
+
+`forget --instance` without `--force` refuses in three cases: Vast still lists the instance, the instance list cannot be read completely, or the saved records of the instance contradict each other. Three records name an instance: its instance record, its host-key record and, for a rented one, its rental attempt. When they name different IDs, or another instance's records are mixed in with them, compute-ops does not decide which is right. It lists every ID and label it found. `destroy-instance` refuses such records too.
+
+Each refusal gives the safer step first: destroy a listed instance, try again later, or check the Vast console for every ID and label shown. After that,
+
+```sh
+compute-ops forget --instance vast:12345 --force
+```
+
+discards this instance's records anyway. **An instance which still runs keeps billing and may go unnoticed.** Nothing is sent to Vast.
+
+- It works for instances only. You can name the instance by the ID in any of its three records. If that ID leads to the records of more than one instance, the one whose instance record or rental attempt names it is meant. If several do and none of them has an ID which no other claims, such as two instances whose rental attempts were swapped, the one whose instance record has the ID is meant. Otherwise the command refuses and names the IDs to use instead.
+- It reads the records and the instance list, looks for every ID and label, and puts anything listed, unreadable or contradictory into the question. It always needs an answer at a terminal. After the answer it verifies the account and reads both again, and refuses if the records changed or a problem appeared which the question did not show.
+- It removes the instance record. A host-key record is retired only if no other instance record holds or needs it. Open deletions of the IDs which its instance record or rental attempt names are closed as forgotten, except as below; a delete already sent may still take effect. Automatic cleanup of its rental ends and its volume is kept. For a volume the rental created, the command to delete it is shown; a volume you already had is only named. An unfinished `destroy-volume` which you confirmed earlier is not cancelled. The question names each of these. A rented instance's rental attempt, ID and label stay on record; an adopted one has no attempt, so only its retired host-key entry stays.
+- If another instance record or attempt claims the ID which the rental attempt names, the attempt may be the other instance's. Nothing is recorded as gone, and open deletions of that ID stay open. The rental's automatic cleanup still ends: forgetting never authorises deleting a volume.
+- The instance is recorded as gone only if it was seen before, the complete list omitted every ID and label both times and the API key sees every instance.
+- If it is interrupted while removing a host key, run the same command again. It also finishes other host-key removals which were left unfinished, and the question lists them.
+- It does not override a busy state directory, state which cannot be read, another account or a missing record.
+
+Afterwards a never-shown instance no longer blocks rentals. One which is listed, then or later, stops the next rental as described under [returned instances](#returned-instances), and `adopt --instance` can record it afresh. Where two instance records held each other's host-key records, or their rental attempts were swapped, forcing one of them leaves the other still contradicting itself, and `adopt` of the first is refused until the other is forced too.
 
 ## Returned instances
 
@@ -127,7 +149,7 @@ The command reads the whole volume list before it asks, and again after you answ
 
 The question lists every listed volume without a local record, with its ID and names. One of them may be this request's volume; others may be your own. Check them in the Vast console before you agree. It releases nothing if a volume it did not show is listed after you answer. Releasing sends only reads and destroys nothing. If a volume with the exact label appears later, `status` and `reconcile` report it as `late_resource`.
 
-Before you `forget` anything:
+Before you `forget` anything, and above all before `forget --instance --force`:
 
 1. Check the account in the Vast console, and stop unwanted spending there. A restricted API key can hide resources, so confirm there if unsure.
 2. Keep the state directory and its backups. Do not edit records by hand.
@@ -143,7 +165,7 @@ Before you `forget` anything:
 | Missing or lost installation | Check that `state_dir` is right and the storage is mounted before considering a restore |
 | `status` or `reconcile` exits 1 with no report | Read the message. With no state at `state_dir` this is expected; use the Vast console |
 | Report exits 3 | Treat the report as incomplete, and use the Vast console |
-| A message says a saved record is missing, damaged (`cannot be read`) or does not fit together | The change it was making was not saved. A delete authorised before the damage can still be sent by a later rental or cleanup, which then stops with the same message. Check the resource in the Vast console and destroy it there if it is not needed. Keep the state directory as it is |
+| A message says a saved record is missing, damaged (`cannot be read`) or does not fit together | The change it was making was not saved. A delete authorised before the damage can still be sent by a later rental or cleanup, which then stops with the same message. Check the resource in the Vast console and destroy it there if it is not needed. Where an instance's records contradict each other, [`forget --instance ID --force`](#forcing-a-forget) then discards them. Otherwise keep the state directory as it is |
 
 `compute-ops status`, `reconcile` and `setup-check` are read-only. `backup-state` writes only a new backup, creating `backups/` if needed.
 
@@ -189,6 +211,7 @@ Read the output and act on what it reports.
 - **An unseen instance blocks recovery.** The message names its ID and label. It may still be billing, so check the Vast console.
   - If Vast lists it, keep it with `adopt --instance` or remove it with `destroy-instance`.
   - If Vast does not list it, recovery stays blocked while it is pending. `destroy-instance` can still send its delete. `forget --instance` clears the blocker, but does not prove that the instance is gone.
+  - If its saved records contradict each other, the output sends you to the Vast console first, then to [`forget --instance ID --force`](#forcing-a-forget).
 - **Recovery is active (exit 5).** The backup is installed; do not install it again. Advance consent is not accepted for destroying while it is pending. `forget` needs an answer at a terminal meanwhile, and volume records cannot be forgotten.
 - **A saved record is damaged (exit 5).** The message says that resuming will stop at the same record, and shows no command to run next. The restored state stays installed and new rentals stay blocked. Check the Vast console for resources that may be billing.
 - **Installation is uncertain.** Do not assume the old state is still in place. Keep the whole state directory and inspect the path the message names. The message also suggests `--resume`; that only reassesses a pending recovery and does not finish or repair an installation. If an interrupted publication is reported, stop and keep the directory as it is.

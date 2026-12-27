@@ -33,7 +33,8 @@ class Issue:
 
     ``provider`` stays explicit for conditions that have no resource ID.
     ``action`` is plain advice, naming a command only when one exists and is safe.
-    ``misfit`` says the instance's saved records disagree, so no command helps.
+    ``misfit`` says the instance's saved records disagree, so only forced
+    forgetting, after the console, is advised.
     """
 
     type: IssueType

@@ -24,6 +24,10 @@ CROSSED = (
 )
 
 
+class ChangedAnswerError(StateError):
+    """Raised when what an answer was given against has changed since."""
+
+
 def require_read(preview: DestructionPreview) -> Recorded:
     """Return the state read a preview was built from, refusing one without.
 

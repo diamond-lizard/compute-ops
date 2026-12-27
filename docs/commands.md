@@ -43,7 +43,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | `rent-instance` | `QUOTE`, `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--image`, `--volume`, `--create-volume`, `--new-volume-gb`, `--volume-offer`, `--mount-path`, `--yes` | The instance is ready (refused today) | 0, 1, 2 |
 | `destroy-instance` | `ID`, `--yes` | The instance was destroyed; volumes are kept | 0, 1, 2 |
 | `destroy-volume` | `ID`, `--yes` | The volume and its data were destroyed | 0, 1, 2 |
-| `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT` | A local record was discarded; nothing was destroyed (volume records are refused) | 0, 1, 2 |
+| `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT`; `--force` with `--instance` only | A local record was discarded; nothing was destroyed (volume records are refused) | 0, 1, 2 |
 | `adopt` | exactly one of `--instance ID`, `--volume ID` | An existing tool-labelled resource was recorded (volumes are refused) | 0, 1, 2 |
 | `record-host-key` | `ID` | An independently verified SSH host key was pinned | 0, 1, 2 |
 
@@ -91,7 +91,7 @@ Use one state directory for one account. Separate directories share no lock, rec
 
 - Provider resources bill according to the provider's terms whether or not this tool knows about them.
 - Destroying an instance does not destroy a volume.
-- `forget` removes local records only. A forgotten creation request may still succeed later and bill. Releasing a rental attempt destroys nothing then, but a later rental may automatically delete that rental's new volume. `forget --rental-attempt` can also ask you to dismiss a saved instance ID that is not proven to be the rental's; a wrong answer can leave an untracked instance billing (see [state and recovery](state-and-recovery.md#unresolved-evidence)).
+- `forget` removes local records only. With `--force` it discards an instance's records although it is listed, cannot be looked for or its records contradict each other; an instance which still runs keeps billing and may go unnoticed (see [forcing a forget](state-and-recovery.md#forcing-a-forget)). A forgotten creation request may still succeed later and bill. Releasing a rental attempt destroys nothing then, but a later rental may automatically delete that rental's new volume. `forget --rental-attempt` can also ask you to dismiss a saved instance ID that is not proven to be the rental's; a wrong answer can leave an untracked instance billing (see [state and recovery](state-and-recovery.md#unresolved-evidence)).
 - `restore-state` and `backup-state` change nothing at the provider.
 - A search result reserves nothing, and its price may differ later.
 - A rental spends money. A failed or interrupted one can leave resources running.
@@ -107,7 +107,7 @@ While `rent-instance` (refused today) waits for a new instance, it compares the 
 - A missing amount is unknown, not zero. `status --charges` says "none shown yet" only when the whole list was read and holds nothing for that resource; the lookup still counts as incomplete (exit 3).
 - Estimates use the accepted terms and projections describe future spend. Neither is a charge. A total can be partial.
 - For a recorded instance, `status` also shows the current hourly price the provider reports, which includes the instance's disk, or `unknown`. It does not replace the accepted price and enters no estimate or total.
-- An instance is shown as `provisioning`, `starting`, `running`, `rebooting`, `stopped`, `frozen`, `offline`, `failed` or `unknown`. A state Vast reports as null shows as `provisioning`. A missing or unrecognised state shows as `unknown`, with the provider's own word if it gave one. None of these states prevents `destroy-instance`. `forget` still requires that the instance is no longer listed.
+- An instance is shown as `provisioning`, `starting`, `running`, `rebooting`, `stopped`, `frozen`, `offline`, `failed` or `unknown`. A state Vast reports as null shows as `provisioning`. A missing or unrecognised state shows as `unknown`, with the provider's own word if it gave one. None of these states prevents `destroy-instance`. `forget` without `--force` still requires that the instance is no longer listed.
 
 ## Returned instances
 

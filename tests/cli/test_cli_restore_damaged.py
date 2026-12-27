@@ -54,7 +54,7 @@ def test_a_damaged_record_names_no_next_command(tmp_path: Path) -> None:
     assert tables(machine.root) == before
 
 
-def test_a_lost_damaged_instance_gets_only_console_advice(tmp_path: Path) -> None:
+def test_a_lost_damaged_instance_is_sent_to_the_console_first(tmp_path: Path) -> None:
     # The site keeps its state where the machine restores: tmp_path / "state".
     place = site(tmp_path)
     backup = backup_state(place.access.root, fingerprints).path
@@ -65,6 +65,7 @@ def test_a_lost_damaged_instance_gets_only_console_advice(tmp_path: Path) -> Non
     done = machine.run("--from", str(backup))
     assert done.exit_code == 1, done.stdout + done.stderr
     assert "check instance vast:9 in the Vast console" in done.stderr
-    assert "cannot destroy, keep or forget it" in done.stderr
-    for verb in ("destroy-instance", "forget --instance", "adopt --instance"):
+    assert "cannot destroy or keep it" in done.stderr
+    assert "compute-ops forget --instance vast:9 --force" in done.stderr
+    for verb in ("destroy-instance", "adopt --instance"):
         assert f"{verb} vast:9" not in done.stderr

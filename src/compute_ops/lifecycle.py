@@ -4,18 +4,19 @@
 
 Each proves the account and takes and releases the state writer lock itself.
 ``adopt``, ``settle_attempt`` and ``record_host_key`` need an interactive
-answer. ``rent``, ``destroy`` and ``forget`` also accept consent given in
-advance, except ``destroy`` and ``forget`` while a recovery is pending; rent
-asks separately about outstanding charges and about retrying.
+answer, as does ``forget`` with ``force``. ``rent``, ``destroy`` and ``forget``
+also accept consent given in advance, except ``destroy`` and ``forget`` while a
+recovery is pending; rent asks separately about outstanding charges and about
+retrying.
 
 Request types are in ``compute_ops.api_inputs``, results in
 ``compute_ops.api_outcomes`` and askers in ``compute_ops.api_interaction``.
 """
 
 from compute_ops.api_destroy import DestroyPolicy, RunningWork, destroy
+from compute_ops.api_forget import forget
 from compute_ops.api_lifecycle import (
     adopt,
-    forget,
     record_host_key,
     rent,
     settle_attempt,
