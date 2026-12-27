@@ -20,7 +20,8 @@ if TYPE_CHECKING:
 class SshError(Exception):
     """Base class for every failure to reach or trust an instance."""
 
-    cause: str = ""  # safe to show: names no endpoint, key or raw text
+    # Shown to the operator: adds no endpoint or key, and escapes what it quotes.
+    cause: str = ""
 
 
 class SshAuthenticationError(SshError):

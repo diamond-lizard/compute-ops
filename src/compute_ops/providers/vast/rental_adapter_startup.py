@@ -58,6 +58,7 @@ def pending_target(  # noqa: PLR0913
     seen: Sight,
     *,
     told: Callable[[str, str], None] = _unsaid,
+    shown: Callable[[str, str], None] = _unsaid,
 ) -> SshTarget | None:
     """Return the endpoint, or None while the exact record has no host or port.
 
@@ -67,7 +68,8 @@ def pending_target(  # noqa: PLR0913
     called once it is, and only then passes on the terms the record reports. A
     field that is present must be a literal, as ``fresh_target`` requires (a text
     port is refused), and a login user that is named must be usable; any other
-    flaw is refused. ``told`` gets the state and message of every look.
+    flaw is refused. ``told`` gets the state and message of every look, and
+    ``shown`` those of each look that showed the instance, once it is recorded.
     """
     record = startup_record(client, instance, proof, sighted=seen.recorded)
     if record is None:
@@ -75,7 +77,9 @@ def pending_target(  # noqa: PLR0913
         return None
     seen()
     seen.report(reported_terms(record))
-    told(reported_state(record), status_message(record))
+    state, message = reported_state(record), status_message(record)
+    told(state, message)
+    shown(state, message)
     host, port = record.get("ssh_host"), record.get("ssh_port")
     if host is not None and port is not None:
         return literal_target(key, instance, record)

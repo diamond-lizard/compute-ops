@@ -1,6 +1,7 @@
 """Wait for SSH to answer while narrating changes in provider readiness.
 
-The wait is bounded and read-only. Host-key recording happens separately.
+The wait is bounded and read-only; a startup the provider reports as failed ends
+it before the bound. Host-key recording happens separately.
 """
 
 from typing import TYPE_CHECKING, Final
@@ -14,6 +15,7 @@ from compute_ops.core.ssh_transport import Reachability
 from compute_ops.providers.vast.forget_absence import not_shown
 from compute_ops.providers.vast.instance_states import RUNNING, observed
 from compute_ops.providers.vast.narration import Narration
+from compute_ops.providers.vast.startup_failure import StartupJudge
 
 if TYPE_CHECKING:
     from compute_ops.core.instance_access import Access
@@ -28,27 +30,31 @@ RETRYING: Final = (
 )
 
 
-def wait_until_ready(
+def wait_until_ready(  # noqa: PLR0913
     client: VastClient,
     access: Access,
     waiting: Waiting,
     heard: Report,
     narration: Narration | None = None,
+    *,
+    judge: StartupJudge | None = None,
 ) -> None:
     """Wait until the instance, which a read has already shown, answers.
 
     Raises rather than returning on every other outcome: a key still refused
     long after it was first refused on a running instance, a host key that has
-    changed, an instance that a detail read and a complete listing both omit, or
-    a boot that simply never finished inside its bound. Pacing comes before each look,
-    so the first look is immediate and no look starts, or is acted on, once the
-    deadline has passed. ``heard`` is told the terms each look reports, and
-    ``narration`` carries on from an earlier wait for the same instance.
+    changed, an instance that a detail read and a complete listing both omit, a
+    startup that the provider reports as failed, or a boot that simply never
+    finished inside its bound. Pacing comes before each look, so the first look is
+    immediate and no look starts, or is acted on, once the deadline has passed.
+    ``heard`` is told the terms each look reports; ``narration`` and ``judge``
+    carry on from an earlier wait for the same instance.
     """
     vast_id = native_number(access.instance.native_id)
     deadline = Deadline(waiting.timeout_seconds, waiting.clock)
     story = Narration() if narration is None else narration
     story.begin(access.instance.native_id, waiting)
+    verdict = StartupJudge(access.instance) if judge is None else judge
     last: float | None = None
     detail = "nothing was seen at all"
     has_been_running = False
@@ -61,7 +67,7 @@ def wait_until_ready(
         if deadline.expired():
             break
         last = waiting.clock()
-        report = observed(client, vast_id, heard)
+        report = observed(client, vast_id, heard, verdict.hold)
         if deadline.expired():
             break
         if report is None:
@@ -72,6 +78,7 @@ def wait_until_ready(
         has_been_running = has_been_running or state.lower() == RUNNING
         if deadline.expired():
             break
+        verdict.rule(waiting.clock)
         probe = check_once(access, refused_since, waiting.clock)
         answered, detail = probe.outcome is Reachability.READY, probe.detail
         if answered and not deadline.expired():

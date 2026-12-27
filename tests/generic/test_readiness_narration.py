@@ -18,12 +18,12 @@ from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.providers.vast.readiness import wait_until_ready
 
 
-def test_a_dead_looking_state_is_waited_out_to_its_bound() -> None:
+def test_a_state_not_named_as_failed_is_waited_out_to_its_bound() -> None:
     clock = FakeClock()
     transport = ScriptedSsh([unreachable()])
     with pytest.raises(InstanceNeverReadyError, match="Connection refused"):
         wait_until_ready(
-            account("offline"), access_to(transport), instant_waiting(clock), unheeded
+            account("stopped"), access_to(transport), instant_waiting(clock), unheeded
         )
     assert clock.slept, "the wait must run its course rather than quit early"
     assert len(clock.slept) == 6
@@ -36,8 +36,8 @@ def test_every_changed_report_is_narrated_exactly_once() -> None:
         wait_until_ready(
             account_reports(
                 ("creating", "5c32499a: Pulling fs layer"),
-                ("offline", "5c32499a: Pulling fs layer"),
-                ("offline", "5c32499a: Pulling fs layer"),
+                ("loading", "5c32499a: Pulling fs layer"),
+                ("loading", "5c32499a: Pulling fs layer"),
             ),
             access_to(transport),
             narrated(clock, terminal, 30.0),
@@ -45,8 +45,8 @@ def test_every_changed_report_is_narrated_exactly_once() -> None:
         )
     drawn = terminal.getvalue()
     assert "[00:00 / 00:30] creating > 5c32499a: Pulling fs layer" in drawn
-    assert "[00:10 / 00:30] offline > 5c32499a: Pulling fs layer" in drawn
-    assert drawn.count("offline >") == 1
+    assert "[00:10 / 00:30] loading > 5c32499a: Pulling fs layer" in drawn
+    assert drawn.count("loading >") == 1
 
 
 def test_an_unchanged_report_prints_no_new_line() -> None:
@@ -68,12 +68,12 @@ def test_narration_pairs_the_state_with_its_diary_line() -> None:
     transport = ScriptedSsh([unreachable()])
     with pytest.raises(InstanceNeverReadyError):
         wait_until_ready(
-            account_reports(("offline", "5c32499a: Pulling fs layer")),
+            account_reports(("loading", "5c32499a: Pulling fs layer")),
             access_to(transport),
             narrated(clock, terminal, 10.0),
             unheeded,
         )
-    assert "[00:00 / 00:10] offline > 5c32499a: Pulling fs layer" in terminal.getvalue()
+    assert "[00:00 / 00:10] loading > 5c32499a: Pulling fs layer" in terminal.getvalue()
 
 
 def test_a_stale_report_heartbeats_after_a_minute() -> None:

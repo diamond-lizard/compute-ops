@@ -7,21 +7,19 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 from compute_ops.core.openssh_transport import OpenSshTransport
-from compute_ops.core.readiness_deadlines import Deadline, ReadinessPorts
+from compute_ops.core.readiness_deadlines import ReadinessPorts
 from compute_ops.core.readiness_terms import BootstrapPorts
-from compute_ops.core.ssh_errors import InstanceNeverReadyError
-from compute_ops.core.unverified_pin import UnverifiedPinError
-from compute_ops.providers.vast.classified_reads import classified
 from compute_ops.providers.vast.narration import Narration
-from compute_ops.providers.vast.readiness import wait_until_ready
-from compute_ops.providers.vast.rental_adapter_startup import Unproven, pending_target
-from compute_ops.providers.vast.startup_wait import seen_target, wait_for_target
+from compute_ops.providers.vast.rental_adapter_pending import awaited_target
+from compute_ops.providers.vast.rental_adapter_recheck import seen_target
+from compute_ops.providers.vast.rental_adapter_ssh import confirmed_startup
+from compute_ops.providers.vast.rental_adapter_startup import Unproven
+from compute_ops.providers.vast.startup_failure import StartupJudges
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.command_runner import CommandRunner
-    from compute_ops.core.instance_access import Access
     from compute_ops.core.openssh_options import HostKeyTrust
     from compute_ops.core.rental_sighting import Sight
     from compute_ops.core.reported_terms import Report
@@ -42,6 +40,7 @@ class Reach:
     runner: CommandRunner
     reader: Reader
     narration: Narration = field(default_factory=Narration)
+    judges: StartupJudges = field(default_factory=StartupJudges)
 
     def target(
         self, resource: Resource, report: Report, waiting: Waiting | None = None
@@ -57,31 +56,11 @@ class Reach:
 
     def pending(self, resource: Resource, seen: Sight, waiting: Waiting) -> SshTarget:
         """Wait for the instance's endpoint, telling ``seen`` once a read has it."""
-        rt, ref, key = self.runtime, resource.target.identity, self.key
-
-        told = self.narration.follow(ref.native_id, waiting)
-
-        def look() -> SshTarget | None:
-            return classified(
-                lambda: pending_target(rt.client, key, ref, rt.fresh(), seen, told=told)
-            )
-
-        return wait_for_target(look, ref, waiting)
-
-    def _startup(
-        self, resource: Resource, report: Report, access: Access, waiting: Waiting
-    ) -> None:
-        stage = Deadline(waiting.timeout_seconds, waiting.clock)
-        if self.target(resource, report, waiting) != access.target:
-            message = "The instance endpoint is not the one being bootstrapped"
-            raise UnverifiedPinError(message)
-        left = stage.remaining()
-        if left <= 0:
-            detail = "the endpoint check used the whole startup budget"
-            raise InstanceNeverReadyError(access.instance, stage.seconds, detail)
-        wait, story = replace(waiting, timeout_seconds=left), self.narration
-        client = self.runtime.client
-        classified(lambda: wait_until_ready(client, access, wait, report, story))
+        ref = resource.target.identity
+        told, judge = self.narration.follow(ref.native_id, waiting), self.judges.of(ref)
+        return awaited_target(
+            self.runtime, self.key, ref, seen, waiting, told=told, judge=judge
+        )
 
     def ports(self, resource: Resource, report: Report) -> ReadinessPorts:
         """Return the readiness ports bound to this created instance alone."""
@@ -93,7 +72,14 @@ class Reach:
             limits = replace(self.waiting, timeout_seconds=left)
             return self.target(resource, report, limits)
 
-        startup = partial(self._startup, resource, report)
+        startup = partial(
+            confirmed_startup,
+            self.runtime,
+            self.key,
+            report=report,
+            story=self.narration,
+            judge=self.judges.of(resource.target.identity),
+        )
         boot = BootstrapPorts(transport, startup, self.reader)
         none = Unproven()
         return ReadinessPorts(boot, self.waiting, none, none, now)
