@@ -15,8 +15,8 @@ class Reachability(StrEnum):
 
     ``UNREACHABLE`` and ``REFUSED`` are kept apart deliberately: the first is
     ordinary while an instance is still booting and is worth waiting out, and
-    the second means the configured key was rejected, which no amount of waiting
-    will change.
+    the second means the configured key was rejected, which is final only if it
+    still is after a retry period that starts on a running instance.
     """
 
     READY = "ready"

@@ -44,6 +44,11 @@ def test_an_empty_entry_is_refused_rather_than_sent_to_vast_ai() -> None:
         read_api_key(ENTRY, answering(CommandResult(0, "\n", "")))
 
 
+def test_a_key_holding_bytes_which_are_not_text_is_never_used() -> None:
+    with pytest.raises(EntryUnreadableError, match="not valid text"):
+        read_api_key(ENTRY, answering(CommandResult(0, "the-\ufffdkey\n", "")))
+
+
 def test_a_missing_pass_is_reported_as_the_missing_program_it_is() -> None:
     def missing(command: Sequence[str]) -> CommandResult:
         raise FileNotFoundError(command[0])

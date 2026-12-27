@@ -101,6 +101,10 @@ Use one state directory for one account. Separate directories share no lock, rec
 - A search result reserves nothing, and its price may differ later.
 - A rental spends money. A failed or interrupted one can leave resources running.
 
+As soon as a new instance is recorded, `rent-instance` names it on standard error, at a terminal or not, and says that it now bills and how long startup may take (`readiness_timeout_seconds`). At a terminal it then shows each change of the state and message Vast reports, `no change` once a minute, and that a refused SSH key is being tried again. Standard output is unchanged.
+
+A refused key is tried again while the instance starts. Once Vast has reported it `running`, the first refusal begins a period of up to 600 seconds in which it is still tried again; an unanswered attempt in between does not restart the period. The startup limit (`readiness_timeout_seconds`) still applies and can end the wait sooner. The 600 seconds is this tool's choice, not a figure from Vast. A changed host key ends the wait at once. A rental whose SSH login did not succeed says why, using one line of what `ssh` said, without the host, port or key path, and tries to destroy its instance.
+
 While `rent-instance` waits for a new instance, it compares the hourly price and allocated disk that the provider reports with the terms you accepted. Prices may differ by up to 0.001% of the accepted price; disk sizes must be equal. A difference is warned about on standard error as soon as it is seen and again in the final result, with both values, the instance ID and the command that destroys it. The command is left out once a failed rental has removed the instance. The first readable value of each is used; later changes are not compared. A value that was not reported or could not be read is said not to have been compared. The check never fails the rental, destroys anything, changes the exit code or the accepted terms, and is not saved. It does not cover `adopt` or later reports.
 
 ## What reports can and cannot tell you

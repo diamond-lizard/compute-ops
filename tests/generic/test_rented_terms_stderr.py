@@ -12,7 +12,7 @@ SOURCE = Path(__file__).resolve().parents[2] / "src"
 CHILD = """
 import sys
 sys.path.insert(0, sys.argv[1])
-from compute_ops.core.terms_check import warn_on_stderr
+from compute_ops.core.stderr_line import warn_on_stderr
 warn_on_stderr("a difference")
 """
 

@@ -15,7 +15,7 @@ from compute_ops.core.rent_delivery_types import Delivery
 from compute_ops.core.rental_cleanup_lookup import read_work
 from compute_ops.core.rental_resource_report import Holding, resources
 from compute_ops.core.rental_selection_types import SelectionError
-from compute_ops.core.ssh_errors import SshError
+from compute_ops.core.ssh_errors import SshError, cause_of
 from compute_ops.core.unverified_pin import UnverifiedPinError
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
 
@@ -55,12 +55,12 @@ def who(proof: VerifiedAccount) -> tuple[str, str]:
 
 
 def reason(error: Exception) -> str:
-    """Describe a classified failure by kind and cause, never by its raw text."""
+    """Describe a classified failure by kind and cause; no provider text."""
     if isinstance(error, SelectionError):
         return str(error)
     if isinstance(error, ProviderCallError):
         return f"provider call failed ({error.failure.cause.value})"
-    return f"{type(error).__name__}: the instance did not become ready"
+    return f"{type(error).__name__}: the instance did not become ready{cause_of(error)}"
 
 
 def level(facts: Readiness) -> str:

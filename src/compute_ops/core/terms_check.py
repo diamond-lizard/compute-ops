@@ -2,10 +2,7 @@
 # Collect what one rental's startup reads report, and warn of a difference at once.
 """The first readable value of each field settles it; nothing is stored."""
 
-import sys
-from contextlib import suppress
 from dataclasses import dataclass, replace
-from io import BufferedWriter
 from typing import TYPE_CHECKING, cast
 
 from compute_ops.core.reported_terms import ReportedTerms
@@ -16,28 +13,6 @@ if TYPE_CHECKING:
 
     from compute_ops.core.state.terms import InstanceTerms, Quote
     from compute_ops.providers.base.identity import ResourceId
-
-
-def warn_on_stderr(text: str) -> None:
-    """Show a warning on standard error, whether or not progress is wanted.
-
-    A closed or unwritable stream is ignored: a lost warning must not fail a
-    rental. The line bypasses the stream's buffer, because bytes left there by a
-    failed write would make the interpreter exit with its own error status. A
-    write cut short loses its rest; the final result repeats the difference.
-    """
-    stream = sys.stderr
-    if stream is None:
-        return
-    line = f"{text}\n"
-    with suppress(OSError, ValueError):
-        stream.flush()
-        binary = getattr(stream, "buffer", None)
-        if isinstance(binary, BufferedWriter):
-            binary.raw.write(line.encode())
-        else:
-            stream.write(line)
-            stream.flush()
 
 
 @dataclass(slots=True)

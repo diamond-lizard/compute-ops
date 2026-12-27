@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from compute_ops.core.terms_check import warn_on_stderr
+from compute_ops.core.stderr_line import warn_on_stderr
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -37,7 +37,8 @@ class DeliveryPorts:
     The one rate wait is ``waiting.interval_seconds`` slept on ``waiting.sleep``.
     ``readiness`` is per instance; ``reader`` serves pin repair; ``target`` is timed
     and reports every read that returns the instance. Both pass on the terms each
-    read reports; ``warn`` shows a difference from the accepted ones at once.
+    read reports; ``warn`` shows a difference from the accepted ones at once;
+    ``notice`` names a created, billing instance, terminal or not.
     """
 
     send_volume: Sender[VolumeOrder]
@@ -49,6 +50,7 @@ class DeliveryPorts:
     target: Locate
     session: Callable[[VerifiedAccount], Resolved | None]
     warn: Callable[[str], None] = warn_on_stderr
+    notice: Callable[[str], None] = warn_on_stderr
 
 
 class Status(StrEnum):

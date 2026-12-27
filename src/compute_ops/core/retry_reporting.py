@@ -9,9 +9,10 @@ Standard error, never standard output, because standard output may be carrying
 structured data meant for another program.
 """
 
-import sys
 from dataclasses import dataclass
 from typing import TextIO
+
+from compute_ops.core.stderr_line import warn_on_stderr
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,11 @@ def report_to_stderr(notice: RetryNotice, stream: TextIO | None = None) -> None:
     """Print a coming retry where diagnostics belong, and flush it at once.
 
     Flushing matters here: an unflushed notice about a wait would appear only
-    after the wait it was meant to explain.
+    after the wait it was meant to explain. Without a ``stream`` it goes to
+    standard error, and a closed or unwritable one loses the line rather than
+    failing the call being retried.
     """
-    destination = stream if stream is not None else sys.stderr
-    print(format_notice(notice), file=destination, flush=True)
+    if stream is None:
+        warn_on_stderr(format_notice(notice))
+    else:
+        print(format_notice(notice), file=stream, flush=True)

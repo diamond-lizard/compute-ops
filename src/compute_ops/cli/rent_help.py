@@ -21,6 +21,12 @@ handled first and may delete resources without a question. --yes consents to
 the rental only: it never acknowledges outstanding charges or chooses to retry
 an unresolved create, which are asked at a terminal.
 
+Once the instance is recorded, its ID and the startup limit are shown on standard
+error; it bills from then. At a terminal, startup progress follows. A refused SSH
+key is tried again for up to 600 seconds from the first refusal after Vast
+reports the instance running; the startup limit can end the wait sooner. The
+rental then fails, says why and tries to destroy the instance.
+
 Where the state directory holds no state yet, a terminal question first asks to
 create it for the proven Vast account and shows where it will be stored, which
 must be persistent local storage at the same path after restarts. It also asks

@@ -59,7 +59,7 @@ def test_an_unchanged_report_prints_no_new_line() -> None:
             narrated(clock, terminal, 30.0),
             unheeded,
         )
-    assert terminal.getvalue().count("running >") == 1
+    assert terminal.getvalue().count("] running") == 1
     assert "no change" not in terminal.getvalue()
 
 
@@ -87,6 +87,6 @@ def test_a_stale_report_heartbeats_after_a_minute() -> None:
             unheeded,
         )
     drawn = terminal.getvalue()
-    assert drawn.count("running >") == 1
+    assert drawn.count("] running") == 1
     assert "[01:00 / 01:10] no change" in drawn
     assert drawn.count("no change") == 1

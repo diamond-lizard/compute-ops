@@ -19,11 +19,12 @@ class ProgressPreference:
     stream: TextIO | None = None
 
 
-def destination(preference: ProgressPreference) -> TextIO:
+def destination(preference: ProgressPreference) -> TextIO | None:
     """Return where progress goes: standard error unless a stream was given.
 
     Never standard output, which may be carrying structured data meant for
-    another program; the two must never interleave.
+    another program; the two must never interleave. None when no stream was
+    given and the process was started with standard error closed.
     """
     return preference.stream if preference.stream is not None else sys.stderr
 
@@ -37,4 +38,5 @@ def is_enabled(preference: ProgressPreference) -> bool:
     """
     if not preference.wanted or preference.structured_output:
         return False
-    return destination(preference).isatty()
+    stream = destination(preference)
+    return stream is not None and stream.isatty()

@@ -3,20 +3,17 @@
 The wait is bounded and read-only. Host-key recording happens separately.
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.native_ids import native_number
 from compute_ops.core.pacing import remaining_delay
-from compute_ops.core.progress_preference import (
-    ProgressPreference,
-    destination,
-    is_enabled,
-)
-from compute_ops.core.readiness_checks import check_once
+from compute_ops.core.readiness_checks import REFUSAL_RETRY_SECONDS, check_once
 from compute_ops.core.readiness_deadlines import Deadline
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
+from compute_ops.core.ssh_transport import Reachability
 from compute_ops.providers.vast.forget_absence import not_shown
 from compute_ops.providers.vast.instance_states import RUNNING, observed
+from compute_ops.providers.vast.narration import Narration
 
 if TYPE_CHECKING:
     from compute_ops.core.instance_access import Access
@@ -24,29 +21,38 @@ if TYPE_CHECKING:
     from compute_ops.core.waiting import Waiting
     from compute_ops.providers.vast.vast_client import VastClient
 
-HEARTBEAT_SECONDS = 60.0
+BOOTING: Final = "SSH refused the key while the instance starts; trying again"
+RETRYING: Final = (
+    "SSH refused the key; trying again for up to "
+    f"{REFUSAL_RETRY_SECONDS:.0f}s, within the startup limit"
+)
 
 
 def wait_until_ready(
-    client: VastClient, access: Access, waiting: Waiting, heard: Report
+    client: VastClient,
+    access: Access,
+    waiting: Waiting,
+    heard: Report,
+    narration: Narration | None = None,
 ) -> None:
     """Wait until the instance, which a read has already shown, answers.
 
-    Raises rather than returning on every other outcome: a key that was
-    refused once the instance itself was up, a host key that has changed, an
-    instance that a detail read and a complete listing both omit, or a boot
-    that simply never finished inside its bound. Pacing comes before each look,
+    Raises rather than returning on every other outcome: a key still refused
+    long after it was first refused on a running instance, a host key that has
+    changed, an instance that a detail read and a complete listing both omit, or
+    a boot that simply never finished inside its bound. Pacing comes before each look,
     so the first look is immediate and no look starts, or is acted on, once the
-    deadline has passed. ``heard`` is told the terms each look reports.
+    deadline has passed. ``heard`` is told the terms each look reports, and
+    ``narration`` carries on from an earlier wait for the same instance.
     """
     vast_id = native_number(access.instance.native_id)
     deadline = Deadline(waiting.timeout_seconds, waiting.clock)
-    started = deadline.started
+    story = Narration() if narration is None else narration
+    story.begin(access.instance.native_id, waiting)
     last: float | None = None
     detail = "nothing was seen at all"
     has_been_running = False
-    seen: tuple[str, str] | None = None
-    narrated_at = started - HEARTBEAT_SECONDS
+    refused_since: float | None = None
     while True:
         pause = remaining_delay(last, waiting.clock(), waiting.interval_seconds)
         pause = min(pause, deadline.remaining())
@@ -62,32 +68,17 @@ def wait_until_ready(
             detail = not_shown(client, vast_id)
             continue
         state, message = report
-        elapsed = mmss(waiting.clock() - started)
-        frame = f"[{elapsed} / {mmss(waiting.timeout_seconds)}]"
-        if (state, message) != seen:
-            seen = (state, message)
-            narrate(waiting.progress, f"{frame} {state} > {message}")
-            narrated_at = waiting.clock()
-        elif waiting.clock() - narrated_at >= HEARTBEAT_SECONDS:
-            narrate(waiting.progress, f"{frame} no change")
-            narrated_at = waiting.clock()
+        story.report(waiting, state, message)
         has_been_running = has_been_running or state.lower() == RUNNING
         if deadline.expired():
             break
-        answered, detail = check_once(access, has_been_running=has_been_running)
+        probe = check_once(access, refused_since, waiting.clock)
+        answered, detail = probe.outcome is Reachability.READY, probe.detail
         if answered and not deadline.expired():
             return
+        if probe.outcome is Reachability.REFUSED:
+            first = waiting.clock() if has_been_running else None
+            refused_since = first if refused_since is None else refused_since
+            story.note(waiting, RETRYING if has_been_running else BOOTING)
         detail = "it answered only after the deadline" if answered else detail
     raise InstanceNeverReadyError(access.instance, waiting.timeout_seconds, detail)
-
-
-def mmss(seconds: float) -> str:
-    """Render a stretch of time as minutes and seconds."""
-    minutes, whole_seconds = divmod(int(seconds), 60)
-    return f"{minutes:02d}:{whole_seconds:02d}"
-
-
-def narrate(preference: ProgressPreference, line: str) -> None:
-    """Say one narration line aloud, but only where someone watches."""
-    if is_enabled(preference):
-        print(line.rstrip(), file=destination(preference))
