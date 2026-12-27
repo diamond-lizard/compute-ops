@@ -4,12 +4,12 @@ See the [README](../README.md) for what the project is, [setup](setup.md) for in
 
 ## Read this first
 
-Commands that depend on your Vast account first check that the API key belongs to a personal account. Team keys are refused; they are recognised by the team ID Vast reports, so a key for which Vast reports none is treated as personal. Searching offers, and therefore `setup-check`, needs the `misc` permission. Vast documents `instance_write` for destroying instances and volumes, which has not been tested with a limited key. Read [the account check](../README.md#the-account-check) for the permissions the key needs and for what the check cannot detect.
+Commands that depend on your Vast account first check that the API key belongs to a personal account. Team keys are refused; they are recognised by the team ID Vast reports, so a key which Vast reports as having no team is treated as personal, and one whose record does not say is refused. Searching offers, and therefore `setup-check`, needs the `misc` permission. Vast documents `instance_write` for destroying instances and volumes, which has not been tested with a limited key. Read [the account check](../README.md#the-account-check) for the permissions the key needs and for what the check cannot detect.
 
 | Command | What happens today |
 | --- | --- |
 | `rent-instance` | **Refused.** Instance creation on Vast has not been verified, so renting is off here and in the library. |
-| `destroy-instance`, `destroy-volume`, `record-host-key` | Work. |
+| `destroy-instance`, `destroy-volume`, `record-host-key` | Work, with existing state. |
 | `adopt`, `forget` | Work for instances and, for `forget`, rental attempts. **Volume records cannot be adopted or forgotten.** An unresolved volume creation is released only on your answer, after its listed volumes are shown (see [state and recovery](state-and-recovery.md#unresolved-evidence)). |
 | `status`, `reconcile` | List and compare instances. Normally exit 3, because volume listings are incomplete. With no state they exit 1 and print no report. |
 | `setup-check` | Checks that the account can be proven, among other things. |
@@ -64,6 +64,8 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 
 For commands that can change things, exit 1 does not prove that nothing changed. Read the message.
 
+`status` and `reconcile` also exit 3 when the API key cannot be read, the account is refused (a team key, for example) or the instance list fails. Because 3 is the normal result too, read the provider errors in the report to tell these apart.
+
 `status` and `reconcile` need existing state. With none at `state_dir` they exit 1 and print no report.
 
 Results go to standard output. Errors, warnings and questions go to standard error. `setup-check` prints all its check lines to standard output, including failed ones. With `--json`, `status`, `reconcile` and `search` print JSON. `restore-state` prints its outcome to standard output for exit 0 and 5, otherwise to standard error. Ctrl-C exits 1 without a traceback; `rent-instance` and the destroy commands also say what may still exist.
@@ -73,8 +75,9 @@ Results go to standard output. Errors, warnings and questions go to standard err
 A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines. Without a terminal the command line treats the question as unanswered. Some questions ask for something else, such as a fingerprint, or the word `retry` or `quit`; follow the prompt.
 
 - `init-config`, `search`, `setup-check`, `status`, `reconcile` and `backup-state` ask nothing.
+- With no state yet, `adopt` first asks whether to create it and shows where. The state stays even if the adoption is then refused or declined.
 - `forget`, `adopt`, `record-host-key`, `migrate-state` and `restore-state` accept only a terminal answer. They have no `--yes`.
-- `destroy-instance` on an instance Vast has [never shown](state-and-recovery.md#seen-instances) sends the delete although it is not listed. If Vast acknowledges it and the complete list still does not have the instance, it counts as deleted. Otherwise, or if the API key is not shown to see every instance, it stays pending and the command exits 1.
+- `destroy-instance` on an instance Vast has [never shown](state-and-recovery.md#seen-instances) sends the delete although it is not listed. If Vast acknowledges it and the complete list still does not have the instance, it counts as deleted. Otherwise, or if the API key is not shown to see every instance, it stays pending and the command exits 1. If an earlier delete of it was already acknowledged and the key is shown to see every instance, agreeing takes it as deleted and sends nothing.
 - `destroy-instance` and `destroy-volume` show what would be lost. `--yes` confirms in advance, except while a restoration recovery is pending.
 - `destroy-instance` reports success only once a complete instance list no longer shows the instance. After Vast acknowledges the delete it waits and reads the list; with the default settings that takes at least 30 seconds and at most 90 seconds of waiting, plus the reads. If an earlier acknowledged delete turns out to have removed it, it says so, sends nothing and exits 0. It exits 1 if the instance is still listed or cannot be read (see [deleting an instance](state-and-recovery.md#deleting-an-instance)).
 - `rent-instance --yes` consents to the rental only. It never acknowledges outstanding charges, chooses to retry an unresolved creation, or answers the question that creates local state.
@@ -101,13 +104,34 @@ While `rent-instance` (refused today) waits for a new instance, it compares the 
 ## What reports can and cannot tell you
 
 - An incomplete inventory does not show that a resource is absent.
-- `status` and `reconcile` list every instance and volume that carries this tool's label or has a record here; the others are only counted, unless `status --all` is given. A recorded one whose label was changed or removed stays listed, with its accepted price, estimates and charges, and both labels are shown. If the new label is not this tool's, no connection details are given.
+- `status` and `reconcile` list every instance and volume that Vast lists and that carries this tool's label or has a record here; the others are only counted, unless `status --all` is given. A record of something Vast does not list gets no row. A missing instance is reported as an issue once the instance list is complete. A missing volume is not reported as missing, because volume listings are never complete. A recorded one whose label was changed or removed stays listed, with its accepted price, estimates and charges, and both labels are shown. If the new label is not this tool's, no connection details are given.
+- For a listed, recorded instance with this tool's label and a reported address, `status` shows the SSH command once its host key is recorded. If no key is recorded, it shows the `record-host-key` command instead. The login user is the one Vast names, or `root` if it names none. If the name is unusable, no connection details are given.
 - Reports read billed charges only with `status --charges`, over the last `charges_lookback_days` days. Their coverage is never claimed to be complete.
 - `destroy-instance` shows any bandwidth billed so far, and says "none shown yet" for a direction Vast lists no charge for. A non-zero amount below a cent is never shown as `$0.00`. If the charges cannot be read, or Vast reports no usable start time, it says that they are unavailable and why, which does not mean zero, and goes on to the confirmation.
 - A missing amount is unknown, not zero. `status --charges` says "none shown yet" only when the whole list was read and holds nothing for that resource; the lookup still counts as incomplete (exit 3).
 - Estimates use the accepted terms and projections describe future spend. Neither is a charge. A total can be partial.
 - For a recorded instance, `status` also shows the current hourly price the provider reports, which includes the instance's disk, or `unknown`. It does not replace the accepted price and enters no estimate or total.
 - An instance is shown as `provisioning`, `starting`, `running`, `rebooting`, `stopped`, `frozen`, `offline`, `failed` or `unknown`. A state Vast reports as null shows as `provisioning`. A missing or unrecognised state shows as `unknown`, with the provider's own word if it gave one. None of these states prevents `destroy-instance`. `forget` without `--force` still requires that the instance is no longer listed.
+
+### Issue types
+
+`status` and `reconcile` report the same issues, each with advice:
+
+| Type | Meaning |
+| --- | --- |
+| `unexpected_disappearance` | A recorded resource is missing from a complete list, and no deletion was requested |
+| `gone_after_destroy` | A recorded resource is missing from a complete list after a deletion was requested |
+| `destroy_failed` | A deletion used up its tries, or was acknowledged, and the resource is still listed |
+| `destroy_uncertain` | A deletion may or may not have taken effect |
+| `unresolved_creation` | The outcome of a creation request is unknown |
+| `unrecorded_resource` | A listed resource has this tool's label but no record here |
+| `late_resource` | A resource appeared after its creation attempt was released |
+| `incomplete_readiness` | A rented instance lacks evidence that its startup finished |
+| `interrupted_operation` | Work stopped unfinished, and no process is running it |
+| `orphaned_host_key` | A saved host key has no instance record |
+| `unseen_instance` | Vast has never shown an instance created from here |
+| `returned_instance` | An instance this state let go of is listed again |
+| `contradictory_records` | The saved records of an instance contradict each other |
 
 ## Returned instances
 
