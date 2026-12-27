@@ -26,6 +26,12 @@ if TYPE_CHECKING:
     from compute_ops.core.confirmation import Confirmation
     from compute_ops.maintenance import FindingsPrompt
 
+_SYNC = (
+    "If you answer yes, this program will sync to disk any unwritten changes in the",
+    "state directory and in each directory above it, up to and including the",
+    "storage named above, to help the restored records survive a crash.",
+)
+
 
 @dataclass(slots=True)
 class TerminalAnswers:
@@ -74,8 +80,9 @@ class InstallAnswers(TerminalAnswers):
 
     def restore(self, prompt: RestorePrompt) -> bool | None:
         """Ask the one installation question, then hold the location to it."""
-        scope = scope_lines(prompt.preview)
-        agreed = self._ask([*scope, prompt.message, self.storage.notice()])
+        scope = [*scope_lines(prompt.preview), prompt.message]
+        shown = [*self.storage.linked(), "", *self.storage.notice(), "", *_SYNC]
+        agreed = self._ask([*scope, *shown])
         if agreed:
             self.storage.require_unchanged()
         return agreed

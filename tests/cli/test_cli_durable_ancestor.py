@@ -7,11 +7,12 @@ from typing import TYPE_CHECKING
 import pytest
 from cli_ancestor_support import mounted_at, search_only
 from cli_restore_support import Machine, plain_backup
+from cli_storage_support import printed
 from restore_install_support import gate
 from state_support import ACCOUNT
 
 from compute_ops.cli.ancestor_climb import ClimbStop
-from compute_ops.cli.durable_ancestor import durable_ancestor, storage_notice
+from compute_ops.cli.durable_ancestor import durable_ancestor
 from compute_ops.core.state.filesystem import native_filesystem
 from compute_ops.types import StateError
 
@@ -73,5 +74,5 @@ def test_restore_installs_under_the_declared_lower_directory(tmp_path: Path) -> 
         result = machine.run("--from", str(backup))
     assert (result.exit_code, machine.asked) == (5, 1), result.stdout + result.stderr
     assert (shown.path, shown.stop) == (home, ClimbStop.UNREADABLE)
-    assert storage_notice(shown) in result.stderr
+    assert printed(shown) in result.stderr
     assert len(gate(machine.root)) == 1

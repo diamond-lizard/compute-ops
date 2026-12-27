@@ -10,14 +10,28 @@ It must be on persistent local storage, available at the same path after every r
 
 From the command line, new state is created by `adopt` or `rent-instance`, each only after a question at a terminal, or restored from a backup. With no state, `status` and `reconcile` exit 1 and print no report.
 
+### Symbolic links
+
+`state_dir` may be, or go through, a symbolic link. Each command finds the real location once, when it starts, and works only there, so changing a link does not redirect a command that is running. Messages may show the real path.
+
+A path containing `..`, a broken link, a loop of links and anything that is not a directory are refused. Symbolic links inside the state directory are still refused. A broken link is never treated as a place for new state, so a disk that is not mounted usually shows as a refusal. A link that leads to the mount point's own empty directory, or to any other empty directory, shows as missing records instead. So does a `state_dir` written directly below a mount point whose disk is not mounted: new records are then offered, so check the mount before you answer.
+
+The program does not remember the real location between runs. If a link later leads somewhere else, the next command uses that place. It also does not sync the link itself, so make sure the link survives a restart.
+
+## The question before new records
+
+When `adopt` or `rent-instance` finds no records, it shows the real state directory and, if a link is involved, the configured path that leads to it. It then says what a yes will do: create new, empty, private records tied to the Vast account, and sync to disk any unwritten changes in the state directory and in each directory above it, up to the storage it names. Nothing is copied, your other files are left alone, and nothing changes at Vast.
+
+**If you have rented or adopted anything with this program before, answering yes is usually wrong.** Your earlier records are then missing or somewhere else, those instances and volumes may still be billing, and new records would not show them. Answer no, then check `state_dir`, where a link leads and that the disk is mounted. Answer yes only if you mean to start again without the earlier records and have checked on Vast's website what still exists.
+
 ## Storage questions
 
-Before state is first created, and before `restore-state --from` installs a backup, you are shown a detected storage location: the highest readable directory above the state directory on the same mount. The program syncs that directory and each directory from there down to the state.
+Before state is first created, and before `restore-state --from` installs a backup, you are shown the storage the program found: the highest readable directory above the real state directory on the same mount. If a link is involved, the configured path is shown too. A yes lets the program sync to disk any unwritten changes in the state directory and in each directory above it, up to and including that storage, to help the records survive a crash. This syncing copies nothing.
 
 - If the location is verified to be where a mount begins, or the root of the filesystem, the ordinary question is enough.
 - If the program cannot read the parent directory, or the parent is on another device under the same mount, it says which entry it cannot verify or sync. Agreeing then also declares that this entry was set up and synced to survive a crash before now. If you cannot honestly declare that, decline.
 
-The question needs a terminal; `--yes` does not answer it. Declining changes no state. The state directory must not itself be a mount point; use a directory inside the mount. If the location changes after it was shown, nothing is published.
+The question needs a terminal; `--yes` does not answer it. Declining changes no state. The real state directory must not itself be a mount point; use a directory inside the mount. After the answer, the program looks at the configured path again. If it leads somewhere else, or the storage location changed, nothing is published.
 
 `restore-state --resume` asks no storage question.
 

@@ -16,6 +16,7 @@ from compute_ops.config.resolve import load_inputs
 from compute_ops.config.state_inputs import resolve_state
 from compute_ops.config.state_selection import StateOperation, StateRequest
 from compute_ops.core.config_errors import ConfigError
+from compute_ops.core.state.state_root import real_root
 from compute_ops.maintenance import backup_state
 from compute_ops.types import StateError
 
@@ -41,7 +42,8 @@ def _refusals() -> Iterator[None]:
 
 def _state_dir(host: Host, config_file: Path | None, op: StateOperation) -> Path:
     path = config_path(host.env, selected=config_file)
-    return resolve_state(load_inputs(path, {}), StateRequest(op)).state_dir
+    found = resolve_state(load_inputs(path, {}), StateRequest(op))
+    return real_root(found.state_dir)
 
 
 def run_backup(

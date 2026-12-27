@@ -24,6 +24,7 @@ from compute_ops.core.reports.report_service import build_report
 from compute_ops.core.reports.report_text import line_safe
 from compute_ops.core.ssh_fingerprints import KeygenReader
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.state_root import real_root
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 
 if TYPE_CHECKING:
@@ -60,6 +61,7 @@ def _observe(
     reads = cast("ProviderReads", found.reads)
     if reads.discovery_error is not None:
         raise reads.discovery_error
+    root = real_root(found.state_dir)
     now = machine.now()
     days = found.charges_days
     billing = None if days is None else ChargeRequest(now=now, lookback_days=days)
@@ -67,7 +69,7 @@ def _observe(
     links = None if key is None else ConnectionSetup(key, KeygenReader(machine.run))
     with machine.scopes(machine, reads, charges=asked.charges) as scopes:
         report = build_report(
-            found.state_dir,
+            root,
             scopes,
             DEFAULT_TOOL_IDENTITY,
             show_all=asked.show_all,

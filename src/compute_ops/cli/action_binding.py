@@ -8,15 +8,17 @@ from typing import TYPE_CHECKING
 import click
 
 from compute_ops.cli.action_absence import never_published
+from compute_ops.cli.first_state_question import first_state_question
 from compute_ops.cli.shown_storage import ShownStorage
 from compute_ops.core.confirmation import ConfirmationRequiredError, confirmed
-from compute_ops.core.reports.report_text import line_safe
 from compute_ops.core.state.filesystem import native_filesystem
 from compute_ops.core.state.schema import StateError
 from compute_ops.maintenance import DurableStorage, bind_state
 from compute_ops.providers.base.verified_account import UNPROVEN_KEY
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from compute_ops.api import VastSession
     from compute_ops.core.confirmation import Confirmation
     from compute_ops.providers.base.verified_account import VerifiedAccount
@@ -25,13 +27,7 @@ if TYPE_CHECKING:
 
 def _declare(storage: ShownStorage, account: str, confirmation: Confirmation) -> None:
     """Ask at a terminal; advance consent never answers this question."""
-    summary = (
-        f"No state exists yet in {line_safe(storage.root)}.\n"
-        "Answering yes creates private local state there, bound to Vast account "
-        f"{line_safe(account)}. {line_safe(storage.notice())} This step sends "
-        "nothing that changes or bills the account, and the state stays if you "
-        "decline what follows."
-    )
+    summary = first_state_question(storage, account)
     asking = replace(confirmation, given_in_advance=False)
     try:
         agreed = confirmed("create local state", summary, asking)
@@ -66,14 +62,17 @@ def _consented(
     return replace(session, verify=verify)
 
 
-def bind_absent_state(session: VastSession, confirmation: Confirmation) -> None:
+def bind_absent_state(
+    session: VastSession, confirmation: Confirmation, configured: Path
+) -> None:
     """Bind an absent state area to the account ``session`` proves, once.
 
     Existing state is left to the operation, with no question and no extra
-    proof. The storage location must still be as shown after the answer. The
-    library proves the account again under the writer lock, which must be the
-    one asked about, and refuses state another process created, lost or damaged
-    meanwhile.
+    proof. The session holds where the ``configured`` path really leads. After
+    the answer, that path must still lead there and the storage location must
+    be as shown. The library proves the account again under the writer lock,
+    which must be the one asked about, and refuses state another process
+    created, lost or damaged meanwhile.
     """
     state = session.state
     if not never_published(state.root):
@@ -82,14 +81,9 @@ def bind_absent_state(session: VastSession, confirmation: Confirmation) -> None:
     if proof is None or proof.provider != "vast":
         message = f"{UNPROVEN_KEY}; no state was created"
         raise StateError(message)
-    storage = ShownStorage.find(state.root, native_filesystem())
-    ancestor = storage.ancestor.path
-    if ancestor not in state.root.absolute().parents:
-        message = (
-            f"{line_safe(state.root)} leaves {line_safe(ancestor)} through a link; "
-            "set state_dir to its resolved path. Nothing was created"
-        )
-        raise StateError(message)
+    fs = native_filesystem()
+    storage = ShownStorage.find(configured=configured, root=state.root, fs=fs)
     _declare(storage, proof.account_id, confirmation)
     storage.require_unchanged()
-    bind_state(_consented(session, proof, storage), DurableStorage(ancestor))
+    durable = DurableStorage(storage.ancestor.path)
+    bind_state(_consented(session, proof, storage), durable)

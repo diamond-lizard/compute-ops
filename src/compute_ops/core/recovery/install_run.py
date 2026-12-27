@@ -34,6 +34,8 @@ def _under_writer(
     seen, found = decided.seen, decided.found
     fresh = revalidate(owner, seen, decided.admitted, request.source)
     proofs = verify_incoming(ports, found.transitions, Phase.AFTER_CONSENT)
+    if ports.recheck is not None:
+        ports.recheck()
     receipt = build_receipt(
         snapshot_id=decided.admitted.admission.identity,
         now=ports.clock(),

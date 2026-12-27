@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import click
 
 from compute_ops.api_inputs import HostKeyTools, KeygenReader, RecordRequest
+from compute_ops.cli.real_state import located
 from compute_ops.cli.resource_action_keyscan import scanned_key
 from compute_ops.cli.resource_action_run import loaded, opened, reported, settings
 from compute_ops.config.state_selection import StateOperation
@@ -71,7 +72,7 @@ def run_record(
     instance = ResourceId(*ref)
     with reported():
         machine, inputs = loaded(host, config_file)
-        found = settings(inputs, StateOperation.RECORD_HOST_KEY, ref[0])
+        found = located(settings(inputs, StateOperation.RECORD_HOST_KEY, ref[0]))
         consent = machine.session.confirmation
         request = _request(consent.ask, instance)
         with (

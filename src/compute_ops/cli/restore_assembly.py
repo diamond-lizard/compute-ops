@@ -20,6 +20,7 @@ from compute_ops.providers.vast.report_inventory import PROVIDER, report_invento
 if TYPE_CHECKING:
     from compute_ops.api_interaction import RestoreAnswers
     from compute_ops.cli.restore_access import Access
+    from compute_ops.cli.shown_storage import ShownStorage
     from compute_ops.core.recovery.assess_results import ResumeResult
     from compute_ops.core.recovery.restore_results import RestoreResult
     from compute_ops.core.reports.inventory_results import Scope
@@ -55,12 +56,15 @@ def _assessment(
 def install(
     access: Access,
     backup: Path,
-    ancestor: Path,
+    shown: ShownStorage,
     answers: RestoreAnswers,
     config_file: Path | None,
 ) -> RestoreResult:
-    """Install ``backup`` under the declared ancestor and assess it at once."""
-    storage = qualified_storage(DurableStorage(ancestor))
+    """Install ``backup`` under the shown ancestor and assess it at once.
+
+    The location must still be as shown under the writer lock.
+    """
+    storage = qualified_storage(DurableStorage(shown.ancestor.path))
     ports_in = _incoming(access)
     with TemporaryDirectory(prefix="compute-ops-restore-") as scratch:
         request = RestoreInput(
@@ -74,6 +78,7 @@ def install(
             accounts=ports_in,
             pins=answers.pins,
             clock=access.local.clock,
+            recheck=shown.require_unchanged,
         )
         assess = _assessment(access, answers.findings, config_file)
         return restore_state(request, ports, assess)

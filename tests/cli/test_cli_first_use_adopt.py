@@ -22,7 +22,7 @@ def test_a_first_adoption_creates_state_then_records(tmp_path: Path) -> None:
     at = Desk(tmp_path, root, wire, proof, ["yes", "yes"])
     done = at.invoke(adopt_command, "--instance", "vast:9")
     assert done.exit_code == 0, done.stderr
-    assert "No state exists yet" in done.stderr
+    assert "No records were found" in done.stderr
     assert "Recorded instance vast:9 (manual)." in done.stdout
     assert len(at.prompts) == 2
 

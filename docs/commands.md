@@ -88,7 +88,7 @@ A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines
 
 One process at a time may change a state directory. A command that finds it busy normally stops at once; wait for the other command and retry. The exception is releasing an unresolved rental attempt after you have answered the question for it, in `forget --rental-attempt` or during `rent-instance`: that waits up to `lock_wait_seconds`. Do not delete files in the state directory to clear a busy message.
 
-A `Cannot guard` or `Cannot lock` message does not necessarily mean another command is running. It can also mean a problem with access to the state directory or with its contents.
+A `Cannot guard` or `Cannot lock` message does not necessarily mean another command is running. It can also mean a problem with access to the state directory or with its contents. A `Cannot use state directory` message means the configured path cannot be followed to a directory, for example because a link on it is broken. See [symbolic links](state-and-recovery.md#symbolic-links).
 
 Use one state directory for one account. Separate directories share no lock, records or pinned keys.
 

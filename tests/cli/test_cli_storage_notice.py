@@ -9,11 +9,8 @@ from pathlib import Path
 import pytest
 
 from compute_ops.cli.ancestor_climb import ClimbStop
-from compute_ops.cli.durable_ancestor import (
-    DurableAncestor,
-    durable_ancestor,
-    storage_notice,
-)
+from compute_ops.cli.durable_ancestor import DurableAncestor, durable_ancestor
+from compute_ops.cli.storage_text import storage_notice
 from compute_ops.core.state.filesystem import Filesystem, Mount, native_filesystem
 
 
@@ -65,27 +62,31 @@ def test_a_replaced_directory_on_the_same_mount_is_not_the_one_seen(
 @pytest.mark.parametrize("stop", [ClimbStop.MOUNT_EDGE, ClimbStop.NAMESPACE_ROOT])
 def test_a_verified_location_asks_for_no_declaration(stop: ClimbStop) -> None:
     ancestor = DurableAncestor(Path("/srv/disk"), stop, Mount(1, 2), (1, 3))
-    notice = storage_notice(ancestor)
-    assert "/srv/disk" in notice
-    assert "persistent local storage" in notice
+    head = (
+        "this storage, where a\nmount begins:"
+        if stop is ClimbStop.MOUNT_EDGE
+        else "this storage, the root of\nthe filesystem:"
+    )
+    notice = "\n".join(storage_notice(ancestor))
+    assert notice.endswith(f"{head}\n  /srv/disk")
+    assert "local disk that keeps its contents" in notice
     assert "same path after every restart" in notice
     assert "declares" not in notice
-    assert ("where a mount begins" in notice) is (stop is ClimbStop.MOUNT_EDGE)
 
 
 @pytest.mark.parametrize(
     ("stop", "reason"),
     [
-        (ClimbStop.UNREADABLE, "/srv/locked cannot be read."),
-        (ClimbStop.DEVICE_CHANGE, "/srv/locked is on another device under the same"),
+        (ClimbStop.UNREADABLE, "above it, which cannot be read:"),
+        (ClimbStop.DEVICE_CHANGE, "above it, which is on another device under"),
     ],
 )
 def test_an_unverified_parent_entry_is_named_and_declared(
     stop: ClimbStop, reason: str
 ) -> None:
     ancestor = DurableAncestor(Path("/srv/locked/disk"), stop, Mount(1, 2), (1, 3))
-    notice = storage_notice(ancestor)
+    notice = "\n".join(storage_notice(ancestor))
+    named = "this storage:\n  /srv/locked/disk\nThis program does not check or sync"
+    assert named in notice
     assert reason in notice
-    assert "entry for /srv/locked/disk in /srv/locked." in notice
-    assert "persistent local storage" in notice
-    assert "declares that this entry was set up and synced" in notice
+    assert "\n  /srv/locked\nAnswering yes also declares" in notice

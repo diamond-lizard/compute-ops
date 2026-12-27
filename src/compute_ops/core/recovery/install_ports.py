@@ -42,9 +42,14 @@ class AccountPort(Protocol):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class InstallPorts:
-    """Decisions, account reads, the local pin reader and an integer clock."""
+    """Decisions, account reads, the local pin reader and an integer clock.
+
+    ``recheck`` raises when what the caller was shown has changed; it is called
+    under the writer lock, before anything is staged.
+    """
 
     confirm: Prompter
     accounts: AccountPort
     pins: Reader
     clock: Callable[[], int]
+    recheck: Callable[[], None] | None = None
