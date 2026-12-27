@@ -7,9 +7,10 @@ Requires Python 3.14.10 or newer. Only Vast is configured.
 
 ## Current limits: read this first
 
-**This is not ready for operational use with paid resources.** Behaviour
-described here has been checked offline, against simulated provider responses.
-Paths that lack the evidence they need are gated and refuse.
+**This is not ready for operational use with paid resources.** Nearly all
+behaviour described here has been checked only offline, against simulated
+provider responses. No SSH login to a rented instance has been observed. Paths
+that lack the evidence they need are gated and refuse.
 
 The tool proves which account an API key belongs to before anything that
 depends on it (see [the account check](#the-account-check)). Renting is not
@@ -21,7 +22,7 @@ available.
 | `search` | Reads marketplace offers with your API key |
 | `setup-check` | Checks settings, the key pair, the account, the marketplace and SSH key registration |
 | `status`, `reconcile` | Need existing readable state. List and compare instances; normally exit 3 because volume listings are incomplete |
-| `destroy-instance`, `destroy-volume` | Destroy after confirmation |
+| `destroy-instance`, `destroy-volume` | Need existing state. Destroy after confirmation |
 | `adopt` | Records an existing labelled instance, creating state after a question. Volumes are refused |
 | `record-host-key` | Pins a host key you verified independently |
 | `forget` | Discards records of instances and rental attempts that are not listed; `--instance ID --force` also discards records of a listed or unverifiable instance or contradicting ones, so one that still runs keeps billing and may go unnoticed. For an instance Vast has never shown it asks at a terminal, and proves nothing about it. A volume creation attempt is released only on your answer after you check the listed volumes; the volume may still exist and bill. Volume records cannot be forgotten |
@@ -51,16 +52,17 @@ accepts the account only if the key in use is the user's own, outside any team.
 It reads again each time it needs the answer.
 
 - **Personal accounts only.** Team keys are refused. They are recognised by the
-  team ID Vast reports, so a key for which Vast reports none is treated as
-  personal.
+  team ID Vast reports, so a key which Vast reports as having no team is treated
+  as personal. A key whose record does not say is refused.
 - The key needs `user_read` and `instance_read` without constraints. Searching
   offers, and therefore `setup-check`, needs `misc`. Reading charges may also
   need `billing_read`. Vast documents `instance_write` for destroying instances
   and volumes, which has not been tested with a limited key.
 - **The key must be shown to see every instance before you can rent.** The tool
   reads the key's own permissions and accepts only `instance_read` without
-  constraints. Otherwise, or if Vast does not report them, it refuses to rent.
-  Other commands still work. Where one closes or discards the record of an
+  constraints. Otherwise, or if Vast does not report them, it refuses to rent
+  and `setup-check` fails its account check. Other commands still work. Where
+  one closes or discards the record of an
   unlisted instance without sending a delete, and in Markdown reports, it warns
   that an instance may exist without being listed.
 - This relies on what Vast reports, and has not been tested with a running
@@ -69,8 +71,9 @@ It reads again each time it needs the answer.
 - A replacement key for the same account works.
 - The check cannot detect a reused account number.
 
-It has been checked offline against simulated replies, not against the live
-service.
+The check has passed against the live service with one personal key, before it
+also judged the key's permissions. That part and the refusal of team keys have
+been checked only offline, against simulated replies.
 
 Other limits:
 
@@ -155,9 +158,10 @@ does not ask for the account check.
 
 ## What you supply
 
-- `DurableStorage(ancestor)`, for creating or restoring state, names an existing
-  directory above the state area that you have already made durable on a local
-  disk. The library checks that it stays in place, not that it is durable.
+- `DurableStorage(ancestor)` (`compute_ops.maintenance`), for creating or
+  restoring state, names an existing directory above the state area that you
+  have already made durable on a local disk. The library checks that it stays in
+  place, not that it is durable.
 
 The library proves the account itself; see
 [the account check](#the-account-check). Operations on a session refuse a key

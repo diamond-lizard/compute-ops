@@ -17,7 +17,9 @@ prerequisites depend on what you do:
 | `status`, `reconcile` | Existing readable state and the API key in `pass`; `ssh-keygen` to examine saved host keys. `status` also needs `ssh_private_key_path` set |
 | `backup-state` | Existing state; `ssh-keygen` if host keys are saved |
 | `migrate-state` | Nothing more; this release has no upgrade to apply |
-| `destroy-instance`, `destroy-volume`, `adopt`, `forget` | The API key, and a terminal unless advance consent applies; `forget` and `adopt` always need a terminal |
+| `destroy-instance`, `destroy-volume` | Existing state and the API key, and a terminal unless advance consent applies |
+| `forget` | Existing state, the API key and a terminal |
+| `adopt` | The API key and a terminal; it creates missing state after a question |
 | `record-host-key` | Existing state, the API key, `ssh-keyscan`, `ssh-keygen` and a terminal |
 | `restore-state` | A backup and a terminal for `--from`, or pending recovery for `--resume`; `ssh-keygen` for saved host keys. The API key is read if possible |
 | Renting | Not available |
@@ -34,8 +36,9 @@ Operations on managed state (anything under `state_dir`) also need:
 
 ## Installing and running
 
-The instructions here install from a checkout. Installation outside a checkout
-has not been verified yet.
+The instructions here install from a checkout. No package is published. A wheel
+built from an earlier revision was installed and started outside a checkout,
+with and without the `ansible` extra.
 
 ```sh
 uv sync
@@ -127,6 +130,8 @@ Rules:
   `retry.initial_backoff_seconds`.
 - `mount_path` is one canonical absolute path on the instance.
 - Duplicate keys are rejected.
+- Unknown keys are ignored without a message, so check the spelling of the
+  optional `gpu_model`.
 - `gpu_model` is optional. It only narrows an instance search.
 
 The numbers that `init-config` fills in come from the generated file, not from
@@ -142,7 +147,8 @@ directory through a link; use the resolved path.
 
 Paths you pass to the library are not taken from this file. Give
 `compute_ops.ansible.extra_vars` a report built with an absolute key path; it
-refuses a relative one, including an unexpanded `~`.
+refuses a relative one, including an unexpanded `~`. It also refuses a key path
+with `%`, `${`, unprintable characters, or spaces at either end.
 
 The state directory is read only from `state_dir`. `XDG_STATE_HOME` is used
 by `init-config` alone, to suggest it.
@@ -166,8 +172,9 @@ creates or attaches a volume by itself.
 | `restore-state` | `state_dir`; `providers` and `retry` for provider access |
 | `destroy-instance`, `destroy-volume` | `state_dir`, `providers`, `retry`; `cleanup_destroy_attempts` and `cleanup_destroy_wait_seconds` for a new deletion, not for closing one Vast acknowledged once the instance is no longer listed |
 | `adopt`, `record-host-key`, `forget` | `state_dir`, `providers`, `retry`; `lock_wait_seconds` for `forget --rental-attempt` |
+| `rent-instance` (refused today, after these are checked) | Every key in the example except `gpu_model` and `charges_lookback_days`; `mount_path` and `mount_timeout_seconds` only with a volume, `new_volume_gb` only with `--create-volume` |
 
-See [commands](commands.md) for the other commands and all options.
+See [commands](commands.md) for all options.
 
 The library does not read this file, except through `check_setup`. You pass
 settings to library calls as arguments.
@@ -184,7 +191,8 @@ pass insert vast/api-key
 The key is taken from the first line of the entry, when a command needs it, and
 is sent to the provider by commands that contact it. Only personal accounts are
 supported; team keys are refused. They are recognised by the team ID Vast
-reports, so a key for which Vast reports none is treated as personal. The key
+reports, so a key which Vast reports as having no team is treated as personal,
+and one whose record does not say is refused. The key
 needs `user_read` and `instance_read` without constraints. Searching offers, and
 therefore `setup-check`, needs `misc`. Reading charges may also need
 `billing_read`. Vast documents `instance_write` for destroying instances and
@@ -213,8 +221,12 @@ credential, checks which account the key belongs to, searches the marketplace an
 reads the registered SSH keys. Each
 line begins with `ok`, `failed` or `not attempted`.
 
-It exits 0 when every line is `ok`. `vast account owner` fails for a team key,
-and names the cause when a read fails.
+It exits 0 when every line is `ok`. `vast account owner` fails for a team key or
+a key that is not shown to see every instance, and names the cause when a read
+fails.
+
+It does not look at the state directory or the requirements for managed state
+above, and does not check that the two halves of the SSH key pair match.
 
 A search rents and reserves nothing:
 
@@ -252,7 +264,7 @@ uv sync --extra ansible
 `extra_vars` supplies connection variables only for an instance that the report
 lists as owned and recorded, with a recorded, trusted host key. Otherwise it
 raises `InventoryRefusedError`. `adopt` followed by `record-host-key` creates
-those records for an existing instance.
+those records for an existing instance with this tool's label.
 
 ```python
 from pathlib import Path
