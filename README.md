@@ -48,6 +48,8 @@ compute-ops blacklist remove --provider vast 456-500
 
 Removing a range also removes older entries in it and entries the program added, so look at it with `list --machine-id` first. See the [machine blacklist](docs/state-and-recovery.md#machine-blacklist).
 
+A rental also adds a machine by itself, when Vast reports that the startup failed or the startup limit is reached (not if the last SSH login attempt was refused). The limit cannot tell a machine which does not answer from a network of your own which blocks SSH; if several rentals in a row end that way, look at `blacklist list`. The entry stays until you remove it. See [when a rental adds a machine](docs/state-and-recovery.md#when-a-rental-adds-a-machine). This has been tested only with simulated replies.
+
 `restore-state --from` needs no live proof for a backup of the same account as
 the current state, subject to its other checks and your confirmation at a
 terminal. A backup of a different account is refused unless your API key proves
@@ -179,6 +181,13 @@ The search functions take a market, not a state directory, and do not filter by
 the blacklist: they also return offers on listed machines. Use `read_blacklist`
 if you want to leave them out. `rent` refuses a listed machine with
 `SelectionError`, and refuses every rental while the list cannot be read.
+
+`rent` adds a machine to the list by itself after some failed startups; see
+[when a rental adds a machine](docs/state-and-recovery.md#when-a-rental-adds-a-machine).
+`result.delivery.blacklisting`, a `Blacklisting` from `compute_ops.api_outcomes`,
+says `ADDED`, `KEPT`, `FAILED` or `NOT_APPLICABLE`. `FAILED` means that the
+entry could not be confirmed: it was not written, or it is not known whether it
+was. A result without a delivery added nothing.
 
 `state_root` may lead through symbolic links. Opening a session,
 `backup_state`, `migrate_state` and the blacklist functions find its real

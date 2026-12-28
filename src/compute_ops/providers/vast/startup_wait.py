@@ -2,6 +2,7 @@
 # Imported by the rental adapter: look for an endpoint inside one budget.
 """Looks are paced and timed; what a late reply says is not acted on."""
 
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 from compute_ops.core.pacing import remaining_delay
@@ -9,8 +10,9 @@ from compute_ops.core.readiness_deadlines import Deadline
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
+    from compute_ops.core.last_report import LastReport
     from compute_ops.core.waiting import Waiting
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.ssh_target import SshTarget
@@ -18,6 +20,16 @@ if TYPE_CHECKING:
 
 def _unjudged() -> None:
     """Judge nothing."""
+
+
+@contextmanager
+def reporting(last: Callable[[], LastReport]) -> Iterator[None]:
+    """Give the error of a spent budget what the provider last said."""
+    try:
+        yield
+    except InstanceNeverReadyError as error:
+        error.said = last()
+        raise
 
 
 def _looked(

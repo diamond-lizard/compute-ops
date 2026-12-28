@@ -38,7 +38,8 @@ def _ready(flow: Flow, resource: Resource, check: TermsCheck) -> Delivery:
     ports = flow.ports
     ports.notice(said.recorded_notice(resource, flow.plan.policy))
     target = sighting(flow.run, ports.target, resource, check)
-    facts = ready_rental(flow.run, resource, target, ports.readiness(resource, check))
+    ready = ports.readiness(resource, check)
+    facts = ready_rental(flow.run, resource, target, ready, flow.unstarted)
     text = f"ready; {stage.level(facts)}"
     return Delivery(Status.READY, text, resource, flow.volume, facts)
 
@@ -59,7 +60,7 @@ def _forward(flow: Flow) -> Delivery:
     flow.instance = resource
     check = terms_check(quote, ref, command, flow.ports.warn)
     done = guarded(flow, partial(_ready, flow, resource, check))
-    return replace(done, compared=check.comparison)
+    return replace(done, compared=check.comparison, startup=flow.startup)
 
 
 def deliver(  # noqa: PLR0913, PLR0917

@@ -61,7 +61,9 @@ def bootstrap_pin(  # noqa: PLR0913, PLR0917
         seen = pin_bootstrap.read_bootstrap_pin(run, boot, ports.reader)
     if not pin_bootstrap.commit_bootstrap_pin(run, boot, seen, stage) or seen is None:
         detail = "the first key arrived after the deadline"
-        raise InstanceNeverReadyError(target.instance, stage.seconds, detail)
+        raise InstanceNeverReadyError(
+            target.instance, stage.seconds, detail, said=ports.said()
+        )
     return seen
 
 

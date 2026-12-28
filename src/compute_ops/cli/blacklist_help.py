@@ -7,6 +7,12 @@ GROUP_HELP = """Keep a list of machines to avoid.
 rent-instance refuses a listed machine. search leaves its offers out and says
 how many; search --show-blacklisted lists them with their reasons.
 
+You add machines with add. rent-instance also adds one by itself when Vast
+reports that the startup failed, or the startup limit is reached and the last
+SSH login attempt was not refused. A network of yours which blocks SSH reaches
+that limit too, so look with list if several rentals in a row end that way.
+Every entry stays until remove takes it off.
+
 Only state_dir is read from the configuration, no credential is read and no
 provider is contacted, with one exception: where there are no records yet, add
 asks at a terminal whether to create them for your Vast account. To ask, it

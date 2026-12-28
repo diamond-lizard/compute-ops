@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
+from compute_ops.core.last_report import LastReport
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.readiness import readiness
@@ -52,6 +53,7 @@ class BootstrapPorts:
     transport_for: Callable[[Path, HostKeyTrust], SshTransport]
     startup: Callable[[Access, Waiting], None]
     reader: Reader
+    said: Callable[[], LastReport] = LastReport  # of the starting instance
 
 
 class AttachmentRejectedError(Exception):

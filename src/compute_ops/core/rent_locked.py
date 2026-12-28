@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.rent_admission import admit
+from compute_ops.core.rent_blacklist import noted
 from compute_ops.core.rent_delivery import deliver
 from compute_ops.core.rent_delivery_lost import unreleased
 from compute_ops.core.rent_types import RentResult
@@ -27,7 +28,8 @@ def _held(
     if isinstance(admitted, RentResult):
         return admitted
     plan, review = admitted.locked, admitted.review
-    return deliver(owner, access, plan, pre.selection, ports.delivery, review)
+    done = deliver(owner, access, plan, pre.selection, ports.delivery, review)
+    return noted(owner, access, plan.offer, done)
 
 
 def locked(

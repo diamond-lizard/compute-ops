@@ -26,11 +26,25 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.state.blacklist_writes import Addition
+    from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state.machine_ids import MachineIds
 
 
 class NoRecordsError(StateError):
     """The state directory holds no records yet, so nothing was changed."""
+
+
+@contextmanager
+def changing_held(owner: WriterLock) -> Iterator[sqlite3.Connection]:
+    """Write under a held writer; a pending restoration recovery refuses."""
+    expected = local_evidence(owner.root).observed
+    with (
+        installation(owner.root, owner) as tree,
+        connection(tree.path, tree) as db,
+        transaction(db, expected),
+    ):
+        require_normal(db)
+        yield db
 
 
 @contextmanager
@@ -40,15 +54,8 @@ def _changing(root: Path) -> Iterator[sqlite3.Connection]:
     if path is None:
         message = f"There are no records at {root} yet; nothing was changed"
         raise NoRecordsError(message)
-    with writer(path) as owner:
-        expected = local_evidence(owner.root).observed
-        with (
-            installation(owner.root, owner) as tree,
-            connection(tree.path, tree) as db,
-            transaction(db, expected),
-        ):
-            require_normal(db)
-            yield db
+    with writer(path) as owner, changing_held(owner) as db:
+        yield db
 
 
 def blacklist_machines(

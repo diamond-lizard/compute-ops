@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.providers.vast.classified_reads import classified
 from compute_ops.providers.vast.rental_adapter_startup import pending_target
-from compute_ops.providers.vast.startup_wait import wait_for_target
+from compute_ops.providers.vast.startup_wait import reporting, wait_for_target
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -51,4 +51,5 @@ def awaited_target(  # noqa: PLR0913
         )
 
     verdict = partial(judge.rule, waiting.clock)
-    return wait_for_target(look, instance, waiting, judged=verdict)
+    with reporting(lambda: judge.last):
+        return wait_for_target(look, instance, waiting, judged=verdict)

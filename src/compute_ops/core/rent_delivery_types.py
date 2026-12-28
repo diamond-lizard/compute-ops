@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from compute_ops.core.failed_startup import Blacklisting
 from compute_ops.core.stderr_line import warn_on_stderr
 from compute_ops.providers.base.identity import ResourceKind
 
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
 
     from compute_ops.core.create_attempt_types import Unresolved
     from compute_ops.core.destroy_resume_results import Resolved
+    from compute_ops.core.failed_startup import FailedStartup
     from compute_ops.core.original_observation import AttemptLookup
     from compute_ops.core.readiness_deadlines import ReadinessPorts
     from compute_ops.core.rent_orders import InstanceOrder, Sender, VolumeOrder
@@ -70,6 +72,7 @@ class Delivery:
 
     A READY result may lack ``readiness``: its record could not be read after
     readiness was proven. ``instance`` then still names the rental.
+    ``blacklist_note`` words what ``blacklisting`` did, or how to add the machine.
     """
 
     status: Status
@@ -82,6 +85,9 @@ class Delivery:
     cleanup: CleanupResult | None = None
     resources: tuple[ResourceReport, ...] = ()
     compared: TermsComparison | None = None  # set once an instance was created
+    startup: FailedStartup | None = None  # a startup which lists the machine
+    blacklisting: Blacklisting = Blacklisting.NOT_APPLICABLE
+    blacklist_note: str = ""
 
     def terms_lines(self) -> list[str]:
         """Word the accepted-terms comparison, offering destroy unless it is gone."""

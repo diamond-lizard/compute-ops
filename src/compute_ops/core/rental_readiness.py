@@ -7,10 +7,10 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 from compute_ops.core.attachment_readiness import verify_mount
-from compute_ops.core.readiness_deadlines import Deadline, timely
-from compute_ops.core.readiness_pin import bootstrap_pin, judge_pin
+from compute_ops.core.readiness_deadlines import Deadline
+from compute_ops.core.readiness_pin import judge_pin
 from compute_ops.core.readiness_terms import mount_target, read_terms
-from compute_ops.core.ssh_errors import InstanceNeverReadyError
+from compute_ops.core.startup_stage import start_and_pin, unheard
 from compute_ops.core.state import completion
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.usable_known_hosts import PinLookup
@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from compute_ops.core.readiness_deadlines import ReadinessPorts
     from compute_ops.core.readiness_terms import ReadinessTerms
     from compute_ops.core.rental_run import RentalRun
+    from compute_ops.core.startup_stage import Unstarted
     from compute_ops.core.state.readiness import Readiness
     from compute_ops.core.state.resources import Resource
     from compute_ops.core.waiting import Waiting
@@ -47,29 +48,17 @@ def _mount(
         completion.record_mount(db, run.proof, terms.facts.attempt_id, seen, at)
 
 
-def _endpoint(
-    instance: Resource,
-    target: Callable[[Waiting], SshTarget],
-    waiting: Waiting,
-    stage: Deadline,
-) -> SshTarget:
-    """Resolve the endpoint inside the stage budget; a late answer is discarded."""
-    found = timely(stage, lambda left: target(replace(waiting, timeout_seconds=left)))
-    if found is None:
-        detail = "its endpoint was not resolved before the deadline"
-        raise InstanceNeverReadyError(instance.target.identity, stage.seconds, detail)
-    return found
-
-
 def ready_rental(
     run: RentalRun,
     instance: Resource,
     target: Callable[[Waiting], SshTarget],
     ports: ReadinessPorts,
+    unstarted: Callable[[Unstarted], None] = unheard,
 ) -> Readiness:
     """Run readiness once from its start; never resume interrupted SSH or mounts.
 
-    One readiness budget covers the endpoint lookup, startup, SSH and the pin.
+    One readiness budget covers the endpoint lookup, startup, SSH and the pin;
+    ``unstarted`` hears of a startup which failed or outlasted it.
     """
     attempt, root = instance.attempt_id or "", run.owner.root
     run.owner.require_root(root)
@@ -88,10 +77,8 @@ def ready_rental(
         if any(x is not None for x in (facts.ssh_at, facts.pin_at, facts.endpoint)):
             message = "Readiness was interrupted; recover_rental decides what is left"
             raise StateError(message)
-        waiting = replace(ports.waiting, timeout_seconds=terms.readiness_timeout_s)
-        stage = Deadline(waiting.timeout_seconds, waiting.clock)
-        found = _endpoint(instance, target, waiting, stage)
-        bootstrap_pin(run, instance, found, ports.boot, waiting, stage)
+        limit = terms.readiness_timeout_s
+        start_and_pin(run, instance, target, ports, limit, unstarted)
         _mount(run, instance, ports, read_terms(root, attempt))
     proven, at = read_terms(root, attempt).facts, run.clock()
     with run.step(at) as db:

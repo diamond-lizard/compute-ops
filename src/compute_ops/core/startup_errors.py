@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
+from compute_ops.core.last_report import LastReport
 from compute_ops.core.reports.report_text import line_safe
 from compute_ops.core.ssh_errors import SshError
 from compute_ops.core.ssh_wording import shown_line
@@ -24,6 +25,7 @@ class InstanceStartupFailedError(SshError):
         are replaced; host names are not detected. An empty message is left out.
         """
         self.instance = instance
+        self.said = LastReport(status, message)  # unmasked, never to be shown
         said = f"status {line_safe(status) or 'not given'}"
         if message:
             said = f"{said}: {shown_line(message)}"

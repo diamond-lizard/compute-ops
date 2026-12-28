@@ -76,11 +76,15 @@ def blockers(prior: Prior) -> list[str]:
 
 
 def failure_text(delivery: Delivery) -> str:
-    """Word an unready delivery: its reason, what settled, what may still bill."""
+    """Word an unready delivery: its reason, what settled, what may still bill.
+
+    What the blacklist did, or how to add the machine, follows the cleanup lines.
+    """
     lines = [f"The rental did not become ready ({delivery.status.value})."]
     lines += [delivery.detail] if delivery.detail else []
     lines += [f"  {report.detail}" for report in delivery.resources]
     if delivery.cleanup is not None:
         lines += [f"  {line}" for line in cleanup_lines(delivery.cleanup)]
+    lines += [delivery.blacklist_note] if delivery.blacklist_note else []
     lines.append("No further create will be sent automatically.")
     return "\n".join(dict.fromkeys(lines))

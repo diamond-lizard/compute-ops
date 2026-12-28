@@ -4,6 +4,7 @@
 
 from compute_ops.core.adoption_types import AdoptionResult, Exposure
 from compute_ops.core.create_attempt_types import Unresolved
+from compute_ops.core.failed_startup import Blacklisting
 from compute_ops.core.host_key_record_types import Recorded as HostKeyRecorded
 from compute_ops.core.host_key_record_types import RecordOutcome
 from compute_ops.core.recovery.install_kinds import Decision, Difference, RefusalKind
@@ -39,6 +40,7 @@ from compute_ops.providers.base.provider_failures import FailureCause, ProviderF
 __all__ = [
     "AdoptionDisposition",
     "AdoptionResult",
+    "Blacklisting",
     "Changed",
     "CleanupResult",
     "Decision",
