@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.api_interaction import Askers
 from compute_ops.cli.action_binding import bind_absent_state
-from compute_ops.cli.action_session import opened_session
+from compute_ops.cli.action_session import opened_session, warn_unclosed
 from compute_ops.cli.marketplace_errors import refusals
 from compute_ops.cli.rent_host import live_rent_host
 from compute_ops.cli.rent_outcome import outcome
@@ -24,7 +24,6 @@ from compute_ops.config.location import config_path
 from compute_ops.config.rent_inputs import resolve_rent
 from compute_ops.config.resolve import load_inputs
 from compute_ops.core.state.state_root import real_root
-from compute_ops.core.stderr_line import warn_on_stderr
 from compute_ops.lifecycle import rent
 from compute_ops.providers.vast.ssh_access import check_private_key
 
@@ -74,8 +73,7 @@ def _rent(
     except Exception as error:
         if done is None:
             raise
-        name = type(error).__name__
-        warn_on_stderr(f"Closing the provider session failed ({name}).")
+        warn_unclosed(error)
     return done
 
 

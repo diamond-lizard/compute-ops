@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Imported by compute_ops.cli.action_binding to word the question it asks.
-"""Say what creating new, empty records means and when to answer no."""
+"""Say what creating a new database for records means and when to answer no."""
 
 from typing import TYPE_CHECKING
 
@@ -50,8 +50,10 @@ def first_state_question(shown: ShownStorage, account: str) -> str:
         *shown.notice(),
         "",
         "If you answer yes, this program will:",
-        "- create new, empty, private records in the state directory, tied to Vast",
-        f"  account ID {account}",
+        "- create a new database for its records in the state directory, tied to",
+        f"  Vast account ID {account}; it will not include anything from an earlier",
+        "  database",
+        "- create the state directory first, if it does not exist",
         *_AFTER_ID,
         "",
         *(_EARLIER_LINKED if linked else _EARLIER),

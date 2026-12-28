@@ -14,7 +14,7 @@ Commands that depend on your Vast account first check that the API key belongs t
 | `status`, `reconcile` | List and compare instances. Normally exit 3, because volume listings are incomplete. With no state they exit 1 and print no report. |
 | `setup-check` | Checks, among other things, that the account can be proven and that the state directory can be used or created. |
 | `restore-state` | Can install a backup, but cannot complete the recovery that follows. |
-| `init-config`, `search`, `backup-state`, `migrate-state`, `blacklist` | Do not check the account. |
+| `init-config`, `search`, `backup-state`, `migrate-state`, `blacklist` | Do not check the account, except `blacklist add` where there is no state yet. |
 
 Volume creation and attachment are refused.
 
@@ -77,9 +77,9 @@ Results go to standard output. Errors, warnings and questions go to standard err
 
 A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines. Without a terminal the command line treats the question as unanswered. Some questions ask for something else, such as a fingerprint, or the word `retry` or `quit`; follow the prompt.
 
-- `init-config`, `search`, `setup-check`, `status`, `reconcile`, `backup-state` and `blacklist` ask nothing.
-- With no state yet, `adopt` and `rent-instance` first ask whether to create it and show where. The state stays even if the adoption or rental is then refused or declined.
-- `forget`, `adopt`, `record-host-key`, `migrate-state` and `restore-state` accept only a terminal answer. They have no `--yes`.
+- `init-config`, `search`, `setup-check`, `status`, `reconcile`, `backup-state`, `blacklist remove` and `blacklist list` ask nothing.
+- With no state yet, `adopt`, `rent-instance` and `blacklist add` first ask whether to create it and show where. The state stays even if the adoption or rental is then refused or declined. `blacklist add` creates it with the machine already listed, and asks nothing when there is state.
+- `forget`, `adopt`, `record-host-key`, `migrate-state`, `restore-state` and the question about new state accept only a terminal answer. They have no `--yes`.
 - `destroy-instance` on an instance Vast has [never shown](state-and-recovery.md#seen-instances) sends the delete although it is not listed. If Vast acknowledges it and the complete list still does not have the instance, it counts as deleted. Otherwise, or if the API key is not shown to see every instance, it stays pending and the command exits 1. If an earlier delete of it was already acknowledged and the key is shown to see every instance, agreeing takes it as deleted and sends nothing.
 - `destroy-instance` and `destroy-volume` show what would be lost. `--yes` confirms in advance, except while a restoration recovery is pending.
 - `destroy-instance` reports success only once a complete instance list no longer shows the instance. After Vast acknowledges the delete it waits and reads the list; with the default settings that takes at least 30 seconds and at most 90 seconds of waiting, plus the reads. If an earlier acknowledged delete turns out to have removed it, it says so, sends nothing and exits 0. It exits 1 if the instance is still listed or cannot be read (see [deleting an instance](state-and-recovery.md#deleting-an-instance)).
@@ -173,7 +173,7 @@ Every listed instance without a local record is still shown, whatever its label,
 
 ## Examples that rent nothing
 
-These do not rent, destroy or change anything at the provider. `search` and `setup-check` read your API key from `pass` and contact the provider. `status` and `reconcile` also read the key, check the account and list resources. The `blacklist` commands use only the local state and contact no provider. `add` and `remove` need existing records and change the local list.
+These do not rent, destroy or change anything at the provider. `search` and `setup-check` read your API key from `pass` and contact the provider. `status` and `reconcile` also read the key, check the account and list resources. The `blacklist` commands use only the local state and contact no provider, with one exception: `add` with no state reads the key and checks the account before it asks whether to create the state. `remove` needs existing records, and `add` and `remove` change the local list.
 
 ```sh
 compute-ops --help

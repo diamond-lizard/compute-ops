@@ -63,7 +63,7 @@ def _list(
 
 
 def blacklist_command(host: Callable[[], Host] | None = None) -> click.Group:
-    """Build the command group; ``host`` supplies environment and clock."""
+    """Build the command group; ``host`` supplies what the commands borrow."""
     reason = click.Option(["--reason"], type=ReasonText(), help="Why to list it.")
     filters = [
         click.Option(["--machine-id"], type=MachineNumber(), help="Only this one."),

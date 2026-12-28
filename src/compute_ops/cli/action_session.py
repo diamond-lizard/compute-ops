@@ -12,6 +12,7 @@ from compute_ops.cli.local_maintenance_consent import ask_on_stderr
 from compute_ops.cli.marketplace import live_host
 from compute_ops.core.clock import utc_microseconds
 from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.stderr_line import warn_on_stderr
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -53,6 +54,12 @@ def live_action_host() -> ActionHost:
         Confirmation(ask=_ask_at_terminal),
         utc_microseconds,
     )
+
+
+def warn_unclosed(error: Exception) -> None:
+    """Say that a session did not close; what was done in it stands."""
+    name = type(error).__name__
+    warn_on_stderr(f"Closing the provider session failed ({name}).")
 
 
 @contextmanager

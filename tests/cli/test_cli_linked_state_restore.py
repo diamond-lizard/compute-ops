@@ -68,7 +68,7 @@ def test_a_restore_refuses_a_link_changed_during_the_question(
     assert (result.exit_code, machine.asked) == (1, 1), result.stderr
     assert f"through a symbolic link:\n  {link}\n" in result.stderr
     assert "restored records survive a crash" in result.stderr
-    assert "new, empty" not in result.stderr
+    assert "create a new database" not in result.stderr
     assert "storage location changed" in result.stderr
     assert list(first.iterdir()) == list(second.iterdir()) == []
     assert not (tmp_path / "gone").exists()

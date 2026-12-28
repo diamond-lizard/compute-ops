@@ -14,8 +14,8 @@ from compute_ops.core.state.locks import writer
 from compute_ops.core.state.publication import ensure_bound
 from compute_ops.core.state.publication_context import Destination
 from compute_ops.core.state.publication_copy import CopyInput, prepare_copy
+from compute_ops.core.state.publication_initial import initial
 from compute_ops.core.state.publication_receipt import Stable
-from compute_ops.core.state.publication_seal import initial
 from compute_ops.core.state.publication_stage import reserve, seal
 from compute_ops.core.state.recovery import RestoreReceipt
 

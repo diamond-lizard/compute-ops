@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 from compute_ops.core.state.schema import (
     APPLICATION_ID,
     SCHEMA_VERSION,
-    TABLES,
     StateError,
 )
 
@@ -18,7 +17,6 @@ if TYPE_CHECKING:
 
     from compute_ops.core.state.publication_receipt import Switch
     from compute_ops.core.state.transactions import Stamp
-    from compute_ops.providers.base.verified_account import VerifiedAccount
 
 type Scalar = str | int | bytes | None
 type Row = tuple[Scalar, ...]
@@ -81,15 +79,3 @@ class Evidence:
                 inventory(self.pins),
             ),
         ).hex()
-
-
-def initial(stamp: Stamp, proof: VerifiedAccount) -> Evidence:
-    """Derive the initial inventory from verified inputs, not the new database."""
-    if stamp.revision != 1 or proof.provider != "vast":
-        message = "Expected initial Vast installation and revision"
-        raise StateError(message)
-    rows: dict[str, tuple[Row, ...]] = {
-        "binding": ((proof.provider, proof.account_id, proof.verified_at),),
-        "installation": ((1, stamp.installation_id, 1, proof.provider),),
-    }
-    return Evidence(stamp, tuple(inventory(rows.get(t, ())) for t in TABLES), ())

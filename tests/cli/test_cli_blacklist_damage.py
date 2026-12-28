@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from blacklist_support import added, by_operator
-from cli_blacklist_support import NOW, Operator, outcome
+from cli_blacklist_support import NOW, Operator, outcome, unused_actions
 from cli_local_maintenance_support import write_config
 from click.testing import CliRunner
 from damaged_page_support import tear_table
@@ -84,7 +84,7 @@ def test_a_state_dir_with_a_nul_character_is_refused(
     tmp_path: Path, action: list[str]
 ) -> None:
     path = write_config(tmp_path, f"{tmp_path}/a\0b")
-    command = blacklist_command(lambda: Host({}, lambda: NOW))
+    command = blacklist_command(lambda: Host({}, lambda: NOW, unused_actions()))
     done = CliRunner().invoke(command, [*action, "--config-file", str(path)])
     message = (
         f"Error: Cannot use state directory {tmp_path}/a\\x00b: "

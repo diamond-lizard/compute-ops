@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Imported by the rental and adoption runners on their open provider session.
+# Imported by the runners which may create state, on their open provider session.
 """Create state where none was ever published, only after a terminal answer."""
 
 from dataclasses import replace
@@ -30,15 +30,15 @@ def _declare(storage: ShownStorage, account: str, confirmation: Confirmation) ->
     summary = first_state_question(storage, account)
     asking = replace(confirmation, given_in_advance=False)
     try:
-        agreed = confirmed("create local state", summary, asking)
+        agreed = confirmed("create a new database", summary, asking)
     except ConfirmationRequiredError:
         message = (
-            "Creating local state needs an answer at a terminal and standard "
+            "Creating a new database needs an answer at a terminal and standard "
             "input is not one; nothing was created."
         )
         raise click.ClickException(message) from None
     if not agreed:
-        message = "Creating local state was declined; nothing was created."
+        message = "Creating a new database was declined; nothing was created."
         raise click.ClickException(message)
 
 
@@ -65,18 +65,27 @@ def _consented(
 def bind_absent_state(
     session: VastSession, confirmation: Confirmation, configured: Path
 ) -> None:
-    """Bind an absent state area to the account ``session`` proves, once.
+    """Bind an absent state area to the account ``session`` proves, once."""
+    agreed = agreed_first_state(session, confirmation, configured)
+    if agreed is not None:
+        bind_state(*agreed)
 
-    Existing state is left to the operation, with no question and no extra
-    proof. The session holds where the ``configured`` path really leads. After
-    the answer, that path must still lead there and the storage location must
-    be as shown. The library proves the account again under the writer lock,
-    which must be the one asked about, and refuses state another process
-    created, lost or damaged meanwhile.
+
+def agreed_first_state(
+    session: VastSession, confirmation: Confirmation, configured: Path
+) -> tuple[VastSession, DurableStorage] | None:
+    """Ask about an absent state area; return what creating it must be given.
+
+    Existing state gives None, with no question and no extra proof: it is left
+    to the operation. The session holds where the ``configured`` path really
+    leads. After the answer, that path must still lead there and the storage
+    location must be as shown. The library proves the account again under the
+    writer lock, which must be the one asked about, and refuses state another
+    process created for another account, lost or damaged meanwhile.
     """
     state = session.state
     if not never_published(state.root):
-        return
+        return None
     proof = state.verify()
     if proof is None or proof.provider != "vast":
         message = f"{UNPROVEN_KEY}; no state was created"
@@ -86,4 +95,4 @@ def bind_absent_state(
     _declare(storage, proof.account_id, confirmation)
     storage.require_unchanged()
     durable = DurableStorage(storage.ancestor.path)
-    bind_state(_consented(session, proof, storage), durable)
+    return _consented(session, proof, storage), durable
