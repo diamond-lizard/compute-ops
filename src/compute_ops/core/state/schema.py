@@ -6,9 +6,11 @@ from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.state.account_schema import BINDING_SCHEMA, INSTALLATION_SCHEMA
 from compute_ops.core.state.attempt_schema import ATTEMPT_SCHEMA
+from compute_ops.core.state.blacklist_schema import BLACKLIST_SCHEMA
 from compute_ops.core.state.deletion_schema import DELETION_SCHEMA
 from compute_ops.core.state.history_eligibility import ELIGIBLE_OPERATIONS
 from compute_ops.core.state.history_schema import history_schema
+from compute_ops.core.state.older_schema import OLDER_SCHEMA_ADVICE
 from compute_ops.core.state.pin_schema import PIN_SCHEMA
 from compute_ops.core.state.recovery_schema import RECOVERY_SCHEMA
 from compute_ops.core.state.rental_schema import RENTAL_SCHEMA
@@ -20,7 +22,7 @@ if TYPE_CHECKING:
     import sqlite3
 
 APPLICATION_ID: Final = 0x434F5053
-SCHEMA_VERSION: Final = 3
+SCHEMA_VERSION: Final = 4
 MAX_INTEGER: Final = (1 << 63) - 1
 
 _OPERATIONAL: Final = (
@@ -34,6 +36,7 @@ _OPERATIONAL: Final = (
     *PIN_SCHEMA,
     *DELETION_SCHEMA,
     *RECOVERY_SCHEMA,
+    BLACKLIST_SCHEMA,
     ELIGIBLE_OPERATIONS,
     """CREATE TRIGGER immutable_binding BEFORE UPDATE ON binding
     BEGIN SELECT RAISE(ABORT, 'cannot change account binding'); END""",
@@ -78,7 +81,7 @@ def verify_schema(db: sqlite3.Connection) -> None:
     if version < SCHEMA_VERSION:
         message = (
             f"Older state schema {version}; this release supports {SCHEMA_VERSION} "
-            "and cannot upgrade it, use the release that wrote it"
+            f"and cannot upgrade it. {OLDER_SCHEMA_ADVICE}"
         )
         raise OlderSchemaError(message)
     sql = "SELECT sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'"

@@ -204,8 +204,10 @@ terminal it also narrates startup where `RentalTools.waiting.progress` points;
 state to a newer schema: it previews the change, asks, and takes a verified
 backup first. This release has no upgrade to apply. Absent or current state is
 reported and left alone. State with an older or newer schema raises `StateError`
-and is not changed; older state needs the release that wrote it, newer state a
-newer release. See [state and recovery](docs/state-and-recovery.md#migration).
+and is not changed. This release cannot upgrade older state: keep using the
+release that wrote it, or check on the provider's website that nothing recorded
+there still exists or bills and then use a new state directory. Newer state needs
+a newer release. See [state and recovery](docs/state-and-recovery.md#migration).
 
 ## Versioning
 

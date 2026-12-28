@@ -20,6 +20,12 @@ IPV6: Final = (
 )
 
 
+def bounded_line(said: str) -> str:
+    """Return one printable line, cut after ``LONGEST`` characters with a mark."""
+    safe = line_safe(said)
+    return safe if len(safe) <= LONGEST else f"{safe[:LONGEST]}..."
+
+
 def shown_line(said: str) -> str:
     """Return one bounded, printable line without addresses and port numbers.
 
@@ -29,8 +35,7 @@ def shown_line(said: str) -> str:
     """
     text = re.sub(r"\bport \d+", "port <port>", said)
     text = re.sub(IPV6, "<address>", re.sub(IPV4, "<address>", text))
-    safe = line_safe(re.sub(r"(<address>\]?):\d+", r"\1:<port>", text))
-    return safe if len(safe) <= LONGEST else f"{safe[:LONGEST]}..."
+    return bounded_line(re.sub(r"(<address>\]?):\d+", r"\1:<port>", text))
 
 
 def shown_detail(said: str, target: SshTarget) -> str:

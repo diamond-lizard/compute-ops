@@ -27,6 +27,7 @@ _QUERIES: Final = (
     "SELECT * FROM account_change",
     "SELECT * FROM restoration_action",
     "SELECT * FROM retired_pin_write",
+    "SELECT * FROM blacklist",
     "SELECT * FROM history_operation",
     "SELECT * FROM history_rental",
     "SELECT * FROM history_attempt",

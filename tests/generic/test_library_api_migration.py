@@ -48,7 +48,7 @@ def _revision(path: Path) -> int:
     return int(row[0])
 
 
-@pytest.mark.parametrize("version", [1, 2])
+@pytest.mark.parametrize("version", [1, 2, 3])
 def test_an_older_schema_is_refused_unchanged(tmp_path: Path, version: int) -> None:
     root = tmp_path / "state"
     install(root)

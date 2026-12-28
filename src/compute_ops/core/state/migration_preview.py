@@ -14,6 +14,7 @@ from compute_ops.core.state.layout_entries import GUARD, WRITER, entries
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.managed_paths import pin_directory
 from compute_ops.core.state.migration_source_scope import migration_snapshot
+from compute_ops.core.state.older_schema import OLDER_SCHEMA_ADVICE
 from compute_ops.core.state.schema import APPLICATION_ID, SCHEMA_VERSION, StateError
 from compute_ops.core.state.state_root import existing_root
 
@@ -77,9 +78,9 @@ def read_candidate(
         return evidence
     if version == SCHEMA_VERSION:
         return capture(db)
-    message = (
-        f"No supported migration from state schema {version}; use compatible software"
-    )
+    older = f"this release cannot upgrade it. {OLDER_SCHEMA_ADVICE}"
+    advice = older if version < SCHEMA_VERSION else "use compatible software"
+    message = f"No supported migration from state schema {version}; {advice}"
     raise StateError(message)
 
 
