@@ -1,28 +1,43 @@
 #!/usr/bin/env python3
 # Imported by compute_ops.cli.blacklist while Click parses the command line.
-"""Refuse a machine number or reason that cannot be stored, before any I/O."""
+"""Refuse machine numbers or a reason that cannot be stored, before any I/O."""
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import click
 
+if TYPE_CHECKING:
+    from compute_ops.core.state.machine_ids import MachineIds
 
-class MachineNumber(click.ParamType[int]):
-    """One positive whole number that SQLite can hold, written in digits."""
 
-    name = "machine_id"
+def _parsed(value: str, *, adding: bool) -> MachineIds:
+    """Read the numbers; an add also limits how many there may be."""
+    from compute_ops.core.state.machine_ids import MachineIds  # noqa: PLC0415
+
+    machine_ids = MachineIds.parse(value)
+    if adding:
+        machine_ids.require_addable()
+    return machine_ids
+
+
+class MachineList(click.ParamType["MachineIds"]):
+    """Machine numbers and ranges of them; ``adding`` limits how many."""
+
+    name = "machine_ids"
+
+    def __init__(self, *, adding: bool = False) -> None:
+        """Remember whether the numbers are to be added."""
+        self.adding = adding
 
     def convert(
         self, value: str, param: click.Parameter | None, ctx: click.Context | None
-    ) -> int:
-        """Return the number, or fail as a usage error."""
-        from compute_ops.core.state.schema import MAX_INTEGER  # noqa: PLC0415
-
-        digits = value.isascii() and value.isdigit()
-        number = int(value) if digits and len(value) <= len(str(MAX_INTEGER)) else 0
-        if not 0 < number <= MAX_INTEGER:
-            self.fail("expected one positive machine number", param, ctx)
-        return number
+    ) -> MachineIds:
+        """Return the numbers, or fail as a usage error."""
+        try:
+            return _parsed(value, adding=self.adding)
+        except ValueError as error:
+            self.fail(str(error), param, ctx)
 
 
 class ReasonText(click.ParamType[str]):
@@ -39,11 +54,11 @@ class ReasonText(click.ParamType[str]):
         return value
 
 
-def machine_params() -> list[click.Parameter]:
-    """Declare the provider and machine number that name one machine."""
+def machine_params(*, adding: bool = False) -> list[click.Parameter]:
+    """Declare the provider and the machine numbers of one command."""
     return [
-        click.Option(["--provider"], required=True, help="Provider of the machine."),
-        click.Argument(["machine_id"], type=MachineNumber()),
+        click.Option(["--provider"], required=True, help="Provider of the machines."),
+        click.Argument(["machine_ids"], type=MachineList(adding=adding)),
     ]
 
 

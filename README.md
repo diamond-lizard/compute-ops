@@ -38,6 +38,16 @@ depends on it (see [the account check](#the-account-check)).
 | `blacklist add`, `remove`, `list` | Keeps a list of machines to avoid, which `search` and `rent-instance` do not use yet. Local only, except that `add` with no state first checks your account with Vast, then asks whether to create the state |
 | `restore-state` | Can install a compatible backup; recovery then stays pending |
 
+The `blacklist` commands take one machine number, a comma-separated list, inclusive ranges, or both, and add at most 1,000 machines at once:
+
+```sh
+compute-ops blacklist add --provider vast 123,456-789,10,2 --reason "slow disk"
+compute-ops blacklist list --machine-id 456-500
+compute-ops blacklist remove --provider vast 456-500
+```
+
+Removing a range also removes older entries in it and entries the program added, so look at it with `list --machine-id` first. See the [machine blacklist](docs/state-and-recovery.md#machine-blacklist).
+
 `restore-state --from` needs no live proof for a backup of the same account as
 the current state, subject to its other checks and your confirmation at a
 terminal. A backup of a different account is refused unless your API key proves
@@ -141,7 +151,7 @@ including `compute_ops.core` and `compute_ops.providers`, is private.
 | `compute_ops` | Qualified resource IDs, verified account type, consent, tool identity |
 | `compute_ops.api` | Opening a session |
 | `compute_ops.lifecycle` | `rent`, `destroy`, `adopt`, `settle_attempt`, `forget`, `record_host_key` |
-| `compute_ops.maintenance` | `bind_state`, `migrate_state`, `backup_state`, `restore_state`, `resume_recovery`, `blacklist_machine`, `blacklist_on_new_state`, `unblacklist_machine`, `read_blacklist` |
+| `compute_ops.maintenance` | `bind_state`, `migrate_state`, `backup_state`, `restore_state`, `resume_recovery`, `blacklist_machines`, `blacklist_machines_on_new_state`, `unblacklist_machines`, `read_blacklist`, `MachineIds` |
 | `compute_ops.reports` | `check_setup`, searches, `build_report`, `render_report` |
 | `compute_ops.types` | Resource targets and exceptions |
 | `compute_ops.api_inputs` | Requests and injected tools |
@@ -194,8 +204,9 @@ and `forget` while a restoration recovery is pending, and `forget` with
 `force=True`, which needs an interactive answer. Acknowledging outstanding
 charges and choosing retry or quit are separate questions. `restore_state` asks
 through the answers you pass it. `backup_state`, `bind_state`,
-`blacklist_machine`, `blacklist_on_new_state` and `unblacklist_machine` do not
-ask. Prompts and notices default to the terminal and standard error.
+`blacklist_machines`, `blacklist_machines_on_new_state` and
+`unblacklist_machines` do not ask. Prompts and notices default to the terminal
+and standard error.
 
 `rent` always names a newly created, billing instance on standard error. At a
 terminal it also narrates startup where `RentalTools.waiting.progress` points;

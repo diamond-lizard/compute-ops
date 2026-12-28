@@ -18,18 +18,18 @@ if TYPE_CHECKING:
 
 
 class StatePresentError(StateError):
-    """State was already there, so the entry for new state was not written."""
+    """State was already there, so the entries for new state were not written."""
 
 
 def existing_state(
-    guard: Guard, proof: VerifiedAccount, entry: BlacklistEntry | None
+    guard: Guard, proof: VerifiedAccount, entries: tuple[BlacklistEntry, ...]
 ) -> Stamp:
-    """Return the stamp; with an ``entry``, say instead that it was not written."""
+    """Return the stamp; with ``entries``, say instead that they were not written."""
     with guarded_installation(guard) as active, snapshot(active) as db:
         verify_account(db, proof)
         require_normal(db)
         found = stamp(db)
-    if entry is not None:
-        message = f"State already exists at {guard.root}; the entry was not written"
+    if entries:
+        message = f"State already exists at {guard.root}; the entries were not written"
         raise StatePresentError(message)
     return found

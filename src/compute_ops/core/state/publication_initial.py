@@ -16,11 +16,14 @@ if TYPE_CHECKING:
 
 
 def initial(
-    stamp: Stamp, proof: VerifiedAccount, entry: BlacklistEntry | None = None
+    stamp: Stamp,
+    proof: VerifiedAccount,
+    entries: tuple[BlacklistEntry, ...] = (),
 ) -> Evidence:
     """Derive the initial inventory from verified inputs, not the new database.
 
-    ``entry`` is the blacklist entry to expect, with its text already bounded.
+    ``entries`` are the blacklist entries to expect, with their text already
+    bounded.
     """
     if stamp.revision != 1 or proof.provider != "vast":
         message = "Expected initial Vast installation and revision"
@@ -28,7 +31,6 @@ def initial(
     rows: dict[str, tuple[Row, ...]] = {
         "binding": ((proof.provider, proof.account_id, proof.verified_at),),
         "installation": ((1, stamp.installation_id, 1, proof.provider),),
+        "blacklist": tuple(columns(entry) for entry in entries),
     }
-    if entry is not None:
-        rows["blacklist"] = (columns(entry),)
     return Evidence(stamp, tuple(inventory(rows.get(t, ())) for t in TABLES), ())

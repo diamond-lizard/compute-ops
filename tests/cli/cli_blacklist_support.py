@@ -56,13 +56,13 @@ class Operator:
         line = [action, "--config-file", str(path), *args]
         return CliRunner().invoke(command, line)
 
-    def add(self, number: str, *args: str) -> Result:
-        """Add one Vast machine."""
-        return self.run("add", "--provider", "vast", *args, number)
+    def add(self, numbers: str, *args: str) -> Result:
+        """Add Vast machines, named as a number, a list, ranges or both."""
+        return self.run("add", "--provider", "vast", *args, numbers)
 
-    def remove(self, number: str) -> Result:
-        """Remove one Vast machine."""
-        return self.run("remove", "--provider", "vast", number)
+    def remove(self, numbers: str) -> Result:
+        """Remove Vast machines, named as a number, a list, ranges or both."""
+        return self.run("remove", "--provider", "vast", numbers)
 
 
 def outcome(done: Result) -> tuple[int, str, str]:

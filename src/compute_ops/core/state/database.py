@@ -37,9 +37,9 @@ def initialize(
     path: Path,
     owner: Writer,
     proof: VerifiedAccount | None,
-    entry: BlacklistEntry | None = None,
+    entries: tuple[BlacklistEntry, ...] = (),
 ) -> Stamp:
-    """Create a staged installation listing the bounded ``entry``; publish nothing."""
+    """Create a staged installation listing the bounded ``entries``; publish nothing."""
     account = require_proof(proof)
     installation_id = uuid4().hex
     with connection(path, owner, create=True) as db, atomic(db, write=True):
@@ -51,7 +51,7 @@ def initialize(
             "VALUES (1, ?, 1, ?)",
             (installation_id, account.provider),
         )
-        if entry is not None:
+        for entry in entries:
             insert_bounded(db, entry)
         verify_schema(db)
         verify_integrity(db)

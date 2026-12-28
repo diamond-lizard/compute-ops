@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Imported by compute_ops.cli.blacklist_run to word what the commands print.
+# Imported by compute_ops.cli.blacklist_run to word what list prints.
 """Stored text is escaped, so that it cannot break a line or steer a terminal."""
 
 import json
@@ -12,12 +12,7 @@ from compute_ops.core.reports.report_text import line_safe, safe_row
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from compute_ops.maintenance import (
-        Addition,
-        BlacklistEntry,
-        BlacklistListing,
-        Machine,
-    )
+    from compute_ops.maintenance import BlacklistEntry, BlacklistListing
 
 HEADINGS: Final = (
     "provider",
@@ -28,22 +23,6 @@ HEADINGS: Final = (
     "instance",
     "provider message",
 )
-
-
-def named(machine: Machine) -> str:
-    """Name one provider's machine."""
-    return f"{line_safe(machine.provider)} machine {machine.machine_id}"
-
-
-def entry_lines(done: Addition) -> str:
-    """Say what was added, or show the entry that was left as it was."""
-    entry = done.entry
-    reason = f"Reason: {line_safe(entry.reason)}"
-    if done.added:
-        return f"Added {named(entry.machine)} to the blacklist.\n{reason}"
-    name = named(entry.machine)
-    head = f"{name} is already on the blacklist; its entry is unchanged."
-    return f"{head}\nAdded: {moment(entry.added_at)} by {entry.added_by}\n{reason}"
 
 
 def _record(entry: BlacklistEntry) -> dict[str, object]:

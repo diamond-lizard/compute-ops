@@ -57,4 +57,4 @@ def added(bound: Bound, *entries: BlacklistEntry) -> None:
     """Put each new entry on the list in its own transaction."""
     for entry in entries:
         with writing(bound) as db:
-            assert add_to_blacklist(db, entry).added
+            assert add_to_blacklist(db, (entry,)).added

@@ -32,13 +32,13 @@ def ensure_bound(
     owner: WriterLock,
     storage: Storage,
     verify: VerifyOwner,
-    entry: BlacklistEntry | None = None,
+    entries: tuple[BlacklistEntry, ...] = (),
 ) -> Stamp:
     """Prepare only a genuinely absent installation under continuous ownership.
 
-    A new installation is published with ``entry``, already bounded, on its
+    A new installation is published with ``entries``, already bounded, on its
     blacklist. Where state is already there, ``StatePresentError`` says that
-    an ``entry`` was not written, after the account has been checked.
+    ``entries`` were not written, after the account has been checked.
     """
     root = owner.root
     if bindings(root, storage) != owner.evidence:
@@ -59,11 +59,11 @@ def ensure_bound(
             raise StateError(message)
         job = storage.checked(guard)
         if before.status is Status.MANAGED:
-            return existing_state(guard, proof, entry)
+            return existing_state(guard, proof, entries)
         stage = reserve(job, Destination(None, None, None))
         with guarded_installation(guard, owner, stage=stage) as grant:
-            created = initialize(grant.path, grant, proof, entry)
-        return commit_stage(job, stage, initial(created, proof, entry))
+            created = initialize(grant.path, grant, proof, entries)
+        return commit_stage(job, stage, initial(created, proof, entries))
 
 
 def _settle(

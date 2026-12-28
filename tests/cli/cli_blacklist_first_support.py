@@ -42,9 +42,9 @@ def command_on(machine: Callable[[], ResourceHost]) -> click.Command:
     return blacklist_command(lambda: Host({}, lambda: NOW, machine().session))
 
 
-def add(operator: Desk, *args: str) -> Result:
-    """Add Vast machine 7."""
-    return operator.invoke(command_on, "add", "--provider", "vast", *args, "7")
+def add(operator: Desk, *args: str, numbers: str = "7") -> Result:
+    """Add Vast machine 7, or the machines named."""
+    return operator.invoke(command_on, "add", "--provider", "vast", *args, numbers)
 
 
 def refused_add(operator: Desk) -> str:

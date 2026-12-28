@@ -21,6 +21,13 @@ class AddedBy(StrEnum):
     PROGRAM = "program"
 
 
+def require_provider_name(provider: str) -> None:
+    """Require a provider name, which cannot be empty or contain a colon."""
+    if ":" in nonempty_text(provider, "provider"):
+        message = "Provider name cannot contain a colon"
+        raise ValueError(message)
+
+
 @dataclass(frozen=True, slots=True)
 class Machine:
     """One provider's machine number; the same number elsewhere is another one."""
@@ -30,9 +37,7 @@ class Machine:
 
     def __post_init__(self) -> None:
         """Require a provider name and a positive number SQLite can hold."""
-        if ":" in nonempty_text(self.provider, "provider"):
-            message = "Provider name cannot contain a colon"
-            raise ValueError(message)
+        require_provider_name(self.provider)
         checked_integer(self.machine_id, minimum=1)
 
 
