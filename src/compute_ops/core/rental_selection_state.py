@@ -5,6 +5,7 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from compute_ops.core.blacklist_refusal import require_unlisted
 from compute_ops.core.rental_ownership_notes import ownership_warnings
 from compute_ops.core.rental_selection_key import require_bound
 from compute_ops.core.rental_selection_types import Refusal, refuse
@@ -79,10 +80,11 @@ def settle(
     prepared: PreparedRental,
     confirmed: Confirmed | None,
 ) -> PreparedRental:
-    """Recheck local state against the original bounds; add reuse verdicts."""
+    """Recheck local state and the blacklist; add reuse verdicts."""
     with installation(access.root) as tree, snapshot(tree) as db:
         now = stamp(db)
         normal(db)
+        require_unlisted(db, prepared.offer, access.tool.command_name)
         if now != before:
             refuse(Refusal.STATE, "local state changed during selection; start again")
         require_bound(db, prepared.proof)

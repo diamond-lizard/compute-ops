@@ -23,6 +23,7 @@ class SearchValues(TypedDict):
     filters: tuple[str, ...]
     volume_offers: bool
     as_json: bool
+    show_blacklisted: bool
     config_file: Path | None
 
 

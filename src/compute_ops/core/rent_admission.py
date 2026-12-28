@@ -5,6 +5,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.blacklist_refusal import require_unlisted_now
 from compute_ops.core.contradiction_text import pending_refusals
 from compute_ops.core.rent_refusals import listing_refusal, review, stale
 from compute_ops.core.rent_returned import check_returned
@@ -45,13 +46,14 @@ def admit(  # noqa: PLR0913
     *,
     acknowledged: ExposureScope | None,
 ) -> Admitted | RentResult:
-    """Recheck terms, account, key, volume, listing and charges under the writer.
+    """Recheck terms, account, key, volume, blacklist, listing and charges.
 
-    Nothing is resumed, recovered or spent. The local stamp, the exact accepted
-    terms and the full assessment must equal what was shown; a vanished target,
-    a settled absence, a new exposure, a moved rate, or a returned instance or
-    one without a record which was not shown, in a fresh listing, all refuse.
-    Never-shown instances and contradicting records refuse before all of that.
+    The caller holds the writer. Nothing is resumed, recovered or spent. The
+    local stamp, the exact accepted terms and the full assessment must equal what
+    was shown; a vanished target, a settled absence, a new exposure, a moved
+    rate, or a returned instance or one without a record which was not shown, in
+    a fresh listing, all refuse. Never-shown instances and contradicting records
+    refuse before all of that.
     """
     owner.require_root(access.root)
     stops = unseen_stops((), pending_unseen(owner.root), access.tool)
@@ -60,6 +62,8 @@ def admit(  # noqa: PLR0913
         return RentResult(Status.BLOCKED, "\n".join(stops))
     original = seen.prepared
     if local_evidence(owner.root).observed != original.observed:
+        # An addition to the blacklist moves the stamp too: name it, not the stamp.
+        require_unlisted_now(owner.root, original.offer, access.tool.command_name)
         return stale("local state changed since the preview")
     try:
         locked = select_rental(

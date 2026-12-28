@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.cli.search_identity import offer_identity
 from compute_ops.cli.search_listing import Listing
+from compute_ops.core.quote_machine import quote_machine
 from compute_ops.core.reports.report_json_terms import rate_object
 from compute_ops.core.reports.report_markdown_costs import rate_text
 
@@ -55,4 +56,5 @@ def quote_listing(request: Mapping[str, object], quotes: Sequence[Quote]) -> Lis
         _HEADS,
         tuple(map(_cells, quotes)),
         tuple(quote.extras for quote in quotes),
+        tuple(map(quote_machine, quotes)),
     )

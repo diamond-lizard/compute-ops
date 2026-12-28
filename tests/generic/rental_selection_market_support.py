@@ -9,8 +9,8 @@ from rental_selection_support import EXISTING, PROVIDER, key, mounted, offer, vo
 from rental_selection_terms_support import ASK, FakeVolumes, refusal
 from state_support import ACCOUNT
 
+from compute_ops.core.rental_selection_basis import Basis
 from compute_ops.core.rental_selection_ports import SelectionPorts
-from compute_ops.core.rental_selection_types import Basis
 from compute_ops.core.rental_selection_volume import volume_choice
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure

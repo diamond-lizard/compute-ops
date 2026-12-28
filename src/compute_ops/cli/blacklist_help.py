@@ -4,8 +4,8 @@
 
 GROUP_HELP = """Keep a list of machines to avoid.
 
-search and rent-instance do not use the list yet: a listed machine is still
-offered and can be rented.
+rent-instance refuses a listed machine. search leaves its offers out and says
+how many; search --show-blacklisted lists them with their reasons.
 
 Only state_dir is read from the configuration, no credential is read and no
 provider is contacted, with one exception: where there are no records yet, add
@@ -35,7 +35,7 @@ already listed. There is no way to agree in advance. For this it reads the
 provider settings and the API key from pass, and asks Vast which account the key
 belongs to.
 
-search and rent-instance do not use the list yet.
+search then hides these machines, and rent-instance refuses them.
 
 \b
 Exit codes: 0 added or already listed, 1 declined, no terminal to ask at,

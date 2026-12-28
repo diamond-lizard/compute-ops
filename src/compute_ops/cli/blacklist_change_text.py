@@ -4,7 +4,7 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.cli.restore_preview_text import moment
+from compute_ops.core.clock import moment
 from compute_ops.core.reports.report_text import line_safe
 
 if TYPE_CHECKING:

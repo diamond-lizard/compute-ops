@@ -35,7 +35,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | Command | Arguments and flags | Success means | Exit codes |
 | --- | --- | --- | --- |
 | `init-config` | `--config-file` | A new private configuration file exists; its path is printed | 0, 1, 2 |
-| `search` | `--provider` (required), `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--gpu-model`, `--volume`, `--volume-offers`, `--new-volume-gb`, `--filter`, `--json` | Offers were listed, or none matched. Nothing is rented or reserved | 0, 1, 2 |
+| `search` | `--provider` (required), `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--gpu-model`, `--volume`, `--volume-offers`, `--new-volume-gb`, `--filter`, `--json`, `--show-blacklisted` | Offers were listed, or none matched. Nothing is rented or reserved | 0, 1, 2 |
 | `setup-check` | none | Every check passed | 0, 1, 2 |
 | `status` | `--all`, `--charges`, `--json` | The report is complete, even if it lists issues | 0, 1, 2, 3 |
 | `reconcile` | `--json` | No differences were found | 0, 1, 2, 3, 4 |
@@ -48,7 +48,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT`; `--force` with `--instance` only | A local record was discarded; nothing was destroyed (volume records are refused) | 0, 1, 2 |
 | `adopt` | exactly one of `--instance ID`, `--volume ID` | An existing tool-labelled resource was recorded (volumes are refused) | 0, 1, 2 |
 | `record-host-key` | `ID` | An independently verified SSH host key was pinned | 0, 1, 2 |
-| `blacklist` | `add --provider vast MACHINE_IDS [--reason TEXT]`, `remove --provider vast MACHINE_IDS`, `list [--machine-id MACHINE_IDS] [--text TEXT] [--json]`; `MACHINE_IDS` is a number, a comma-separated list, inclusive ranges, or both, such as `123,456-789,10,2` | The local [machine blacklist](state-and-recovery.md#machine-blacklist) was changed or listed; `search` and `rent-instance` do not use it yet | 0, 1, 2 |
+| `blacklist` | `add --provider vast MACHINE_IDS [--reason TEXT]`, `remove --provider vast MACHINE_IDS`, `list [--machine-id MACHINE_IDS] [--text TEXT] [--json]`; `MACHINE_IDS` is a number, a comma-separated list, inclusive ranges, or both, such as `123,456-789,10,2` | The local [machine blacklist](state-and-recovery.md#machine-blacklist) was changed or listed; `search` hides and `rent-instance` refuses the machines on it | 0, 1, 2 |
 
 `ID` and `QUOTE` have the form `vast:<number>`. `ATTEMPT` is 32 hexadecimal characters.
 
@@ -196,7 +196,11 @@ The filter is `vast.verified`; the status of each offer is shown as `vast.verifi
 - `verified`, `deverified` or `unverified`, as Vast reports it. Vast shows a [temporarily deverified host](https://docs.vast.ai/host/verification-stages) as unverified.
 - `unknown`: the offer reported none of those three. Do not treat it as verified.
 
-After a search with `vast.verified=true` or `false`, a warning on standard error counts the returned offers that are not shown to match: `true` expects `verified`, `false` expects `unverified` or `deverified`. Those offers stay in the results. After you accept a rental, the offer is read again before the create; if its status has changed, the rental is refused. A change after that last read is not noticed.
+`search` leaves out offers on [blacklisted machines](state-and-recovery.md#machine-blacklist), and its last line says how many. `--show-blacklisted` hides nothing and adds a `Blacklisted` column with each entry's reason. The list is read from `state_dir`, and a search does not require one; with no records there yet the list is empty. If the list cannot be read, for example because `state_dir` is not set or the state is damaged or from an older release, every offer is shown, a warning on standard error says why, and the exit code stays 0. `--show-blacklisted` then adds no `Blacklisted` column, because no reason is known. With `--json`, `blacklist` holds `applied` (false when the list could not be read; true with no records), `problem` (that reason, or null) and `hidden` (a count), and each offer has `blacklist_reason` (text or null). Search returns at most 100 offers, and that limit applies before any is hidden, so fewer can be shown.
+
+`rent-instance` refuses a listed machine even where a search showed it. It refuses before it asks for your consent and checks again up to the create request. The message names the machine, the date and reason of the entry, and the `blacklist remove` command which removes it. It also refuses every rental while any entry cannot be read, and refuses an offer which names no machine while the list has entries for the provider. `--yes` changes none of this.
+
+After a search with `vast.verified=true` or `false`, a warning on standard error counts the offers in the results that are not shown to match: `true` expects `verified`, `false` expects `unverified` or `deverified`. Those offers stay in the results. Offers hidden because their machine is blacklisted are neither counted nor shown. After you accept a rental, the offer is read again before the create; if its status has changed, the rental is refused. A change after that last read is not noticed.
 
 ## Safe troubleshooting
 

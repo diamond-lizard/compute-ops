@@ -60,14 +60,14 @@ def build_report(
 def search_instances(
     session: VastSession, query: search.InstanceQuery
 ) -> Sequence[Quote]:
-    """Return instance quotes that meet the requirement."""
+    """Return instance quotes that meet the requirement, blacklisted ones too."""
     return search.search_instances(VastMarketplace(session.client), query)
 
 
 def search_with_volume(
     session: VastSession, query: search.InstanceQuery, volume: ResourceId
 ) -> Sequence[Quote]:
-    """Return instance quotes able to attach the existing volume."""
+    """Return quotes able to attach the existing volume, blacklisted ones too."""
     return search.search_with_volume(VastMarketplace(session.client), query, volume)
 
 
@@ -78,6 +78,6 @@ def search_capacity(
     *,
     limit: int = 100,
 ) -> Sequence[VolumeQuote]:
-    """Return quotes for a new volume of the given size."""
+    """Return quotes for a new volume of the given size, blacklisted ones too."""
     market = VastMarketplace(session.client)
     return search.search_capacity(market, size_gb, raw_filters, limit=limit)
