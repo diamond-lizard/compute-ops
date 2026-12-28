@@ -17,8 +17,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 OLDER = (
-    "Older state schema 2; this release supports 3 and cannot upgrade it, "
-    "use the release that wrote it"
+    "Older state schema 2; this release supports 4 and cannot upgrade it. Check on "
+    "the provider's website that nothing recorded in this state still exists or "
+    "bills, then use a new state directory, or keep using the release that wrote "
+    "this one"
 )
 RECOVERY = (
     "restoration recovery is active; `compute-ops restore-state --resume` reassesses it"

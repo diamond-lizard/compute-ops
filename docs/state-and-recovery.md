@@ -4,7 +4,7 @@ See the [README](../README.md), [setup](setup.md) and [commands](commands.md). R
 
 ## The state directory
 
-`state_dir` in the configuration names it. It holds the local database of records and the pinned SSH host keys, and by default the backups.
+`state_dir` in the configuration names it. It holds the local database of records and the pinned SSH host keys, and by default the backups. The database also has a machine blacklist, which no command reads or changes yet.
 
 It must be on persistent local storage, available at the same path after every restart. The program does not check this. Providing it, including the source of any bind mount, is up to you.
 
@@ -50,7 +50,7 @@ A backup kept in the state directory is lost together with it, so also keep a co
 
 | Backed up | Not backed up |
 | --- | --- |
-| The state database | The configuration file |
+| The state database, including the machine blacklist | The configuration file |
 | SSH host key pin files | SSH keys |
 | | API keys and other credentials |
 
@@ -72,7 +72,11 @@ The tool does not encrypt backups. Protect them like the state itself.
 
 `compute-ops migrate-state` upgrades local state to a newer schema after a verified backup. It reads only `state_dir` and contacts no provider. This release has no upgrade to apply. With no state, or with current state, it reports that and changes nothing.
 
-State with an older schema is refused and left unchanged; use the release that wrote it. Other commands that use the state, `status`, `reconcile` and `backup-state` included, refuse it too. State with a newer schema is also refused unchanged; use a newer release.
+This release does not upgrade older state. State with an older schema is refused and left unchanged. Other commands that use the state, `status`, `reconcile` and `backup-state` included, refuse it too. The program never deletes a state directory.
+
+Either keep using the release that wrote the state, or start again with a new state directory. Before you start again, run `status` with the release that wrote the state, then check on the provider's website that nothing recorded in the old state still exists or bills: new records will not show it.
+
+State with a newer schema is also refused unchanged; use a newer release.
 
 ## A failed rental
 
@@ -207,7 +211,7 @@ Before you `forget` anything, and above all before `forget --instance --force`:
 
 `restore-state` takes exactly one of `--from PATH` or `--resume`, once. It reads only `state_dir` and provider access from the configuration, and changes nothing at a provider.
 
-`--from` installs a backup after you confirm at a terminal. It replaces only the active state; backups and other entries are kept. It does not undo anything done at the provider. Further questions can follow: about state that could not be read, a change of account, or discarding an incomplete recovery.
+`--from` installs a backup after you confirm at a terminal. It replaces only the active state; backups and other entries are kept. The machine blacklist is part of the active state and becomes the backup's: entries added since the backup are gone, and entries removed since then come back. It does not undo anything done at the provider. Further questions can follow: about state that could not be read, a change of account, or discarding an incomplete recovery.
 
 **The backup's account is not checked before installation when there is no existing state, or when the current state is lost or its account cannot be read.** Verify independently that it is the backup you intend and that it belongs to the intended account. Recovery stays pending afterwards and compares the backup's account with your API key.
 

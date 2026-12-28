@@ -28,9 +28,14 @@ Exit codes: 0 success, 1 refused or failed, 2 invalid usage.
 _MIGRATE_HELP = """Upgrade the local state schema after a verified backup.
 
 This release has no upgrade to apply. Missing or current state is reported and
-left as it is. State with an older or newer schema is refused unchanged: use the
-release that wrote it, or a newer one. Only state_dir is read from the
-configuration. No provider is contacted.
+left as it is. State with an older or newer schema is refused unchanged.
+
+This release cannot upgrade older state. Keep using the release that wrote it,
+or first check on the provider's website that nothing recorded there still
+exists or bills, and then use a new state directory. For newer state, use a
+newer release.
+
+Only state_dir is read from the configuration. No provider is contacted.
 
 \b
 Exit codes: 0 success or nothing to do, 1 refused, declined or failed,

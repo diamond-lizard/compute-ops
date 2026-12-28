@@ -16,7 +16,7 @@ prerequisites depend on what you do:
 | `setup-check` | The API key in `pass`, and an SSH key pair |
 | `status`, `reconcile` | Existing readable state and the API key in `pass`; `ssh-keygen` to examine saved host keys. `status` also needs `ssh_private_key_path` set |
 | `backup-state` | Existing state; `ssh-keygen` if host keys are saved |
-| `migrate-state` | Nothing more; this release has no upgrade to apply |
+| `migrate-state` | Nothing more; this release has no upgrade to apply, also not for [older state](state-and-recovery.md#migration) |
 | `destroy-instance`, `destroy-volume` | Existing state and the API key, and a terminal unless advance consent applies |
 | `forget` | Existing state, the API key and a terminal |
 | `adopt` | The API key and a terminal; it creates missing state after a question |

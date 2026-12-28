@@ -55,7 +55,8 @@ def test_older_format_points_at_a_compatible_release(
     [
         ("schema_version", 1),
         ("schema_version", 2),
-        ("schema_version", 4),
+        ("schema_version", 3),
+        ("schema_version", 5),
         ("application_id", 7),
     ],
 )

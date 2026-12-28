@@ -8,8 +8,10 @@ import pytest
 from cli_local_maintenance_support import Operator, unasked
 from installation_support import install
 from migration_source_support import upgrade
+from older_state_support import mark_older
 
 from compute_ops.core.confirmation import Confirmation
+from compute_ops.core.state.installation_files import DATABASE
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -43,4 +45,17 @@ def test_no_advance_consent_and_no_unsupported_upgrade(operator: Operator) -> No
     code, out, err = operator.migrate(confirmation)
     assert (code, out) == (1, "")
     assert "No supported migration" in err
+    assert not (operator.state / "backups").exists()
+
+
+def test_older_state_is_refused_with_what_to_check_first(operator: Operator) -> None:
+    install(operator.state)
+    mark_older(operator.state / "active" / DATABASE, 3)
+    refusal = (
+        "Error: No supported migration from state schema 3; this release cannot "
+        "upgrade it. Check on the provider's website that nothing recorded in this "
+        "state still exists or bills, then use a new state directory, or keep using "
+        "the release that wrote this one\n"
+    )
+    assert operator.migrate(Confirmation(ask=unasked)) == (1, "", refusal)
     assert not (operator.state / "backups").exists()
