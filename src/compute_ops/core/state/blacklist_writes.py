@@ -23,7 +23,23 @@ class Addition:
     added: bool
 
 
-def _bounded(entry: BlacklistEntry) -> BlacklistEntry:
+def columns(
+    entry: BlacklistEntry,
+) -> tuple[str, int, int, str, str, str | None, str | None]:
+    """Return the values of the stored row, in the order of the table."""
+    report = entry.report
+    return (
+        entry.machine.provider,
+        entry.machine.machine_id,
+        entry.added_at,
+        entry.added_by.value,
+        entry.reason,
+        None if report is None else report.instance_id,
+        None if report is None else report.provider_message,
+    )
+
+
+def bounded(entry: BlacklistEntry) -> BlacklistEntry:
     """Bound the reason and message to one printable line; mask only the message.
 
     The instance ID is kept as given.
@@ -35,6 +51,15 @@ def _bounded(entry: BlacklistEntry) -> BlacklistEntry:
     return replace(entry, reason=bounded_line(entry.reason), report=report)
 
 
+def insert_bounded(db: sqlite3.Connection, entry: BlacklistEntry) -> None:
+    """Store an entry as it is; its text must be bounded and the machine unlisted."""
+    db.execute(
+        "INSERT INTO blacklist (provider, machine_id, added_at, added_by, reason, "
+        "instance_id, provider_message) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        columns(entry),
+    )
+
+
 def add_to_blacklist(db: sqlite3.Connection, entry: BlacklistEntry) -> Addition:
     """List the machine; a machine already listed keeps its entry unchanged.
 
@@ -43,21 +68,8 @@ def add_to_blacklist(db: sqlite3.Connection, entry: BlacklistEntry) -> Addition:
     existing = listed(db, entry.machine)
     if existing is not None:
         return Addition(existing, added=False)
-    stored = _bounded(entry)
-    report = stored.report
-    db.execute(
-        "INSERT INTO blacklist (provider, machine_id, added_at, added_by, reason, "
-        "instance_id, provider_message) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (
-            stored.machine.provider,
-            stored.machine.machine_id,
-            stored.added_at,
-            stored.added_by.value,
-            stored.reason,
-            None if report is None else report.instance_id,
-            None if report is None else report.provider_message,
-        ),
-    )
+    stored = bounded(entry)
+    insert_bounded(db, stored)
     return Addition(stored, added=True)
 
 

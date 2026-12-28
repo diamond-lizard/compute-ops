@@ -35,7 +35,9 @@ def test_without_records_nothing_is_created(tmp_path: Path, *, present: bool) ->
         operator.state.mkdir(mode=0o700)
     refusal = f"Error: There are no records at {operator.state} yet; "
     refused = (1, "", f"{refusal}nothing was changed\n")
-    assert outcome(operator.add("7")) == refused
+    # add asks about new records, for which this config lacks the provider.
+    broken = (1, "", "Error: providers: replace CHANGE_ME\n")
+    assert outcome(operator.add("7")) == broken
     assert outcome(operator.remove("7")) == refused
     said = f"There are no records at {operator.state} yet, so none is listed.\n"
     assert outcome(operator.run("list", "--text", "a")) == (0, said, "")

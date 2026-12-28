@@ -17,8 +17,10 @@ the source of any bind mount, so both are up to you.
 This program found that the state directory is on this storage"""
 EFFECTS = """\
 If you answer yes, this program will:
-- create new, empty, private records in the state directory, tied to Vast
-  account ID 0001:owner
+- create a new database for its records in the state directory, tied to
+  Vast account ID 0001:owner; it will not include anything from an earlier
+  database
+- create the state directory first, if it does not exist
 - sync to disk any unwritten changes in the state directory and in each
   directory above it, up to and including the storage named above, to help
   the new records survive a crash

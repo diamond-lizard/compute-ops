@@ -16,10 +16,11 @@ if TYPE_CHECKING:
     from multiprocessing.connection import Connection
     from pathlib import Path
 
+    from compute_ops.core.state.blacklist_types import BlacklistEntry
     from compute_ops.core.state.transactions import Stamp
 
 
-def kill_writer(root: Path, phase: str, prior: Stamp | None) -> None:
+def kill_writer(root: Path, phase: str, prior: Stamp | BlacklistEntry | None) -> None:
     """Verify writer exclusion before terminating the paused publisher."""
     kill_child(run, root, phase, prior)
 

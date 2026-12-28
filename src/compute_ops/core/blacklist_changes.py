@@ -52,6 +52,16 @@ def _changing(root: Path) -> Iterator[sqlite3.Connection]:
             yield db
 
 
+def checked_reason(reason: str | None) -> str:
+    """Return the reason to record; a blank one raises ``ValueError``."""
+    if reason is None:
+        return NO_REASON
+    if not reason.strip():
+        message = "A blacklist reason cannot be blank"
+        raise ValueError(message)
+    return reason
+
+
 def blacklist_machine(
     root: Path,
     machine: Machine,
@@ -66,15 +76,9 @@ def blacklist_machine(
     holds the reason as stored: one printable line, possibly shortened. A
     database failure during the write raises ``sqlite3.Error``; it is rolled back.
     """
-    if reason is not None and not reason.strip():
-        message = "A blacklist reason cannot be blank"
-        raise ValueError(message)
+    said = checked_reason(reason)
     with _changing(root) as db:
-        entry = BlacklistEntry(
-            machine=machine,
-            added_at=clock(),
-            reason=NO_REASON if reason is None else reason,
-        )
+        entry = BlacklistEntry(machine=machine, added_at=clock(), reason=said)
         return add_to_blacklist(db, entry)
 
 

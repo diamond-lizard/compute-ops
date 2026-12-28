@@ -13,12 +13,16 @@ questions in ``compute_ops.api_interaction``.
 list of machines in an existing state area, without a session or a provider.
 They never create one: the two that change raise
 ``compute_ops.types.NoRecordsError``, and reading says that there are no
-records. Neither searching nor renting uses the list yet.
+records. ``blacklist_on_new_state`` adds a machine with a session and durable
+storage instead, and creates the area where there is none. Like
+``bind_state``, it asks nothing: the consent is yours. Neither searching nor
+renting uses the list yet.
 
 The fields of ``Finding`` and ``BackupResult.manifest`` are diagnostic detail
 that may change in any 0.x release.
 """
 
+from compute_ops.api_blacklist import blacklist_on_new_state
 from compute_ops.api_maintenance import (
     MigrationConfirm,
     migrate_state,
@@ -81,6 +85,7 @@ __all__ = [
     "backup_state",
     "bind_state",
     "blacklist_machine",
+    "blacklist_on_new_state",
     "migrate_state",
     "read_blacklist",
     "restore_state",

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from compute_ops.core.state.bindings import bind, require_proof
+from compute_ops.core.state.blacklist_writes import insert_bounded
 from compute_ops.core.state.connections import Writer, connection
 from compute_ops.core.state.installation import Installation
 from compute_ops.core.state.recovery import require_normal
@@ -24,6 +25,7 @@ from compute_ops.core.state.transactions import (
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from compute_ops.core.state.blacklist_types import BlacklistEntry
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 type SnapshotReader = Callable[
@@ -35,8 +37,9 @@ def initialize(
     path: Path,
     owner: Writer,
     proof: VerifiedAccount | None,
+    entry: BlacklistEntry | None = None,
 ) -> Stamp:
-    """Create a disposable staged installation, never replace or publish state."""
+    """Create a staged installation listing the bounded ``entry``; publish nothing."""
     account = require_proof(proof)
     installation_id = uuid4().hex
     with connection(path, owner, create=True) as db, atomic(db, write=True):
@@ -48,6 +51,8 @@ def initialize(
             "VALUES (1, ?, 1, ?)",
             (installation_id, account.provider),
         )
+        if entry is not None:
+            insert_bounded(db, entry)
         verify_schema(db)
         verify_integrity(db)
         return stamp(db)

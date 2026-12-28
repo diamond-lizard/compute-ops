@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 import click
 
+from compute_ops.cli.action_session import live_action_host
 from compute_ops.cli.damaged_record_text import database_failure
 from compute_ops.cli.marketplace_errors import refusals
 from compute_ops.config.local_inputs import local_state_dir
@@ -24,18 +25,25 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
     from pathlib import Path
 
+    from compute_ops.cli.action_session import ActionHost
+    from compute_ops.config.effective_values import Inputs
+
 
 @dataclass(frozen=True, slots=True)
 class Host:
-    """The environment and clock the commands borrow from the machine."""
+    """What the commands borrow from the machine.
+
+    ``actions`` is used only by an ``add`` which finds no records.
+    """
 
     env: Mapping[str, str]
     clock: Callable[[], int]
+    actions: ActionHost
 
 
 def live_host() -> Host:
-    """Use this process's environment and the wall clock."""
-    return Host(os.environ, utc_microseconds)
+    """Use this process and what a rental borrows; perform no I/O yet."""
+    return Host(os.environ, utc_microseconds, live_action_host())
 
 
 @contextmanager
@@ -52,8 +60,16 @@ def reported() -> Iterator[None]:
 
 def state_root(host: Host, config_file: Path | None) -> Path:
     """Read only state_dir and return where it really leads."""
-    path = config_path(host.env, selected=config_file)
-    configured = local_state_dir(load_inputs(path, {}))
+    return leads_to(local_state_dir(selected_inputs(host, config_file)))
+
+
+def selected_inputs(host: Host, config_file: Path | None) -> Inputs:
+    """Read the selected settings file once; validate nothing yet."""
+    return load_inputs(config_path(host.env, selected=config_file), {})
+
+
+def leads_to(configured: Path) -> Path:
+    """Return where the configured state directory really leads."""
     try:
         return real_root(configured)
     except ValueError:

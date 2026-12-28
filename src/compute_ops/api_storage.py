@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.api_types import VastSession
+    from compute_ops.core.state.blacklist_types import BlacklistEntry
 
 _DIRECTORY = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY
 
@@ -66,12 +67,24 @@ def bind_state(session: VastSession, durable: DurableStorage) -> None:
     or foreign state is refused, and nothing is migrated. The ancestor must be
     above where the state root really leads.
     """
-    state = session.state
-    root = real_root(state.root)
+    publish_state(session, real_root(session.state.root), durable, None)
+
+
+def publish_state(
+    session: VastSession,
+    root: Path,
+    durable: DurableStorage,
+    entry: BlacklistEntry | None,
+) -> None:
+    """Publish state at ``root`` where none is, with ``entry`` on its blacklist.
+
+    Otherwise do what ``bind_state`` says of existing state; with an ``entry``,
+    then raise ``StatePresentError``, for it was not written.
+    """
     if durable.ancestor not in root.parents:
         message = "The durable directory must be above the state area"
         raise StateError(message)
     storage = qualified_storage(durable)
     require_anchored(root, storage)
     with writer(root, create=True, inputs=storage) as owner:
-        ensure_bound(owner, storage, state.verify)
+        ensure_bound(owner, storage, session.state.verify, entry)

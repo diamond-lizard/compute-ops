@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
 # Imported by compute_ops.cli.blacklist once arguments have been parsed.
-"""Run the blacklist commands through the library's three functions."""
+"""Run the blacklist commands through the library's functions."""
 
 from typing import TYPE_CHECKING
 
 import click
 
-from compute_ops.cli.blacklist_host import live_host, reported, state_root
+from compute_ops.cli.blacklist_first_use import add_to_new_state
+from compute_ops.cli.blacklist_host import (
+    leads_to,
+    live_host,
+    reported,
+    selected_inputs,
+    state_root,
+)
 from compute_ops.cli.blacklist_text import as_document, as_table, entry_lines, named
+from compute_ops.config.local_inputs import local_state_dir
 from compute_ops.config.read_access import require_read_provider
 from compute_ops.maintenance import (
     Machine,
@@ -15,6 +23,7 @@ from compute_ops.maintenance import (
     read_blacklist,
     unblacklist_machine,
 )
+from compute_ops.types import NoRecordsError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -33,8 +42,15 @@ def run_add(
     with reported():
         require_read_provider(asked[0])
         host = (make_host or live_host)()
-        root = state_root(host, config_file)
-        done = blacklist_machine(root, Machine(*asked), host.clock, reason)
+        inputs = selected_inputs(host, config_file)
+        configured = local_state_dir(inputs)
+        root = leads_to(configured)
+        machine = Machine(*asked)
+        try:
+            done = blacklist_machine(root, machine, host.clock, reason)
+        except NoRecordsError:
+            place, wanted = (configured, root), (machine, reason)
+            done = add_to_new_state(host.actions, inputs, place, wanted, host.clock)
     click.echo(entry_lines(done))
 
 

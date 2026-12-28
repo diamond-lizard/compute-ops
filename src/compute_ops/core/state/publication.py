@@ -4,19 +4,19 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.state.bindings import require_proof, verify_account
+from compute_ops.core.state.bindings import require_proof
 from compute_ops.core.state.database import initialize, snapshot
 from compute_ops.core.state.filesystem_probe import sync_qualified_root
 from compute_ops.core.state.installation import guarded_installation
 from compute_ops.core.state.installation_guard import Guard, installation_guard
 from compute_ops.core.state.layout import Status
 from compute_ops.core.state.publication_context import Destination, Storage
+from compute_ops.core.state.publication_existing import existing_state
+from compute_ops.core.state.publication_initial import initial
 from compute_ops.core.state.publication_receipt import Switch
 from compute_ops.core.state.publication_restart import reconcile
-from compute_ops.core.state.publication_seal import initial
 from compute_ops.core.state.publication_stage import reserve
 from compute_ops.core.state.publication_switch import commit_stage, confirming
-from compute_ops.core.state.recovery import require_normal
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.state_root import bindings
 from compute_ops.core.state.transactions import Stamp, stamp
@@ -24,23 +24,22 @@ from compute_ops.core.state.tree_access import classify
 
 if TYPE_CHECKING:
     from compute_ops.core.state.bindings import VerifyOwner
+    from compute_ops.core.state.blacklist_types import BlacklistEntry
     from compute_ops.core.state.locks import WriterLock
-    from compute_ops.providers.base.verified_account import VerifiedAccount
-
-
-def _existing(guard: Guard, proof: VerifiedAccount) -> Stamp:
-    with guarded_installation(guard) as active, snapshot(active) as db:
-        verify_account(db, proof)
-        require_normal(db)
-        return stamp(db)
 
 
 def ensure_bound(
     owner: WriterLock,
     storage: Storage,
     verify: VerifyOwner,
+    entry: BlacklistEntry | None = None,
 ) -> Stamp:
-    """Prepare only a genuinely absent installation under continuous ownership."""
+    """Prepare only a genuinely absent installation under continuous ownership.
+
+    A new installation is published with ``entry``, already bounded, on its
+    blacklist. Where state is already there, ``StatePresentError`` says that
+    an ``entry`` was not written, after the account has been checked.
+    """
     root = owner.root
     if bindings(root, storage) != owner.evidence:
         message = "Protected inputs must match creating writer admission"
@@ -60,11 +59,11 @@ def ensure_bound(
             raise StateError(message)
         job = storage.checked(guard)
         if before.status is Status.MANAGED:
-            return _existing(guard, proof)
+            return existing_state(guard, proof, entry)
         stage = reserve(job, Destination(None, None, None))
         with guarded_installation(guard, owner, stage=stage) as grant:
-            created = initialize(grant.path, grant, proof)
-        return commit_stage(job, stage, initial(created, proof))
+            created = initialize(grant.path, grant, proof, entry)
+        return commit_stage(job, stage, initial(created, proof, entry))
 
 
 def _settle(

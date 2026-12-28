@@ -8,7 +8,7 @@ See the [README](../README.md), [setup](setup.md) and [commands](commands.md). R
 
 It must be on persistent local storage, available at the same path after every restart. The program does not check this. Providing it, including the source of any bind mount, is up to you.
 
-From the command line, new state is created by `adopt` or `rent-instance`, each only after a question at a terminal, or restored from a backup. With no state, `status` and `reconcile` exit 1 and print no report.
+From the command line, new state is created by `adopt`, `rent-instance` or `blacklist add`, each only after a question at a terminal, or restored from a backup. With no state, `status` and `reconcile` exit 1 and print no report.
 
 ### Symbolic links
 
@@ -20,7 +20,7 @@ The program does not remember the real location between runs. If a link later le
 
 ## The question before new records
 
-When `adopt` or `rent-instance` finds no records, it shows the real state directory and, if a link is involved, the configured path that leads to it. It then says what a yes will do: create new, empty, private records tied to the Vast account, and sync to disk any unwritten changes in the state directory and in each directory above it, up to the storage it names. Nothing is copied, your other files are left alone, and nothing changes at Vast.
+When `adopt`, `rent-instance` or `blacklist add` finds no records, it shows the real state directory and, if a link is involved, the configured path that leads to it. It then says what a yes will do: create a new database for the records, tied to the Vast account and without anything from an earlier database; create the state directory first, if it does not exist; and sync to disk any unwritten changes in the state directory and in each directory above it, up to the storage it names. Nothing is copied, your other files are left alone, and nothing changes at Vast. For `blacklist add`, the new database holds the machine on the blacklist and nothing else of yours.
 
 **If you have rented or adopted anything with this program before, answering yes is usually wrong.** Your earlier records are then missing or somewhere else, those instances and volumes may still be billing, and new records would not show them. Answer no, then check `state_dir`, where a link leads and that the disk is mounted. Answer yes only if you mean to start again without the earlier records and have checked on Vast's website what still exists.
 
@@ -68,7 +68,8 @@ compute-ops blacklist list --text disk
 compute-ops blacklist remove --provider vast 12345
 ```
 
-- These commands read only `state_dir` from the configuration, use no API key and contact no provider. None creates records. With no records, `list` says so and exits 0; `add` and `remove` exit 1.
+- These commands read only `state_dir` from the configuration, use no API key and contact no provider, except where `add` finds no records. With no records, `list` says so and exits 0, `remove` exits 1, and neither creates any.
+- With no records, `add` asks at a terminal whether to create them, with the same question a first rental asks. For this it also reads the provider settings and your API key and checks which account the key belongs to. A yes creates the records with the machine listed. There is no way to agree in advance. If you decline, if there is no terminal, or if the account cannot be checked, it exits 1 and creates no records. If another command creates records while the question waits, the machine is added to them, provided they belong to the same account.
 - `add` makes an entry of yours, with the current time. Without `--reason` it says that no reason was given. The reason is stored as one line, with unprintable characters shown as escapes, and is cut after 200 characters. A machine which is already listed keeps its entry, which `add` shows.
 - `remove` takes off any entry, also one the program added. It exits 1 if the machine is not listed.
 - `list` shows every entry with its date in UTC, who added it, the reason and, for an entry the program added, the instance and the provider's message. `--machine-id` matches one number exactly. `--text` is plain text, not a pattern, looked for without regard to case in the reason and the provider's message. With either, it says how many entries it left out. `--json` prints one object with `records` (false when there are no records), `entries` and `left_out`.
