@@ -13,6 +13,7 @@ from compute_ops.core.state.blacklist_writes import (
     add_to_blacklist,
     remove_from_blacklist,
 )
+from compute_ops.maintenance import MachineIds
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -36,22 +37,22 @@ def test_a_listed_machine_keeps_its_first_entry(tmp_path: Path) -> None:
     added(bound, first)
     before = revision(bound)
     with writing(bound) as db:
-        again = add_to_blacklist(db, by_program(7))
-    assert (again.added, again.entry) == (False, first)
+        again = add_to_blacklist(db, (by_program(7),))
+    assert (again.added, again.already_listed) == ((), (first,))
     assert revision(bound) == before
     with viewed(bound.root) as db:
         assert blacklist(db) == (first,)
 
 
-def test_removal_says_whether_the_machine_was_listed(tmp_path: Path) -> None:
+def test_removal_says_how_many_machines_were_listed(tmp_path: Path) -> None:
     bound = bind(tmp_path)
     entry, other = by_operator(), by_operator(7, "another")
     added(bound, entry, other)
     with writing(bound) as db:
-        assert remove_from_blacklist(db, entry.machine)
+        assert remove_from_blacklist(db, "vast", MachineIds.of(7)) == 1
     before = revision(bound)
     with writing(bound) as db:
-        assert not remove_from_blacklist(db, entry.machine)
+        assert remove_from_blacklist(db, "vast", MachineIds.of(7)) == 0
     assert revision(bound) == before
     with viewed(bound.root) as db:
         assert listed(db, entry.machine) is None

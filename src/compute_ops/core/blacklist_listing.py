@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.state.blacklist_types import BlacklistEntry
+    from compute_ops.core.state.machine_ids import MachineIds
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,8 +44,10 @@ def published_root(root: Path) -> Path | None:
     return None if status is Status.ABSENT else path
 
 
-def _fits(entry: BlacklistEntry, machine_id: int | None, text: str | None) -> bool:
-    if machine_id is not None and entry.machine.machine_id != machine_id:
+def _fits(
+    entry: BlacklistEntry, machine_ids: MachineIds | None, text: str | None
+) -> bool:
+    if machine_ids is not None and entry.machine.machine_id not in machine_ids:
         return False
     if text is None:
         return True
@@ -54,13 +57,14 @@ def _fits(entry: BlacklistEntry, machine_id: int | None, text: str | None) -> bo
 
 
 def read_blacklist(
-    root: Path, *, machine_id: int | None = None, text: str | None = None
+    root: Path, *, machine_ids: MachineIds | None = None, text: str | None = None
 ) -> BlacklistListing:
     """List the blacklist under state root ``root``, by provider and machine number.
 
-    ``machine_id`` matches exactly. ``text`` is plain text, looked for without
-    regard to case in the reason and the provider message. A damaged entry raises
-    ``StateError``, also one the filters would leave out.
+    ``machine_ids`` keeps the entries with one of these numbers. ``text`` is plain
+    text, looked for without regard to case in the reason and the provider
+    message. A damaged entry raises ``StateError``, also one the filters would
+    leave out.
     """
     path = published_root(root)
     if path is None:
@@ -71,5 +75,5 @@ def read_blacklist(
         except sqlite3.Error as error:
             message = "Cannot read state snapshot; check WAL access and integrity"
             raise StateError(message) from error
-    kept = tuple(entry for entry in entries if _fits(entry, machine_id, text))
+    kept = tuple(entry for entry in entries if _fits(entry, machine_ids, text))
     return BlacklistListing(kept, len(entries) - len(kept))

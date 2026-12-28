@@ -48,7 +48,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT`; `--force` with `--instance` only | A local record was discarded; nothing was destroyed (volume records are refused) | 0, 1, 2 |
 | `adopt` | exactly one of `--instance ID`, `--volume ID` | An existing tool-labelled resource was recorded (volumes are refused) | 0, 1, 2 |
 | `record-host-key` | `ID` | An independently verified SSH host key was pinned | 0, 1, 2 |
-| `blacklist` | `add --provider vast MACHINE_ID [--reason TEXT]`, `remove --provider vast MACHINE_ID`, `list [--machine-id N] [--text TEXT] [--json]` | The local [machine blacklist](state-and-recovery.md#machine-blacklist) was changed or listed; `search` and `rent-instance` do not use it yet | 0, 1, 2 |
+| `blacklist` | `add --provider vast MACHINE_IDS [--reason TEXT]`, `remove --provider vast MACHINE_IDS`, `list [--machine-id MACHINE_IDS] [--text TEXT] [--json]`; `MACHINE_IDS` is a number, a comma-separated list, inclusive ranges, or both, such as `123,456-789,10,2` | The local [machine blacklist](state-and-recovery.md#machine-blacklist) was changed or listed; `search` and `rent-instance` do not use it yet | 0, 1, 2 |
 
 `ID` and `QUOTE` have the form `vast:<number>`. `ATTEMPT` is 32 hexadecimal characters.
 
@@ -78,7 +78,7 @@ Results go to standard output. Errors, warnings and questions go to standard err
 A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines. Without a terminal the command line treats the question as unanswered. Some questions ask for something else, such as a fingerprint, or the word `retry` or `quit`; follow the prompt.
 
 - `init-config`, `search`, `setup-check`, `status`, `reconcile`, `backup-state`, `blacklist remove` and `blacklist list` ask nothing.
-- With no state yet, `adopt`, `rent-instance` and `blacklist add` first ask whether to create it and show where. The state stays even if the adoption or rental is then refused or declined. `blacklist add` creates it with the machine already listed, and asks nothing when there is state.
+- With no state yet, `adopt`, `rent-instance` and `blacklist add` first ask whether to create it and show where. The state stays even if the adoption or rental is then refused or declined. `blacklist add` creates it with the named machines already listed, and asks nothing when there is state.
 - `forget`, `adopt`, `record-host-key`, `migrate-state`, `restore-state` and the question about new state accept only a terminal answer. They have no `--yes`.
 - `destroy-instance` on an instance Vast has [never shown](state-and-recovery.md#seen-instances) sends the delete although it is not listed. If Vast acknowledges it and the complete list still does not have the instance, it counts as deleted. Otherwise, or if the API key is not shown to see every instance, it stays pending and the command exits 1. If an earlier delete of it was already acknowledged and the key is shown to see every instance, agreeing takes it as deleted and sends nothing.
 - `destroy-instance` and `destroy-volume` show what would be lost. `--yes` confirms in advance, except while a restoration recovery is pending.
@@ -184,8 +184,9 @@ compute-ops setup-check
 compute-ops status
 compute-ops reconcile --json
 compute-ops blacklist list
-compute-ops blacklist add --provider vast 12345 --reason "slow disk"
-compute-ops blacklist remove --provider vast 12345
+compute-ops blacklist add --provider vast 123,456-789,10,2 --reason "slow disk"
+compute-ops blacklist list --machine-id 456-500
+compute-ops blacklist remove --provider vast 456-500
 ```
 
 Search filters are `vast.machine_id=N` (both modes), `vast.verified=true|false`, `vast.min_reliability=0..1` and `vast.region=CODE` (instances only).

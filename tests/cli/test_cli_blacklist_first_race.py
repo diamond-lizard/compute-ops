@@ -12,9 +12,9 @@ from state_support import ACCOUNT
 from compute_ops.core.state.snapshots import local_evidence
 from compute_ops.maintenance import (
     DurableStorage,
-    Machine,
+    MachineIds,
     bind_state,
-    blacklist_on_new_state,
+    blacklist_machines_on_new_state,
     read_blacklist,
 )
 
@@ -41,7 +41,8 @@ def test_an_entry_made_meanwhile_is_kept(tmp_path: Path) -> None:
     def elsewhere() -> None:
         session = empty_account(operator.root, ACCOUNT)
         durable = DurableStorage(tmp_path)
-        blacklist_on_new_state(session, durable, Machine("vast", 7), "theirs")
+        theirs = MachineIds.of(7)
+        blacklist_machines_on_new_state(session, durable, "vast", theirs, "theirs")
 
     operator.during = elsewhere
     done = add(operator)

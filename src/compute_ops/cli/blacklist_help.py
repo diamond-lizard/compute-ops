@@ -17,14 +17,20 @@ remove and list never create records.
 Exit codes: 0 success, 1 refused or failed, 2 invalid usage.
 """
 
-ADD_HELP = """Put machine MACHINE_ID on the blacklist.
+ADD_HELP = """Put machines on the blacklist.
 
-A machine already listed keeps its entry, which is shown. Without --reason the
-entry says that none was given. The reason is stored as one printable line, cut
-after 200 characters. Refused while a restoration recovery is pending.
+MACHINE_IDS is one machine number, a comma-separated list, inclusive ranges with
+a dash, or both, for example 123,456-789,10,2. Repeated and overlapping numbers
+count once. One add covers at most 1,000 machines, all added together with one
+reason and date, or none.
+
+A machine already listed keeps its entry. If you name one machine, that entry is
+shown; if you name several, only their number is. Without --reason the entries say
+that none was given. The reason is stored as one printable line, cut after 200
+characters. Refused while a restoration recovery is pending.
 
 Where there are no records yet, add shows where they would be kept and for which
-Vast account, and asks at a terminal whether to create them with this machine
+Vast account, and asks at a terminal whether to create them with these machines
 already listed. There is no way to agree in advance. For this it reads the
 provider settings and the API key from pass, and asks Vast which account the key
 belongs to.
@@ -36,20 +42,24 @@ Exit codes: 0 added or already listed, 1 declined, no terminal to ask at,
 refused or failed, 2 invalid usage.
 """
 
-REMOVE_HELP = """Take machine MACHINE_ID off the blacklist, whoever added it.
+REMOVE_HELP = """Take machines off the blacklist, whoever added them.
 
+MACHINE_IDS is written as for add, and a range may be of any size. Removing a
+range also removes older entries and entries the program added, so look first
+with list --machine-id. How many of the machines were not listed is shown.
 Refused while a restoration recovery is pending.
 
 \b
-Exit codes: 0 removed, 1 not listed, no records yet, refused or failed,
+Exit codes: 0 removed, 1 none listed, no records yet, refused or failed,
 2 invalid usage.
 """
 
 LIST_HELP = """List the blacklisted machines with their dates and reasons.
 
---text is plain text, looked for without regard to case in the reason and the
-provider message. With a filter, the number of entries left out is shown.
-Nothing is changed.
+--machine-id keeps only the machines named, written as for add and of any size,
+for example 7,100-200. --text is plain text, looked for without regard to case
+in the reason and the provider message. With a filter, the number of entries
+left out is shown. Nothing is changed.
 
 \b
 Exit codes: 0 listed, also when there is no entry or there are no records,

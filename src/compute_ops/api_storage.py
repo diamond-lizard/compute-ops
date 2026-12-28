@@ -67,19 +67,19 @@ def bind_state(session: VastSession, durable: DurableStorage) -> None:
     or foreign state is refused, and nothing is migrated. The ancestor must be
     above where the state root really leads.
     """
-    publish_state(session, real_root(session.state.root), durable, None)
+    publish_state(session, real_root(session.state.root), durable, ())
 
 
 def publish_state(
     session: VastSession,
     root: Path,
     durable: DurableStorage,
-    entry: BlacklistEntry | None,
+    entries: tuple[BlacklistEntry, ...],
 ) -> None:
-    """Publish state at ``root`` where none is, with ``entry`` on its blacklist.
+    """Publish state at ``root`` where none is, with ``entries`` on its blacklist.
 
-    Otherwise do what ``bind_state`` says of existing state; with an ``entry``,
-    then raise ``StatePresentError``, for it was not written.
+    Otherwise do what ``bind_state`` says of existing state; with ``entries``,
+    then raise ``StatePresentError``, for they were not written.
     """
     if durable.ancestor not in root.parents:
         message = "The durable directory must be above the state area"
@@ -87,4 +87,4 @@ def publish_state(
     storage = qualified_storage(durable)
     require_anchored(root, storage)
     with writer(root, create=True, inputs=storage) as owner:
-        ensure_bound(owner, storage, session.state.verify, entry)
+        ensure_bound(owner, storage, session.state.verify, entries)

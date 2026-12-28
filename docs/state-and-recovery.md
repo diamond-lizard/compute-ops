@@ -20,7 +20,7 @@ The program does not remember the real location between runs. If a link later le
 
 ## The question before new records
 
-When `adopt`, `rent-instance` or `blacklist add` finds no records, it shows the real state directory and, if a link is involved, the configured path that leads to it. It then says what a yes will do: create a new database for the records, tied to the Vast account and without anything from an earlier database; create the state directory first, if it does not exist; and sync to disk any unwritten changes in the state directory and in each directory above it, up to the storage it names. Nothing is copied, your other files are left alone, and nothing changes at Vast. For `blacklist add`, the new database holds the machine on the blacklist and nothing else of yours.
+When `adopt`, `rent-instance` or `blacklist add` finds no records, it shows the real state directory and, if a link is involved, the configured path that leads to it. It then says what a yes will do: create a new database for the records, tied to the Vast account and without anything from an earlier database; create the state directory first, if it does not exist; and sync to disk any unwritten changes in the state directory and in each directory above it, up to the storage it names. Nothing is copied, your other files are left alone, and nothing changes at Vast. For `blacklist add`, the new database holds the machines you named on the blacklist and nothing else of yours.
 
 **If you have rented or adopted anything with this program before, answering yes is usually wrong.** Your earlier records are then missing or somewhere else, those instances and volumes may still be billing, and new records would not show them. Answer no, then check `state_dir`, where a link leads and that the disk is mounted. Answer yes only if you mean to start again without the earlier records and have checked on Vast's website what still exists.
 
@@ -62,19 +62,24 @@ The tool does not encrypt backups. Protect them like the state itself.
 
 The list names machines you want to avoid, each by provider and machine number. **`search` and `rent-instance` do not use it yet:** a listed machine is still offered and can be rented.
 
+`add`, `remove` and `list --machine-id` take one machine number, a comma-separated list, inclusive ranges with a dash, or both. `123,456-789,10,2` means 337 machines. A number given twice or covered by two ranges counts once. Write it without spaces; if any part is malformed, nothing is done and the command says which part.
+
 ```sh
-compute-ops blacklist add --provider vast 12345 --reason "slow disk"
+compute-ops blacklist add --provider vast 123,456-789,10,2 --reason "slow disk"
 compute-ops blacklist list --text disk
-compute-ops blacklist remove --provider vast 12345
+compute-ops blacklist list --machine-id 456-500
+compute-ops blacklist remove --provider vast 456-500
 ```
 
+**Removing a range also removes older entries in it and entries the program added.** Look at what the range holds with `list --machine-id` before you `remove` it.
+
 - These commands read only `state_dir` from the configuration, use no API key and contact no provider, except where `add` finds no records. With no records, `list` says so and exits 0, `remove` exits 1, and neither creates any.
-- With no records, `add` asks at a terminal whether to create them, with the same question a first rental asks. For this it also reads the provider settings and your API key and checks which account the key belongs to. A yes creates the records with the machine listed. There is no way to agree in advance. If you decline, if there is no terminal, or if the account cannot be checked, it exits 1 and creates no records. If another command creates records while the question waits, the machine is added to them, provided they belong to the same account.
-- `add` makes an entry of yours, with the current time. Without `--reason` it says that no reason was given. The reason is stored as one line, with unprintable characters shown as escapes, and is cut after 200 characters. A machine which is already listed keeps its entry, which `add` shows.
-- `remove` takes off any entry, also one the program added. It exits 1 if the machine is not listed.
-- `list` shows every entry with its date in UTC, who added it, the reason and, for an entry the program added, the instance and the provider's message. `--machine-id` matches one number exactly. `--text` is plain text, not a pattern, looked for without regard to case in the reason and the provider's message. With either, it says how many entries it left out. `--json` prints one object with `records` (false when there are no records), `entries` and `left_out`.
+- With no records, `add` asks at a terminal whether to create them, with the same question a first rental asks. For this it also reads the provider settings and your API key and checks which account the key belongs to. A yes creates the records with the machines listed. There is no way to agree in advance. If you decline, if there is no terminal, or if the account cannot be checked, it exits 1 and creates no records. If another command creates records while the question waits, the machines are added to them, provided they belong to the same account.
+- `add` makes entries of yours, all with the current time and the same reason. One `add` covers at most 1,000 machines, and either all of them are added or none. Without `--reason` the entries say that no reason was given. The reason is stored as one line, with unprintable characters shown as escapes, and is cut after 200 characters. A machine which is already listed keeps its entry. For one machine `add` shows that entry; for several it says how many were added and how many were already listed, and `list --machine-id` shows them.
+- `remove` takes off any entry, also one the program added, and takes a range of any size. It says how many of the machines were not listed. It exits 1 if none of them was listed, and still exits 0 if only some were not.
+- `list` shows every entry with its date in UTC, who added it, the reason and, for an entry the program added, the instance and the provider's message. `--machine-id` keeps only the machines you name, over a range of any size. `--text` is plain text, not a pattern, looked for without regard to case in the reason and the provider's message. With both, an entry must fit both. With either, it says how many entries it left out. `--json` prints one object with `records` (false when there are no records), `entries` and `left_out`.
 - `add` and `remove` are refused while another command holds the writer lock, and while a restoration recovery is pending. `list` works in both cases.
-- A damaged entry makes `list` and `add` of that machine fail; `remove` still takes it off.
+- A damaged entry makes `list` fail, and also an `add` which names that machine, which then adds nothing; `remove` still takes it off.
 
 ## Saved host keys
 

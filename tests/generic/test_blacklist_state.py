@@ -21,6 +21,7 @@ from compute_ops.core.state.installation import installation
 from compute_ops.core.state.installation_files import DATABASE
 from compute_ops.core.state.locks import writer
 from compute_ops.core.state.schema import OlderSchemaError
+from compute_ops.maintenance import MachineIds
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -82,7 +83,7 @@ def test_a_restore_brings_back_the_entries_of_the_backup(tmp_path: Path) -> None
     added(place.bound, kept, automatic)
     saved = backup(place)
     with writing(place.bound) as db:
-        assert remove_from_blacklist(db, kept.machine)
+        assert remove_from_blacklist(db, "vast", MachineIds.of(7)) == 1
     added(place.bound, by_operator(9))
     assert isinstance(restore_over(tmp_path, place, saved), Installed)
     with viewed(place.bound.root) as db:

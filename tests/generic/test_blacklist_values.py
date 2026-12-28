@@ -25,7 +25,7 @@ def test_outside_words_are_stored_as_one_bounded_printable_line(
     bound = bind(tmp_path)
     entry = replace(by_program(said="a\nb\0\ud800"), reason="x" * 300)
     with writing(bound) as db:
-        stored = add_to_blacklist(db, entry).entry
+        [stored] = add_to_blacklist(db, (entry,)).added
     assert stored.report is not None
     assert stored.report.provider_message == "a\\nb\\x00\\ud800"
     assert stored.reason == "x" * 200 + "..."
@@ -43,7 +43,7 @@ def test_a_provider_may_have_said_nothing(tmp_path: Path) -> None:
 
 def _add_then_fail(bound: Bound) -> None:
     with writing(bound) as db:
-        assert add_to_blacklist(db, by_operator()).added
+        assert add_to_blacklist(db, (by_operator(),)).added
         message = "failed after the addition"
         raise RuntimeError(message)
 

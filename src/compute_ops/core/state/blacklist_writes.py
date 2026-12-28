@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# Import to add a machine to the blacklist or to remove one.
+# Import to add machines to the blacklist or to remove them.
 """The caller owns the transaction. Reason and message are bounded, not the ID."""
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.ssh_wording import bounded_line, shown_line
 from compute_ops.core.state.blacklist_reads import listed
@@ -11,16 +11,21 @@ from compute_ops.core.state.blacklist_types import BlacklistEntry, ProgramReport
 
 if TYPE_CHECKING:
     import sqlite3
+    from collections.abc import Iterable
 
-    from compute_ops.core.state.blacklist_types import Machine
+    from compute_ops.core.state.machine_ids import MachineIds
+
+_REMOVE: Final = (
+    "DELETE FROM blacklist WHERE provider = ? AND machine_id BETWEEN ? AND ?"
+)
 
 
 @dataclass(frozen=True, slots=True)
 class Addition:
-    """The entry now on the list, and whether this call put it there."""
+    """The entries one call put on the list, and those it found there."""
 
-    entry: BlacklistEntry
-    added: bool
+    added: tuple[BlacklistEntry, ...]
+    already_listed: tuple[BlacklistEntry, ...]
 
 
 def columns(
@@ -60,23 +65,35 @@ def insert_bounded(db: sqlite3.Connection, entry: BlacklistEntry) -> None:
     )
 
 
-def add_to_blacklist(db: sqlite3.Connection, entry: BlacklistEntry) -> Addition:
-    """List the machine; a machine already listed keeps its entry unchanged.
+def add_to_blacklist(
+    db: sqlite3.Connection, entries: Iterable[BlacklistEntry]
+) -> Addition:
+    """List each machine; a machine already listed keeps its entry unchanged.
 
-    The returned entry holds the text as stored.
+    The returned entries hold the text as stored. An existing entry which cannot
+    be read raises, so that the caller's transaction is rolled back.
     """
-    existing = listed(db, entry.machine)
-    if existing is not None:
-        return Addition(existing, added=False)
-    stored = bounded(entry)
-    insert_bounded(db, stored)
-    return Addition(stored, added=True)
+    added: list[BlacklistEntry] = []
+    found: list[BlacklistEntry] = []
+    for entry in entries:
+        existing = listed(db, entry.machine)
+        if existing is not None:
+            found.append(existing)
+            continue
+        stored = bounded(entry)
+        insert_bounded(db, stored)
+        added.append(stored)
+    return Addition(tuple(added), tuple(found))
 
 
-def remove_from_blacklist(db: sqlite3.Connection, machine: Machine) -> bool:
-    """Remove the machine's entry; False says that it was not listed."""
-    removed = db.execute(
-        "DELETE FROM blacklist WHERE provider = ? AND machine_id = ?",
-        (machine.provider, machine.machine_id),
+def remove_from_blacklist(
+    db: sqlite3.Connection, provider: str, machine_ids: MachineIds
+) -> int:
+    """Remove the entries of these machines and return how many there were.
+
+    No entry is read, so that a damaged one can be removed too.
+    """
+    return sum(
+        db.execute(_REMOVE, (provider, low, high)).rowcount
+        for low, high in machine_ids.ranges
     )
-    return removed.rowcount == 1
