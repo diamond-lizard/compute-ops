@@ -8,6 +8,7 @@ state first.
 """
 
 from compute_ops.core.adoption_types import AdoptionDeclinedError
+from compute_ops.core.blacklist_changes import NoRecordsError
 from compute_ops.core.config_errors import ConfigError
 from compute_ops.core.confirmation import ConfirmationRequiredError
 from compute_ops.core.deletion_port import PresenceUnknownError, RefusedError, Target
@@ -48,6 +49,7 @@ __all__ = [
     "ForgetDeclinedError",
     "LiveMatchError",
     "NativeIdError",
+    "NoRecordsError",
     "NothingRecordedError",
     "PresenceUnknownError",
     "ProviderCallError",

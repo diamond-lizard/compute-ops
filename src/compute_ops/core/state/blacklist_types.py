@@ -4,9 +4,14 @@
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Final
 
 from compute_ops.core.state.values import checked_integer
 from compute_ops.providers.base.identity import nonempty_text
+
+# The last second of the year 9999. Its fraction is left out: dividing the
+# microseconds to a float of seconds rounds the last of them up to year 10000.
+LATEST_ADDED_AT: Final = 253_402_300_799_000_000
 
 
 class AddedBy(StrEnum):
@@ -65,7 +70,9 @@ class BlacklistEntry:
 
     def __post_init__(self) -> None:
         """Require a valid time and a reason."""
-        checked_integer(self.added_at)
+        if checked_integer(self.added_at) > LATEST_ADDED_AT:
+            message = "A blacklist entry cannot be dated after the year 9999"
+            raise ValueError(message)
         nonempty_text(self.reason, "blacklist reason")
 
     @property

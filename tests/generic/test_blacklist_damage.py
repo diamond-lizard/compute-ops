@@ -26,6 +26,8 @@ if TYPE_CHECKING:
         (by_operator(), "added_by = 'someone'"),
         (by_operator(), "reason = ''"),
         (by_operator(), "added_at = -1"),
+        (by_operator(), "added_at = 253402300799000001"),
+        (by_operator(), "added_at = 9223372036854775807"),
         (by_operator(), "instance_id = '41'"),
         (by_operator(), "provider_message = 'said'"),
         (by_program(), "instance_id = NULL"),

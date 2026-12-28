@@ -53,4 +53,8 @@ COMMANDS = {
         "compute_ops.cli.resource_action_records:record_host_key",
         "Pin an independently verified host key.",
     ),
+    "blacklist": (
+        "compute_ops.cli.blacklist:blacklist",
+        "Add, remove or list blacklisted machines.",
+    ),
 }

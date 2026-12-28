@@ -6,7 +6,8 @@ modules:
 - ``compute_ops``: provider-qualified identities, account proof and consent;
 - ``compute_ops.api``: opening a provider session;
 - ``compute_ops.lifecycle``: rent, destroy, adopt, settle, forget and pin;
-- ``compute_ops.maintenance``: create, back up, restore and resume state;
+- ``compute_ops.maintenance``: create, back up, restore and resume state, and
+  keep the machine blacklist;
 - ``compute_ops.reports``: setup checks, searches and the account report;
 - ``compute_ops.types``: resource targets and exceptions;
 - ``compute_ops.api_inputs``, ``compute_ops.api_outcomes`` and
