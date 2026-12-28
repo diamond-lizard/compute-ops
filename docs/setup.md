@@ -17,6 +17,7 @@ prerequisites depend on what you do:
 | `status`, `reconcile` | Existing readable state and the API key in `pass`; `ssh-keygen` to examine saved host keys. `status` also needs `ssh_private_key_path` set |
 | `backup-state` | Existing state; `ssh-keygen` if host keys are saved |
 | `migrate-state` | Nothing more; this release has no upgrade to apply, also not for [older state](state-and-recovery.md#migration) |
+| `blacklist` | Existing state for `add` and `remove`; `list` also runs without it |
 | `destroy-instance`, `destroy-volume` | Existing state and the API key, and a terminal unless advance consent applies |
 | `forget` | Existing state, the API key and a terminal |
 | `adopt` | The API key and a terminal; it creates missing state after a question |
@@ -76,7 +77,8 @@ Later examples write `compute-ops`; use whichever form you chose.
 
 ### Which file is read
 
-1. The file named by `--config-file`, given after the command name.
+1. The file named by `--config-file`, given after the command name. For
+   `blacklist` it goes after `add`, `remove` or `list`.
 2. Otherwise `$XDG_CONFIG_HOME/compute-ops/config.yml`, if `XDG_CONFIG_HOME` is
    an absolute path.
 3. Otherwise `~/.config/compute-ops/config.yml`.
@@ -173,6 +175,7 @@ creates or attaches a volume by itself.
 | `status` | `state_dir`, `providers`, `retry`, `ssh_private_key_path`; `charges_lookback_days` with `--charges` |
 | `reconcile` | `state_dir`, `providers`, `retry` |
 | `backup-state`, `migrate-state` | `state_dir` |
+| `blacklist add`, `blacklist remove`, `blacklist list` | `state_dir` |
 | `restore-state` | `state_dir`; `providers` and `retry` for provider access |
 | `destroy-instance`, `destroy-volume` | `state_dir`, `providers`, `retry`; `cleanup_destroy_attempts` and `cleanup_destroy_wait_seconds` for a new deletion, not for closing one Vast acknowledged once the instance is no longer listed |
 | `adopt`, `record-host-key`, `forget` | `state_dir`, `providers`, `retry`; `lock_wait_seconds` for `forget --rental-attempt` |

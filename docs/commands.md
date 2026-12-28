@@ -14,7 +14,7 @@ Commands that depend on your Vast account first check that the API key belongs t
 | `status`, `reconcile` | List and compare instances. Normally exit 3, because volume listings are incomplete. With no state they exit 1 and print no report. |
 | `setup-check` | Checks, among other things, that the account can be proven and that the state directory can be used or created. |
 | `restore-state` | Can install a backup, but cannot complete the recovery that follows. |
-| `init-config`, `search`, `backup-state`, `migrate-state` | Do not check the account. |
+| `init-config`, `search`, `backup-state`, `migrate-state`, `blacklist` | Do not check the account. |
 
 Volume creation and attachment are refused.
 
@@ -30,7 +30,7 @@ Use `compute-ops COMMAND`, or `bin/compute-ops COMMAND` from a checkout. `comput
 
 Every command takes `--config-file PATH`. `init-config` creates that file, by default at the standard XDG configuration location, never overwrites it and prints its path. See [setup](setup.md). The other commands need the file. The state directory comes only from its `state_dir` key; no flag overrides it.
 
-## The fourteen commands
+## The fifteen commands
 
 | Command | Arguments and flags | Success means | Exit codes |
 | --- | --- | --- | --- |
@@ -48,6 +48,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT`; `--force` with `--instance` only | A local record was discarded; nothing was destroyed (volume records are refused) | 0, 1, 2 |
 | `adopt` | exactly one of `--instance ID`, `--volume ID` | An existing tool-labelled resource was recorded (volumes are refused) | 0, 1, 2 |
 | `record-host-key` | `ID` | An independently verified SSH host key was pinned | 0, 1, 2 |
+| `blacklist` | `add --provider vast MACHINE_ID [--reason TEXT]`, `remove --provider vast MACHINE_ID`, `list [--machine-id N] [--text TEXT] [--json]` | The local [machine blacklist](state-and-recovery.md#machine-blacklist) was changed or listed; `search` and `rent-instance` do not use it yet | 0, 1, 2 |
 
 `ID` and `QUOTE` have the form `vast:<number>`. `ATTEMPT` is 32 hexadecimal characters.
 
@@ -70,13 +71,13 @@ For commands that can change things, exit 1 does not prove that nothing changed.
 
 `status` and `reconcile` need existing state. With none at `state_dir` they exit 1 and print no report.
 
-Results go to standard output. Errors, warnings and questions go to standard error. `setup-check` prints all its check lines to standard output, including failed ones. With `--json`, `status`, `reconcile` and `search` print JSON. `restore-state` prints its outcome to standard output for exit 0 and 5, otherwise to standard error. Ctrl-C exits 1 without a traceback; `rent-instance` and the destroy commands also say what may still exist.
+Results go to standard output. Errors, warnings and questions go to standard error. `setup-check` prints all its check lines to standard output, including failed ones. With `--json`, `status`, `reconcile`, `search` and `blacklist list` print JSON. `restore-state` prints its outcome to standard output for exit 0 and 5, otherwise to standard error. Ctrl-C exits 1 without a traceback; `rent-instance` and the destroy commands also say what may still exist.
 
 ## Consent
 
 A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines. Without a terminal the command line treats the question as unanswered. Some questions ask for something else, such as a fingerprint, or the word `retry` or `quit`; follow the prompt.
 
-- `init-config`, `search`, `setup-check`, `status`, `reconcile` and `backup-state` ask nothing.
+- `init-config`, `search`, `setup-check`, `status`, `reconcile`, `backup-state` and `blacklist` ask nothing.
 - With no state yet, `adopt` and `rent-instance` first ask whether to create it and show where. The state stays even if the adoption or rental is then refused or declined.
 - `forget`, `adopt`, `record-host-key`, `migrate-state` and `restore-state` accept only a terminal answer. They have no `--yes`.
 - `destroy-instance` on an instance Vast has [never shown](state-and-recovery.md#seen-instances) sends the delete although it is not listed. If Vast acknowledges it and the complete list still does not have the instance, it counts as deleted. Otherwise, or if the API key is not shown to see every instance, it stays pending and the command exits 1. If an earlier delete of it was already acknowledged and the key is shown to see every instance, agreeing takes it as deleted and sends nothing.
@@ -86,7 +87,7 @@ A yes-or-no question is agreed to by typing `yes` or `y`. Anything else declines
 
 ## Locks
 
-One process at a time may change a state directory. A command that finds it busy normally stops at once; wait for the other command and retry. The exception is releasing an unresolved rental attempt after you have answered the question for it, in `forget --rental-attempt` or during `rent-instance`: that waits up to `lock_wait_seconds`. Do not delete files in the state directory to clear a busy message.
+One process at a time may change a state directory. A command that finds it busy normally stops at once; wait for the other command and retry. The exception is releasing an unresolved rental attempt after you have answered the question for it, in `forget --rental-attempt` or during `rent-instance`: that waits up to `lock_wait_seconds`. `blacklist list` takes no writer lock. Do not delete files in the state directory to clear a busy message.
 
 A `Cannot guard` or `Cannot lock` message does not necessarily mean another command is running. It can also mean a problem with access to the state directory or with its contents. A `Cannot use state directory` message means the configured path cannot be followed to a directory, for example because a link on it is broken. See [symbolic links](state-and-recovery.md#symbolic-links).
 
@@ -172,7 +173,7 @@ Every listed instance without a local record is still shown, whatever its label,
 
 ## Examples that rent nothing
 
-These do not rent, destroy or change anything at the provider. `search` and `setup-check` read your API key from `pass` and contact the provider. `status` and `reconcile` also read the key, check the account and list resources.
+These do not rent, destroy or change anything at the provider. `search` and `setup-check` read your API key from `pass` and contact the provider. `status` and `reconcile` also read the key, check the account and list resources. The `blacklist` commands use only the local state and contact no provider. `add` and `remove` need existing records and change the local list.
 
 ```sh
 compute-ops --help
@@ -182,6 +183,9 @@ compute-ops search --provider vast --volume-offers --new-volume-gb 100
 compute-ops setup-check
 compute-ops status
 compute-ops reconcile --json
+compute-ops blacklist list
+compute-ops blacklist add --provider vast 12345 --reason "slow disk"
+compute-ops blacklist remove --provider vast 12345
 ```
 
 Search filters are `vast.machine_id=N` (both modes), `vast.verified=true|false`, `vast.min_reliability=0..1` and `vast.region=CODE` (instances only).

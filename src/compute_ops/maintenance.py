@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Import compute_ops.maintenance to create, migrate, back up and restore state.
+# Import compute_ops.maintenance to manage state and the machine blacklist.
 """Supported state maintenance, with the types it takes and returns.
 
 ``bind_state`` creates a state area for the proven account. ``backup_state``
@@ -8,6 +8,12 @@ contacting a provider. ``restore_state``
 installs a backup and assesses it; ``resume_recovery`` reassesses one still
 pending. Results of a restoration are in ``compute_ops.api_outcomes`` and its
 questions in ``compute_ops.api_interaction``.
+
+``blacklist_machine``, ``unblacklist_machine`` and ``read_blacklist`` keep the
+list of machines in an existing state area, without a session or a provider.
+They never create one: the two that change raise
+``compute_ops.types.NoRecordsError``, and reading says that there are no
+records. Neither searching nor renting uses the list yet.
 
 The fields of ``Finding`` and ``BackupResult.manifest`` are diagnostic detail
 that may change in any 0.x release.
@@ -20,6 +26,8 @@ from compute_ops.api_maintenance import (
 )
 from compute_ops.api_restore import restore_state
 from compute_ops.api_storage import DurableStorage, RestoreSource, bind_state
+from compute_ops.core.blacklist_changes import blacklist_machine, unblacklist_machine
+from compute_ops.core.blacklist_listing import BlacklistListing, read_blacklist
 from compute_ops.core.recovery.assess_ports import FindingsPrompter
 from compute_ops.core.recovery.assess_prompt import FindingsPrompt
 from compute_ops.core.recovery.assess_results import (
@@ -34,12 +42,23 @@ from compute_ops.core.recovery.assess_types import Code as FindingCode
 from compute_ops.core.recovery.assess_types import Finding
 from compute_ops.core.ssh_fingerprints import KeygenReader
 from compute_ops.core.state.backup import BackupResult, backup_state
+from compute_ops.core.state.blacklist_types import (
+    AddedBy,
+    BlacklistEntry,
+    Machine,
+    ProgramReport,
+)
+from compute_ops.core.state.blacklist_writes import Addition
 from compute_ops.core.state.migration import MigrationResult
 from compute_ops.core.state.migration_preview import MigrationPreview
 from compute_ops.core.state.pin_files import Reader as FingerprintReader
 
 __all__ = [
+    "AddedBy",
+    "Addition",
     "BackupResult",
+    "BlacklistEntry",
+    "BlacklistListing",
     "DurableStorage",
     "Finding",
     "FindingCode",
@@ -47,10 +66,12 @@ __all__ = [
     "FindingsPrompter",
     "FingerprintReader",
     "KeygenReader",
+    "Machine",
     "MigrationConfirm",
     "MigrationPreview",
     "MigrationResult",
     "NoRecovery",
+    "ProgramReport",
     "RecoveryComplete",
     "RecoveryPending",
     "RecoverySuperseded",
@@ -59,7 +80,10 @@ __all__ = [
     "Stop",
     "backup_state",
     "bind_state",
+    "blacklist_machine",
     "migrate_state",
+    "read_blacklist",
     "restore_state",
     "resume_recovery",
+    "unblacklist_machine",
 ]

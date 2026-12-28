@@ -4,7 +4,7 @@ See the [README](../README.md), [setup](setup.md) and [commands](commands.md). R
 
 ## The state directory
 
-`state_dir` in the configuration names it. It holds the local database of records and the pinned SSH host keys, and by default the backups. The database also has a machine blacklist, which no command reads or changes yet.
+`state_dir` in the configuration names it. It holds the local database of records and the pinned SSH host keys, and by default the backups. The database also has a machine blacklist, kept with the [`blacklist` commands](#machine-blacklist); renting and searching do not use it yet.
 
 It must be on persistent local storage, available at the same path after every restart. The program does not check this. Providing it, including the source of any bind mount, is up to you.
 
@@ -57,6 +57,23 @@ A backup kept in the state directory is lost together with it, so also keep a co
 The tool does not encrypt backups. Protect them like the state itself.
 
 `backup-state` reads only `state_dir` from the configuration, contacts no provider, does not change the live records and never overwrites. It does not create state: with none, it fails. A warning about a pin discrepancy means the file was kept as found and is not trusted.
+
+## Machine blacklist
+
+The list names machines you want to avoid, each by provider and machine number. **`search` and `rent-instance` do not use it yet:** a listed machine is still offered and can be rented.
+
+```sh
+compute-ops blacklist add --provider vast 12345 --reason "slow disk"
+compute-ops blacklist list --text disk
+compute-ops blacklist remove --provider vast 12345
+```
+
+- These commands read only `state_dir` from the configuration, use no API key and contact no provider. None creates records. With no records, `list` says so and exits 0; `add` and `remove` exit 1.
+- `add` makes an entry of yours, with the current time. Without `--reason` it says that no reason was given. The reason is stored as one line, with unprintable characters shown as escapes, and is cut after 200 characters. A machine which is already listed keeps its entry, which `add` shows.
+- `remove` takes off any entry, also one the program added. It exits 1 if the machine is not listed.
+- `list` shows every entry with its date in UTC, who added it, the reason and, for an entry the program added, the instance and the provider's message. `--machine-id` matches one number exactly. `--text` is plain text, not a pattern, looked for without regard to case in the reason and the provider's message. With either, it says how many entries it left out. `--json` prints one object with `records` (false when there are no records), `entries` and `left_out`.
+- `add` and `remove` are refused while another command holds the writer lock, and while a restoration recovery is pending. `list` works in both cases.
+- A damaged entry makes `list` and `add` of that machine fail; `remove` still takes it off.
 
 ## Saved host keys
 
@@ -203,7 +220,7 @@ Before you `forget` anything, and above all before `forget --instance --force`:
 | Report exits 3 | Treat the report as incomplete, and use the Vast console |
 | A message says a saved record is missing, damaged (`cannot be read`) or does not fit together | The change it was making was not saved. A delete authorised before the damage can still be sent by a later rental or cleanup, which then stops with the same message. Check the resource in the Vast console and destroy it there if it is not needed. Where an instance's records contradict each other, [`forget --instance ID --force`](#forcing-a-forget) then discards them. Otherwise keep the state directory as it is |
 
-`compute-ops status`, `reconcile` and `setup-check` are read-only. `setup-check` also reports, on its `state directory` line, whether an existing state database opens or new records could be created; see [checking the setup](setup.md#checking-the-setup). `backup-state` writes only a new backup, creating `backups/` if needed.
+`compute-ops status`, `reconcile`, `setup-check` and `blacklist list` are read-only. `setup-check` also reports, on its `state directory` line, whether an existing state database opens or new records could be created; see [checking the setup](setup.md#checking-the-setup). `backup-state` writes only a new backup, creating `backups/` if needed.
 
 ## Restoring
 
