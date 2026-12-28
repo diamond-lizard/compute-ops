@@ -4,7 +4,7 @@ See the [README](../README.md), [setup](setup.md) and [commands](commands.md). R
 
 ## The state directory
 
-`state_dir` in the configuration names it. It holds the local database of records and the pinned SSH host keys, and by default the backups. The database also has a machine blacklist, kept with the [`blacklist` commands](#machine-blacklist); renting and searching do not use it yet.
+`state_dir` in the configuration names it. It holds the local database of records and the pinned SSH host keys, and by default the backups. The database also has a machine blacklist, kept with the [`blacklist` commands](#machine-blacklist); searching hides the machines on it and renting refuses them.
 
 It must be on persistent local storage, available at the same path after every restart. The program does not check this. Providing it, including the source of any bind mount, is up to you.
 
@@ -60,7 +60,9 @@ The tool does not encrypt backups. Protect them like the state itself.
 
 ## Machine blacklist
 
-The list names machines you want to avoid, each by provider and machine number. **`search` and `rent-instance` do not use it yet:** a listed machine is still offered and can be rented.
+The list names machines you want to avoid, each by provider and machine number. **`rent-instance` refuses a listed machine**, also with `--yes`. `search` hides its offers and says how many; `--show-blacklisted` lists them with their reasons.
+
+If the list cannot be read, `search` shows every offer and warns on standard error that the list was not applied, while `rent-instance` refuses every rental. With no records yet, the list is empty. See [commands](commands.md#examples-that-rent-nothing).
 
 `add`, `remove` and `list --machine-id` take one machine number, a comma-separated list, inclusive ranges with a dash, or both. `123,456-789,10,2` means 337 machines. A number given twice or covered by two ranges counts once. Write it without spaces; if any part is malformed, nothing is done and the command says which part.
 
@@ -79,7 +81,7 @@ compute-ops blacklist remove --provider vast 456-500
 - `remove` takes off any entry, also one the program added, and takes a range of any size. It says how many of the machines were not listed. It exits 1 if none of them was listed, and still exits 0 if only some were not.
 - `list` shows every entry with its date in UTC, who added it, the reason and, for an entry the program added, the instance and the provider's message. `--machine-id` keeps only the machines you name, over a range of any size. `--text` is plain text, not a pattern, looked for without regard to case in the reason and the provider's message. With both, an entry must fit both. With either, it says how many entries it left out. `--json` prints one object with `records` (false when there are no records), `entries` and `left_out`.
 - `add` and `remove` are refused while another command holds the writer lock, and while a restoration recovery is pending. `list` works in both cases.
-- A damaged entry makes `list` fail, and also an `add` which names that machine, which then adds nothing; `remove` still takes it off.
+- A damaged entry makes `list` fail, and also an `add` which names that machine, which then adds nothing; `remove` still takes it off. While it is there, every rental is refused and `search` hides nothing.
 
 ## Saved host keys
 

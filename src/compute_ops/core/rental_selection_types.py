@@ -33,6 +33,7 @@ class Refusal(StrEnum):
     VOLUME = "volume"
     CHANGED = "changed"
     STATE = "state"
+    BLACKLIST = "blacklist"
 
 
 class SelectionError(Exception):
@@ -74,15 +75,6 @@ class VolumeChoice:
     terms: Accepted | None
     info: VolumeInfo | None
     warnings: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class Basis:
-    """What a recheck is held to: the currency, the accepted volume, cosmetics."""
-
-    currency: str
-    accepted: VolumeChoice | None
-    volatile: frozenset[str]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

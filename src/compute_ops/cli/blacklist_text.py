@@ -5,7 +5,7 @@
 import json
 from typing import TYPE_CHECKING, Final
 
-from compute_ops.cli.restore_preview_text import moment
+from compute_ops.core.clock import moment
 from compute_ops.core.markdown_table import markdown_table
 from compute_ops.core.reports.report_text import line_safe, safe_row
 

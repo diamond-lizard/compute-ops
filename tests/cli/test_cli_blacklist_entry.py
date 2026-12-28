@@ -18,7 +18,7 @@ GROUP = "compute_ops.cli.blacklist"
     ("args", "code", "leaf", "shown"),
     [
         (["--help"], 0, None, "Add, remove or list blacklisted machines."),
-        (["blacklist", "--help"], 0, GROUP, "do not use the list yet"),
+        (["blacklist", "--help"], 0, GROUP, "rent-instance refuses a listed machine"),
         (["blacklist"], 2, GROUP, "remove"),
         (["blacklist", "add", "--help"], 0, GROUP, "--reason"),
         (["blacklist", "remove", "--help"], 0, GROUP, "--provider"),

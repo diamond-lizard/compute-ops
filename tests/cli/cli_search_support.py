@@ -45,6 +45,7 @@ class World:
     entries: list[str] = field(default_factory=list)
     opened: int = 0
     closed: int = 0
+    configured: bool = True  # whether the config names ``folder / "state"``
 
     def read_key(self, entry: str) -> str:
         """Record the entry asked for and return a harmless key."""
@@ -68,7 +69,9 @@ class World:
         """Return the exit code, stdout and stderr; None leaves no config file."""
         path = self.folder / "config.yml"
         if config is not None:
-            path.write_text(json.dumps(config), encoding="utf-8")
+            state = {"state_dir": str(self.folder / "state")}
+            named = (state if self.configured else {}) | config
+            path.write_text(json.dumps(named), encoding="utf-8")
         verify = personal_account_verifier(utc_microseconds)
         services = SetupServices(self.read_key, self.transport, verify)
         command = search_command(lambda: Host({}, services))

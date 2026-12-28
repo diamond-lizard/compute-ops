@@ -5,6 +5,7 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
+from compute_ops.core.rental_selection_basis import Basis
 from compute_ops.core.rental_selection_key import (
     checked_key,
     require_every_instance_seen,
@@ -14,7 +15,7 @@ from compute_ops.core.rental_selection_key import (
 from compute_ops.core.rental_selection_ports import inspect_request
 from compute_ops.core.rental_selection_prices import live_quote
 from compute_ops.core.rental_selection_state import normal, settle
-from compute_ops.core.rental_selection_types import Basis, PreparedRental
+from compute_ops.core.rental_selection_types import PreparedRental
 from compute_ops.core.rental_selection_volume import volume_choice
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation

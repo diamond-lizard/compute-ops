@@ -25,17 +25,17 @@ depends on it (see [the account check](#the-account-check)).
 | Command | Current behaviour |
 | --- | --- |
 | `init-config` | Creates a configuration file |
-| `search` | Reads marketplace offers with your API key |
+| `search` | Reads marketplace offers with your API key. Offers on blacklisted machines are hidden and counted; `--show-blacklisted` lists them |
 | `setup-check` | Checks settings, the key pair, the state directory, the account, the marketplace and SSH key registration |
 | `status`, `reconcile` | Need existing readable state. List and compare instances; normally exit 3 because volume listings are incomplete |
 | `destroy-instance`, `destroy-volume` | Need existing state. Destroy after confirmation |
 | `adopt` | Records an existing labelled instance, creating state after a question. Volumes are refused |
 | `record-host-key` | Pins a host key you verified independently |
 | `forget` | Discards records of instances and rental attempts that are not listed; `--instance ID --force` also discards records of a listed or unverifiable instance or contradicting ones, so one that still runs keeps billing and may go unnoticed. For an instance Vast has never shown it asks at a terminal, and proves nothing about it. A volume creation attempt is released only on your answer after you check the listed volumes; the volume may still exist and bill. Volume records cannot be forgotten |
-| `rent-instance` | **Spends real money.** Rents an instance without a volume after confirmation. With no state, first asks at a terminal whether to create it. Rentals with a volume are refused |
+| `rent-instance` | **Spends real money.** Rents an instance without a volume after confirmation. With no state, first asks at a terminal whether to create it. Rentals with a volume are refused, and so is a blacklisted machine |
 | `backup-state` | Local only; needs existing state |
 | `migrate-state` | Local only; with no state it exits 0 and creates nothing |
-| `blacklist add`, `remove`, `list` | Keeps a list of machines to avoid, which `search` and `rent-instance` do not use yet. Local only, except that `add` with no state first checks your account with Vast, then asks whether to create the state |
+| `blacklist add`, `remove`, `list` | Keeps a list of machines to avoid, which `search` hides and `rent-instance` refuses. Local only, except that `add` with no state first checks your account with Vast, then asks whether to create the state |
 | `restore-state` | Can install a compatible backup; recovery then stays pending |
 
 The `blacklist` commands take one machine number, a comma-separated list, inclusive ranges, or both, and add at most 1,000 machines at once:
@@ -174,6 +174,11 @@ with open_vast_session(api_key, local, retry) as session:
 
 `state_root`, `utc_microseconds` and `api_key` are yours to provide. Searching
 does not ask for the account check.
+
+The search functions take a market, not a state directory, and do not filter by
+the blacklist: they also return offers on listed machines. Use `read_blacklist`
+if you want to leave them out. `rent` refuses a listed machine with
+`SelectionError`, and refuses every rental while the list cannot be read.
 
 `state_root` may lead through symbolic links. Opening a session,
 `backup_state`, `migrate_state` and the blacklist functions find its real

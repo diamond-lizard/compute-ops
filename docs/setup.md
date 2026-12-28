@@ -169,8 +169,8 @@ creates or attaches a volume by itself.
 | Command | Settings |
 | --- | --- |
 | `init-config` | None |
-| `search` | `providers`, `retry`, `gpu_count`, `min_gpu_ram_gb`, `disk_gb`, `gpu_model` (optional) |
-| `search --volume-offers` | `providers`, `retry`, `new_volume_gb` |
+| `search` | `providers`, `retry`, `gpu_count`, `min_gpu_ram_gb`, `disk_gb`, `gpu_model` (optional); `state_dir` is read for the blacklist and not required |
+| `search --volume-offers` | `providers`, `retry`, `new_volume_gb`; `state_dir` as above |
 | `setup-check` | Every key in the example except `gpu_model` |
 | `status` | `state_dir`, `providers`, `retry`, `ssh_private_key_path`; `charges_lookback_days` with `--charges` |
 | `reconcile` | `state_dir`, `providers`, `retry` |

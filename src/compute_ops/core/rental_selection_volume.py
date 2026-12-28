@@ -16,8 +16,9 @@ from compute_ops.core.rental_selection_types import Refusal, VolumeChoice, refus
 from compute_ops.providers.base.provider_observation import ExactMatch
 
 if TYPE_CHECKING:
+    from compute_ops.core.rental_selection_basis import Basis
     from compute_ops.core.rental_selection_ports import VolumePorts
-    from compute_ops.core.rental_selection_types import Basis, RentalSelection
+    from compute_ops.core.rental_selection_types import RentalSelection
     from compute_ops.core.state.rental import Attachment
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_inventory import VolumeInfo

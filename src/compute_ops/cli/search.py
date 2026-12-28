@@ -33,6 +33,7 @@ def _params() -> list[click.Parameter]:
         click.Option(["--new-volume-gb"], type=int, help="Capacity to price."),
         click.Option(["--filter", "filters"], multiple=True, help="Repeatable."),
         click.Option(["--json", "as_json"], is_flag=True, help="Print JSON."),
+        click.Option(["--show-blacklisted"], is_flag=True, help="List hidden offers."),
         click.Option(
             ["--config-file"],
             type=click.Path(path_type=Path, dir_okay=False),

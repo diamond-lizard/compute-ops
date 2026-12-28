@@ -2,9 +2,9 @@
 # Imported by the restoration prompts and refusals to describe a preview.
 """Turn preview records into lines; callers escape them before printing."""
 
-from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from compute_ops.core.clock import moment
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.recovery.preflight_gap_types import GapReason
 
@@ -14,12 +14,6 @@ if TYPE_CHECKING:
     from compute_ops.core.recovery.install_disclosure import InstallPreview
     from compute_ops.core.recovery.preflight_charges import Charge
     from compute_ops.core.recovery.preflight_gap_types import InspectionGap
-
-
-def moment(microseconds: int) -> str:
-    """Show an integer UTC microsecond time."""
-    found = datetime.fromtimestamp(microseconds / 1_000_000, UTC)
-    return found.isoformat(timespec="seconds")
 
 
 def charge_line(charge: Charge) -> str:
