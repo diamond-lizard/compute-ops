@@ -4,6 +4,7 @@ The wait is bounded and read-only; a startup the provider reports as failed ends
 it before the bound. Host-key recording happens separately.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.native_ids import native_number
@@ -59,6 +60,7 @@ def wait_until_ready(  # noqa: PLR0913
     detail = "nothing was seen at all"
     has_been_running = False
     refused_since: float | None = None
+    refused = False  # whether the latest login attempt was refused
     while True:
         pause = remaining_delay(last, waiting.clock(), waiting.interval_seconds)
         pause = min(pause, deadline.remaining())
@@ -81,11 +83,14 @@ def wait_until_ready(  # noqa: PLR0913
         verdict.rule(waiting.clock)
         probe = check_once(access, refused_since, waiting.clock)
         answered, detail = probe.outcome is Reachability.READY, probe.detail
+        refused = probe.outcome is Reachability.REFUSED
         if answered and not deadline.expired():
             return
-        if probe.outcome is Reachability.REFUSED:
+        if refused:
             first = waiting.clock() if has_been_running else None
             refused_since = first if refused_since is None else refused_since
             story.note(waiting, RETRYING if has_been_running else BOOTING)
         detail = "it answered only after the deadline" if answered else detail
-    raise InstanceNeverReadyError(access.instance, waiting.timeout_seconds, detail)
+    limit = waiting.timeout_seconds
+    last_said = replace(verdict.last, login_refused=refused)
+    raise InstanceNeverReadyError(access.instance, limit, detail, said=last_said)

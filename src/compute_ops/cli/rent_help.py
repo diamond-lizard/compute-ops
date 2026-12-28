@@ -14,6 +14,14 @@ A machine on the blacklist is refused before you are asked to consent, and
 checked again up to the create request; the message gives the reason and the
 command which removes the entry. While the blacklist cannot be read, every
 rental is refused. --yes changes neither.
+
+A rental adds its machine by itself when Vast reports that the startup failed,
+or the startup limit is reached and the last SSH login attempt was not refused,
+and at no other ending. The limit cannot tell a machine which does not answer
+from a network of yours which blocks SSH; if several rentals in a row end so,
+look at blacklist list. The result says so. The entry stays until you remove it
+with blacklist remove. This has been tested only with simulated replies.
+
 --gpu-count, --min-gpu-ram-gb, --disk-gb and --image default to the config keys
 of the same name. A volume is asked for only with --volume <provider>:<id> or
 --create-volume, and both are refused. Either needs --mount-path (config key

@@ -16,8 +16,9 @@ ranges. They never create state: the two that change raise
 ``compute_ops.types.NoRecordsError``, and reading says that there are no
 records. ``blacklist_machines_on_new_state`` adds machines with a session and
 durable storage instead, and creates the area where there is none. Like
-``bind_state``, it asks nothing: the consent is yours. Neither searching nor
-renting uses the list yet.
+``bind_state``, it asks nothing: the consent is yours. Renting refuses a listed
+machine and adds one itself after some failed startups; the search functions do
+not apply the list.
 
 The fields of ``Finding`` and ``BackupResult.manifest`` are diagnostic detail
 that may change in any 0.x release.

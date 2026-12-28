@@ -17,7 +17,7 @@ from compute_ops.core.state.schema import StateError
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from compute_ops.core.state.blacklist_types import BlacklistEntry
+    from compute_ops.core.state.blacklist_types import BlacklistEntry, Machine
     from compute_ops.providers.base.provider_quotes import Quote
 
 
@@ -30,6 +30,15 @@ def _entries(db: sqlite3.Connection) -> tuple[BlacklistEntry, ...]:
             f"{line_safe(error)}. No instance was created."
         )
         refuse(Refusal.BLACKLIST, text)
+
+
+def blacklist_run(command: str, action: str, machine: Machine) -> str:
+    """Word how to ``add`` or ``remove`` this machine's entry, ending a sentence."""
+    provider, number = line_safe(machine.provider), machine.machine_id
+    return (
+        f"run `{command} blacklist {action} --provider {provider} {number}` with "
+        "the same --config-file, if you used one."
+    )
 
 
 def require_unlisted(db: sqlite3.Connection, offer: Quote, command: str) -> None:
@@ -54,8 +63,8 @@ def require_unlisted(db: sqlite3.Connection, offer: Quote, command: str) -> None
     text = (
         f"renting is refused: {provider} machine {number} is blacklisted since "
         f"{moment(found.added_at)}: {line_safe(found.reason)}. No instance was "
-        f"created. To remove the entry, run `{command} blacklist remove --provider "
-        f"{provider} {number}` with the same --config-file, if you used one."
+        "created. To remove the entry, "
+        f"{blacklist_run(command, 'remove', machine)}"
     )
     refuse(Refusal.BLACKLIST, text)
 

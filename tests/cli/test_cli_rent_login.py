@@ -2,19 +2,16 @@
 # Run on the host with: pytest tests/cli/test_cli_rent_login.py
 """A login refused just after running is retried; a lasting one says why."""
 
-from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from cli_rent_support import Machine
 from cli_rent_wire import RentWire
-from fake_openssh import FakeOpenSsh, keys_in, option
+from refusing_ssh import Refusing
 from vast_rental_wire_support import NEW, answer
 
-from compute_ops.core.command_runner import CommandResult
-
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from pathlib import Path
 
     from compute_ops.providers.vast.http_types import HttpRequest, HttpResponse
 
@@ -35,27 +32,6 @@ class Deletable(RentWire):
         self.requests.append(request)
         self.record = None
         return answer({"success": True})
-
-
-class Refusing(FakeOpenSsh):
-    """An instance which refuses the key for its first ``refusals`` logins."""
-
-    def __init__(self, refusals: int) -> None:
-        """Refuse that many logins before trusting the key."""
-        super().__init__()
-        self.refusals, self.logins = refusals, 0
-
-    def ssh(self, command: Sequence[str]) -> CommandResult:
-        """Count the login; a refused one still records a new host key."""
-        self.logins += 1
-        if self.logins > self.refusals:
-            return super().ssh(command)
-        said = "root@proxy: Permission denied (publickey).\r\n"
-        known = Path(option(command, "UserKnownHostsFile"))
-        if not keys_in(known):
-            self.remember(known)
-            said = f"Warning: Permanently added 'proxy' to known hosts.\r\n{said}"
-        return CommandResult(255, "", said)
 
 
 def renting(folder: Path, ssh: Refusing) -> Machine:

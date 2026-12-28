@@ -13,7 +13,7 @@ from compute_ops.core.readiness_terms import (
     AttachmentRejectedError,
 )
 from compute_ops.core.rental_selection_types import SelectionError
-from compute_ops.core.ssh_errors import SshError, cause_of
+from compute_ops.core.ssh_errors import SshError
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.unverified_pin import UnverifiedPinError
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
@@ -48,7 +48,8 @@ def reason(error: Exception) -> str:
         return f"provider call failed ({error.failure.cause.value})"
     name = type(error).__name__
     if isinstance(error, _UNREADY):
-        return f"{name}: the instance did not become ready{cause_of(error)}"
+        cause = error.cause if isinstance(error, SshError) else ""
+        return f"{name}: the instance did not become ready{cause}"
     if isinstance(error, (StateError, OSError)):
         return str(error)
     if isinstance(error, sqlite3.Error):

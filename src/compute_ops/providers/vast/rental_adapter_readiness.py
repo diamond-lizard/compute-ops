@@ -72,14 +72,15 @@ class Reach:
             limits = replace(self.waiting, timeout_seconds=left)
             return self.target(resource, report, limits)
 
+        judge = self.judges.of(resource.target.identity)
         startup = partial(
             confirmed_startup,
             self.runtime,
             self.key,
             report=report,
             story=self.narration,
-            judge=self.judges.of(resource.target.identity),
+            judge=judge,
         )
-        boot = BootstrapPorts(transport, startup, self.reader)
+        boot = BootstrapPorts(transport, startup, self.reader, lambda: judge.last)
         none = Unproven()
         return ReadinessPorts(boot, self.waiting, none, none, now)

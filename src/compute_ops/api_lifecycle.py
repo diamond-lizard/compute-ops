@@ -32,7 +32,10 @@ def rent(
 ) -> RentResult:
     """Rent exactly the named quote and wait until it is ready or settled.
 
-    Spends money. Read ``status``: only ``RENTED`` is a ready rental. Raises
+    Spends money. Read ``status``: only ``RENTED`` is a ready rental. A startup
+    which the provider reports as failed, or which reaches its limit without the
+    last login being refused, puts the machine on the blacklist after cleanup;
+    ``delivery.blacklisting`` says what happened. Raises
     ``SelectionError`` for a refused rental, such as one on a blacklisted
     machine, with an unproven account, an unregistered key, a quote which cannot
     be read exactly or any volume. After earlier unfinished work or an earlier

@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
+from compute_ops.core.last_report import LastReport
 from compute_ops.core.startup_errors import InstanceStartupFailedError
 from compute_ops.providers.vast.instance_states import RUNNING
 
@@ -31,6 +32,7 @@ class StartupJudge:
     instance: ResourceId
     since: float | None = None
     held: tuple[str, str] | None = None
+    last: LastReport = field(default_factory=LastReport)
 
     def hold(self, status: str, message: str) -> None:
         """Keep a read's report until its wait knows that the reply is not late."""
@@ -54,6 +56,7 @@ class StartupJudge:
         seen for ``ERROR_GRACE_SECONDS``; a read without one, or with a running
         instance, starts that time again.
         """
+        self.last = LastReport(status, message)
         word = status.lower()
         if word in FATAL_STATES:
             raise InstanceStartupFailedError(self.instance, status, message)

@@ -4,7 +4,7 @@ See the [README](../README.md), [setup](setup.md) and [commands](commands.md). R
 
 ## The state directory
 
-`state_dir` in the configuration names it. It holds the local database of records and the pinned SSH host keys, and by default the backups. The database also has a machine blacklist, kept with the [`blacklist` commands](#machine-blacklist); searching hides the machines on it and renting refuses them.
+`state_dir` in the configuration names it. It holds the local database of records and the pinned SSH host keys, and by default the backups. The database also has a machine blacklist, kept with the [`blacklist` commands](#machine-blacklist) and [added to by some failed rentals](#when-a-rental-adds-a-machine); searching hides the machines on it and renting refuses them.
 
 It must be on persistent local storage, available at the same path after every restart. The program does not check this. Providing it, including the source of any bind mount, is up to you.
 
@@ -83,6 +83,23 @@ compute-ops blacklist remove --provider vast 456-500
 - `add` and `remove` are refused while another command holds the writer lock, and while a restoration recovery is pending. `list` works in both cases.
 - A damaged entry makes `list` fail, and also an `add` which names that machine, which then adds nothing; `remove` still takes it off. While it is there, every rental is refused and `search` hides nothing.
 
+### When a rental adds a machine
+
+A rental adds the machine of its instance by itself in two cases only:
+
+- Vast reports that the startup failed.
+- The startup limit (`readiness_timeout_seconds`) is reached. Nothing is added if the last SSH login attempt before the limit was refused.
+
+Nothing is added for a login refused for its whole retry period, an interrupt, an offer that is gone, a refused create, a local error such as a missing `ssh` program or a state database that cannot be written, or a rental that cleanup finds ready. Recovering an earlier rental adds nothing either.
+
+**The program cannot tell a machine which does not answer from a network of your own which blocks SSH.** Both reach the startup limit and add the machine. If several rentals in a row end that way, check that your network lets SSH out, and look at `blacklist list` for entries to remove.
+
+The entry is written after cleanup has ended, whatever cleanup's outcome was. It holds the reason, the instance ID and what Vast last said about the status, and it is marked as added by the program. The result says that the machine was added and shows the command that removes it. The entry stays until you remove it with `blacklist remove`. A machine which is already listed keeps its entry. If the entry cannot be saved, or it cannot be confirmed that it was, the result says why and shows the `blacklist add` command; the report of the cleanup and the exit code do not change.
+
+For most other failed rentals the result shows the `blacklist add` command, if the quote names a machine. It is yours to use or not.
+
+These rules have been tested only with simulated replies.
+
 ## Saved host keys
 
 **Restore only backups you trust.** Restore carries forward saved host-key evidence. It does not automatically make every saved key usable for SSH:
@@ -108,6 +125,8 @@ State with a newer schema is also refused unchanged; use a newer release.
 After a create request has been sent, a rental that fails for any ordinary reason tries to clean up what it rented, once, instance first; one whose readiness is already recorded is kept and reported as ready. A failing local machine can prevent that: nothing is deleted without first being recorded, an ID that is not proven to be the rental's is never deleted, and an unreadable saved host-key file stops the cleanup. The result then names each instance or volume that may still exist, and you can destroy it in the Vast console, or run `destroy-instance` or `destroy-volume` once the problem is solved. A later `rent-instance` also retries the cleanup of an unfinished rental.
 
 A startup that Vast reports as failed, by the instance's status or by an error message that lasts 30 seconds, is such a failure: the wait ends before the startup limit and the instance is destroyed in the same way. [Commands](commands.md) says which reports count.
+
+After such a failure, and after the startup limit is reached, the rental may also [add the machine to the blacklist](#when-a-rental-adds-a-machine).
 
 ## Deleting an instance
 

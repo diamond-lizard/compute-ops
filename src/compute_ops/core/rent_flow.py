@@ -5,13 +5,16 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from compute_ops.core.failed_startup import failed_startup
 from compute_ops.core.rent_delivery_sent import Dispatched
 
 if TYPE_CHECKING:
+    from compute_ops.core.failed_startup import FailedStartup
     from compute_ops.core.rent_delivery_types import DeliveryPorts
     from compute_ops.core.rental_run import RentalRun
     from compute_ops.core.rental_selection_ports import SelectionPorts
     from compute_ops.core.rental_selection_types import PreparedRental
+    from compute_ops.core.startup_stage import Unstarted
     from compute_ops.core.state.readiness import Readiness
     from compute_ops.core.state.resources import Resource
     from compute_ops.core.state.terms import Quote
@@ -36,3 +39,9 @@ class Flow:
     instance: Resource | None = None
     facts: Readiness | None = None  # readiness, once durable evidence proves it
     proven: bool = False  # cleanup found the rental already ready
+    startup: FailedStartup | None = None
+
+    def unstarted(self, error: Unstarted) -> None:
+        """Keep what the blacklist needs of a failed startup."""
+        limit = self.plan.policy.readiness_timeout_s
+        self.startup = failed_startup(error, limit)

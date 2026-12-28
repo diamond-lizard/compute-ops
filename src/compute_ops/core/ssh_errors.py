@@ -9,6 +9,7 @@ changed during one instance's life is a reason to stop and say so plainly.
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
+from compute_ops.core.last_report import NOTHING_SAID, LastReport
 from compute_ops.core.reports.report_text import line_safe
 
 if TYPE_CHECKING:
@@ -47,11 +48,6 @@ class SshAuthenticationError(SshError):
         super().__init__(message)
 
 
-def cause_of(error: Exception) -> str:
-    """Return why reaching an instance failed, or nothing for any other error."""
-    return error.cause if isinstance(error, SshError) else ""
-
-
 class HostKeyChangedError(SshError):
     """Raised when an instance's host key is not the one first recorded.
 
@@ -83,10 +79,17 @@ class InstanceNeverReadyError(SshError):
     booting; it has nothing to do with how long real work may then take.
     """
 
-    def __init__(self, instance: ResourceId, seconds: float, detail: str) -> None:
+    def __init__(
+        self,
+        instance: ResourceId,
+        seconds: float,
+        detail: str,
+        said: LastReport = NOTHING_SAID,
+    ) -> None:
         """Record which instance kept quiet, for how long, and what was seen."""
         self.instance = instance
         self.seconds = seconds
+        self.said = said
         self.cause = f"; last seen: {line_safe(detail)}"
         message = (
             f"instance {qualified(instance)} was still not reachable over SSH "
