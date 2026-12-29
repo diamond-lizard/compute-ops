@@ -5,7 +5,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.guest_path import is_canonical_path
+from compute_ops.core.guest_path import is_requestable_mount_path
 from compute_ops.core.instance_shape import VolumeAttachment, build_instance_shape
 from compute_ops.core.native_ids import NativeIdError, native_number
 from compute_ops.core.state.terms import InstanceTerms
@@ -40,7 +40,7 @@ def whole(text: str, what: str) -> int:
 
 
 def _volume(ref: ResourceId, path: str) -> VolumeAttachment:
-    if ref.provider != "vast" or not is_canonical_path(path):
+    if ref.provider != "vast" or not is_requestable_mount_path(path):
         message = "the attached volume or its mount is not a canonical Vast one"
         raise OrderError(message)
     return VolumeAttachment(path, whole(ref.native_id, "the volume"))

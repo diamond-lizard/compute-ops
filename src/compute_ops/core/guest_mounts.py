@@ -57,7 +57,8 @@ def observe_mount(table: str, mount_path: str) -> LookupResult[GuestMount]:
     """Scan the table once for exactly one row at exactly the requested path.
 
     The path is compared as spelled, never normalised, and one bad row makes the
-    whole table untrustworthy.
+    whole table untrustworthy. The caller's path must satisfy
+    ``is_requestable_mount_path``: a U+FFFD in it could equal a replaced byte.
     """
     if not table:
         return Inconclusive.FAILED_READ

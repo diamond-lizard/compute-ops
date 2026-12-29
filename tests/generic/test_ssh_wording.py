@@ -2,7 +2,9 @@
 # Run on the host with: pytest tests/generic/test_ssh_wording.py
 """Addresses are removed and times are not; banners and stray bytes do no harm."""
 
+import subprocess
 import sys
+from pathlib import Path
 
 from fake_ssh import target
 
@@ -11,6 +13,7 @@ from compute_ops.core.ssh_diagnosis import diagnose
 from compute_ops.core.ssh_transport import Reachability
 from compute_ops.core.ssh_wording import shown_detail
 
+SOURCE = Path(__file__).resolve().parents[2] / "src"
 STRAY = (
     "import sys; sys.stderr.buffer.write(b'\\xff banner\\n'); "
     "sys.stdout.buffer.write(b'ok \\xfe'); sys.exit(255)"
@@ -43,3 +46,22 @@ def test_output_which_is_not_text_is_replaced_and_never_raises() -> None:
     assert done.stderr.endswith(" banner\n")
     assert done.stdout.startswith("ok ")
     assert not (done.stderr + done.stdout).isascii()
+
+
+# In the C locale with UTF-8 mode off, the interpreter's own encoding is ASCII.
+C_LOCALE = """
+import locale, sys
+sys.path.insert(0, sys.argv[1])
+from compute_ops.core.command_runner import run_command
+program = "import sys; sys.stdout.buffer.write(bytes((0xc3, 0xa9, 0x20, 0xff)))"
+done = run_command([sys.executable, "-I", "-B", "-c", program])
+print(locale.getencoding() != "UTF-8", ascii(done.stdout))
+"""
+
+
+def test_output_is_read_as_utf_8_whatever_the_locale() -> None:
+    command = [sys.executable, "-I", "-B", "-X", "utf8=0", "-c", C_LOCALE, str(SOURCE)]
+    done = subprocess.run(  # noqa: S603
+        command, env={"LC_ALL": "C"}, capture_output=True, text=True, check=True
+    )
+    assert done.stdout == "True '\\xe9 \\ufffd'\n"
