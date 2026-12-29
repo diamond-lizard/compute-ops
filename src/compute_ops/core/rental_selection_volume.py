@@ -37,7 +37,7 @@ def _usable(ports: VolumePorts, ref: ResourceId, offer: Offer) -> VolumeInfo:
         text = f"volume {name} is in use by {', '.join(u.native_id for u in users)}"
         refuse(Refusal.VOLUME, text)
     if not ports.volume_fits(info, offer):
-        refuse(Refusal.VOLUME, f"volume {name} does not fit this instance quote")
+        refuse(Refusal.VOLUME, f"volume {name} does not fit this instance offer")
     return info
 
 

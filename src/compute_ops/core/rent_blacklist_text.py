@@ -10,7 +10,7 @@ from compute_ops.core.reports.report_text import line_safe
 if TYPE_CHECKING:
     from compute_ops.core.state.blacklist_types import Machine
 
-NO_MACHINE: Final = "The quote names no machine, so nothing was added to the blacklist."
+NO_MACHINE: Final = "The offer names no machine, so nothing was added to the blacklist."
 
 
 def _name(machine: Machine) -> str:

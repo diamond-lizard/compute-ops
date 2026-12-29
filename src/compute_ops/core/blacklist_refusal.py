@@ -50,7 +50,7 @@ def require_unlisted(db: sqlite3.Connection, offer: Quote, command: str) -> None
     if machine is None:
         if any(entry.machine.provider == offer.provider for entry in entries):
             text = (
-                "renting is refused: the quote names no machine, so it cannot be "
+                "renting is refused: the offer names no machine, so it cannot be "
                 f"checked against the blacklist, which has {line_safe(offer.provider)} "
                 "entries. No instance was created."
             )

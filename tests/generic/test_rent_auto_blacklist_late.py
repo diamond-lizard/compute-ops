@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 LATE = 10_000.0
 REFUSED = ProviderFailure(FailureCause.OTHER, RejectionCertainty.PROVEN_REJECTED)
-NAMED = "The quote names no machine, so nothing was added to the blacklist."
+NAMED = "The offer names no machine, so nothing was added to the blacklist."
 
 
 def _rent(site: Site) -> RentResult:

@@ -69,7 +69,7 @@ class Volumes:
         """Price capacity on the offer's machine; an unnamed ask takes the cheapest."""
         machine = machine_of(offer.extras)
         if machine is None:
-            refuse(Refusal.VOLUME, "the instance quote names no usable machine")
+            refuse(Refusal.VOLUME, "the instance offer names no usable machine")
         try:
             return _capacity(self.client, size, machine, named)
         except READ:

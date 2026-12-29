@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 def _ready(flow: Flow, resource: Resource, check: TermsCheck) -> Delivery:
     """Wait until the created instance is ready, handing ``check`` every report."""
     ports = flow.ports
-    ports.notice(said.recorded_notice(resource, flow.plan.policy))
+    ports.notice(said.recorded_notice(resource, flow.plan))
     target = sighting(flow.run, ports.target, resource, check)
     ready = ports.readiness(resource, check)
     facts = ready_rental(flow.run, resource, target, ready, flow.unstarted)

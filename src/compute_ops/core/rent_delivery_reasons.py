@@ -20,7 +20,7 @@ from compute_ops.providers.base.provider_outcomes import ProviderCallError
 
 if TYPE_CHECKING:
     from compute_ops.core.create_attempt_types import Unresolved
-    from compute_ops.core.state.rental import Rental
+    from compute_ops.core.rental_selection_types import PreparedRental
     from compute_ops.core.state.resources import Resource
     from compute_ops.providers.base.identity import ResourceKind
 
@@ -73,9 +73,10 @@ def interrupted_reason(error: BaseException) -> str:
     return "; ".join(["interrupted by the operator", *notes])
 
 
-def recorded_notice(instance: Resource, policy: Rental) -> str:
-    """Name a just-recorded instance, which bills while it is still starting."""
+def recorded_notice(instance: Resource, plan: PreparedRental) -> str:
+    """Say which offer was accepted, then name its billing, starting instance."""
     return (
-        f"Instance {qualified(instance.target.identity)} is created and recorded; "
-        f"it now bills. Startup may take up to {policy.readiness_timeout_s} seconds."
+        f"Offer {qualified(plan.request.instance)} accepted.\n"
+        f"Instance {qualified(instance.target.identity)} created. It now bills. "
+        f"Startup may take up to {plan.policy.readiness_timeout_s} seconds."
     )

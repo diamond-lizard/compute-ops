@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 def _params() -> list[click.Parameter]:
     path = click.Path(path_type=Path, dir_okay=False)
     return [
-        click.Argument(["quote"], type=QualifiedId()),
+        click.Argument(["quote"], type=QualifiedId(), metavar="OFFER"),
         click.Option(["--gpu-count"], type=int, help="Minimum number of GPUs."),
         click.Option(["--min-gpu-ram-gb"], type=float, help="Minimum VRAM per GPU."),
         click.Option(["--disk-gb"], type=int, help="Instance disk to allocate."),

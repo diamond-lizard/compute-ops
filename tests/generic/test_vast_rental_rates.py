@@ -43,7 +43,7 @@ def test_a_price_moved_after_consent_rents_nothing(
     if how != "changed":
         names.insert(1, "ineligible_reason")
     assert result.status is Status.STALE
-    assert f"instance quote changed ({', '.join(names)})" in result.detail
+    assert f"instance offer changed ({', '.join(names)})" in result.detail
     assert len(asked) == 1
     assert rig.wire.sent("PUT") == []
 
@@ -58,8 +58,8 @@ def test_an_unpublished_price_is_refused_before_consent(
     with pytest.raises(SelectionError) as caught:
         rig.rent(change=asked.append)
     assert caught.value.reason is Refusal.QUOTE
-    assert (
-        str(caught.value) == "quote is ineligible: unpublished or invalid price terms"
+    assert str(caught.value) == (
+        "instance offer is ineligible: unpublished or invalid price terms"
     )
     assert asked == []
     assert rig.wire.sent("PUT") == []

@@ -74,7 +74,7 @@ def test_a_quote_without_a_machine_is_refused_once_the_provider_has_entries(
     site = Site(parent=tmp_path, port=None)
     site.market.quote = offer(extras={"vast": {}})
     added(site.bound, by_operator(7))
-    assert "names no machine" in refused(site, Voices(site.access.root))
+    assert "the offer names no machine" in refused(site, Voices(site.access.root))
 
 
 def test_a_quote_without_a_machine_passes_another_providers_entries(

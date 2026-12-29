@@ -125,7 +125,7 @@ Other limits:
   [deleting an instance](docs/state-and-recovery.md#deleting-an-instance).
 - Destroying an instance does not destroy a volume.
 - The tool sets no spending limit and no maximum rental duration.
-- Search results are quotes. They reserve nothing and prices can change.
+- Search results are offers. They reserve nothing and prices can change.
 - A failed or interrupted operation may leave something billing. Check the
   provider's console before trying a paid operation again.
 - Reports read billed charges only when asked; `destroy-instance` also reads

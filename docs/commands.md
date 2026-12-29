@@ -42,7 +42,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | `backup-state` | `--to PATH` | A verified backup was created; its path is printed | 0, 1, 2 |
 | `migrate-state` | none | The state is current or does not exist; this release has no upgrade to apply | 0, 1, 2 |
 | `restore-state` | exactly one of `--from PATH`, `--resume` | Recovery is complete | 0, 1, 2, 5 |
-| `rent-instance` | `QUOTE`, `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--image`, `--volume`, `--create-volume`, `--new-volume-gb`, `--volume-offer`, `--mount-path`, `--yes` | The instance is ready | 0, 1, 2 |
+| `rent-instance` | `OFFER`, `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--image`, `--volume`, `--create-volume`, `--new-volume-gb`, `--volume-offer`, `--mount-path`, `--yes` | The instance is ready | 0, 1, 2 |
 | `destroy-instance` | `ID`, `--yes` | The instance was destroyed; volumes are kept | 0, 1, 2 |
 | `destroy-volume` | `ID`, `--yes` | The volume and its data were destroyed | 0, 1, 2 |
 | `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT`; `--force` with `--instance` only | A local record was discarded; nothing was destroyed (volume records are refused) | 0, 1, 2 |
@@ -50,7 +50,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | `record-host-key` | `ID` | An independently verified SSH host key was pinned | 0, 1, 2 |
 | `blacklist` | `add --provider vast MACHINE_IDS [--reason TEXT]`, `remove --provider vast MACHINE_IDS`, `list [--machine-id MACHINE_IDS] [--text TEXT] [--json]`; `MACHINE_IDS` is a number, a comma-separated list, inclusive ranges, or both, such as `123,456-789,10,2` | The local [machine blacklist](state-and-recovery.md#machine-blacklist) was changed or listed; `search` hides and `rent-instance` refuses the machines on it | 0, 1, 2 |
 
-`ID` and `QUOTE` have the form `vast:<number>`. `ATTEMPT` is 32 hexadecimal characters.
+`ID` and `OFFER` have the form `vast:<number>`. `ATTEMPT` is 32 hexadecimal characters.
 
 ## Exit codes and output
 
@@ -102,7 +102,7 @@ Use one state directory for one account. Separate directories share no lock, rec
 - A search result reserves nothing, and its price may differ later.
 - A rental spends money. A failed or interrupted one can leave resources running.
 
-As soon as a new instance is recorded, `rent-instance` names it on standard error, at a terminal or not, and says that it now bills and how long startup may take (`readiness_timeout_seconds`). At a terminal it then shows each change of the state and message Vast reports, `no change` once a minute, and that a refused SSH key is being tried again. Standard output is unchanged.
+As soon as a new instance is recorded, `rent-instance` says on standard error, at a terminal or not, that the offer was accepted, then names the new instance, says that it now bills and how long startup may take (`readiness_timeout_seconds`). The number you rent by is the offer's; Vast gives the instance its own number, and commands such as `destroy-instance` need the instance's number. At a terminal it then shows each change of the state and message Vast reports, `no change` once a minute, and that a refused SSH key is being tried again. Standard output is unchanged.
 
 Startup ends before the limit when Vast reports that it failed. This happens at once when the status is `exited`, `unknown`, `offline`, `error` or `failed`; an instance with no status is not treated as `unknown`. With any other status except `running`, a message containing the word "error" (in any letter case) ends startup once such messages have been seen for 30 seconds, counted across the wait for the endpoint and the wait for SSH. The text may change meanwhile. A read without such a message, or with the status `running`, starts the 30 seconds again, and a read that does not show the instance changes nothing. The result shows the status, and the message cut after 200 characters. In the message, IP addresses, the number in `port N` and a port written directly after such an address are replaced; host names are not detected. The instance is then destroyed as after any failed rental. Nothing else is rented automatically; try an offer on another machine. The 30 seconds is this tool's choice, not a figure from Vast.
 
