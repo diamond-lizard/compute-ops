@@ -44,4 +44,4 @@ def validate_rent_selection(inputs: Inputs, request: RentRequest) -> None:
         )
     for attachment in (request.volume, request.volume_offer):
         if attachment is not None and attachment.provider != provider:
-            raise EffectiveSettingError(key, "provider must match the instance quote")
+            raise EffectiveSettingError(key, "provider must match the instance offer")

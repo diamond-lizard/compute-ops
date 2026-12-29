@@ -55,6 +55,9 @@ def test_nobody_to_ask_shows_the_terms_and_sends_nothing(tmp_path: Path) -> None
     assert "About to rent" in done.stderr
     assert told(done.stderr) == (0, 0)
     assert "not a terminal" in done.stderr
+    assert "  Offer vast:77: 1 x RTX 4090, 24 GB per GPU" in done.stderr.splitlines()
+    assert "this would rent offer vast:77," in done.stderr
+    assert "instance vast:77" not in done.stderr.lower()
     assert done.stdout == ""
     assert machine.creates() == 0
 
@@ -69,3 +72,8 @@ def test_an_interrupt_at_the_question_keeps_the_notice(tmp_path: Path) -> None:
     assert "may still be billing" in done.stderr
     assert "Traceback" not in done.stderr
     assert machine.creates() == 0
+
+
+def test_the_usage_line_names_the_offer(tmp_path: Path) -> None:
+    done = Machine(tmp_path).run("--help")
+    assert done.stdout.splitlines()[0].endswith(" rent-instance [OPTIONS] OFFER")

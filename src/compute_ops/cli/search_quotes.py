@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.provider_quotes import Quote
 
 _HEADS = (
-    *("Quote", "GPU", "GPUs", "VRAM GB", "Price", "Inbound", "Outbound"),
+    *("Offer", "GPU", "GPUs", "VRAM GB", "Price", "Inbound", "Outbound"),
     *("Interruptible", "Ineligible"),
 )
 

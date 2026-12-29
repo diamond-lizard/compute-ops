@@ -49,7 +49,10 @@ def _rate(rate: ObservedRate | None) -> str:
 def _capacity(offer: VolumeQuote) -> list[str]:
     host = NOT_PUBLISHED if offer.capacity_gb is None else f"{offer.capacity_gb} GB"
     return [
-        f"New volume capacity {offer.handle}: allocation {offer.requested_gb} GB",
+        (
+            f"New volume from offer {offer.provider}:{offer.handle}: "
+            f"allocation {offer.requested_gb} GB"
+        ),
         f"Volume host capacity (separate from the allocation): {host}",
         f"Volume unit rate: {_rate(offer.storage_rate)}",
         (
@@ -79,7 +82,7 @@ def describe(prepared: PreparedRental) -> tuple[str, ...]:
     ref, attach = request.instance, request.policy.attachment
     return (
         (
-            f"Instance {ref.provider}:{ref.native_id}: {offer.gpu_count} x "
+            f"Offer {ref.provider}:{ref.native_id}: {offer.gpu_count} x "
             f"{offer.gpu_model}, {offer.vram_per_gpu_gb:g} GB per GPU"
         ),
         f"Hourly rate: {_rate(offer.hourly_price)}",

@@ -26,8 +26,8 @@ if TYPE_CHECKING:
     from compute_ops.providers.vast.rental_adapter import VastRentalWiring
 
 NOTICE = (
-    "Instance vast:4242 is created and recorded; it now bills. "
-    "Startup may take up to 600 seconds."
+    "Offer vast:77 accepted.\n"
+    "Instance vast:4242 created. It now bills. Startup may take up to 600 seconds."
 )
 
 
@@ -93,5 +93,6 @@ def test_the_whole_startup_is_told_on_one_clock(
         f"[01:10 / 10:00] {RETRYING}",
     ]
     shown = capsys.readouterr()
-    assert NOTICE in shown.err.splitlines()
-    assert NOTICE not in shown.out
+    assert f"\n{NOTICE}\n" in f"\n{shown.err}"
+    for line in NOTICE.splitlines():
+        assert line not in shown.out

@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CHANGES = {
-    "price": ("quote", offer(hourly_price=rate("0.5", "hour")), "instance quote"),
+    "price": ("quote", offer(hourly_price=rate("0.5", "hour")), "instance offer"),
     "key": ("configured", key("b"), "key changed"),
     "owner": ("account", replace(ACCOUNT, account_id="0002:x"), "account differs"),
     "room": ("offered", capacity(capacity_gb=1), "changed (capacity_gb)"),

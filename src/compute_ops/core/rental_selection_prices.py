@@ -35,10 +35,12 @@ def _side(rate: ObservedRate, what: str) -> Bandwidth:
 def instance_terms(offer: Offer, need: Requirement) -> Quote:
     """Validate suitability and complete rates, returning the terms to accept."""
     if offer.ineligible_reason is not None:
-        refuse(Refusal.QUOTE, f"quote is ineligible: {offer.ineligible_reason}")
+        refuse(
+            Refusal.QUOTE, f"instance offer is ineligible: {offer.ineligible_reason}"
+        )
     short = offer.gpu_count < need.gpu_count
     if offer.interruptible or short or offer.vram_per_gpu_gb < need.vram_per_gpu_gb:
-        refuse(Refusal.QUOTE, "quote must be on-demand with the required GPUs")
+        refuse(Refusal.QUOTE, "instance offer must be on-demand with the required GPUs")
     hourly = published(offer.hourly_price, "hourly rate")
     inbound = _side(offer.bandwidth.inbound, "inbound bandwidth rate")
     outbound = _side(offer.bandwidth.outbound, "outbound bandwidth rate")
@@ -62,9 +64,12 @@ def live_quote(
     ref = request.instance
     offer = frozen(get_quote(ref.native_id, request.need))
     if (offer.provider, offer.handle) != (ref.provider, ref.native_id):
-        refuse(Refusal.QUOTE, "provider answered with a different quote than named")
+        refuse(
+            Refusal.QUOTE,
+            "provider answered with a different instance offer than named",
+        )
     if accepted is not None:
-        require_same("instance quote", accepted.offer, offer, volatile)
+        require_same("instance offer", accepted.offer, offer, volatile)
     terms = instance_terms(offer, request.need)
     if accepted is not None and terms != accepted.terms:
         refuse(Refusal.CHANGED, "accepted rates, units or allocation changed")

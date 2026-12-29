@@ -46,7 +46,7 @@ def _once(args: Arguments, consent: Confirmation) -> RentResult:
     ref = seen.prepared.request.instance
     text = preview_text(seen.prepared, seen.prior, *seen.notes)
     try:
-        said = confirmed(f"rent instance {ref.provider}:{ref.native_id}", text, consent)
+        said = confirmed(f"rent offer {ref.provider}:{ref.native_id}", text, consent)
     except (ConfirmationRequiredError, EOFError, OSError, ValueError) as error:
         return refused(unasked(error), seen.prior)  # consent is never assumed
     if not said:

@@ -55,15 +55,15 @@ def selectors(values: RentValues) -> RentRequest:
     """Return the explicit selectors, or raise a usage error; nothing is read."""
     offer = ResourceId(*values["quote"])
     if offer.provider != PROVIDER:
-        message = "only vast instance quotes can be rented"
-        raise click.BadParameter(message, param_hint="QUOTE")
+        message = "only vast instance offers can be rented"
+        raise click.BadParameter(message, param_hint="OFFER")
     volume, capacity = _ref(values["volume"]), _ref(values["volume_offer"])
     request = RentRequest(offer, volume, values["create_volume"], capacity)
     try:
         validate_rent_selection(Inputs({}, overrides(values)), request)
     except EffectiveSettingError as error:
         raise click.UsageError(str(error)) from None
-    _require_number(offer, "QUOTE")
+    _require_number(offer, "OFFER")
     _require_number(volume, "--volume")
     _require_number(capacity, "--volume-offer")
     return request

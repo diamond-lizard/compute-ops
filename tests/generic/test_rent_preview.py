@@ -14,6 +14,7 @@ from rental_selection_terms_support import FakeVolumes
 
 from compute_ops.core.rent_preview import Preview
 from compute_ops.core.rent_types import RentResult, Status
+from compute_ops.core.rental_selection_summary import describe
 from compute_ops.core.rental_selection_types import Refusal, SelectionError
 from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.snapshots import local_evidence
@@ -53,6 +54,8 @@ def test_a_fresh_volume_is_the_first_quote(installed_site: Site) -> None:
     assert choice is not None
     assert found.first == found.assessment.scope.quote == choice.terms
     assert found.first != found.prepared.terms
+    sold = "New volume from offer vast:333: allocation 128 GB"
+    assert sold in describe(found.prepared)
 
 
 def test_a_survivor_is_acknowledgeable_and_a_vanished_one_settles(

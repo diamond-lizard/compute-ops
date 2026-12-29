@@ -24,7 +24,7 @@ def _params() -> list[click.Parameter]:
         click.Option(["--provider"], required=True, help="Provider to search."),
         click.Option(["--gpu-count"], type=int, help="Minimum number of GPUs."),
         click.Option(["--min-gpu-ram-gb"], type=float, help="Minimum VRAM per GPU."),
-        click.Option(["--disk-gb"], type=int, help="Instance disk to quote."),
+        click.Option(["--disk-gb"], type=int, help="Instance disk to price."),
         click.Option(["--gpu-model"], help="Only this GPU model."),
         click.Option(
             ["--volume"], type=QualifiedId(), help="Fit this existing volume."

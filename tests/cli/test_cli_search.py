@@ -62,6 +62,7 @@ def test_text_listing_shows_provider_fields_and_why_a_quote_is_ineligible(
     assert "disk_gb: 25" in out
     assert "vast.machine_id" in out
     assert "vast.location" in out
+    assert "| Offer   | GPU " in out
     assert "vast:77" in out
     assert "0.4/hour USD" in out
     assert "insufficient or unverified host disk capacity" in out

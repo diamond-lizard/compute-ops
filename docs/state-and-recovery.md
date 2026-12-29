@@ -96,7 +96,7 @@ Nothing is added for a login refused for its whole retry period, an interrupt, a
 
 The entry is written after cleanup has ended, whatever cleanup's outcome was. It holds the reason, the instance ID and what Vast last said about the status, and it is marked as added by the program. The result says that the machine was added and shows the command that removes it. The entry stays until you remove it with `blacklist remove`. A machine which is already listed keeps its entry. If the entry cannot be saved, or it cannot be confirmed that it was, the result says why and shows the `blacklist add` command; the report of the cleanup and the exit code do not change.
 
-For most other failed rentals the result shows the `blacklist add` command, if the quote names a machine. It is yours to use or not.
+For most other failed rentals the result shows the `blacklist add` command, if the offer names a machine. It is yours to use or not.
 
 These rules have been tested only with simulated replies.
 

@@ -2,13 +2,13 @@
 # Imported by compute_ops.cli.search for its --help text.
 """Document both search modes, their filters and their exit codes."""
 
-SEARCH_HELP = """Search one provider for instance quotes or volume offers.
+SEARCH_HELP = """Search one provider for instance offers or volume offers.
 
 Nothing is rented or reserved, and a later price may differ. --gpu-count,
 --min-gpu-ram-gb, --disk-gb and --gpu-model apply to instance search only and
 default to the config keys of the same name; the model is optional.
 --new-volume-gb (config key new_volume_gb) applies to --volume-offers only.
---volume <provider>:<id> limits instance quotes to that existing volume.
+--volume <provider>:<id> limits instance offers to that existing volume.
 
 Offers on blacklisted machines are left out, and the last line says how many.
 --show-blacklisted lists them too, with the reason in a Blacklisted column. The

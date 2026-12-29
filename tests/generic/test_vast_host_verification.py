@@ -81,5 +81,5 @@ def test_a_status_changed_after_consent_rents_nothing(
     result = rig.rent(change=consented)
     assert f"  vast.verification: {shown}\n" in capsys.readouterr().err
     assert result.status is Status.STALE
-    assert "instance quote changed (vast.verification)" in result.detail
+    assert "instance offer changed (vast.verification)" in result.detail
     assert rig.wire.sent("PUT") == []

@@ -2,14 +2,14 @@
 # Imported by compute_ops.cli.rent for its --help text.
 """Document the rental's selectors, questions and exit codes."""
 
-RENT_HELP = """Rent exactly the instance quote named as <provider>:<handle>.
+RENT_HELP = """Rent exactly the instance offer named as <provider>:<handle>.
 
 Only a rental without a volume works. Volume rentals are refused, because
 attachment and size are not established for Vast volumes. One real rental became
 ready and accepted an SSH login as root, on one host and one image; on another
 machine a rental may still fail.
 
-This spends money. The quote is checked again and never replaced by another.
+This spends money. The offer is checked again and never replaced by another.
 A machine on the blacklist is refused before you are asked to consent, and
 checked again up to the create request; the message gives the reason and the
 command which removes the entry. While the blacklist cannot be read, every
@@ -33,11 +33,12 @@ handled first and may delete resources without a question. --yes consents to
 the rental only: it never acknowledges outstanding charges or chooses to retry
 an unresolved create, which are asked at a terminal.
 
-Once the instance is recorded, its ID and the startup limit are shown on standard
-error; it bills from then. At a terminal, startup progress follows. A refused SSH
-key is tried again for up to 600 seconds from the first refusal after Vast
-reports the instance running; the startup limit can end the wait sooner. The
-rental then fails, says why and tries to destroy the instance.
+Once the instance is recorded, standard error shows the accepted offer, then the
+new instance's ID and the startup limit; it bills from then. At a terminal,
+startup progress follows. A refused SSH key is tried again for up to 600 seconds
+from the first refusal after Vast reports the instance running; the startup limit
+can end the wait sooner. The rental then fails, says why and tries to destroy the
+instance.
 
 Before a rental is cleaned up, one line on standard error says why and what
 Ctrl-C does now. If the cleanup started by itself, the first Ctrl-C does not stop

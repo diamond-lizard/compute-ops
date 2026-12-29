@@ -84,3 +84,14 @@ def test_an_unreadable_key_half_sends_nothing(tmp_path: Path, name: str) -> None
     assert done.exit_code == 1
     assert "key" in done.stderr
     assert machine.creates() == 0
+
+
+@pytest.mark.parametrize(
+    ("offer", "why"),
+    [("other:77", "only vast instance offers"), ("vast:x", "expected a")],
+)
+def test_a_refused_offer_is_named_as_the_offer(
+    tmp_path: Path, offer: str, why: str
+) -> None:
+    done = Machine(tmp_path).run(offer)
+    assert f"Invalid value for OFFER: {why}" in done.stderr

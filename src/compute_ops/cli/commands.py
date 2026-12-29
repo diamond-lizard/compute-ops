@@ -9,7 +9,7 @@ COMMANDS = {
     ),
     "search": (
         "compute_ops.cli.search:search",
-        "Search instance quotes or volume offers.",
+        "Search instance offers or volume offers.",
     ),
     "backup-state": (
         "compute_ops.cli.local_maintenance:backup_state",
@@ -31,7 +31,7 @@ COMMANDS = {
     ),
     "rent-instance": (
         "compute_ops.cli.rent:rent_instance",
-        "Rent the named instance quote.",
+        "Rent the named instance offer.",
     ),
     "destroy-instance": (
         "compute_ops.cli.resource_action:destroy_instance",
