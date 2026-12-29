@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from math import isfinite
 from typing import TYPE_CHECKING
 
-from compute_ops.core.guest_path import is_canonical_path
+from compute_ops.core.guest_path import is_requestable_mount_path
 from compute_ops.core.rental_selection_capacity import new_size
 from compute_ops.core.rental_selection_types import Refusal, refuse
 
@@ -60,8 +60,11 @@ def _attachment(ports: SelectionPorts, request: RentalSelection) -> None:
         if any(item is not None for item in named):
             refuse(Refusal.INPUT, "a volume size or offer needs an attachment")
         return
-    if not is_canonical_path(att.path):
-        refuse(Refusal.INPUT, "the mount path must be one canonical absolute path")
+    if not is_requestable_mount_path(att.path):
+        refuse(
+            Refusal.INPUT,
+            "the mount path must be one canonical absolute path without U+FFFD",
+        )
     if not ports.supports_volumes:
         refuse(Refusal.CAPABILITY, f"{ports.name} does not support volumes")
     if att.existing is None:

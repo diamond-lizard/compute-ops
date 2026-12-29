@@ -38,13 +38,14 @@ def run_command(command: Sequence[str]) -> CommandResult:
     """Run a command to completion, capturing its output as text.
 
     No shell is involved: every argument is passed through as given, so nothing
-    in an argument can be mistaken for shell syntax. A byte which is not text,
-    such as one in a server's login banner, is replaced rather than raising.
+    in an argument can be mistaken for shell syntax. Output is read as UTF-8
+    whatever the locale. A byte which is not valid UTF-8, such as one in a
+    server's login banner, is replaced rather than raising.
     """
     completed = subprocess.run(  # noqa: S603
         list(command),
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         errors="replace",
         check=False,
     )

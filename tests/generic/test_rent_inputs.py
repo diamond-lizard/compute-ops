@@ -76,8 +76,10 @@ def test_existing_attachment_ignores_new_capacity_default() -> None:
     assert found.attachment.mount_path == _SPELLED
 
 
-@pytest.mark.parametrize("path", ["/a/", "/a//b", "//a", "/a/./b", "/a/../b", "/a\0"])
-def test_a_noncanonical_mount_path_is_refused_before_spending(path: str) -> None:
+@pytest.mark.parametrize(
+    "path", ["/a/", "/a//b", "//a", "/a/./b", "/a/../b", "/a\0", "/a\ufffd"]
+)
+def test_an_unacceptable_mount_path_is_refused_before_spending(path: str) -> None:
     inputs = Inputs({**_DATA, **_ATTACH, "mount_path": path}, {})
     with pytest.raises(EffectiveSettingError, match="mount_path"):
         resolve_command(inputs, RentRequest(_OFFER, volume=ResourceId("vast", "71")))

@@ -139,7 +139,8 @@ Rules:
   [deleting an instance](state-and-recovery.md#deleting-an-instance).
 - `retry.max_backoff_seconds` must not be below
   `retry.initial_backoff_seconds`.
-- `mount_path` is one canonical absolute path on the instance.
+- `mount_path` is one canonical absolute path on the instance, without the
+  replacement character U+FFFD.
 - Duplicate keys are rejected.
 - Unknown keys are ignored without a message, so check the spelling of the
   optional `gpu_model`.
