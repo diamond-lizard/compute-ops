@@ -93,6 +93,6 @@ def test_a_resumed_deletion_reports_what_the_listings_showed(
     port = acknowledging(presence)
     port.listings.insert(0, LIVE)
     (done,) = resume(place, port)
-    assert (done.status, port.sends, port.reads) == (status, [SEND], 4)
+    assert (done.status, port.sends, port.reads) == (status, [SEND], 6)
     assert "tries remain" not in done.detail
     assert resume(place, port) == ()

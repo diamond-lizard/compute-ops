@@ -45,7 +45,7 @@ def test_the_volume_is_kept_while_the_instance_is_not_gone(
     port, lookup = port_of(presence), Lookup([exact("4242")])
     with failed(installed_bound) as run:
         result, naps = drive(run, installed_bound, lookup, port, original(run))
-    assert (port.sends, port.reads, naps) == ([MACHINE], 3, [30] * 3)
+    assert (port.sends, port.reads, naps) == ([MACHINE], 7, [2, 3, 5, 10, 20, 20, 30])
     machine = result.results[0]
     assert machine.status is status
     assert said in machine.detail
@@ -61,7 +61,7 @@ def test_the_volume_goes_once_a_listing_omits_the_instance(
     port, lookup = port_of(LIVE, ABSENT), Lookup([exact("4242")])
     with failed(installed_bound) as run:
         result, naps = drive(run, installed_bound, lookup, port, original(run))
-    assert (port.sends, port.reads, naps) == ([MACHINE, DISK], 2, [30] * 2)
+    assert (port.sends, port.reads, naps) == ([MACHINE, DISK], 2, [2, 3])
     assert [r.status for r in result.results] == [Status.DELETED] * 2
 
 

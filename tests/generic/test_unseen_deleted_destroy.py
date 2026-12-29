@@ -75,7 +75,7 @@ def test_a_listing_which_shows_it_records_the_sighting(
     with pytest.raises(AcknowledgedError):
         destroy(port, place.access, at(), preview, place.plan())
     assert (unseen(place.access.root), seen_ids(place.access.root)) == ([], ["9"])
-    assert (deletions(place), port.sends) == (PENDING, [SEND])
+    assert (deletions(place), port.sends, place.naps.waits) == (PENDING, [SEND], [5, 5])
     assert NEVER not in capsys.readouterr().err
 
 
@@ -96,4 +96,4 @@ def test_an_unreadable_listing_after_the_acknowledgement_leaves_it_pending(
 ) -> None:
     place = unconfirmed(tmp_path)
     assert (unseen(place.access.root), deletions(place)) == (["9"], PENDING)
-    assert len(place.naps.waits) == 2
+    assert place.naps.waits == [5, 5]

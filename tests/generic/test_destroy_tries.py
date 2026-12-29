@@ -61,5 +61,5 @@ def test_a_second_try_follows_a_wait_and_a_fresh_look(installed_site: Site) -> N
     assert transport.seen == [("in_flight",), ("uncertain", "in_flight")]
     assert try_outcomes(place) == ("uncertain", "uncertain")
     assert try_replies(place) == ("unknown", "deleted")
-    assert place.naps.waits == [7.0, 7.0]
+    assert place.naps.waits == [7.0, 2.0]
     assert recorded(place) == ()

@@ -24,9 +24,14 @@ def test_the_notice_always_appears_and_progress_only_where_watched(
     budget = DeleteBudget(3, 30)
     reads = iter([LIVE, ABSENT])
     found = listed_until_gone(
-        at(), lambda: next(reads), budget, naps.append, preference
+        at(),
+        lambda: next(reads),
+        budget,
+        naps.append,
+        preference,
+        unseen_at_start=False,
     )
-    assert (found.seen, naps) == (ABSENT, [30, 30])
+    assert (found.seen, naps) == (ABSENT, [2, 3])
     said = out.getvalue()
     assert said.count("acknowledged and saved") == 1
     assert "waiting at most 90 seconds" in said
@@ -47,6 +52,11 @@ def test_the_verdict_says_whether_the_last_read_completed(
     reads = iter(script)
     preference = ProgressPreference(stream=io.StringIO())
     found = listed_until_gone(
-        at(), lambda: next(reads), DeleteBudget(2, 0), lambda _: None, preference
+        at(),
+        lambda: next(reads),
+        DeleteBudget(1, 5),
+        lambda _: None,
+        preference,
+        unseen_at_start=False,
     )
     assert (found.seen, found.latest) == (seen, latest)

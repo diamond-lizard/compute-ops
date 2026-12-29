@@ -128,6 +128,15 @@ Rules:
 - Counts, sizes in `disk_gb` and `new_volume_gb`, days, attempts and seconds are
   positive whole numbers. `min_gpu_ram_gb` is a positive number. Do not quote
   numbers.
+- `cleanup_destroy_attempts` is how many times a delete may be tried, and
+  `cleanup_destroy_wait_seconds` is the pause between tries. Their product (90
+  seconds above) is also the longest wait for the instance list after Vast
+  acknowledges an instance delete. For an instance Vast has shown, they do not
+  set how often the list is read then. An instance Vast has never shown is read
+  only after each `cleanup_destroy_wait_seconds`, at most
+  `cleanup_destroy_attempts` times (with the values above, after 30, 60 and 90
+  seconds), because the list may only be behind. See
+  [deleting an instance](state-and-recovery.md#deleting-an-instance).
 - `retry.max_backoff_seconds` must not be below
   `retry.initial_backoff_seconds`.
 - `mount_path` is one canonical absolute path on the instance.

@@ -117,8 +117,11 @@ Other limits:
   deletion is confirmed. What is charged depends on the provider and on the
   resource's state.
 - Vast acknowledging an instance delete is not confirmation. `destroy-instance`
-  then waits and reads the instance list until the instance is absent, which
-  with the default settings takes 30 to 90 seconds of waiting. See
+  then waits and reads the instance list until the instance is absent. For an
+  instance Vast has shown, the first read comes after 2 seconds; with the default
+  settings the waiting is at most 90 seconds. An instance Vast has never shown is
+  read only after each `cleanup_destroy_wait_seconds`, so with the default
+  settings after 30, 60 and 90 seconds, because the list may only be behind. See
   [deleting an instance](docs/state-and-recovery.md#deleting-an-instance).
 - Destroying an instance does not destroy a volume.
 - The tool sets no spending limit and no maximum rental duration.

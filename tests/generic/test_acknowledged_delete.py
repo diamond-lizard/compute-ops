@@ -20,6 +20,8 @@ from compute_ops.providers.base.identity import ResourceKind
 
 pytest_plugins = ("installed_fixtures",)
 
+NAPS = [2, 3, 5, 10, 20, 20, 30]
+
 if TYPE_CHECKING:
     from acknowledged_support import Listings
     from destroy_support import Site
@@ -44,7 +46,7 @@ def test_a_listing_without_it_settles_it(place: Site, script: list[Presence]) ->
     count = len(script)
     port = acknowledging(*script)
     run(place, port)
-    assert (port.sends, port.reads, place.naps.waits) == ([SEND], count, [30] * count)
+    assert (port.sends, port.reads, place.naps.waits) == ([SEND], count, NAPS[:count])
     assert (deletions(place), recorded(place)) == ((("instance", "9", "deleted"),), ())
 
 
@@ -64,7 +66,7 @@ def test_without_such_a_listing_the_record_stays(
         run(place, port)
     assert raised.value.status is status
     assert "compute-ops destroy-instance vast:9" in str(raised.value)
-    assert (port.sends, port.reads, place.naps.waits) == ([SEND], 3, [30] * 3)
+    assert (port.sends, port.reads, place.naps.waits) == ([SEND], 7, NAPS)
     assert saved(place) == [("exhausted", "deleted", 3)]
     assert recorded(place) == (SEND,)
 

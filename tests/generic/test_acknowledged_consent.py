@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 def test_an_absent_one_is_settled_by_a_later_destroy(installed_site: Site) -> None:
     pinned_instance(installed_site)
     policy = DestroyPolicy(DeleteBudget(2, 5), None, lambda _: None)
-    answers = (SHOWN, SHOWN, DELETED, LISTING, LISTING)
+    answers = (SHOWN, SHOWN, DELETED, LISTING, LISTING, LISTING)
     session, wire = session_at(installed_site, *answers)
     with pytest.raises(AcknowledgedError, match="still listed"):
         destroy_supported(session, at(), answering("yes"), policy)

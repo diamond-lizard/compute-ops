@@ -56,7 +56,7 @@ def declined(at: Desk, phrase: str, build: Build, *args: str) -> str:
 def acknowledged(place: Site, folder: Path) -> None:
     """Leave instance 9 with an acknowledged delete which is still listed."""
     instance(place)
-    at = desk(place, folder, LIVE, LIVE, DELETED, LISTING, LISTING)
+    at = desk(place, folder, LIVE, LIVE, DELETED, LISTING)
     assert at.invoke(DESTROY, "vast:9", "--yes").exit_code == 1
 
 

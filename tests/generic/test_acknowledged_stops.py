@@ -31,7 +31,8 @@ POLICY = DestroyPolicy(DeleteBudget(2, 5), None, lambda _: None)
 def place(installed_site: Site) -> Site:
     """Leave instance 9 acknowledged and still listed."""
     instance(installed_site)
-    session, _ = session_at(installed_site, LIVE, LIVE, DELETED, LISTING, LISTING)
+    listed = (LISTING, LISTING, LISTING)
+    session, _ = session_at(installed_site, LIVE, LIVE, DELETED, *listed)
     with pytest.raises(AcknowledgedError):
         destroy(session, at(), answering("yes"), POLICY)
     return installed_site
