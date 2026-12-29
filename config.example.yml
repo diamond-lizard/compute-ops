@@ -19,6 +19,8 @@ status_check_interval_seconds: 10
 unclear_outcome_wait_seconds: 60
 # Bounded settlement after confirmation, not the initial writer lock.
 lock_wait_seconds: 30
+# Delete tries and the pause between them. Their product also limits the wait
+# for the instance list after an acknowledged instance delete.
 cleanup_destroy_attempts: 3
 cleanup_destroy_wait_seconds: 30
 retry:

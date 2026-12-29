@@ -41,7 +41,7 @@ def test_an_unconfirmed_delete_exits_1_and_names_the_command(
     installed_site: Site, tmp_path: Path, listing: Answer, said: str
 ) -> None:
     instance(installed_site)
-    done = acknowledged(installed_site, tmp_path, listing, listing)
+    done = acknowledged(installed_site, tmp_path, listing)
     assert done.exit_code == 1
     assert said in done.stderr
     assert "compute-ops destroy-instance vast:9" in done.stderr
@@ -56,7 +56,7 @@ def test_closing_an_absent_one_needs_no_budget_settings(
 ) -> None:
     if known:
         instance(installed_site)
-    acknowledged(installed_site, tmp_path, LISTING, LISTING)
+    acknowledged(installed_site, tmp_path, LISTING)
     at = desk(installed_site, tmp_path, GONE, EMPTY, EMPTY)
     done = at.invoke(DESTROY, "vast:9", "--yes", without=BUDGET)
     assert done.exit_code == 0, done.stderr
@@ -72,7 +72,7 @@ def test_a_still_listed_one_needs_them_before_anything_is_sent(
     installed_site: Site, tmp_path: Path
 ) -> None:
     instance(installed_site)
-    acknowledged(installed_site, tmp_path, LISTING, LISTING)
+    acknowledged(installed_site, tmp_path, LISTING)
     at = desk(installed_site, tmp_path, GONE, LISTING)
     done = at.invoke(DESTROY, "vast:9", "--yes", without=BUDGET)
     assert done.exit_code == 1

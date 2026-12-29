@@ -73,6 +73,7 @@ def test_an_unconfirmed_one_keeps_its_volume(
     place = failed(tmp_path, port)
     assert (port.sends, unseen(place.access.root)) == ([MACHINE], pending)
     assert seen_ids(place.access.root) == ([] if pending else ["4242"])
+    assert place.clock.slept == [30] * 3
     assert NEVER not in capsys.readouterr().err
 
 

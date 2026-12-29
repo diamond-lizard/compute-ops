@@ -30,7 +30,7 @@ def test_a_live_target_finishes_within_its_original_budget_and_wait(
     port = KindPort([Presence.LIVE], [lost, Sent(Reply.DELETED)])
     (done,) = resume(place, port)
     assert done.status is Status.DELETED
-    assert place.naps.waits == [7.0, 7.0]
+    assert place.naps.waits == [7.0, 2.0]
     assert try_outcomes(place) == ("uncertain", "uncertain", "uncertain")
     assert try_replies(place) == ("interrupted", "unknown", "deleted")
     assert deletions(place) == (("instance", "9", "deleted"),)

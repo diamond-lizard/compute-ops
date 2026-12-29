@@ -66,7 +66,14 @@ def _confirm(
             note_shown(c.run.owner, c.run.proof, target.identity, c.run.clock())
         return seen
 
-    shown = listed_until_gone(target, read, budget, c.sleep, c.run.progress)
+    shown = listed_until_gone(
+        target,
+        read,
+        budget,
+        c.sleep,
+        c.run.progress,
+        unseen_at_start=hidden is not None,
+    )
     if shown.seen is Presence.ABSENT:
         gone = effects.Absence(TargetCheck(target.identity, target.kind, shown.seen))
         decision, progress = look.decide(c.run), c.run.progress

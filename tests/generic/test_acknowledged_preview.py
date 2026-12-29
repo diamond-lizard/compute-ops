@@ -40,7 +40,7 @@ def place(installed_site: Site) -> Site:
     """Leave instance 9 acknowledged and still listed."""
     instance(installed_site)
     with pytest.raises(AcknowledgedError):
-        run(installed_site, LIVE, LIVE, DELETED, LISTING, LISTING)
+        run(installed_site, LIVE, LIVE, DELETED, LISTING, LISTING, LISTING)
     return installed_site
 
 

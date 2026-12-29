@@ -76,7 +76,14 @@ def confirm_gone(tries: Tries, intent: Deletion) -> None:
             note_shown(tries.owner, tries.proof, target.identity, at)
         return seen
 
-    found = listed_until_gone(target, read, intent.budget, tries.sleep, tries.progress)
+    found = listed_until_gone(
+        target,
+        read,
+        intent.budget,
+        tries.sleep,
+        tries.progress,
+        unseen_at_start=tries.unseen() is not None,
+    )
     if found.seen is not Presence.ABSENT:
         if hidden := tries.unseen():
             raise UnseenPendingError(hidden, acknowledged=True)
