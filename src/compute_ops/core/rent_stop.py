@@ -9,10 +9,11 @@ from compute_ops.core.rent_delivery_reasons import reason
 from compute_ops.core.rent_delivery_types import Status as Delivered
 from compute_ops.core.rent_readable import read_failure, volume_line
 from compute_ops.core.rent_report import failure_text, prior_lines
+from compute_ops.core.rent_stop_unasked import pressed, unreleasable
 from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.retry_quit import Request as RetryRequest
 from compute_ops.core.retry_quit import retry_or_quit
-from compute_ops.core.retry_quit_choice import Disposition, Outcome, unresolved
+from compute_ops.core.retry_quit_choice import unresolved
 from compute_ops.core.settlement_refusals import (
     CandidateStandsError,
     LiveMatchError,
@@ -25,12 +26,10 @@ if TYPE_CHECKING:
     from compute_ops.core.rent_delivery_types import Delivery
     from compute_ops.core.rent_report import Prior
     from compute_ops.core.rent_types import Askers, RentPorts, RentRequest
-    from compute_ops.core.retry_quit_state import Ticket
     from compute_ops.core.state_access import StateAccess
 
 type Arguments = tuple[StateAccess, RentRequest, RentPorts, Askers]
 
-DAMAGED: Final = "compute-ops cannot release it because its record is damaged."
 UNSETTLED: Final = (
     StateError,
     CandidateStandsError,
@@ -51,17 +50,11 @@ def refused(error: Exception, prior: Prior) -> RentResult:
     return with_prior(Status.BLOCKED, str(error), prior)
 
 
-def _unreleasable(ticket: Ticket, why: str = DAMAGED) -> Outcome:
-    """Leave the attempt untouched and name the console, not a release command."""
-    report = (
-        f"Rental attempt {ticket.attempt_id} (label {ticket.label}) stays "
-        f"unresolved and may still bill. {why} Check the Vast console for its label."
-    )
-    return Outcome(Disposition.UNRESOLVED, ticket.attempt_id, ticket.label, report)
-
-
 def settle(args: Arguments, delivery: Delivery) -> RentResult:
-    """Ask retry-or-quit for an unready delivery; an unproven negative frees nothing."""
+    """Ask retry-or-quit for an unready delivery; an unproven negative frees nothing.
+
+    Nothing is asked where Ctrl-C was pressed: a retry would rent again.
+    """
     access, request, ports, askers = args
     if delivery.status is Delivered.READY:
         return RentResult(Status.RENTED, "The rental is ready.", delivery)
@@ -75,13 +68,15 @@ def settle(args: Arguments, delivery: Delivery) -> RentResult:
     ask, why = RetryRequest(ticket, request.waiting, askers.retry, access.tool), ""
     try:
         # Read first: no question is asked which could not be carried out.
-        if (failed := read_failure(access.root, ticket.attempt_id)) is None:
-            outcome = retry_or_quit(access.root, ports.sessions, ask)
-        else:
-            outcome = _unreleasable(ticket, failed.why)
+        if (failed := read_failure(access.root, ticket.attempt_id)) is not None:
+            outcome = unreleasable(ticket, failed.why)
             why = f"\n{failed.error}"
+        elif delivery.held_back or delivery.status is Delivered.INTERRUPTED:
+            outcome = pressed(ticket, access.tool.command_name)
+        else:
+            outcome = retry_or_quit(access.root, ports.sessions, ask)
     except DamagedRecordError as error:
-        outcome, why = _unreleasable(ticket), f"\n{error}"
+        outcome, why = unreleasable(ticket), f"\n{error}"
     except UNSETTLED as error:
         outcome, why = unresolved(ticket, access.tool.command_name), f"\n{error}"
     except Exception as error:  # noqa: BLE001 - the delivery report must survive
