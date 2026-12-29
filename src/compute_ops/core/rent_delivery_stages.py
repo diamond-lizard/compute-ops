@@ -9,6 +9,11 @@ from compute_ops.core.destroy_resume_results import destroy_command
 from compute_ops.core.rent_delivery_types import Delivery
 from compute_ops.core.rental_cleanup_lookup import read_work
 from compute_ops.core.rental_resource_report import Holding, resources
+from compute_ops.core.state.cleanup import key_unchecked
+from compute_ops.core.state.database import snapshot
+from compute_ops.core.state.installation import installation
+from compute_ops.core.state.readiness import readiness
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core.create_attempt_types import Unresolved
@@ -33,6 +38,26 @@ def first_quote(plan: PreparedRental) -> Quote:
 def who(proof: VerifiedAccount) -> tuple[str, str]:
     """Return the provider and account a proof speaks for."""
     return proof.provider, proof.account_id
+
+
+def unresolved_create(flow: Flow) -> bool:
+    """Say whether an unresolved creation leaves the cleanup to a later recovery.
+
+    Reads the state; a failure to read it is raised.
+    """
+    return flow.original is None and read_work(flow.run).uncertain
+
+
+def key_pending(flow: Flow) -> bool:
+    """Say whether the saved host key may still prove this instance ready.
+
+    Reads the state; a failure to read it is raised.
+    """
+    made = flow.sent.creates.get(ResourceKind.INSTANCE)
+    if made is None or made.identity is None:
+        return False
+    with installation(flow.run.owner.root) as tree, snapshot(tree) as db:
+        return key_unchecked(db, readiness(db, flow.run.attempt.attempt_id))
 
 
 def level(facts: Readiness) -> str:

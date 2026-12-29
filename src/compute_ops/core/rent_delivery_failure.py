@@ -2,32 +2,28 @@
 # Settle a failed or interrupted delivery through the existing cleanup services.
 """Cleanup runs once, under the held lock; if it fails that is reported too."""
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from compute_ops.core.rent_cleanup_start import announced_cleanup
 from compute_ops.core.rent_delivery_cleanup import clean, session
 from compute_ops.core.rent_delivery_lost import lost, not_destroyed
 from compute_ops.core.rent_delivery_proven import proven_facts, ready_anyway, settled
 from compute_ops.core.rent_delivery_reasons import reason
-from compute_ops.core.rent_delivery_stages import detail, hold
+from compute_ops.core.rent_delivery_stages import detail, hold, unresolved_create
 from compute_ops.core.rent_delivery_types import Delivery
-from compute_ops.core.rental_cleanup_lookup import read_work
 
 if TYPE_CHECKING:
-    from compute_ops.core.create_attempt_types import Unresolved
     from compute_ops.core.rent_delivery_types import Status
     from compute_ops.core.rent_flow import Flow
     from compute_ops.providers.base.provider_failures import ProviderFailure
 
 
 def _cleaned(
-    flow: Flow,
-    status: Status,
-    why: str,
-    original: Unresolved | None,
-    failure: ProviderFailure | None,
+    flow: Flow, status: Status, why: str, failure: ProviderFailure | None
 ) -> Delivery:
     """Verify the account, clean up and word the result; any step may raise."""
-    uncertain = original is None and read_work(flow.run).uncertain
+    original, uncertain = flow.original, unresolved_create(flow)
     held = "an unresolved creation is left to recovery" if uncertain else session(flow)
     if isinstance(held, str):
         if flow.facts is not None:
@@ -52,25 +48,12 @@ def _cleaned(
     )
 
 
-def abort(
-    flow: Flow,
-    status: Status,
-    why: str,
-    *,
-    original: Unresolved | None = None,
-    failure: ProviderFailure | None = None,
+def _settled(
+    flow: Flow, status: Status, why: str, failure: ProviderFailure | None
 ) -> Delivery:
-    """Clean up once under W and O; an unresolved creation is only reported.
-
-    An error from the cleanup itself is not raised: the result then names what
-    may still exist, from memory, and what to do about it. A rental proven
-    ready stays ready.
-    """
-    flow.cleaning = True
-    flow.sent.noted(flow.run.unsaved)
-    flow.facts = proven_facts(flow)
+    """Clean up; word a failure of the cleanup itself from memory."""
     try:
-        return _cleaned(flow, status, why, original, failure)
+        return _cleaned(flow, status, why, failure)
     except Exception as error:  # noqa: BLE001 - whatever stopped it is reported
         flow.sent.noted(flow.run.unsaved)
         flow.facts = flow.facts or proven_facts(flow)
@@ -78,5 +61,19 @@ def abort(
             return ready_anyway(flow, f"{why}; {reason(error)}")
         text = lost(why, error, flow.sent, flow.access.tool.command_name)
         return Delivery(
-            status, text, volume=flow.volume, unresolved=original, failure=failure
+            status, text, volume=flow.volume, unresolved=flow.original, failure=failure
         )
+
+
+def abort(
+    flow: Flow, status: Status, why: str, *, failure: ProviderFailure | None = None
+) -> Delivery:
+    """Say so, then clean up once under W and O; unresolved creations only report.
+
+    An error from the cleanup itself is not raised: the result then names what
+    may still exist, from memory, and what to do about it. A rental proven
+    ready stays ready. A second Ctrl-C raises KeyboardInterrupt out of here.
+    """
+    with announced_cleanup(flow, status, why):
+        done = _settled(flow, status, why, failure)
+    return replace(done, held_back=flow.ctrl_c.pressed)

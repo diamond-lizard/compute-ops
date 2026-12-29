@@ -19,15 +19,20 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
-def _check_bootstrap(db: sqlite3.Connection, facts: Readiness) -> None:
-    """Keep the SSH stage open if settling its file could prove startup success."""
+def key_unchecked(db: sqlite3.Connection, facts: Readiness) -> bool:
+    """Say whether settling the pending bootstrap pin could prove startup success."""
     if facts.ssh_at is None or facts.volume is not None:
-        return
+        return False
     pending = db.execute(
         "SELECT 1 FROM pin_write WHERE attempt_id = ? AND source = 'bootstrap'",
         (facts.attempt_id,),
     ).fetchone()
-    if pending:
+    return pending is not None
+
+
+def _check_bootstrap(db: sqlite3.Connection, facts: Readiness) -> None:
+    """Keep the SSH stage open if settling its file could prove startup success."""
+    if key_unchecked(db, facts):
         message = "Inspect and settle the pending bootstrap pin before rental recovery"
         raise StateError(message)
 

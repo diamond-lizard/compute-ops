@@ -5,9 +5,9 @@
 RENT_HELP = """Rent exactly the instance quote named as <provider>:<handle>.
 
 Only a rental without a volume works. Volume rentals are refused, because
-attachment and size are not established for Vast volumes. Renting through this
-command has been checked only against simulated replies, and no SSH login to a
-rented instance has been observed.
+attachment and size are not established for Vast volumes. One real rental became
+ready and accepted an SSH login as root, on one host and one image; on another
+machine a rental may still fail.
 
 This spends money. The quote is checked again and never replaced by another.
 A machine on the blacklist is refused before you are asked to consent, and
@@ -38,6 +38,13 @@ error; it bills from then. At a terminal, startup progress follows. A refused SS
 key is tried again for up to 600 seconds from the first refusal after Vast
 reports the instance running; the startup limit can end the wait sooner. The
 rental then fails, says why and tries to destroy the instance.
+
+Before a rental is cleaned up, one line on standard error says why and what
+Ctrl-C does now. If the cleanup started by itself, the first Ctrl-C does not stop
+it and a second one does. If your Ctrl-C started it, the next one stops it.
+Stopping it may leave an instance billing. The next rent-instance takes the
+cleanup up: after an acknowledged delete it only reads the list, otherwise it
+tries again. That may not end the billing.
 
 Where the state directory holds no state yet, a terminal question first asks to
 create it for the proven Vast account and shows where it will be stored, which

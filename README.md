@@ -12,12 +12,16 @@ behaviour described here has been checked only offline, against simulated
 provider responses. Volume rentals lack the evidence they need and are refused.
 
 **Renting spends real money.** `rent-instance` works only without a volume:
-rentals with a new or existing volume are refused. The command itself has been
-checked only offline. No SSH login to a rented instance has been observed, so a
-first rental may fail. compute-ops then tries to destroy the instance, which can
-also fail. If the reply to the create is lost and the instance cannot be
-identified, nothing is destroyed and it may keep billing. Watch the instance in
-the Vast console.
+rentals with a new or existing volume are refused. One real rental without a
+volume has worked: the instance became ready, SSH login as root succeeded and
+`destroy-instance` removed it. That was one host and one image, so a rental on
+another machine may still fail. compute-ops then says so on standard error and
+tries to destroy the instance, which can also fail. The first Ctrl-C does not
+stop that cleanup; a second one does, and the instance may then keep billing.
+The next `rent-instance` takes the cleanup up: after an acknowledged delete it
+only reads the list, otherwise it tries again. That may not end the billing. If
+the reply to the create is lost and the instance cannot be identified, nothing is
+destroyed and it may keep billing. Watch the instance in the Vast console.
 
 The tool proves which account an API key belongs to before anything that
 depends on it (see [the account check](#the-account-check)).

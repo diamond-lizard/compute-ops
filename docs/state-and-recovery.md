@@ -90,7 +90,7 @@ A rental adds the machine of its instance by itself in two cases only:
 - Vast reports that the startup failed.
 - The startup limit (`readiness_timeout_seconds`) is reached. Nothing is added if the last SSH login attempt before the limit was refused.
 
-Nothing is added for a login refused for its whole retry period, an interrupt, an offer that is gone, a refused create, a local error such as a missing `ssh` program or a state database that cannot be written, or a rental that cleanup finds ready. Recovering an earlier rental adds nothing either.
+Nothing is added for a login refused for its whole retry period, an interrupt, an offer that is gone, a refused create, a local error such as a missing `ssh` program or a state database that cannot be written, or a rental that cleanup finds ready. Recovering an earlier rental adds nothing either. One exception: if the startup had already failed when you pressed Ctrl-C and the cleanup then ran to its end, the machine is added.
 
 **The program cannot tell a machine which does not answer from a network of your own which blocks SSH.** Both reach the startup limit and add the machine. If several rentals in a row end that way, check that your network lets SSH out, and look at `blacklist list` for entries to remove.
 
@@ -122,7 +122,15 @@ State with a newer schema is also refused unchanged; use a newer release.
 
 ## A failed rental
 
-After a create request has been sent, a rental that fails for any ordinary reason tries to clean up what it rented, once, instance first; one whose readiness is already recorded is kept and reported as ready. A failing local machine can prevent that: nothing is deleted without first being recorded, an ID that is not proven to be the rental's is never deleted, and an unreadable saved host-key file stops the cleanup. The result then names each instance or volume that may still exist, and you can destroy it in the Vast console, or run `destroy-instance` or `destroy-volume` once the problem is solved. A later `rent-instance` also retries the cleanup of an unfinished rental.
+After a create request has been sent, a rental that fails for any ordinary reason tries to clean up what it rented, once, instance first; one whose readiness is already recorded is kept and reported as ready. A failing local machine can prevent that: nothing is deleted without first being recorded, an ID that is not proven to be the rental's is never deleted, and an unreadable saved host-key file stops the cleanup. The result then names each instance or volume that may still exist, and you can destroy it in the Vast console, or run `destroy-instance` or `destroy-volume` once the problem is solved. A later `rent-instance` also takes up the cleanup of an unfinished rental: after an acknowledged delete it only reads the list, otherwise it tries again. Neither is certain to end the billing.
+
+Before the cleanup sends its first request, one line on standard error says why startup ended, what it is about to clean up, with the instance ID where it is known, and what Ctrl-C does. It is shown at a terminal or not. Where a create is unresolved it says that nothing is deleted now. Where the saved host key still has to be checked it says that the rental is then deleted or kept. It does not promise that anything will be deleted: the final result says what was.
+
+- A cleanup which started by itself is not stopped by the first Ctrl-C. A line says that the cleanup continues, or the deletion once a delete has been sent. Press Ctrl-C again to stop it.
+- A cleanup which your Ctrl-C started is stopped by the next one.
+- A program which uses the library and handles Ctrl-C itself, or rents outside its main thread, keeps its own handling.
+
+Stopping the cleanup may leave an instance billing. The next `rent-instance` takes it up as described above, which may not end the billing. Check the Vast console. After a Ctrl-C during a cleanup, no retry of an unclear create is offered in the same run.
 
 A startup that Vast reports as failed, by the instance's status or by an error message that lasts 30 seconds, is such a failure: the wait ends before the startup limit and the instance is destroyed in the same way. [Commands](commands.md) says which reports count.
 
