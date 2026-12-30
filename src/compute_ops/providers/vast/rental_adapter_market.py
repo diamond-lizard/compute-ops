@@ -13,7 +13,7 @@ from compute_ops.providers.vast.offer_validation import OfferGoneError
 from compute_ops.providers.vast.rental_adapter_requests import whole
 from compute_ops.providers.vast.rental_adapter_runtime import PROVIDER
 from compute_ops.providers.vast.rental_adapter_volumes import READ, Volumes
-from compute_ops.providers.vast.volume_inventory import get_volume_info
+from compute_ops.providers.vast.volume_inventory import get_attached_volume_info
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -41,7 +41,7 @@ class Market:
 
     def selection(self, run: Runtime, read_key: Callable[[], str]) -> SelectionPorts:
         """Bind the account, quote, key and volume reads of one selection."""
-        read_volume = partial(get_volume_info, self.client)
+        read_volume = partial(get_attached_volume_info, self.client)
         return SelectionPorts(
             name=PROVIDER,
             supports_volumes=True,

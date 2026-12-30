@@ -3,11 +3,11 @@
 """One scripted volume provider and guest, spending only fake time."""
 
 from dataclasses import dataclass, field, replace
-from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from fake_openssh import FakeOpenSsh
 from fake_waiting import FakeClock, instant_waiting
+from mountinfo_rows import mount
 from state_support import ACCOUNT
 
 from compute_ops.core.openssh_transport import OpenSshTransport
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 VOLUME, OTHER = ResourceId(ACCOUNT.provider, "0011"), ResourceId("vast", "0012")
 INSTANCE = ResourceId(ACCOUNT.provider, "4242")
 EXACT, MATCH = pi.VerificationLevel.EXACT_IDENTITY, IdentityResult.MATCH
-FOUND = ExactMatch(pi.GuestMount(path=PurePosixPath("/data dir"), source="/dev/sdb"))
+FOUND = mount("/data dir", "/dev/sdb")
 BASE = pi.VolumeInfo(
     ref=VOLUME, label=None, state=None, size_gb=None, attached_instances=(), extras={}
 )

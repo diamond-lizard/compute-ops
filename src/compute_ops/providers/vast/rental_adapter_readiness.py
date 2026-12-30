@@ -13,8 +13,8 @@ from compute_ops.providers.vast.narration import Narration
 from compute_ops.providers.vast.rental_adapter_pending import awaited_target
 from compute_ops.providers.vast.rental_adapter_recheck import seen_target
 from compute_ops.providers.vast.rental_adapter_ssh import confirmed_startup
-from compute_ops.providers.vast.rental_adapter_startup import Unproven
 from compute_ops.providers.vast.startup_failure import StartupJudges
+from compute_ops.providers.vast.volume_evidence import GuestMounts, VolumeEvidence
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -82,5 +82,6 @@ class Reach:
             judge=judge,
         )
         boot = BootstrapPorts(transport, startup, self.reader, lambda: judge.last)
-        none = Unproven()
-        return ReadinessPorts(boot, self.waiting, none, none, now)
+        volumes = VolumeEvidence(self.runtime)
+        guest = GuestMounts(self.runtime.root, transport)
+        return ReadinessPorts(boot, self.waiting, volumes, guest, now)

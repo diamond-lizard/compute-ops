@@ -2,6 +2,7 @@
 # Read one resource kind from a verified provider and vet its rows.
 """A bad or failed kind never changes what another kind of the account reported."""
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from compute_ops.core.reports.inventory_results import (
@@ -28,6 +29,15 @@ def vetted[T: InstanceInfo | VolumeInfo](
         return KindResult(Coverage.FAILED, fault=Fault(Reason.INVALID_ROWS))
     coverage = Coverage.COMPLETE if batch.complete else Coverage.PARTIAL
     return KindResult(coverage, batch.rows)
+
+
+def unproven_unused(volumes: KindResult[VolumeInfo]) -> KindResult[VolumeInfo]:
+    """Make "no users" unknown, for a key which may not be shown every instance."""
+    rows = tuple(
+        replace(row, attached_instances=None) if row.attached_instances == () else row
+        for row in volumes.rows
+    )
+    return replace(volumes, rows=rows)
 
 
 def read_kind[T: InstanceInfo | VolumeInfo](

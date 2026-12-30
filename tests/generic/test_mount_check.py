@@ -18,9 +18,9 @@ from compute_ops.providers.base.provider_observation import Inconclusive
 if TYPE_CHECKING:
     from compute_ops.providers.base.ssh_target import SshTarget
 
-ROW = "/dev/vdb1 /my\\040volume ext4 rw 0 0\n"
+ROW = "36 25 8:1 / /my\\040volume rw - ext4 /dev/vdb1 rw\n"
 MOUNTED = CommandResult(0, ROW, "")
-NOT_MOUNTED = CommandResult(0, "overlay / overlay rw 0 0\n", "")
+NOT_MOUNTED = CommandResult(0, "25 1 0:29 / / rw - overlay overlay rw\n", "")
 STACKED = CommandResult(0, ROW + ROW.replace("vdb1", "vdc1"), "")
 PATH = "/my volume"
 

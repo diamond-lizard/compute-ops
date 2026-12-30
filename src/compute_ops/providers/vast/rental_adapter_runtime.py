@@ -87,7 +87,7 @@ class Runtime:
         return ResourceId(PROVIDER, native_text(made))
 
     def send_volume(self, order: VolumeOrder) -> Unidentified:
-        """Refuse locally: Vast volume listings cannot prove an attachment."""
+        """Refuse locally: creating a Vast volume is not enabled."""
         del order
-        message = "no Vast volume create is sent; its attachment cannot be proven"
+        message = "no Vast volume create is sent; creating one is not enabled"
         raise ProviderCallError(LOCAL, message)

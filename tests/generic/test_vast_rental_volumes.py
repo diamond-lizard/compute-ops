@@ -39,8 +39,12 @@ ASKED = {
     ),
     "existing": (
         replace(ASK, policy=mounted(existing=ResourceId("vast", "9"))),
-        "attachments of volume vast:9 are unknown",
+        "volume vast:9 does not fit this instance offer",
     ),
+}
+USERS = {
+    "listed": ([{"id": 9}], "volume vast:9 is in use by 5"),
+    "unreadable": ("?", "attachments of volume vast:9 are unknown"),
 }
 
 
@@ -65,6 +69,17 @@ def test_an_instance_only_rental_never_asks_about_volumes(tmp_path: Path) -> Non
     assert rig.rent().status is Status.RENTED
     assert len(rig.wire.sent("PUT")) == 1
     assert not [path for path in paths(rig.wire) if "volume" in path]
+
+
+@pytest.mark.parametrize(("info", "text"), USERS.values(), ids=USERS)
+def test_a_listed_instance_keeps_an_existing_volume_from_being_free(
+    tmp_path: Path, info: object, text: str
+) -> None:
+    rig = Rig(tmp_path, wire=VolumeWire())
+    rig.wire.record = {"id": 5, "actual_status": "running", "volume_info": info}
+    with pytest.raises(SelectionError, match=text):
+        rig.rent(ASKED["existing"][0])
+    assert not rig.wire.sent("PUT")
 
 
 @pytest.mark.parametrize(("named", "text"), ASKED.values(), ids=ASKED)

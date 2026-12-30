@@ -36,18 +36,19 @@ if TYPE_CHECKING:
 
 TABLE = (
     "import sys; sys.stdout.buffer.write("
-    "b'/dev/vdb1 /volume ext4 rw 0 0\\n/dev/vdb2 /mnt/a\\xff ext4 rw 0 0\\n')"
+    "b'36 25 8:1 / /volume rw - ext4 /dev/vdb1 rw\\n'"
+    "b'37 25 8:2 / /mnt/a\\xff rw - ext4 /dev/vdb2 rw\\n')"
 )
 REPLACED = "/mnt/a\ufffd"
 
 
 def test_an_invalid_byte_in_a_mount_point_matches_no_requestable_path() -> None:
     table = run_command([sys.executable, "-I", "-B", "-c", TABLE]).stdout
-    assert f" {REPLACED} ext4 " in table
+    assert f" {REPLACED} rw " in table
     assert not is_requestable_mount_path(REPLACED)
     assert is_requestable_mount_path("/mnt/a")
     assert observe_mount(table, "/mnt/a") == CompleteNegative()
-    volume = GuestMount(path=PurePosixPath("/volume"), source="/dev/vdb1")
+    volume = GuestMount(path=PurePosixPath("/volume"), source="/dev/vdb1", root="/")
     assert observe_mount(table, "/volume") == ExactMatch(volume)
 
 
