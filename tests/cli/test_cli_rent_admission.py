@@ -28,7 +28,7 @@ VOLUMES = {
     ),
     "existing": (
         ("--volume", "vast:9", *MOUNT),
-        "attachments of volume vast:9 are unknown",
+        "volume vast:9 does not fit this instance offer",
     ),
 }
 

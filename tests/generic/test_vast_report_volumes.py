@@ -7,7 +7,7 @@ import json
 import pytest
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
-from vast_report_support import PROOF, requests
+from vast_report_support import PROOF, instance, page, requests
 
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
@@ -18,13 +18,18 @@ VOLUME: dict[str, object] = {"id": 19, "machine_id": 90, "name": "data"}
 
 
 def test_visible_volumes_are_positive_evidence_and_never_complete() -> None:
-    transport = ScriptedTransport([ok(json.dumps({"volumes": [VOLUME]}))])
+    row = {**VOLUME, "instances": []}
+    user = {**instance(5), "volume_info": [{"id": 19}]}
+    transport = ScriptedTransport(
+        [ok(json.dumps({"volumes": [row]})), ok(page([user], 1))]
+    )
     source = report_inventory(scripted_client(transport), lambda _: PROOF)
     assert source.list_volumes is not None
     batch = source.list_volumes()
     assert [row.ref for row in batch.rows] == [ResourceId("vast", "19")]
+    assert batch.rows[0].attached_instances == (ResourceId("vast", "5"),)
     assert batch.complete is False
-    assert requests(transport) == [("GET", "/v0/volumes/")]
+    assert requests(transport) == [("GET", "/v0/volumes/"), ("GET", "/v1/instances/")]
 
 
 def test_empty_volume_listing_is_not_absence_coverage() -> None:

@@ -3,7 +3,7 @@
 """The whole listing is refused if any part of it cannot be used."""
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from compute_ops.providers.base.call_kinds import CallKind
 from compute_ops.providers.base.identity import ResourceId
@@ -40,18 +40,28 @@ def _volume_info(record: Record, names: frozenset[str]) -> VolumeInfo:
     )
 
 
-def read_volume_rows(client: VastClient) -> list[tuple[VolumeInfo, frozenset[str]]]:
+class VolumeRow(NamedTuple):
+    """One listed volume: its observation, every name and its raw user list."""
+
+    info: VolumeInfo
+    names: frozenset[str]
+    instances: object
+
+
+def read_volume_rows(client: VastClient) -> list[VolumeRow]:
     """Return each unfiltered volume and its names; refuse partial or duplicate IDs.
 
     The observation's label is None when the names differ, so they are kept too.
+    Its attachments are unknown: they also need the instance listing.
     """
     payload = client.perform(ApiCall(CallKind.READ, "GET", VOLUMES_PATH, DESCRIPTION))
     if isinstance(payload, Mapping) and payload.get("next_token") is not None:
         raise MalformedResponseError(DESCRIPTION, "unexpected volume cursor")
-    rows: list[tuple[VolumeInfo, frozenset[str]]] = []
+    rows: list[VolumeRow] = []
     for record in records_under(payload, "volumes", DESCRIPTION):
         names = volume_names(record)
-        rows.append((_volume_info(record, names), names))
-    if len({volume.ref for volume, _ in rows}) != len(rows):
+        info = _volume_info(record, names)
+        rows.append(VolumeRow(info, names, record.get("instances")))
+    if len({row.info.ref for row in rows}) != len(rows):
         raise MalformedResponseError(DESCRIPTION, "duplicate volume identifier")
     return rows

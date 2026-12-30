@@ -100,9 +100,10 @@ been checked only offline, against simulated replies.
 
 Other limits:
 
-- Vast volume creation and attachment are gated. The current adapter cannot
-  establish the size and attachment evidence a volume rental needs, and refuses
-  it. Searching volume offers is available.
+- Vast volume creation is not enabled. It has not been shown that the volume
+  list is complete or that volume names are unique, so a lost create could not
+  be resolved safely. Renting with an existing volume is refused, because its
+  purchased size cannot be established. Searching volume offers is available.
 - The library's `rent` also rents, and spends real money the same way. It
   refuses a rental with a volume.
 - Disk sizes are shown in GB as Vast gives them. Whether Vast means GB or GiB is

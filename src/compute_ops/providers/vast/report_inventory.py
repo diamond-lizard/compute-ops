@@ -16,7 +16,7 @@ from compute_ops.providers.base.provider_outcomes import ProviderCallError
 from compute_ops.providers.vast.account_access import checked_access
 from compute_ops.providers.vast.instance_inventory import list_instance_info
 from compute_ops.providers.vast.vast_errors import VastApiError
-from compute_ops.providers.vast.volume_inventory import list_volume_info
+from compute_ops.providers.vast.volume_inventory import list_attached_volume_info
 
 if TYPE_CHECKING:
     from compute_ops.providers.base.provider_failures import ProviderFailure
@@ -56,7 +56,7 @@ class _Reads:
     def list_volumes(self) -> InventoryBatch[VolumeInfo]:
         """Return the visible volumes as positive evidence, never as coverage."""
         try:
-            rows = list_volume_info(self.client)
+            rows = list_attached_volume_info(self.client)
         except VastApiError as error:
             raise call_error(error) from None
         return InventoryBatch(tuple(rows), complete=False)

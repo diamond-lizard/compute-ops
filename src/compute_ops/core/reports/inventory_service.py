@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.reports.inventory_account import checked
-from compute_ops.core.reports.inventory_kinds import read_kind
+from compute_ops.core.reports.inventory_kinds import read_kind, unproven_unused
 from compute_ops.core.reports.inventory_releases import released
 from compute_ops.core.reports.inventory_results import (
     AccountInventory,
@@ -59,6 +59,8 @@ def listed(recorded_account: str | None, source: InventorySource) -> ProviderInv
         return refused(source.name, account, bound=bound)
     instances = read_kind(source.name, source.list_instances)
     volumes = read_kind(source.name, source.list_volumes)
+    if not account.sees_every_instance:
+        volumes = unproven_unused(volumes)
     return ProviderInventory(source.name, account, bound, None, instances, volumes)
 
 

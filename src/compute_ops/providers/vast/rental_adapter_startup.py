@@ -5,9 +5,6 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.endpoint_syntax import checked_host, checked_port
-from compute_ops.providers.base.provider_inventory import VerificationLevel
-from compute_ops.providers.base.provider_mount_identity import IdentityResult
-from compute_ops.providers.base.provider_observation import Inconclusive
 from compute_ops.providers.vast.checked_target import literal_target
 from compute_ops.providers.vast.instance_states import reported_state, status_message
 from compute_ops.providers.vast.provider_endpoint import login_user
@@ -20,30 +17,9 @@ if TYPE_CHECKING:
 
     from compute_ops.core.rental_sighting import Sight
     from compute_ops.providers.base.identity import ResourceId
-    from compute_ops.providers.base.provider_inventory import GuestMount, VolumeInfo
     from compute_ops.providers.base.ssh_target import SshTarget
     from compute_ops.providers.base.verified_account import VerifiedAccount
     from compute_ops.providers.vast.vast_client import VastClient
-
-
-class Unproven:
-    """Volume and guest evidence this adapter cannot give: always inconclusive."""
-
-    def find_volume(self, _ref: ResourceId, _timeout: float) -> Inconclusive:
-        """Read nothing."""
-        return Inconclusive.FAILED_READ
-
-    def verification_level(self, _volume: VolumeInfo) -> VerificationLevel:
-        """Support no level."""
-        return VerificationLevel.UNSUPPORTED
-
-    def check_mount_identity(self, _v: VolumeInfo, _m: GuestMount) -> IdentityResult:
-        """Prove nothing."""
-        return IdentityResult.INCONCLUSIVE
-
-    def observe(self, *_seen: object) -> Inconclusive:
-        """Observe nothing."""
-        return Inconclusive.FAILED_READ
 
 
 def _unsaid(_state: str, _message: str) -> None:

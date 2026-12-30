@@ -21,7 +21,7 @@ def _listed_volumes(client: VastClient) -> tuple[ListedVolume, ...]:
         rows = read_volume_rows(client)
     except VastApiError as error:
         raise call_error(error) from None
-    return tuple(ListedVolume(info.ref, names) for info, names in rows)
+    return tuple(ListedVolume(row.info.ref, row.names) for row in rows)
 
 
 def volume_listing(client: VastClient) -> VolumeListing:

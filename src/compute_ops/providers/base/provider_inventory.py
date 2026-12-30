@@ -83,10 +83,11 @@ class VolumeInfo:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GuestMount:
-    """Decoded guest path and source, without provider-specific translation."""
+    """Decoded guest path, source and mounted directory (``root``), untranslated."""
 
     path: PurePosixPath
     source: str
+    root: str
 
 
 class VerificationLevel(StrEnum):
