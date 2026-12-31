@@ -13,12 +13,23 @@ from compute_ops.providers.vast.vast_errors import MalformedResponseError
 from compute_ops.providers.vast.vast_payloads import records_under, whole_number_under
 from compute_ops.providers.vast.vast_volumes import VOLUMES_PATH
 from compute_ops.providers.vast.volume_names import volume_names
+from compute_ops.providers.vast.wire_numbers import exact
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.vast_client import VastClient
     from compute_ops.providers.vast.vast_payloads import Record
 
 DESCRIPTION = "read Vast volume observations"
+
+
+def _purchased_gb(value: object) -> int | None:
+    """Return a row's own whole positive size, else None; never round a number."""
+    space = exact(value)
+    # Bounded before int(), which would expand a number such as 1e1000000.
+    if space is None or not 0 < space < 1 << 63:
+        return None
+    size = int(space)
+    return size if size == space else None
 
 
 def _volume_info(record: Record, names: frozenset[str]) -> VolumeInfo:
@@ -34,7 +45,7 @@ def _volume_info(record: Record, names: frozenset[str]) -> VolumeInfo:
         ref=ResourceId("vast", str(identifier)),
         label=next(iter(names)) if len(names) == 1 else None,
         state=state if isinstance(state, str) else None,
-        size_gb=None,
+        size_gb=_purchased_gb(record.get("disk_space")),
         attached_instances=None,
         extras={"vast": {"machine_id": machine if valid_machine else None}},
     )

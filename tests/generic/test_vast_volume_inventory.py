@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Drive typed volume inventory through the existing offline transport.
-"""Leave reported size, attachment state and negative recovery unproved."""
+"""Leave attachment state and negative recovery unproved."""
 
 import json
 
@@ -28,12 +28,12 @@ ROW: dict[str, object] = {
 }
 
 
-def test_visible_identity_does_not_infer_size_or_an_empty_attachment_set() -> None:
+def test_visible_identity_does_not_infer_an_empty_attachment_set() -> None:
     transport = ScriptedTransport([ok(json.dumps({"volumes": [ROW]}))])
     result = get_volume_info(scripted_client(transport), REF)
     assert isinstance(result, ExactMatch)
     assert result.value.label == "attempt"
-    assert result.value.size_gb is None
+    assert result.value.size_gb == 200
     assert result.value.storage_rate is RateAvailability.UNKNOWN
     assert result.value.attached_instances is None
     assert result.value.extras["vast"]["machine_id"] == 90

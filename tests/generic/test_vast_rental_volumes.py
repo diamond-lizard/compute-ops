@@ -39,7 +39,7 @@ ASKED = {
     ),
     "existing": (
         replace(ASK, policy=mounted(existing=ResourceId("vast", "9"))),
-        "volume vast:9 does not fit this instance offer",
+        "renting with existing volume vast:9 is not supported yet",
     ),
 }
 USERS = {

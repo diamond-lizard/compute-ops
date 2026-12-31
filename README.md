@@ -102,8 +102,8 @@ Other limits:
 
 - Vast volume creation is not enabled. It has not been shown that the volume
   list is complete or that volume names are unique, so a lost create could not
-  be resolved safely. Renting with an existing volume is refused, because its
-  purchased size cannot be established. Searching volume offers is available.
+  be resolved safely. Renting with an existing volume is not supported yet and is
+  refused. Searching volume offers is available.
 - The library's `rent` also rents, and spends real money the same way. It
   refuses a rental with a volume.
 - Disk and volume sizes are in GiB, also where an option, configuration key or

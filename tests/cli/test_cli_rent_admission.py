@@ -28,7 +28,7 @@ VOLUMES = {
     ),
     "existing": (
         ("--volume", "vast:9", *MOUNT),
-        "volume vast:9 does not fit this instance offer",
+        "renting with existing volume vast:9 is not supported yet",
     ),
 }
 

@@ -4,10 +4,10 @@
 
 RENT_HELP = """Rent exactly the instance offer named as <provider>:<handle>.
 
-Only a rental without a volume works. Volume rentals are refused, because
-attachment and size are not established for Vast volumes. One real rental became
-ready and accepted an SSH login as root, on one host and one image; on another
-machine a rental may still fail.
+Only a rental without a volume works. Renting with an existing volume is not
+supported yet, and creating a volume is not enabled. One real rental became ready
+and accepted an SSH login as root, on one host and one image; on another machine
+a rental may still fail.
 
 This spends money. The offer is checked again and never replaced by another.
 A machine on the blacklist is refused before you are asked to consent, and
