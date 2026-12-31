@@ -39,6 +39,6 @@ def test_cost_basis_notes_give_periods_usage_sizes_and_partial_totals() -> None:
     assert "vast:1 inbound estimate: 2.0 USD for 20 GB at 0.1/GB USD, " in text
     assert "vast:1 compute estimate: 1.0 USD, " in text
     note = "vast:2 storage projection (current_price_per_gb_month)"
-    assert f"{note}: 3.0 USD per month for 10 GB\n" in text
+    assert f"{note}: 3.0 USD per month for 10 GiB\n" in text
     assert "partial, 1 volume(s) without a comparable projection" in text
     assert "9/hour" not in text.split("## Cost basis")[1]

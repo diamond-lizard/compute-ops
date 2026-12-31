@@ -47,11 +47,11 @@ def _rate(rate: ObservedRate | None) -> str:
 
 
 def _capacity(offer: VolumeQuote) -> list[str]:
-    host = NOT_PUBLISHED if offer.capacity_gb is None else f"{offer.capacity_gb} GB"
+    host = NOT_PUBLISHED if offer.capacity_gb is None else f"{offer.capacity_gb} GiB"
     return [
         (
             f"New volume from offer {offer.provider}:{offer.handle}: "
-            f"allocation {offer.requested_gb} GB"
+            f"allocation {offer.requested_gb} GiB"
         ),
         f"Volume host capacity (separate from the allocation): {host}",
         f"Volume unit rate: {_rate(offer.storage_rate)}",
@@ -88,7 +88,7 @@ def describe(prepared: PreparedRental) -> tuple[str, ...]:
         f"Hourly rate: {_rate(offer.hourly_price)}",
         f"Bandwidth in: {_rate(offer.bandwidth.inbound)}",
         f"Bandwidth out: {_rate(offer.bandwidth.outbound)}",
-        f"Disk allocation requested: {request.need.disk_gb} GB",
+        f"Disk allocation requested: {request.need.disk_gb} GiB",
         f"Image: {request.image}",
         *extras(offer.extras),
         *_volume("" if attach is None else attach.path, prepared.volume),

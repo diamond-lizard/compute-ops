@@ -45,7 +45,7 @@ def _finding(found: Finding) -> Iterator[str]:
     if found.may_take_effect:
         yield "  an earlier delete may still take effect"
     if found.size_gb is not None:
-        yield f"  size: {found.size_gb} GB"
+        yield f"  size: {found.size_gb} GiB"
     if found.terms is not None:
         label = found.label or "this target"
         yield from map(charge_line, quote_charges(label, found.terms))

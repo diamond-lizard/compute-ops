@@ -58,5 +58,5 @@ def test_cost_columns_keep_zero_unknown_and_unrecorded_apart() -> None:
     )
     assert (zero["Accepted"], zero["Est. so far"]) == ("0/hour USD", "0 USD")
     assert (bare["Recorded"], bare["Accepted"], bare["Est. so far"]) == ("no", "-", "-")
-    assert (sized["Size GB"], sized["Monthly (accepted)"]) == ("10", "2.0 USD")
-    assert (unsized["Size GB"], unsized["Monthly (accepted)"]) == ("-", "-")
+    assert (sized["Size GiB"], sized["Monthly (accepted)"]) == ("10", "2.0 USD")
+    assert (unsized["Size GiB"], unsized["Monthly (accepted)"]) == ("-", "-")

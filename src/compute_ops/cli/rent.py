@@ -25,7 +25,7 @@ def _params() -> list[click.Parameter]:
         click.Argument(["quote"], type=QualifiedId(), metavar="OFFER"),
         click.Option(["--gpu-count"], type=int, help="Minimum number of GPUs."),
         click.Option(["--min-gpu-ram-gb"], type=float, help="Minimum VRAM per GPU."),
-        click.Option(["--disk-gb"], type=int, help="Instance disk to allocate."),
+        click.Option(["--disk-gb"], type=int, help="GiB of disk to allocate."),
         click.Option(["--image"], help="Image the instance runs."),
         click.Option(
             ["--volume"], type=QualifiedId(), help="Attach a volume; refused today."
@@ -33,7 +33,7 @@ def _params() -> list[click.Parameter]:
         click.Option(
             ["--create-volume"], is_flag=True, help="New volume; refused today."
         ),
-        click.Option(["--new-volume-gb"], type=int, help="Size of the new volume."),
+        click.Option(["--new-volume-gb"], type=int, help="New volume size, GiB."),
         click.Option(
             ["--volume-offer"], type=QualifiedId(), help="Capacity for the new volume."
         ),

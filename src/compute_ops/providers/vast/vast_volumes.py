@@ -34,7 +34,7 @@ def create_volume(
     Treated as cautiously as creating an instance: a volume costs storage from
     the moment it exists, so an unclear outcome is reported rather than retried.
     """
-    description = f"create a {size_gb}GB volume from volume offer {offer_id}"
+    description = f"create a {size_gb}GiB volume from volume offer {offer_id}"
     payload: dict[str, object] = {"id": offer_id, "size": size_gb}
     if name is not None:
         payload["name"] = name

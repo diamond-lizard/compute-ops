@@ -54,7 +54,7 @@ def test_a_fresh_volume_is_the_first_quote(installed_site: Site) -> None:
     assert choice is not None
     assert found.first == found.assessment.scope.quote == choice.terms
     assert found.first != found.prepared.terms
-    sold = "New volume from offer vast:333: allocation 128 GB"
+    sold = "New volume from offer vast:333: allocation 128 GiB"
     assert sold in describe(found.prepared)
 
 

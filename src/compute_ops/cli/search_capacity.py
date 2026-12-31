@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.provider_quotes import VolumeQuote
 
 _HEADS = (
-    *("Volume offer", "Requested GB", "Capacity GB", "Storage rate"),
+    *("Volume offer", "Requested GiB", "Capacity GiB", "Storage rate"),
     *("Quoted hourly", "Ineligible"),
 )
 
