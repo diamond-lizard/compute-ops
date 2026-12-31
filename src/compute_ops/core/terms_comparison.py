@@ -57,8 +57,8 @@ class TermsComparison:
             )
         if disk is not None and disk != self.disk_gb:
             found.append(
-                f"{name} reported {disk} GB of disk; "
-                f"the accepted size is {self.disk_gb} GB"
+                f"{name} reported {disk} GiB of disk; "
+                f"the accepted size is {self.disk_gb} GiB"
             )
         return found
 

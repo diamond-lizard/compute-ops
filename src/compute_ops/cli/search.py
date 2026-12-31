@@ -24,13 +24,13 @@ def _params() -> list[click.Parameter]:
         click.Option(["--provider"], required=True, help="Provider to search."),
         click.Option(["--gpu-count"], type=int, help="Minimum number of GPUs."),
         click.Option(["--min-gpu-ram-gb"], type=float, help="Minimum VRAM per GPU."),
-        click.Option(["--disk-gb"], type=int, help="Instance disk to price."),
+        click.Option(["--disk-gb"], type=int, help="GiB of disk to price."),
         click.Option(["--gpu-model"], help="Only this GPU model."),
         click.Option(
             ["--volume"], type=QualifiedId(), help="Fit this existing volume."
         ),
         click.Option(["--volume-offers"], is_flag=True, help="Search capacity."),
-        click.Option(["--new-volume-gb"], type=int, help="Capacity to price."),
+        click.Option(["--new-volume-gb"], type=int, help="GiB of capacity to price."),
         click.Option(["--filter", "filters"], multiple=True, help="Repeatable."),
         click.Option(["--json", "as_json"], is_flag=True, help="Print JSON."),
         click.Option(["--show-blacklisted"], is_flag=True, help="List hidden offers."),

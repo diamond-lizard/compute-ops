@@ -94,5 +94,5 @@ def new_size(request: RentalSelection) -> int:
     """Return the positive size a fresh volume needs."""
     size = request.new_volume_gb
     if size is None or isinstance(size, bool) or size < 1:
-        refuse(Refusal.INPUT, "a new volume needs a positive size in GB")
+        refuse(Refusal.INPUT, "a new volume needs a positive size in GiB")
     return size

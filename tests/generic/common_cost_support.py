@@ -47,5 +47,5 @@ def transfer_quote(
 
 
 def storage_quote(monthly: str, currency: str = "USD") -> Quote:
-    """Build accepted volume terms whose requested size is deliberately 10 GB."""
+    """Build accepted volume terms whose requested size is deliberately 10 GiB."""
     return Quote("cap", currency, VolumeTerms(10, Decimal(monthly), Decimal("0.001")))

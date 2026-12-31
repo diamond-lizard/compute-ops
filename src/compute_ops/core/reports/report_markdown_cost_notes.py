@@ -35,7 +35,7 @@ def _estimate(name: str, found: Estimate) -> str:
 def _projection(name: str, found: Projection) -> str:
     return (
         f"- {name} storage projection ({found.basis.value}): {found.amount} "
-        f"{found.currency} per {found.horizon} for {found.size_gb} GB"
+        f"{found.currency} per {found.horizon} for {found.size_gb} GiB"
     )
 
 

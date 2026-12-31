@@ -29,12 +29,12 @@ def _rates(quote: Quote) -> list[str]:
             f"compute {terms.hourly_rate} {cur}/hour",
             _band("inbound", terms.inbound, cur),
             _band("outbound", terms.outbound, cur),
-            f"disk {terms.disk_gb} GB",
+            f"disk {terms.disk_gb} GiB",
         ]
     return [
         f"storage {terms.price_per_gb_month} {cur}/GB-month",
         f"storage {terms.quoted_hourly} {cur}/hour",
-        f"size {terms.requested_gb} GB",
+        f"size {terms.requested_gb} GiB",
     ]
 
 

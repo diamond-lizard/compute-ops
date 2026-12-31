@@ -106,8 +106,8 @@ Other limits:
   purchased size cannot be established. Searching volume offers is available.
 - The library's `rent` also rents, and spends real money the same way. It
   refuses a rental with a volume.
-- Disk sizes are shown in GB as Vast gives them. Whether Vast means GB or GiB is
-  not confirmed.
+- Disk and volume sizes are in GiB, also where an option, configuration key or
+  field name ends in `gb`.
 - Offline checks do not establish that destruction or recovery behaves correctly
   against the live Vast service.
 - Managed state is supported on Linux only.

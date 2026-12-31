@@ -125,9 +125,9 @@ providers:
 
 Rules:
 
-- Counts, sizes in `disk_gb` and `new_volume_gb`, days, attempts and seconds are
-  positive whole numbers. `min_gpu_ram_gb` is a positive number. Do not quote
-  numbers.
+- Counts, sizes in GiB (`disk_gb` and `new_volume_gb`), days, attempts and
+  seconds are positive whole numbers. `min_gpu_ram_gb` is a positive number. Do
+  not quote numbers.
 - `cleanup_destroy_attempts` is how many times a delete may be tried, and
   `cleanup_destroy_wait_seconds` is the pause between tries. Their product (90
   seconds above) is also the longest wait for the instance list after Vast

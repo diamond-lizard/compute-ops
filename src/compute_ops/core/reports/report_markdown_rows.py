@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from compute_ops.core.reports.report_cost_rows import RowCosts
     from compute_ops.core.reports.report_types import Report, ReportRow
 
-HEADERS = ("Kind", "ID", "Label", "Recorded", "State", "Size GB", "Accepted")
+HEADERS = ("Kind", "ID", "Label", "Recorded", "State", "Size GiB", "Accepted")
 
 
 def _extras(row: ReportRow) -> dict[str, object]:

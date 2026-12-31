@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 
 def reported_terms(record: Record) -> ReportedTerms:
-    """Return the record's total USD per hour and its disk space in GB."""
+    """Return the record's total USD per hour and its disk space in GiB."""
     disk = exact(record.get("disk_space"))
     if disk is not None and disk < 0:
         disk = None
