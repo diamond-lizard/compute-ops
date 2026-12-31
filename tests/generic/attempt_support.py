@@ -44,7 +44,7 @@ INSTANCE: Final = Quote("offer:001", "USD", COMPUTE)
 VOLUME: Final = Quote(
     "capacity:01",
     "USD",
-    VolumeTerms(8, Decimal("0.09"), Decimal("0.001")),
+    VolumeTerms(8, Decimal("0.09"), Decimal("0.001"), 20),
 )
 EMPTY_PINS: Final = PinInventory(frozenset())
 

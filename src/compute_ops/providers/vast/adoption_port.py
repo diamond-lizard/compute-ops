@@ -2,25 +2,24 @@
 # Read one Vast instance or volume for adoption: exact, complete, never writing.
 """Typed lookups only; a hidden label is evidence, and no live rate is invented."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from compute_ops.core.adoption_types import Exposure
 from compute_ops.core.state.resources import Target
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
+from compute_ops.providers.base.provider_inventory import VolumeInfo
 from compute_ops.providers.base.provider_observation import ExactMatch, Inconclusive
 from compute_ops.providers.vast.instance_inventory import (
     find_instance_info,
     get_instance_info,
 )
-from compute_ops.providers.vast.volume_inventory import (
-    find_volume_info,
-    get_volume_info,
-)
+from compute_ops.providers.vast.volume_inventory import get_volume_info
+from compute_ops.providers.vast.volume_lookup import find_volume_info
 
 if TYPE_CHECKING:
-    from compute_ops.providers.base.provider_inventory import InstanceInfo, VolumeInfo
+    from compute_ops.providers.base.provider_inventory import InstanceInfo
     from compute_ops.providers.base.provider_observation import LookupResult
     from compute_ops.providers.vast.vast_client import VastClient
 
@@ -49,6 +48,9 @@ class VastAdoptionPort:
     """The account's own client, used only to read."""
 
     client: VastClient
+    _sizes: dict[str, int | None] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
 
     @property
     def provider(self) -> str:
@@ -62,6 +64,8 @@ class VastAdoptionPort:
         except ValueError as error:
             message = f"{kind.value} {native_id!r} is not a valid Vast identifier"
             raise StateError(message) from error
+        if isinstance(found, ExactMatch) and isinstance(found.value, VolumeInfo):
+            self._sizes[native_id] = found.value.size_gb
         return _target(found, kind)
 
     def find_label(self, kind: ResourceKind, label: str) -> LookupResult[Target]:
@@ -74,7 +78,9 @@ class VastAdoptionPort:
         """Report no rate: no Vast read here establishes a live hourly price.
 
         An instance's quoted price and a volume's storage rate are unknown in
-        every inventory read, and an offer's total is a quote, never live.
+        every inventory read, and an offer's total is a quote, never live. A
+        volume's listed size is the one the exact read of its ID just showed;
+        no further request is made.
         """
-        del kind, native_id
-        return Exposure()
+        size = self._sizes.get(native_id) if kind is ResourceKind.VOLUME else None
+        return Exposure(size_gb=size)

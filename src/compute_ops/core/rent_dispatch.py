@@ -8,20 +8,20 @@ from typing import TYPE_CHECKING
 from compute_ops.core.create_attempt import create_attempt
 from compute_ops.core.rent_orders import InstanceOrder, VolumeOrder
 from compute_ops.core.rent_recheck import check, named, recheck
+from compute_ops.core.rent_volume_size import note_listed_size
 from compute_ops.core.rental_selection_capacity import Confirmed
 from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
-    from compute_ops.core.create_attempt_types import CreateOutcome, Unidentified
+    from compute_ops.core.create_attempt_types import CreateOutcome, SendReply
     from compute_ops.core.rent_flow import Flow
     from compute_ops.core.state.attempts import Attempt
-    from compute_ops.providers.base.identity import ResourceId
 
 
 def make_volume(flow: Flow) -> CreateOutcome:
     """Create the fresh volume once; only a proven rate rejection can continue."""
 
-    def send(attempt: Attempt, /) -> ResourceId | Unidentified:
+    def send(attempt: Attempt, /) -> SendReply:
         order = VolumeOrder(attempt, flow.current)
         return flow.sent.create(attempt, partial(flow.ports.send_volume, order))
 
@@ -36,9 +36,10 @@ def make_instance(flow: Flow) -> CreateOutcome:
     if fresh is not None:
         name = named(flow, flow.plan.terms)
         check(flow, fresh)
+        note_listed_size(flow)
         run.dispatch(flow.plan.terms, name)
 
-    def send(attempt: Attempt, /) -> ResourceId | Unidentified:
+    def send(attempt: Attempt, /) -> SendReply:
         plan, attached = flow.current, run.attached()
         if attached != (plan.volume.attach if plan.volume else None):
             message = "The recorded attachment is not the accepted volume"

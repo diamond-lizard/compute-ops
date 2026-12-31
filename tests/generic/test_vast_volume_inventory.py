@@ -19,9 +19,9 @@ from compute_ops.providers.base.provider_observation import (
 from compute_ops.providers.base.provider_rates import RateAvailability
 from compute_ops.providers.vast.destroy_send import VastDeletionPort
 from compute_ops.providers.vast.volume_inventory import (
-    find_volume_info,
     get_volume_info,
 )
+from compute_ops.providers.vast.volume_lookup import find_volume_info
 
 REF = ResourceId("vast", "19")
 ROW: dict[str, object] = {

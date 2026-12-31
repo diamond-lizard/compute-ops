@@ -11,7 +11,7 @@ from library_api_support import askers, rig_tools
 from ownership_wire import UNPROVEN, Owned
 from rental_selection_terms_support import ASK
 from report_support import tree_state
-from test_vast_rental_volumes import ASKED, VolumeWire
+from test_vast_rental_volumes import EXISTING, VolumeWire
 from vast_rental_adapter_support import Rig
 from vast_rental_wire_support import USER
 
@@ -23,8 +23,6 @@ from compute_ops.types import Refusal, SelectionError
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    from compute_ops.core.rental_selection_types import RentalSelection
 
 
 def test_a_rental_without_a_volume_is_rented_after_one_create(tmp_path: Path) -> None:
@@ -38,21 +36,21 @@ def test_a_rental_without_a_volume_is_rented_after_one_create(tmp_path: Path) ->
     assert len(rig.wire.sent("PUT")) == 1
 
 
-@pytest.mark.parametrize(("named", "text"), ASKED.values(), ids=ASKED)
-def test_a_volume_rental_is_refused_with_nothing_sent_or_written(
-    tmp_path: Path, named: RentalSelection, text: str
+def test_an_existing_volume_is_refused_with_nothing_sent_or_written(
+    tmp_path: Path,
 ) -> None:
     rig = Rig(tmp_path / "rig", wire=VolumeWire())
     root = bound_root(tmp_path / "live")
     local = LocalState(root, rig.access.clock)
     session = composed_session(Owned(rig.wire, USER), local)
     tools = rig_tools(rig, tmp_path / "key")
-    request = RentRequest(named, tools.waiting)
+    request = RentRequest(EXISTING, tools.waiting)
     before = tree_state(root)
     with pytest.raises(SelectionError) as caught:
         rent(session, request, tools, askers(unexpected_prompt))
     assert caught.value.reason is Refusal.VOLUME
-    assert text in str(caught.value)
+    said = "renting with existing volume vast:9 is not supported yet"
+    assert said in str(caught.value)
     assert not rig.wire.sent("PUT")
     assert tree_state(root) == before
 

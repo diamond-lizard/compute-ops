@@ -15,11 +15,12 @@ from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     ExactMatch,
     Inconclusive,
+    Unlabelled,
 )
 from compute_ops.providers.vast.volume_inventory import (
-    find_volume_info,
     get_volume_info,
 )
+from compute_ops.providers.vast.volume_lookup import find_volume_info
 
 if TYPE_CHECKING:
     from compute_ops.providers.base.provider_inventory import VolumeInfo
@@ -47,7 +48,6 @@ def _find(case: InventoryCase, *, vast: bool) -> LookupResult[VolumeInfo]:
     ("case", "expected"),
     [
         (InventoryCase(("wanted", "wanted")), Inconclusive.AMBIGUOUS_MATCH),
-        (InventoryCase(("wanted", None)), Inconclusive.LABELS_UNAVAILABLE),
         (InventoryCase(("wanted",), complete=False), Inconclusive.INCOMPLETE_INVENTORY),
         (InventoryCase((), readable=False), Inconclusive.FAILED_READ),
     ],
@@ -59,6 +59,16 @@ def test_positive_volume_name_does_not_override_missing_evidence(
     vast: bool,
 ) -> None:
     assert _find(case, vast=vast) is expected
+
+
+@pytest.mark.parametrize("vast", [False, True], ids=["fake", "vast"])
+def test_an_unnamed_volume_stands_only_in_the_way_of_a_negative(*, vast: bool) -> None:
+    observed = _find(InventoryCase(("wanted", None)), vast=vast)
+    assert isinstance(observed, ExactMatch)
+    assert observed.value.label == "wanted"
+    without = _find(InventoryCase((None,)), vast=vast)
+    assert isinstance(without, Unlabelled)
+    assert len(without.ids) == 1
 
 
 @pytest.mark.parametrize("vast", [False, True], ids=["fake", "vast"])

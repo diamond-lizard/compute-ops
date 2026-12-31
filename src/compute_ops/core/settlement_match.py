@@ -12,6 +12,7 @@ from compute_ops.core.candidate_evidence import (
     read_candidate,
 )
 from compute_ops.core.settlement_refusals import CandidateStandsError, LiveMatchError
+from compute_ops.core.state.unproven_ids import unproven_id
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
@@ -65,7 +66,7 @@ def refuse_match(
     home: str, attempt: Attempt, found: ResourceId, command: str
 ) -> NoReturn:
     """Refuse a label match, naming both IDs when a counted candidate is another."""
-    kind, label, native = attempt.quote.kind, attempt.label, attempt.candidate_id
+    kind, label, native = attempt.quote.kind, attempt.label, unproven_id(attempt)
     if native is not None and not attempt.candidate_claimed:
         candidate = ResourceId(attempt.provider, native)
         if found != candidate:

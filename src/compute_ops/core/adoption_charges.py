@@ -4,10 +4,11 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.state.terms import Applicability, InstanceTerms
+from compute_ops.core.state.terms import Applicability, InstanceTerms, VolumeTerms
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
-    from compute_ops.core.adoption_types import Exposure
+    from compute_ops.core.adoption_types import AdoptRequest, Exposure
     from compute_ops.core.state.adoption_lookup import Candidate
     from compute_ops.core.state.terms import Bandwidth, Quote
 
@@ -34,7 +35,7 @@ def _rates(quote: Quote) -> list[str]:
     return [
         f"storage {terms.price_per_gb_month} {cur}/GB-month",
         f"storage {terms.quoted_hourly} {cur}/hour",
-        f"size {terms.requested_gb} GiB",
+        f"size bought {terms.requested_gb} GiB",
     ]
 
 
@@ -45,6 +46,25 @@ def accepted(found: Candidate) -> str:
         return NONE
     where = f"offer {quote.handle}, attempt {found.attempt_id}; this resource only"
     return f"{'; '.join(_rates(quote))} ({where})"
+
+
+def listed_lines(
+    found: Candidate, request: AdoptRequest, exposure: Exposure
+) -> list[str]:
+    """Show a volume's listed size beside the size bought, warning on a difference."""
+    if request.kind is not ResourceKind.VOLUME:
+        return []
+    size = exposure.size_gb
+    shown = "unknown" if size is None or size < 1 else f"{size} GiB"
+    name = request.identity.provider.capitalize()
+    lines = [f"  Listed by {name} now: size {shown}"]
+    terms = None if found.quote is None else found.quote.terms
+    if size and isinstance(terms, VolumeTerms) and size != terms.requested_gb:
+        lines.append(
+            f"  Warning: {name} lists this volume with {size} GiB now, "
+            f"not the {terms.requested_gb} GiB bought"
+        )
+    return lines
 
 
 def current(exposure: Exposure) -> str:

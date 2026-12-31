@@ -45,7 +45,9 @@ class Mutating(Candidates):
     on: int
     asked: list[tuple[ResourceKind, str]] = field(default_factory=list)
 
-    def observe(self, kind: ResourceKind, label: str) -> LookupResult[Target]:
+    def observe(
+        self, kind: ResourceKind, label: str, _machine_id: int | None = None
+    ) -> LookupResult[Target]:
         """Record the read and, on the chosen one, commit a local change."""
         self.asked.append((kind, label))
         if len(self.asked) == self.on:

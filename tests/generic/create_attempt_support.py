@@ -38,8 +38,7 @@ def failed(cause: FailureCause, *, proven: bool = False) -> ProviderCallError:
     """Build the classified failure an adapter raises from a create."""
     unknown = RejectionCertainty.UNKNOWN
     certainty = RejectionCertainty.PROVEN_REJECTED if proven else unknown
-    facts = ProviderFailure(cause, certainty)
-    return ProviderCallError(facts, "scripted failure")
+    return ProviderCallError(ProviderFailure(cause, certainty), "scripted failure")
 
 
 LOST = failed(FailureCause.NETWORK)
@@ -76,7 +75,9 @@ class Lookup(Candidates):
     script: Sequence[Seen]
     calls: list[tuple[ResourceKind, str]] = field(default_factory=list)
 
-    def observe(self, kind: ResourceKind, label: str) -> LookupResult[Target]:
+    def observe(
+        self, kind: ResourceKind, label: str, _machine_id: int | None = None
+    ) -> LookupResult[Target]:
         """Record the question and answer it from the script."""
         self.calls.append((kind, label))
         seen = self.script[min(len(self.calls), len(self.script)) - 1]

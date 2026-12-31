@@ -12,6 +12,7 @@ from older_state_support import mark_older
 
 from compute_ops.core.confirmation import Confirmation
 from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.schema import SCHEMA_VERSION
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -48,7 +49,7 @@ def test_no_advance_consent_and_no_unsupported_upgrade(operator: Operator) -> No
     assert not (operator.state / "backups").exists()
 
 
-@pytest.mark.parametrize("version", [3, 4])
+@pytest.mark.parametrize("version", [3, 4, SCHEMA_VERSION - 1])
 def test_older_state_is_refused_with_what_to_check_first(
     operator: Operator, version: int
 ) -> None:

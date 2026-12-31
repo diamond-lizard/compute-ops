@@ -20,7 +20,7 @@ from compute_ops.core.state.database import change
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.installation_files import DATABASE
 from compute_ops.core.state.locks import writer
-from compute_ops.core.state.schema import OlderSchemaError
+from compute_ops.core.state.schema import SCHEMA_VERSION, OlderSchemaError
 from compute_ops.maintenance import MachineIds
 
 if TYPE_CHECKING:
@@ -29,18 +29,19 @@ if TYPE_CHECKING:
     from compute_ops.core.state.transactions import Stamp
 
 _REFUSAL = (
-    "Older state schema {}; this release supports 5 and cannot upgrade it. Check on "
+    f"Older state schema {{}}; this release supports {SCHEMA_VERSION} and cannot "
+    "upgrade it. Check on "
     "the provider's website that nothing recorded in this state still exists or "
     "bills, then use a new state directory, or keep using the release that wrote "
     "this one"
 )
 
 
-def test_new_state_has_an_empty_blacklist_in_schema_5(tmp_path: Path) -> None:
+def test_new_state_has_an_empty_blacklist_in_the_current_schema(tmp_path: Path) -> None:
     root = tmp_path / "state"
     install(root)
     with viewed(root) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (5,)
+        assert db.execute("PRAGMA user_version").fetchone() == (SCHEMA_VERSION,)
         assert db.execute("SELECT * FROM blacklist").fetchall() == []
 
 
@@ -62,7 +63,7 @@ def _write(root: Path, first: Stamp) -> None:
         pytest.fail("writer accepted older state")
 
 
-@pytest.mark.parametrize("version", [3, 4])
+@pytest.mark.parametrize("version", [3, 4, SCHEMA_VERSION - 1])
 def test_an_older_schema_is_refused_and_left_unchanged(
     tmp_path: Path, version: int
 ) -> None:

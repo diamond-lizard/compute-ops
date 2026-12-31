@@ -7,9 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.rental_selection_types import Refusal, refuse
 from compute_ops.core.state.rental import MountLevel
-from compute_ops.core.state.terms import Quote, VolumeTerms
 from compute_ops.providers.base.provider_inventory import VerificationLevel
-from compute_ops.providers.base.provider_rates import PublishedRate
 
 if TYPE_CHECKING:
     from compute_ops.core.rental_selection_types import RentalSelection
@@ -71,23 +69,6 @@ def required_level(
     if LEVELS.index(declared) < LEVELS.index(wanted):
         refuse(Refusal.VOLUME, f"verified only as {declared.value}, not {wanted.value}")
     return declared
-
-
-def volume_terms(offer: VolumeQuote, size_gb: int, currency: str) -> Quote:
-    """Validate a capacity offer's rates and allocation against the instance."""
-    rate, hourly, room = offer.storage_rate, offer.quoted_hourly, offer.capacity_gb
-    if offer.ineligible_reason is not None or offer.requested_gb != size_gb:
-        refuse(Refusal.VOLUME, "capacity offer is ineligible for the requested size")
-    if room is None or room < size_gb:
-        refuse(Refusal.VOLUME, "capacity offer lacks room for the requested size")
-    if not isinstance(rate, PublishedRate) or hourly is None:
-        refuse(Refusal.VOLUME, "capacity offer lacks a rate or quoted hourly total")
-    if (rate.unit, hourly.unit) != ("GB/month", HOURLY):
-        refuse(Refusal.VOLUME, "capacity rates must be per GB/month and per hour")
-    if {rate.currency, hourly.currency} != {currency}:
-        refuse(Refusal.VOLUME, "volume rates must use the instance currency")
-    terms = VolumeTerms(size_gb, rate.amount, hourly.amount)
-    return Quote(offer.handle, currency, terms)
 
 
 def new_size(request: RentalSelection) -> int:

@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from attempt_support import INSTANCE, POLICY
+from attempt_support import FRESH, INSTANCE, POLICY, VOLUME
 from fake_access import Ticks
 from name_support import begin_rental
 from state_fixtures import ScriptedOwner, viewed
@@ -38,10 +38,11 @@ class Clock:
 
 
 @contextmanager
-def held(bound: Bound, clock: Clock) -> Iterator[RentalRun]:
-    """Begin an instance rental whose time comes from this clock."""
+def held(bound: Bound, clock: Clock, *, volume: bool = False) -> Iterator[RentalRun]:
+    """Begin an instance rental, or one with a new volume, timed by this clock."""
     access = StateAccess(bound.root, ScriptedOwner((bound.account,)), clock)
-    args = (access, bound.account, POLICY, INSTANCE, lambda: None)
+    policy, first = (FRESH, VOLUME) if volume else (POLICY, INSTANCE)
+    args = (access, bound.account, policy, first, lambda: None)
     with begin_rental(*args) as (run, _):
         yield run
 

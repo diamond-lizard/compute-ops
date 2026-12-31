@@ -66,13 +66,14 @@ def test_a_size_or_mount_path_alone_attaches_nothing(tmp_path: Path) -> None:
     assert "Attached volume" not in done.stdout
 
 
-def test_an_unprovable_vast_attachment_is_refused_before_spending(
+def test_a_capacity_price_which_does_not_fit_the_size_is_refused_before_spending(
     tmp_path: Path,
 ) -> None:
     machine = Machine(tmp_path)
     args = ("--create-volume", "--new-volume-gb", "8", "--mount-path", "/data")
     done = machine.run("vast:77", *args, "--yes")
     assert done.exit_code == 1, done.stderr
+    assert "no single eligible capacity offer" in done.stderr
     assert machine.creates() == 0
 
 

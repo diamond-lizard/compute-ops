@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from compute_ops.core.create_attempt_types import Unidentified
+    from compute_ops.core.create_attempt_types import SendReply
     from compute_ops.core.rental_selection_types import PreparedRental
     from compute_ops.core.state.attempts import Attempt
     from compute_ops.providers.base.identity import ResourceId
@@ -33,5 +33,5 @@ class InstanceOrder:
 class Sender[Order](Protocol):
     """Send one create; a provider failure raises ProviderCallError."""
 
-    def __call__(self, order: Order, /) -> ResourceId | Unidentified:
-        """Return the exact created ID, or say the reply carried none."""
+    def __call__(self, order: Order, /) -> SendReply:
+        """Return the created ID, the ID still to be proven, or that none came."""

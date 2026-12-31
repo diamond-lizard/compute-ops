@@ -48,7 +48,7 @@ class VolumeProvider(Provider, VolumeMarketplace, Protocol):
         ...
 
     def find_volume_by_label(self, label: str) -> LookupResult[VolumeInfo]:
-        """Look up a volume label without treating unavailable names as absence."""
+        """Look one name up; unnamed volumes do not hide one match, nor show absence."""
         ...
 
     def list_volumes(self) -> Sequence[VolumeInfo]:

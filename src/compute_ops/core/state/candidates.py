@@ -5,10 +5,16 @@
 from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.state.release_evidence import Release, ReleaseReason
+from compute_ops.core.state.resources import recorded
+from compute_ops.core.state.unproven_ids import unproven_of
+from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
     from collections.abc import Iterator
+
+    from compute_ops.core.state.terms import Quote
+    from compute_ops.providers.base.identity import ResourceId
 
 _RELEASED: Final = (
     "SELECT attempt_id, released_at, reason FROM attempt_release "
@@ -36,6 +42,28 @@ def owned_elsewhere(
         return False
     found = db.execute(_OWNED, (provider, kind, native_id, attempt_id))
     return found.fetchone() is not None
+
+
+def claimed_elsewhere(
+    db: sqlite3.Connection,
+    attempt_id: str,
+    provider: str,
+    quote: Quote,
+    candidate_id: str | None,
+) -> bool:
+    """Say whether another attempt is confirmed with this attempt's unproven ID."""
+    unproven = unproven_of(candidate_id, quote)
+    return owned_elsewhere(db, attempt_id, provider, quote.kind.value, unproven)
+
+
+def volume_on_record(db: sqlite3.Connection, attempt_id: str, ref: ResourceId) -> bool:
+    """Say whether a record or another confirmed attempt already holds this volume."""
+    prior = recorded(db, ref, ResourceKind.VOLUME)
+    if prior is not None and prior.attempt_id != attempt_id:
+        return True
+    return owned_elsewhere(
+        db, attempt_id, ref.provider, ResourceKind.VOLUME.value, ref.native_id
+    )
 
 
 def released_candidates(

@@ -36,7 +36,7 @@ def test_a_claimed_candidate_is_released_unread(
     attempt = pending_with_77(bound.root)
     access, _ = access_to(bound)
     lookup = FakeLookup([NONE], held=[ExactMatch("other")])
-    assert observe_original(attempt, Lookup([NONE])) == NONE
+    assert observe_original(bound.root, attempt, Lookup([NONE])) == NONE
     run(access, lookup, attempt.attempt_id, Operator().confirmation())
     assert lookup.reads == []
     assert status(bound.root, attempt.attempt_id) is AttemptStatus.RELEASED

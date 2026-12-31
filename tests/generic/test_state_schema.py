@@ -13,11 +13,14 @@ from state_support import ACCOUNT, SECOND, PrivateWriter, observed, staged
 from compute_ops.core.state import database
 from compute_ops.core.state.bindings import bind
 from compute_ops.core.state.connections import connection
-from compute_ops.core.state.schema import StateError, create_schema
+from compute_ops.core.state.schema import SCHEMA_VERSION, StateError, create_schema
 from compute_ops.core.state.transactions import atomic
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+_OLD, _NOW, _NEW = SCHEMA_VERSION - 1, SCHEMA_VERSION, SCHEMA_VERSION + 1
+_SET, _BAD = "PRAGMA user_version = ", "catalog.* backup, choose .* new state directory"
 
 
 def test_first_installation_is_bound_and_exclusive(tmp_path: Path) -> None:
@@ -30,7 +33,7 @@ def test_first_installation_is_bound_and_exclusive(tmp_path: Path) -> None:
     assert observed(path) == first
     with database.snapshot(path) as db:
         database.verify_integrity(db)
-        assert db.execute("PRAGMA user_version").fetchone() == (5,)
+        assert db.execute("PRAGMA user_version").fetchone() == (SCHEMA_VERSION,)
         primary = db.execute("SELECT primary_provider FROM installation").fetchone()
         assert primary == (ACCOUNT.provider,)
 
@@ -52,18 +55,16 @@ def test_ddl_failure_rolls_back_header_and_schema(tmp_path: Path) -> None:
     [
         ("PRAGMA application_id = 42", "Not a provisioning database"),
         ("PRAGMA user_version = 0", "Older"),
-        ("PRAGMA user_version = 1", "Older state schema 1; .* cannot upgrade it"),
         ("PRAGMA user_version = 2", "Older state schema 2; .* using the release"),
-        ("PRAGMA user_version = 6", "Newer state schema 6 > 5; use newer software"),
-        ("DROP TABLE installation", "catalog"),
-        ("ALTER TABLE binding ADD COLUMN unexpected TEXT", "catalog"),
+        (f"{_SET}{_OLD}", f"Older state schema {_OLD}; .* cannot upgrade it"),
+        (f"{_SET}{_NEW}", f"Newer state schema {_NEW} > {_NOW}; use newer software"),
+        ("DROP TABLE installation", _BAD),
+        ("ALTER TABLE binding ADD COLUMN unexpected TEXT", _BAD),
         ("PRAGMA journal_mode = DELETE", "WAL required"),
     ],
 )
 def test_incompatible_state_is_never_upgraded_on_open(
-    tmp_path: Path,
-    alteration: str,
-    diagnostic: str,
+    tmp_path: Path, alteration: str, diagnostic: str
 ) -> None:
     path, owner, first = staged(tmp_path)
     with closing(sqlite3.connect(path, autocommit=True)) as db:
@@ -81,8 +82,7 @@ def test_incompatible_state_is_never_upgraded_on_open(
 
 @pytest.mark.parametrize("missing", ["singleton", "binding"])
 def test_matching_catalog_without_an_installation_is_invalid(
-    tmp_path: Path,
-    missing: str,
+    tmp_path: Path, missing: str
 ) -> None:
     path = tmp_path / "partial.sqlite"
     with connection(path, PrivateWriter(tmp_path), create=True) as db:

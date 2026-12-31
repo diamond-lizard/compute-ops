@@ -54,22 +54,27 @@ def _identified(entry: object) -> bool:
     return whole_id(entry) is not None
 
 
-def mentions_volume(row: Record, volume: int) -> bool | None:
-    """Tell whether a row's ``volume_info`` names the volume; None if unreadable.
+def plain_volume_info(row: Record) -> bool:
+    """Tell whether a row plainly says which volumes it has, if any.
 
     A missing field is unreadable; null, "", [] and {} say no volume.
     """
     if "volume_info" not in row:
-        return None
+        return False
     info = row["volume_info"]
+    if info in (None, "", [], {}):
+        return True
+    if not isinstance(info, (Mapping, list)):
+        return False
+    return all(map(_identified, info if isinstance(info, list) else [info]))
+
+
+def mentions_volume(row: Record, volume: int) -> bool | None:
+    """Tell whether a row's ``volume_info`` names the volume; None if unreadable."""
+    info = row.get("volume_info")
     if any(_is_volume(leaf, volume) for leaf in _leaves(info)):
         return True
-    if info in (None, "", [], {}):
-        return False
-    if not isinstance(info, (Mapping, list)):
-        return None
-    entries = info if isinstance(info, list) else [info]
-    return False if all(map(_identified, entries)) else None
+    return False if plain_volume_info(row) else None
 
 
 def entry_instances(entries: object, listed: set[int]) -> set[int]:

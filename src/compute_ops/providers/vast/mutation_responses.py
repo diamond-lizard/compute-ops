@@ -37,7 +37,7 @@ def require_success(payload: object, description: str) -> None:
         )
 
 
-def _wordless(error: VastApiError) -> VastApiError:
+def wordless(error: VastApiError, candidate: str | None) -> VastApiError:
     """Keep the facts of a failed create and none of the words of its reply."""
     gone = False
     if isinstance(error, ApiStatusError):
@@ -46,7 +46,7 @@ def _wordless(error: VastApiError) -> VastApiError:
     else:
         bare = error
     bare.provider_failure = replace(
-        error.provider_failure, offer_gone=gone, candidate_id=error.new_contract
+        error.provider_failure, offer_gone=gone, candidate_id=candidate
     )
     return bare
 
@@ -60,7 +60,7 @@ def instance_create_id(client: VastClient, call: ApiCall) -> int:
     try:
         payload = client.perform(call)
     except VastApiError as error:
-        failed = _wordless(error)
+        failed = wordless(error, error.new_contract)
     else:
         return _created(payload, call.description)
     raise failed

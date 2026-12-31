@@ -9,6 +9,7 @@ from compute_ops.core.reports.report_operation_types import (
     OperationTarget,
 )
 from compute_ops.core.state.operation_probe import Liveness
+from compute_ops.core.state.unproven_ids import unproven_id
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
@@ -22,7 +23,7 @@ def _known(work: Work) -> Iterator[OperationTarget]:
     """Yield each target whose ID and kind the durable record establishes."""
     provider = work.outcome.provider
     for attempt in work.attempts:
-        native = attempt.result_id or attempt.candidate_id
+        native = attempt.result_id or unproven_id(attempt)
         if native is not None:
             yield OperationTarget(
                 attempt.quote.kind, ResourceId(attempt.provider, native)

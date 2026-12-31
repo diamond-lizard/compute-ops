@@ -12,15 +12,16 @@ from older_state_support import mark_older
 from state_fixtures import bind
 
 from compute_ops.core.state.installation_files import DATABASE
+from compute_ops.core.state.schema import SCHEMA_VERSION
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 OLDER = (
-    "Older state schema 2; this release supports 5 and cannot upgrade it. Check on "
-    "the provider's website that nothing recorded in this state still exists or "
-    "bills, then use a new state directory, or keep using the release that wrote "
-    "this one"
+    f"Older state schema 2; this release supports {SCHEMA_VERSION} and cannot upgrade "
+    "it. Check on the provider's website that nothing recorded in this state still "
+    "exists or bills, then use a new state directory, or keep using the release that "
+    "wrote this one"
 )
 RECOVERY = (
     "restoration recovery is active; `compute-ops restore-state --resume` reassesses it"

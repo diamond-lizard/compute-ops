@@ -21,16 +21,6 @@ if TYPE_CHECKING:
     from compute_ops.api import LocalState, RetryConfig, VastSession
 
 MOUNT = ("--mount-path", "/data")
-VOLUMES = {
-    "new": (
-        ("--create-volume", "--new-volume-gb", "128", *MOUNT),
-        "verified only as unsupported",
-    ),
-    "existing": (
-        ("--volume", "vast:9", *MOUNT),
-        "renting with existing volume vast:9 is not supported yet",
-    ),
-}
 
 
 @dataclass
@@ -67,17 +57,18 @@ def test_a_rental_without_a_volume_is_rented_after_one_create(
     assert ("No records were found" in done.stderr) is fresh
 
 
-@pytest.mark.parametrize(("args", "text"), VOLUMES.values(), ids=VOLUMES)
-def test_a_volume_rental_is_refused_with_nothing_sent_or_written(
-    tmp_path: Path, args: tuple[str, ...], text: str
+def test_an_existing_volume_is_refused_with_nothing_sent_or_written(
+    tmp_path: Path,
 ) -> None:
     machine = LiveMachine(tmp_path)
     machine.wire.volumes = answer({"volumes": [ROW]})
     root = bound_root(tmp_path / "live")
     before = tree_state(root)
+    args = ("--volume", "vast:9", *MOUNT)
     done = machine.run("vast:77", *args, "--yes", state_dir=str(root))
     assert done.exit_code == 1, done.stderr
-    assert text in done.stderr
+    said = "renting with existing volume vast:9 is not supported yet"
+    assert said in done.stderr
     assert "About to rent" not in done.stderr
     assert machine.creates() == 0
     assert tree_state(root) == before

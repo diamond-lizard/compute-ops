@@ -31,10 +31,11 @@ class AdoptRequest:
 
 @dataclass(frozen=True, slots=True)
 class Exposure:
-    """Continuing charges the provider shows now; None means it reported none."""
+    """Continuing charges and listed size shown now; None means none was reported."""
 
     hourly: Decimal | None = None
     currency: str | None = None
+    size_gb: int | None = None  # a volume's listed size, never a saved one
 
 
 class AdoptionPort(Protocol):
@@ -54,7 +55,7 @@ class AdoptionPort(Protocol):
         ...
 
     def exposure(self, kind: ResourceKind, native_id: str) -> Exposure:
-        """Report the charges shown for the live resource, independent of terms."""
+        """Report what the last exact read of the ID showed, independent of terms."""
         ...
 
 

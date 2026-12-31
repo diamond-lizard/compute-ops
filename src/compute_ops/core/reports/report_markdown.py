@@ -27,6 +27,7 @@ from compute_ops.core.reports.report_recovery_output import recovery_section
 from compute_ops.core.reports.report_resolution_rows import resolution_section
 from compute_ops.core.reports.report_resource_notes import resource_notes_section
 from compute_ops.core.reports.report_saved_pin import saved_section
+from compute_ops.core.reports.report_size_notes import size_notes_section
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -50,6 +51,7 @@ def render_markdown(
         operations_section(report),
         resources_section(report, costs),
         label_notes_section(report),
+        size_notes_section(report),
         resource_notes_section(report),
         other_section(report),
         charges_section(report),

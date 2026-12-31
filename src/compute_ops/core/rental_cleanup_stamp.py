@@ -21,7 +21,7 @@ def observed(
 ) -> tuple[Original, Stamp]:
     """Return the one observation with the stamp read before it, still current."""
     before = local_evidence(root).observed
-    seen = observe_original(attempt, lookup)
+    seen = observe_original(root, attempt, lookup)
     if local_evidence(root).observed != before:
         message = "Local state changed during the label lookup"
         raise StateError(message)

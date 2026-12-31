@@ -36,6 +36,8 @@ TERM_SCHEMA: Final = (
         requested_gb INTEGER NOT NULL CHECK (requested_gb > 0),
         price_per_gb_month TEXT NOT NULL CHECK (price_per_gb_month <> ''),
         quoted_hourly TEXT CHECK (quoted_hourly <> ''),
+        machine_id INTEGER NOT NULL CHECK (machine_id > 0),
+        named_id TEXT CHECK (named_id <> ''),
         FOREIGN KEY (attempt_id, kind) REFERENCES attempt(attempt_id, kind)
     ) STRICT""",
 )

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check what a whole Vast rental does with and without a volume.
-"""The library reads no volume for an instance alone; volume requests are refused."""
+"""An instance alone reads no volume; an existing volume is not rented."""
 
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -19,7 +19,6 @@ from compute_ops.providers.base.identity import ResourceId
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from compute_ops.core.rental_selection_types import RentalSelection
     from compute_ops.providers.vast.http_types import HttpRequest, HttpResponse
 
 LISTING = "/api/v0/volumes/"
@@ -32,16 +31,7 @@ ROW: dict[str, object] = {
     "instances": [],
     "status": "active",
 }
-ASKED = {
-    "new": (
-        replace(ASK, policy=mounted(), new_volume_gb=128),
-        "verified only as unsupported",
-    ),
-    "existing": (
-        replace(ASK, policy=mounted(existing=ResourceId("vast", "9"))),
-        "renting with existing volume vast:9 is not supported yet",
-    ),
-}
+EXISTING = replace(ASK, policy=mounted(existing=ResourceId("vast", "9")))
 USERS = {
     "listed": ([{"id": 9}], "volume vast:9 is in use by 5"),
     "unreadable": ("?", "attachments of volume vast:9 are unknown"),
@@ -78,18 +68,16 @@ def test_a_listed_instance_keeps_an_existing_volume_from_being_free(
     rig = Rig(tmp_path, wire=VolumeWire())
     rig.wire.record = {"id": 5, "actual_status": "running", "volume_info": info}
     with pytest.raises(SelectionError, match=text):
-        rig.rent(ASKED["existing"][0])
+        rig.rent(EXISTING)
     assert not rig.wire.sent("PUT")
 
 
-@pytest.mark.parametrize(("named", "text"), ASKED.values(), ids=ASKED)
-def test_a_volume_request_is_refused_before_consent(
-    tmp_path: Path, named: RentalSelection, text: str
-) -> None:
+def test_an_existing_volume_is_refused_before_consent(tmp_path: Path) -> None:
     rig, asked = Rig(tmp_path, wire=VolumeWire()), list[Rig]()
     with pytest.raises(SelectionError) as caught:
-        rig.rent(named, change=asked.append)
+        rig.rent(EXISTING, change=asked.append)
     assert caught.value.reason is Refusal.VOLUME
+    text = "renting with existing volume vast:9 is not supported yet"
     assert text in str(caught.value)
     assert not asked
     assert not rig.wire.sent("PUT")

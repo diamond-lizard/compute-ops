@@ -10,7 +10,7 @@ from restore_verify_support import MANIFEST, make, patch_database, refuse, rewri
 
 from compute_ops.core.state.backup_snapshot_evidence import SnapshotMismatchError
 from compute_ops.core.state.restore_verify_errors import IncompatibleBackupError
-from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.schema import SCHEMA_VERSION, StateError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -57,7 +57,8 @@ def test_older_format_points_at_a_compatible_release(
         ("schema_version", 2),
         ("schema_version", 3),
         ("schema_version", 4),
-        ("schema_version", 6),
+        ("schema_version", SCHEMA_VERSION - 1),
+        ("schema_version", SCHEMA_VERSION + 1),
         ("application_id", 7),
     ],
 )

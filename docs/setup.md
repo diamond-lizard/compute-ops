@@ -23,7 +23,7 @@ prerequisites depend on what you do:
 | `adopt` | The API key and a terminal; it creates missing state after a question |
 | `record-host-key` | Existing state, the API key, `ssh-keyscan`, `ssh-keygen` and a terminal |
 | `restore-state` | A backup and a terminal for `--from`, or pending recovery for `--resume`; `ssh-keygen` for saved host keys. The API key is read if possible |
-| `rent-instance` (only without a volume) | The API key in `pass`, an SSH key pair registered with Vast, `ssh`, `ssh-keygen` (the OpenSSH client; both are checked before the charge and consent questions), and a terminal unless advance consent applies; missing state is created only after a question at a terminal |
+| `rent-instance` | The API key in `pass`, an SSH key pair registered with Vast, `ssh`, `ssh-keygen` (the OpenSSH client; both are checked before the charge and consent questions), and a terminal unless advance consent applies; missing state is created only after a question at a terminal |
 
 Operations on managed state (anything under `state_dir`) also need:
 
@@ -189,7 +189,7 @@ creates or attaches a volume by itself.
 | `restore-state` | `state_dir`; `providers` and `retry` for provider access |
 | `destroy-instance`, `destroy-volume` | `state_dir`, `providers`, `retry`; `cleanup_destroy_attempts` and `cleanup_destroy_wait_seconds` for a new deletion, not for closing one Vast acknowledged once the instance is no longer listed |
 | `adopt`, `record-host-key`, `forget` | `state_dir`, `providers`, `retry`; `lock_wait_seconds` for `forget --rental-attempt` |
-| `rent-instance` | Every key in the example except `gpu_model` and `charges_lookback_days`; `mount_path` and `mount_timeout_seconds` only with a volume, `new_volume_gb` only with `--create-volume`; a rental with a volume is then refused |
+| `rent-instance` | Every key in the example except `gpu_model` and `charges_lookback_days`; `mount_path` and `mount_timeout_seconds` only with a volume, `new_volume_gb` only with `--create-volume`; renting with an existing volume is refused |
 
 See [commands](commands.md) for all options.
 

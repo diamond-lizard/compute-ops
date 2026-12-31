@@ -13,8 +13,9 @@ from compute_ops.core.candidate_evidence import (
     read_candidate,
     unread_candidate,
 )
+from compute_ops.core.made_volume import proven_volume, requested_machine
 from compute_ops.core.state.resources import Target
-from compute_ops.providers.base.identity import ResourceId
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.base.provider_observation import (
     ExactMatch,
     Inconclusive,
@@ -23,8 +24,9 @@ from compute_ops.providers.base.provider_observation import (
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from compute_ops.core.state.attempts import Attempt
-    from compute_ops.providers.base.identity import ResourceKind
     from compute_ops.providers.base.provider_observation import LookupResult
 
 type Undecided = Inconclusive | Unlabelled | CandidateStands
@@ -34,8 +36,10 @@ type Original = LookupResult[Target] | CandidateStands
 class AttemptLookup(CandidateReader, Protocol):
     """Read-only label lookup reporting the target actually observed."""
 
-    def observe(self, kind: ResourceKind, label: str) -> LookupResult[Target]:
-        """Look one exact label up; never create, delete or retry anything."""
+    def observe(
+        self, kind: ResourceKind, label: str, machine_id: int | None = None
+    ) -> LookupResult[Target]:
+        """Look a label up, a match only on ``machine_id`` if given; send reads."""
         ...
 
 
@@ -65,19 +69,22 @@ def _weigh(
     read = read_candidate(lookup, kind, candidate, attempt.label)
     if not isinstance(read, CandidateStands):
         return found
-    if read.labelled:
+    # A new volume is only ever taken from the listing, which checks all of it.
+    if read.labelled and kind is ResourceKind.INSTANCE:
         return ExactMatch(Target(candidate, kind, attempt.label))
     return replace(read, problem=read.problem + detail(found, attempt.provider))
 
 
-def observe_original(attempt: Attempt, lookup: AttemptLookup) -> Original:
+def observe_original(root: Path, attempt: Attempt, lookup: AttemptLookup) -> Original:
     """Read once; a match for anything but this attempt proves nothing."""
+    machine = requested_machine(attempt)
     try:
-        found = lookup.observe(attempt.quote.kind, attempt.label)
+        found = lookup.observe(attempt.quote.kind, attempt.label, machine)
     except ProviderCallError:
         found = Inconclusive.FAILED_READ
     if isinstance(found, ExactMatch) and not _carries_label(attempt, found.value):
         found = Inconclusive.AMBIGUOUS_MATCH
+    found = proven_volume(root, attempt, found)
     # Another attempt's confirmed ID no longer counts: the label alone decides.
     if attempt.candidate_id is None or attempt.candidate_claimed:
         return found

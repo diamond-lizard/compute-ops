@@ -2,12 +2,9 @@
 # Check the refusals and wire hygiene of the Vast rental before and at its one create.
 """Each refusal leaves the wire without a create; wire text never reaches a result."""
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from rental_selection_support import mounted
-from rental_selection_terms_support import ASK
 from vast_rental_adapter_support import Rig
 from vast_rental_wire_support import OFFER
 
@@ -23,14 +20,12 @@ from compute_ops.providers.vast.vast_errors import ApiStatusError
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from compute_ops.core.rental_selection_types import RentalSelection
-
 ELSEWHERE = VerifiedAccount("vast", "another:owner", 1_700_000_000_000_000)
 
 
-def refused(rig: Rig, why: Refusal, selection: RentalSelection = ASK) -> None:
+def refused(rig: Rig, why: Refusal) -> None:
     with pytest.raises(SelectionError) as caught:
-        rig.rent(selection)
+        rig.rent()
     assert caught.value.reason is why
     assert not rig.wire.sent("PUT")
 
@@ -48,11 +43,6 @@ def test_an_unverifiable_account_touches_no_wire_at_all(tmp_path: Path) -> None:
     rig.owner.account = None
     refused(rig, Refusal.ACCOUNT)
     assert rig.wire.requests == []
-
-
-def test_an_unprovable_attachment_is_refused_before_any_create(tmp_path: Path) -> None:
-    rig = Rig(tmp_path)
-    refused(rig, Refusal.VOLUME, replace(ASK, policy=mounted(), new_volume_gb=128))
 
 
 @pytest.mark.parametrize(

@@ -27,14 +27,12 @@ def _problem(*, readable: bool, complete: bool) -> Inconclusive | None:
 
 
 def _by_label[T: (InstanceInfo, VolumeInfo)](
-    rows: tuple[T, ...], label: str, *, match_beside_unlabelled: bool
+    rows: tuple[T, ...], label: str
 ) -> LookupResult[T]:
     matches = tuple(row for row in rows if row.label == label)
     if len(matches) > 1:
         return Inconclusive.AMBIGUOUS_MATCH
     hidden = tuple(row.ref.native_id for row in rows if row.label is None)
-    if hidden and not match_beside_unlabelled:
-        return Inconclusive.LABELS_UNAVAILABLE
     if matches:
         return ExactMatch(matches[0])
     return Unlabelled(hidden) if hidden else CompleteNegative()
@@ -54,14 +52,14 @@ class FakeProvider:
         issue = _problem(readable=self.readable, complete=self.complete)
         if issue is not None:
             return issue
-        return _by_label(self.instances, label, match_beside_unlabelled=True)
+        return _by_label(self.instances, label)
 
     def find_volume_by_label(self, label: str) -> LookupResult[VolumeInfo]:
         """Resolve exact names only from complete visible inventory."""
         issue = _problem(readable=self.readable, complete=self.complete)
         if issue is not None:
             return issue
-        return _by_label(self.volumes, label, match_beside_unlabelled=False)
+        return _by_label(self.volumes, label)
 
     def get_volume(self, ref: ResourceId) -> LookupResult[VolumeInfo]:
         """Return the matching scoped volume, never a similarly named one."""

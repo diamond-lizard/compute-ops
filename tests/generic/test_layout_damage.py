@@ -37,7 +37,7 @@ def test_missing_directory_is_not_recreated(tmp_path: Path, directory: str) -> N
     ("statement", "message"),
     [
         ("PRAGMA application_id = 42", "Not a provisioning"),
-        ("DROP TABLE installation", "catalog"),
+        ("DROP TABLE installation", "catalog.* backup, choose .* new state directory"),
     ],
 )
 def test_corrupted_catalog_is_not_first_use(

@@ -8,6 +8,7 @@ from compute_ops.core.instance_names import qualified
 from compute_ops.core.release_line import release_line
 from compute_ops.core.reports.destroy_issues import ACKNOWLEDGED, awaited
 from compute_ops.core.reports.issues import Issue, IssueType
+from compute_ops.core.state.unproven_ids import unproven_id
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
 
 def creation(attempt: Attempt, stage: str) -> Issue:
     """Report a creation whose outcome is unknown, with its candidate if recorded."""
-    native, kind = attempt.candidate_id, attempt.quote.kind
+    native, kind = unproven_id(attempt), attempt.quote.kind
     look = f"look for a resource labelled {attempt.label} at the provider"
     if kind is ResourceKind.VOLUME:
         label = attempt.label

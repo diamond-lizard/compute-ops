@@ -41,7 +41,7 @@ def test_a_claimed_candidate_does_not_hold_back_an_exact_match(
     owner_of_77(installed_site)
     attempt = pending_with_77(installed_site.bound.root)
     lookup = Lookup([exact(native)])
-    found = observe_original(attempt, lookup)
+    found = observe_original(installed_site.bound.root, attempt, lookup)
     assert isinstance(found, ExactMatch)
     assert found.value.identity == ResourceId("vast", native)
     assert lookup.reads == []

@@ -18,7 +18,7 @@ from compute_ops.providers.base.provider_rates import PublishedRate
 
 
 def test_only_an_exact_label_matches() -> None:
-    strict = partial(observe_label, label="tool", label_of=str, unlabelled_id=None)
+    strict = partial(observe_label, label="tool", label_of=str, unlabelled_id=str)
     assert strict(["tool_suffix", "tool"], complete=True) == ExactMatch("tool")
     assert strict(["tool_suffix"], complete=True) == CompleteNegative()
 
@@ -28,8 +28,6 @@ def test_only_an_exact_label_matches() -> None:
     [
         ([], False, Inconclusive.INCOMPLETE_INVENTORY),
         (["tool"], False, Inconclusive.INCOMPLETE_INVENTORY),
-        ([None], True, Inconclusive.LABELS_UNAVAILABLE),
-        (["tool", None], True, Inconclusive.LABELS_UNAVAILABLE),
         (["tool", "tool"], True, Inconclusive.AMBIGUOUS_MATCH),
     ],
 )
@@ -37,7 +35,7 @@ def test_inconclusive_inventory_cannot_prove_absence_or_uniqueness(
     labels: list[str | None], *, complete: bool, expected: LookupResult[str | None]
 ) -> None:
     found = observe_label(
-        labels, "tool", lambda x: x, complete=complete, unlabelled_id=None
+        labels, "tool", lambda x: x, complete=complete, unlabelled_id=str
     )
     assert found is expected
 

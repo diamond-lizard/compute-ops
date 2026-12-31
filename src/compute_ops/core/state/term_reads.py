@@ -20,9 +20,10 @@ if TYPE_CHECKING:
     from compute_ops.core.state.terms import InstanceTerms, VolumeTerms
 
 _VOLUME: Final = (
-    "SELECT requested_gb, price_per_gb_month, quoted_hourly FROM volume_terms "
-    "WHERE attempt_id = ? UNION ALL SELECT requested_gb, price_per_gb_month, "
-    "quoted_hourly FROM history_volume_terms WHERE attempt_id = ?"
+    "SELECT requested_gb, price_per_gb_month, quoted_hourly, machine_id, "
+    "named_id FROM volume_terms WHERE attempt_id = ? UNION ALL "
+    "SELECT requested_gb, price_per_gb_month, quoted_hourly, machine_id, "
+    "named_id FROM history_volume_terms WHERE attempt_id = ?"
 )
 _INSTANCE: Final = (
     "SELECT disk_gb, hourly_rate, inbound_mode, inbound_rate, inbound_unit, "
