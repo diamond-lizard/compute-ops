@@ -62,5 +62,5 @@ def test_status_keeps_its_state(tmp_path: Path) -> None:
     link, move = _moving(tmp_path, bound.root)
     machine = _Reporting(tmp_path, link, proof=bound.account, move=move)
     done = machine.run("status", machine.config())
-    assert done.exit_code == 3, done.stderr
+    assert done.exit_code == 0, done.stderr
     assert "Status report" in done.stdout

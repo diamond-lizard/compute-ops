@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Read the Vast account by exact label and report the target actually observed.
-"""Instances use the strict inventory; volume matches stay with the typed adapter."""
+"""Both kinds are looked up in a listing read whole, by the typed adapters."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -63,7 +63,7 @@ class VastAttemptLookup:
         return read_vast_label(self.client, kind, native_id)
 
     def observe(self, kind: ResourceKind, label: str) -> LookupResult[Target]:
-        """Send only reads; a volume never matches until the adapter can prove it."""
+        """Send only reads; match the exact label in the kind's whole listing."""
         if kind is ResourceKind.INSTANCE:
             return _observed(find_instance_info(self.client, label), kind)
         return _observed(find_volume_info(self.client, label), kind)

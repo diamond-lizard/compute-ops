@@ -21,7 +21,9 @@ def test_resume_without_a_recovery_is_refused(tmp_path: Path) -> None:
     assert "No incomplete restoration" in result.stderr
 
 
-def test_resume_stays_pending_and_never_installs_again(tmp_path: Path) -> None:
+def test_resume_completes_once_proven_and_never_installs_again(
+    tmp_path: Path,
+) -> None:
     machine = Machine(tmp_path)
     first = machine.run("--from", str(plain_backup(tmp_path)))
     assert first.exit_code == 5, first.stdout + first.stderr
@@ -33,8 +35,7 @@ def test_resume_stays_pending_and_never_installs_again(tmp_path: Path) -> None:
     machine.key_missing = False
     machine.proof = ACCOUNT
     proven = machine.run("--resume")
-    assert proven.exit_code == 5, proven.stdout + proven.stderr
-    assert "- provider_fault" not in proven.stdout
-    assert "- incomplete_inventory: vast volume partial" in proven.stdout
+    assert proven.exit_code == 0, proven.stdout + proven.stderr
+    assert "Recovery is complete." in proven.stdout
     assert (machine.asked, ident(machine.root)) == (1, installed)
-    assert len(gate(machine.root)) == 1
+    assert gate(machine.root) == []

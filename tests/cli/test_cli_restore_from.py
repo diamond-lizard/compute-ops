@@ -27,10 +27,9 @@ def test_one_confirmation_installs(
     machine = Machine(tmp_path, proof=ACCOUNT)
     backup = plain_backup(tmp_path)
     result = machine.run("--from", str(backup))
-    assert (result.exit_code, machine.asked) == (5, 1), result.stdout + result.stderr
-    assert "RECOVERY MODE IS ACTIVE (blocked)" in result.stdout
-    assert "- incomplete_inventory: vast volume partial" in result.stdout
-    assert len(gate(machine.root)) == 1
+    assert (result.exit_code, machine.asked) == (0, 1), result.stdout + result.stderr
+    assert "Recovery is complete." in result.stdout
+    assert gate(machine.root) == []
 
 
 @pytest.mark.parametrize(

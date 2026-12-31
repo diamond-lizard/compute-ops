@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check the Vast port reads exactly: IDs, labels, hidden names and volumes.
-"""A visible volume ID is evidence, never a unique label; no rate is ever invented."""
+"""A label is unique only if one listed target has it; no rate is ever invented."""
 
 import json
 from typing import TYPE_CHECKING
@@ -65,15 +65,18 @@ def test_a_malformed_identity_is_refused_before_any_read(native: str) -> None:
     assert transport.requests == []
 
 
-@pytest.mark.parametrize("rows", [[DISK], [DISK, {**DISK, "id": 12}]])
-def test_a_visible_volume_id_never_establishes_a_unique_label(
-    rows: Sequence[dict[str, object]],
+@pytest.mark.parametrize(
+    ("rows", "unique"),
+    [([DISK], True), ([DISK, {**DISK, "id": 12}], False)],
+)
+def test_a_volume_label_is_unique_only_if_one_listed_volume_has_it(
+    rows: Sequence[dict[str, object]], *, unique: bool
 ) -> None:
     this, _ = port(volumes([DISK]), volumes(list(rows)))
-    assert this.find(VOLUME, "11") == ExactMatch(
-        Target(ResourceId("vast", "11"), VOLUME, LABEL)
-    )
-    assert this.find_label(VOLUME, LABEL) in set(Inconclusive)
+    match = ExactMatch(Target(ResourceId("vast", "11"), VOLUME, LABEL))
+    assert this.find(VOLUME, "11") == match
+    expected = match if unique else Inconclusive.AMBIGUOUS_MATCH
+    assert this.find_label(VOLUME, LABEL) == expected
 
 
 def test_no_live_rate_is_claimed_and_no_read_is_made_for_one() -> None:

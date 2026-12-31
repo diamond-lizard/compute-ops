@@ -16,6 +16,7 @@ from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.operations import resume
 from compute_ops.core.state.resumable_deletes import belongs, ordering
+from compute_ops.core.state.send_first import absence_settles
 from compute_ops.core.volume_instance import VolumeKeptError
 
 if TYPE_CHECKING:
@@ -51,7 +52,13 @@ def resume_one(
         why = "could not be read conclusively" if owned else "has another account"
         text = f"{what(target)} {why}; nothing changed; {BILLING}"
         return Result(target, status, text)
-    held = ordering(owner.root, intent) if presence is Presence.LIVE else None
+    sends = presence is Presence.LIVE or not absence_settles(
+        owner.root,
+        target.identity,
+        target.kind,
+        sighted=resolved.proof.sees_every_instance,
+    )
+    held = ordering(owner.root, intent) if sends else None
     if held is not None:
         text = f"{what(target)} waits: {held}"
         return Result(target, Status.BLOCKED, f"{text}; nothing changed; {BILLING}")

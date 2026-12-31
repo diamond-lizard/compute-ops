@@ -53,7 +53,7 @@ def test_backup_goes_where_asked_and_never_into_the_live_tree(
     assert local_evidence(root).observed == before
 
 
-def test_partial_volume_coverage_makes_an_empty_report_incomplete(
+def test_an_empty_account_read_whole_gives_a_complete_report(
     installed_site: Site,
 ) -> None:
     root = installed_site.access.root
@@ -63,11 +63,10 @@ def test_partial_volume_coverage_makes_an_empty_report_incomplete(
         mode=ReportMode.STATUS, as_json=True, now=datetime(2026, 1, 1, tzinfo=UTC)
     )
     rendered = render_report(build_report(session), options)
-    assert rendered.exit_code == 3
+    assert rendered.exit_code == 0
     document = json.loads(rendered.text)
     assert document["resources"] == []
-    gap = {"provider": "vast", "kind": "volume", "coverage": "partial"}
-    assert document["provider_errors"] == [gap | {"reason": None, "cause": None}]
+    assert document["provider_errors"] == []
     assert [request.method for request in wire.requests] == ["GET", "GET"]
     assert local_evidence(root).observed == before
 

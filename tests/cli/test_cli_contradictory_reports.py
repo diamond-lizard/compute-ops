@@ -13,7 +13,7 @@ from cli_report_wire import Listings
 from destroy_records import instance
 from destroy_support import site
 
-from compute_ops.core.reports.report_types import INCOMPLETE_EXIT
+from compute_ops.core.reports.report_types import ISSUES_EXIT
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -53,11 +53,14 @@ def test_each_damage_is_reported_once_with_every_id(
     rows = [{"id": 9, "label": label}] if listed else []
     machine = Machine(tmp_path, root, proof, Listings(rows=rows))
     before = machine.run(command, machine.config()).exit_code
-    assert before == INCOMPLETE_EXIT
+    status = command == "status"
+    # The rental is unfinished, so ``reconcile`` has an issue before the damage.
+    assert before == (0 if status else ISSUES_EXIT)
+    after = 0 if status else ISSUES_EXIT
     breaker(root)
     text = machine.run(command, machine.config())
     structured = machine.run(command, machine.config(), "--json")
-    assert (text.exit_code, structured.exit_code) == (before, before)
+    assert (text.exit_code, structured.exit_code) == (after, after)
     (issue,) = contradictions(structured)
     assert (issue["command"], issue["label"]) == (None, label)
     record, key, made = natives

@@ -43,7 +43,7 @@ class Recorded:
     acknowledged: bool = False
     # Recorded instances which a rental attached this volume to.
     attached: tuple[str, ...] = ()
-    # An instance which a delete goes to although no listing shows it.
+    # A target which a delete goes to although no listing shows it.
     sends_first: bool = False
     sees_every_instance: bool = False
 

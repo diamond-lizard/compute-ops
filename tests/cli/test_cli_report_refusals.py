@@ -40,7 +40,7 @@ def test_reconcile_needs_no_key_setting_and_renders_text(
     config = machine.config()
     del config["ssh_private_key_path"]
     done = machine.run("reconcile", config)
-    assert done.exit_code == 3
+    assert done.exit_code == 0, done.stderr
     assert "Reconcile report" in done.stdout
 
 

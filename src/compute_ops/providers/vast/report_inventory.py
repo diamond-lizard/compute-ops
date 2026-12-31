@@ -2,10 +2,10 @@
 # Read one Vast account's instances and volumes for account-wide reports.
 """Adapt the borrowed client's reads to the report inventory port.
 
-Instances come from one complete traversal, so their batch covers absence. A
-volume listing cannot show absence, so its rows are positive evidence only. The
-proof comes from the injected verifier through the same client, and a failed
-read leaves as a classified error that carries no word the wire supplied.
+Instances come from one complete traversal and volumes from one listing read
+whole, so both batches cover absence. The proof comes from the injected verifier
+through the same client, and a failed read leaves as a classified error that
+carries no word the wire supplied.
 """
 
 from dataclasses import dataclass
@@ -54,12 +54,12 @@ class _Reads:
         return InventoryBatch(tuple(rows), complete=True)
 
     def list_volumes(self) -> InventoryBatch[VolumeInfo]:
-        """Return the visible volumes as positive evidence, never as coverage."""
+        """Return rows only from a listing read whole."""
         try:
             rows = list_attached_volume_info(self.client)
         except VastApiError as error:
             raise call_error(error) from None
-        return InventoryBatch(tuple(rows), complete=False)
+        return InventoryBatch(tuple(rows), complete=True)
 
 
 def report_inventory(client: VastClient, verify: AccountVerifier) -> InventorySource:

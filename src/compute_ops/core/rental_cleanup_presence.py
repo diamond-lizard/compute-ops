@@ -27,9 +27,9 @@ def read(
 ) -> Read | out.Turn:
     """Read the target and its pending deletion, or stop or settle without a send.
 
-    An unlisted instance is settled only after a delete for it was answered or
-    its tries are spent, and never while it is unseen; until then it is
-    returned to be sent to.
+    An unlisted instance or volume is settled only after a delete for it was
+    answered or its tries are spent, and an instance never while it is unseen;
+    until then it is returned to be sent to.
     """
     check = out.presence(c, target)
     if check.presence is Presence.UNKNOWN:

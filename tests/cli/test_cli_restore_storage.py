@@ -20,7 +20,7 @@ def test_a_verified_location_needs_no_prior_sync_claim(tmp_path: Path) -> None:
     shown = looked_up(machine.root)
     assert not shown.requires_declaration, "the test host has an unreadable parent"
     result = machine.run("--from", str(backup))
-    assert (result.exit_code, machine.asked) == (5, 1), result.stderr
+    assert (result.exit_code, machine.asked) == (0, 1), result.stderr
     assert printed(shown) in result.stderr
     assert DECLARES not in result.stderr
 

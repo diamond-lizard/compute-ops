@@ -43,9 +43,9 @@ class DestructionPreview:
     shown, and any pending deletion. A preview built without one cannot
     authorise a destruction. ``absent`` says the account did not list the
     target when it was shown, so that agreeing only closes the pending
-    deletion recorded for it and sends nothing. ``unlisted`` says the target is
-    an instance which was not listed but was never shown, or has a failed
-    rental's delete still owed: agreeing sends its delete anyway.
+    deletion recorded for it and sends nothing. ``unlisted`` says the target was
+    not listed but is an instance never shown, or has a failed rental's delete
+    still owed: agreeing sends its delete anyway.
     ``acknowledged`` says an absent target's delete was acknowledged earlier:
     agreeing records it as deleted.
     """

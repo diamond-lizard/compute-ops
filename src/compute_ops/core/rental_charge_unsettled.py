@@ -77,7 +77,7 @@ def _unfinished(fact: Fact) -> str:
 
 
 def judged(root: Path, batch: tuple[Seen, ...], resolve: Resolver) -> tuple[Seen, ...]:
-    """Keep each unseen or not yet sent to instance unknown instead of absent.
+    """Keep each unseen or not yet sent to target unknown instead of absent.
 
     A volume held only for an instance found by its label is one still to be
     deleted unless a listing shows that label.

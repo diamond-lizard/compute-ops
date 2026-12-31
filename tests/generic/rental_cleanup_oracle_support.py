@@ -24,6 +24,7 @@ class Sim:
     known: bool = False
     begun: bool = False
     owed: bool = False  # a run died on an instance delete, so no reply is on record
+    answered: bool = False  # some volume delete got a reply
     vsend: int = 0
 
 
@@ -35,16 +36,16 @@ def seen(s: Sim) -> bool:
 
 def hit(s: Sim, key: Key) -> str:
     """Spend one charged try; 'kill' when the run dies on it, else 'again'."""
-    kind = key[0]
-    s.used[kind] += 1
+    s.used[key[0]] += 1
     kill = s.kills.pop(0) if s.kills else ""
-    s.owed = bool(kill) if kind == "instance" else s.owed
+    s.owed = bool(kill) if key[0] == "instance" else s.owed
+    s.answered = s.answered or (key[0] == "volume" and not kill)
     if kill == "before":
         return "kill"
     s.sends.append(key)
-    s.vsend += kind == "volume"
-    attached = any(k == "instance" for k, _ in s.live)
-    if kind == "instance" or not (s.case.occupied or attached):
+    s.vsend += key[0] == "volume"
+    busy = s.case.occupied or any(k == "instance" for k, _ in s.live)
+    if key[0] == "instance" or not busy:
         s.live.discard(key)
     return "kill" if kill == "after" else "again"
 
@@ -62,7 +63,7 @@ def step(s: Sim) -> str:
     inst = ("instance", s.case.inst or "")
     if s.known and (inst in s.live or (s.owed and s.used["instance"] < 3)):
         return hit(s, inst) if s.used["instance"] < 3 else "idle"
-    if s.case.policy != "fresh" or VOLUME not in s.live:
+    if s.case.policy != "fresh" or (VOLUME not in s.live and s.answered):
         return "idle"
     return volume_step(s)
 

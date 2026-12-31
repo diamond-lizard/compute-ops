@@ -27,8 +27,7 @@ Nothing is changed. Exit 0 means the report is complete, even with issues;
 exit 3 means an inventory, or requested billing, is incomplete.
 Exit 1 means no report could be made.
 
-Vast resources are listed only for a proven personal account. Volume listings
-are incomplete, so the report normally exits 3.
+Vast resources are listed only for a proven personal account.
 """
 _RECONCILE_HELP = """Report where local records and provider inventories differ.
 
@@ -36,8 +35,7 @@ Nothing is repaired. Exit 0 means no issues, 4 means issues were found and
 3 means an inventory is incomplete, which takes precedence. Exit 1 means no
 report could be made.
 
-Vast resources are compared only for a proven personal account. Volume
-listings are incomplete, so the report normally exits 3.
+Vast resources are compared only for a proven personal account.
 """
 
 

@@ -19,7 +19,7 @@ from port_support import pending_volume
 from recovery_site_checks import require_settled_site
 from shown_support import shown
 
-from compute_ops.core.deletion_port import PresenceUnknownError
+from compute_ops.core.destruction import VolumeAbsentError
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.vast.instance_states import InstanceAbsentError
@@ -67,14 +67,14 @@ def test_a_gone_instance_under_recovery_closes_with_an_interactive_answer(
     require_settled_site(place)
 
 
-def test_vast_cannot_close_a_pending_volume_deletion_from_its_own_listing(
+def test_vast_closes_a_pending_volume_deletion_from_a_whole_listing(
     tmp_path: Path,
 ) -> None:
     place = site(tmp_path)
     pending_volume(place)
     preview = replace(shown(place, ResourceKind.VOLUME, 11), absent=True)
     transport = ScriptedTransport([UNLISTED])
-    with pytest.raises(PresenceUnknownError, match="volume vast:11"):
+    with pytest.raises(VolumeAbsentError, match="pending deletion is now closed"):
         destroy_volume(place, transport, preview=preview)
     assert deletes(transport.requests) == []
-    assert deletions(place) == (("volume", "11", "pending"),)
+    assert deletions(place) == (("volume", "11", "gone"),)

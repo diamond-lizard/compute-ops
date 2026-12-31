@@ -48,7 +48,7 @@ def test_status_explains_an_unproven_key_in_words(tmp_path: Path) -> None:
     assert "team keys are not supported" in done.stdout
 
 
-def test_status_lists_instances_and_stays_incomplete_for_volumes(
+def test_status_lists_instances_and_reads_both_inventories_whole(
     tmp_path: Path,
 ) -> None:
     place = owned_site(tmp_path)
@@ -56,11 +56,10 @@ def test_status_lists_instances_and_stays_incomplete_for_volumes(
     wire = Owned(Listings(rows=[ours], foreign=1))
     machine = Machine(tmp_path, place.access.root, wire=wire, verifier=verifier())
     done = machine.run("status", machine.config(), "--json")
-    assert done.exit_code == 3, done.output
+    assert done.exit_code == 0, done.output
     document = json.loads(done.stdout)
     (row,) = document["resources"]
     assert (row["id"], row["owned"], row["recorded"]) == ("9", True, True)
     (other,) = document["other_resources"]
     assert (other["provider"], other["count"], other["rows"]) == ("vast", 1, [])
-    (gap,) = document["provider_errors"]
-    assert (gap["kind"], gap["coverage"]) == ("volume", "partial")
+    assert document["provider_errors"] == []

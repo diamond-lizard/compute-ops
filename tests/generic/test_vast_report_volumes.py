@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Drive the Vast report inventory's volumes through the existing offline transport.
-"""Volume rows are positive evidence; no listing ever covers absence."""
+"""A volume listing read whole covers absence; a doubtful one publishes nothing."""
 
 import json
 
@@ -17,7 +17,7 @@ from compute_ops.providers.vast.report_inventory import report_inventory
 VOLUME: dict[str, object] = {"id": 19, "machine_id": 90, "name": "data"}
 
 
-def test_visible_volumes_are_positive_evidence_and_never_complete() -> None:
+def test_listed_volumes_and_their_users_are_complete() -> None:
     row = {**VOLUME, "instances": []}
     user = {**instance(5), "volume_info": [{"id": 19}]}
     transport = ScriptedTransport(
@@ -28,23 +28,28 @@ def test_visible_volumes_are_positive_evidence_and_never_complete() -> None:
     batch = source.list_volumes()
     assert [row.ref for row in batch.rows] == [ResourceId("vast", "19")]
     assert batch.rows[0].attached_instances == (ResourceId("vast", "5"),)
-    assert batch.complete is False
+    assert batch.complete is True
     assert requests(transport) == [("GET", "/v0/volumes/"), ("GET", "/v1/instances/")]
 
 
-def test_empty_volume_listing_is_not_absence_coverage() -> None:
+def test_an_empty_volume_listing_covers_absence() -> None:
     transport = ScriptedTransport([ok(json.dumps({"volumes": []}))])
     source = report_inventory(scripted_client(transport), lambda _: PROOF)
     assert source.list_volumes is not None
     batch = source.list_volumes()
-    assert (batch.rows, batch.complete) == ((), False)
+    assert (batch.rows, batch.complete) == ((), True)
 
 
 @pytest.mark.parametrize(
     "payload",
-    [{"volumes": [VOLUME, VOLUME]}, {"volumes": [VOLUME], "next_token": "more"}],
+    [
+        {"volumes": [VOLUME, VOLUME]},
+        {"volumes": [VOLUME], "next_token": "more"},
+        {"success": False, "volumes": []},
+        {"volumes": [{**VOLUME, "id": 0}]},
+    ],
 )
-def test_duplicate_or_paged_volumes_publish_no_batch(
+def test_a_doubtful_volume_listing_publishes_no_batch(
     payload: dict[str, object],
 ) -> None:
     transport = ScriptedTransport([ok(json.dumps(payload))])

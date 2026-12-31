@@ -1,6 +1,6 @@
 """Look up the recorded label and live machine for a volume deletion preview."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.destroy_preview import (
     CLOSES_PENDING,
@@ -19,6 +19,13 @@ if TYPE_CHECKING:
     from compute_ops.providers.vast.vast_client import VastClient
 
 
+_OWED: Final = (
+    "vast.ai does not currently list this volume, and the delete its failed rental "
+    "owes has had no answer, so it may exist and be billing. Agreeing sends its "
+    "delete before its absence is accepted; deleting permanently erases all its data"
+)
+
+
 def volume_preview_for(
     client: VastClient,
     access: StateAccess,
@@ -28,15 +35,19 @@ def volume_preview_for(
 
     Placement is a live fact, never a stored one: a volume the account does
     not list is shown without a machine, or, when a deletion is still pending
-    for it, as one whose agreement only closes that deletion. A volume with no
+    for it, as one whose agreement only closes that deletion. One whose failed
+    rental still owes a delete is sent to although unlisted. A volume with no
     record is reported as unclaimed.
     """
     seen = read_recorded(access, ResourceKind.VOLUME, native_text(volume_vast_id))
     listed = find_volume(client, volume_vast_id)
     machine = None if listed is None else whole(listed.get("machine_id"))
     require_unchanged(access, seen)
-    absent = listed is None and seen.pending_deletion
-    if absent:
+    unlisted = listed is None and seen.sends_first
+    absent = listed is None and seen.pending_deletion and not unlisted
+    if unlisted:
+        detail = _OWED
+    elif absent:
         sighted = seen.sees_every_instance
         warning = key_warning(seen.kind, sees_every_instance=sighted)
         detail = f"{CLOSES_PENDING} {warning}"
@@ -62,4 +73,5 @@ def volume_preview_for(
         detail=detail,
         read=seen,
         absent=absent,
+        unlisted=unlisted,
     )

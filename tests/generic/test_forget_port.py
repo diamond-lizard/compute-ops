@@ -5,7 +5,6 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from destroy_answers import UNLISTED
 from destroy_ledger import recorded
 from fake_transport import ok
 from forget_support import agreed, forget
@@ -67,14 +66,14 @@ def test_a_target_of_another_provider_is_refused(installed_site: Site) -> None:
     assert (seen.looked, recorded(place)) == ([], (("instance", OPAQUE),))
 
 
-def test_vast_cannot_prove_a_volume_or_an_uncounted_listing_absent(
+def test_vast_cannot_prove_a_cut_short_or_uncounted_listing_absent(
     installed_site: Site,
 ) -> None:
     place = installed_site
     adopted(place.bound, "7", VOLUME)
     adopted(place.bound, "9", INSTANCE)
     with pytest.raises(PresenceUnknownError, match="volume vast:7"):
-        forget(place, VOLUME, 7, UNLISTED)
+        forget(place, VOLUME, 7, ok('{"volumes": [], "next_token": "more"}'))
     uncounted = ok('{"instances": [], "next_token": null}')
     with pytest.raises(PresenceUnknownError, match="instance vast:9"):
         forget(place, INSTANCE, 9, uncounted)

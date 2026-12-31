@@ -10,10 +10,10 @@ Commands that depend on your Vast account first check that the API key belongs t
 | --- | --- |
 | `rent-instance` | **Spends real money.** Rents an instance without a volume. Rentals with a new or existing volume are refused. |
 | `destroy-instance`, `destroy-volume`, `record-host-key` | Work, with existing state. |
-| `adopt`, `forget` | Work for instances and, for `forget`, rental attempts. **Volume records cannot be adopted or forgotten.** An unresolved volume creation is released only on your answer, after its listed volumes are shown (see [state and recovery](state-and-recovery.md#unresolved-evidence)). |
-| `status`, `reconcile` | List and compare instances. Normally exit 3, because volume listings are incomplete. With no state they exit 1 and print no report. |
+| `adopt`, `forget` | Work for instances and volumes and, for `forget`, rental attempts. A volume record is forgotten only once the whole volume list omits the volume. An unresolved volume creation is released only on your answer, after its listed volumes are shown (see [state and recovery](state-and-recovery.md#unresolved-evidence)). |
+| `status`, `reconcile` | List and compare instances and volumes. With no state they exit 1 and print no report. |
 | `setup-check` | Checks, among other things, that the account can be proven and that the state directory can be used or created. |
-| `restore-state` | Can install a backup, but cannot complete the recovery that follows. |
+| `restore-state` | Installs a backup and runs the recovery that follows. |
 | `init-config`, `search`, `backup-state`, `migrate-state`, `blacklist` | Do not check the account, except `blacklist add` where there is no state yet. |
 
 Volume creation and attachment are refused.
@@ -45,8 +45,8 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 | `rent-instance` | `OFFER`, `--gpu-count`, `--min-gpu-ram-gb`, `--disk-gb`, `--image`, `--volume`, `--create-volume`, `--new-volume-gb`, `--volume-offer`, `--mount-path`, `--yes` | The instance is ready | 0, 1, 2 |
 | `destroy-instance` | `ID`, `--yes` | The instance was destroyed; volumes are kept | 0, 1, 2 |
 | `destroy-volume` | `ID`, `--yes` | The volume and its data were destroyed | 0, 1, 2 |
-| `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT`; `--force` with `--instance` only | A local record was discarded; nothing was destroyed (volume records are refused) | 0, 1, 2 |
-| `adopt` | exactly one of `--instance ID`, `--volume ID` | An existing tool-labelled resource was recorded (volumes are refused) | 0, 1, 2 |
+| `forget` | exactly one of `--instance ID`, `--volume ID`, `--rental-attempt ATTEMPT`; `--force` with `--instance` only | A local record was discarded; nothing was destroyed | 0, 1, 2 |
+| `adopt` | exactly one of `--instance ID`, `--volume ID` | An existing tool-labelled resource was recorded | 0, 1, 2 |
 | `record-host-key` | `ID` | An independently verified SSH host key was pinned | 0, 1, 2 |
 | `blacklist` | `add --provider vast MACHINE_IDS [--reason TEXT]`, `remove --provider vast MACHINE_IDS`, `list [--machine-id MACHINE_IDS] [--text TEXT] [--json]`; `MACHINE_IDS` is a number, a comma-separated list, inclusive ranges, or both, such as `123,456-789,10,2` | The local [machine blacklist](state-and-recovery.md#machine-blacklist) was changed or listed; `search` hides and `rent-instance` refuses the machines on it | 0, 1, 2 |
 
@@ -67,7 +67,7 @@ Every command takes `--config-file PATH`. `init-config` creates that file, by de
 
 For commands that can change things, exit 1 does not prove that nothing changed. Read the message.
 
-`status` and `reconcile` also exit 3 when the API key cannot be read, the account is refused (a team key, for example) or the instance list fails. Because 3 is the normal result too, read the provider errors in the report to tell these apart.
+`status` and `reconcile` also exit 3 when the API key cannot be read, the account is refused (a team key, for example) or the instance list fails. Read the provider errors in the report to tell these apart.
 
 `status` and `reconcile` need existing state. With none at `state_dir` they exit 1 and print no report.
 
@@ -119,7 +119,7 @@ While `rent-instance` waits for a new instance, it compares the hourly price and
 ## What reports can and cannot tell you
 
 - An incomplete inventory does not show that a resource is absent.
-- `status` and `reconcile` list every instance and volume that Vast lists and that carries this tool's label or has a record here; the others are only counted, unless `status --all` is given. A record of something Vast does not list gets no row. A missing instance is reported as an issue once the instance list is complete. A missing volume is not reported as missing, because volume listings are never complete. A recorded one whose label was changed or removed stays listed, with its accepted price, estimates and charges, and both labels are shown. If the new label is not this tool's, no connection details are given.
+- `status` and `reconcile` list every instance and volume that Vast lists and that carries this tool's label or has a record here; the others are only counted, unless `status --all` is given. A record of something Vast does not list gets no row. A missing instance or volume is reported as an issue once its list is complete. A volume list counts as complete when it was read without a fault; Vast is not proven to list every volume. A recorded one whose label was changed or removed stays listed, with its accepted price, estimates and charges, and both labels are shown. If the new label is not this tool's, no connection details are given.
 - For a listed, recorded instance with this tool's label and a reported address, `status` shows the SSH command once its host key is recorded. If no key is recorded, it shows the `record-host-key` command instead. The login user is the one Vast names, or `root` if it names none. If the name is unusable, no connection details are given.
 - Reports read billed charges only with `status --charges`, over the last `charges_lookback_days` days. Their coverage is never claimed to be complete.
 - `destroy-instance` shows any bandwidth billed so far, and says "none shown yet" for a direction Vast lists no charge for. A non-zero amount below a cent is never shown as `$0.00`. If the charges cannot be read, or Vast reports no usable start time, it says that they are unavailable and why, which does not mean zero, and goes on to the confirmation.
@@ -209,6 +209,6 @@ After a search with `vast.verified=true` or `false`, a warning on standard error
 ## Safe troubleshooting
 
 1. Run `compute-ops setup-check` and read every line. A failed account check or `state directory` line names the reason.
-2. Run `compute-ops status`. With existing usable state, expect an incomplete report (typically exit 3), because volume listings are incomplete. With no state, it exits 1 and prints no report.
+2. Run `compute-ops status`. With no state, it exits 1 and prints no report.
 3. Look at running resources and charges in the Vast console, especially before `forget`: an API key with limited permissions can hide resources. `setup-check` fails its account check if the key is not shown to see every instance.
 4. Keep the state directory as it is. Do not edit or delete files in it.

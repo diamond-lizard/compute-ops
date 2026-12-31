@@ -50,7 +50,8 @@ def settle_attempt(root: Path, resolve: Resolver, request: Request) -> None:
     or transaction is held while asking; the account and target are rechecked after.
     The question shows the listed resources of that kind without a record, and any
     that it did not show refuses the answer. An instance also needs a complete
-    negative for its label; a volume never has one, so only the answer releases it.
+    negative for its label; no missing match shows that a volume was not created,
+    so only the answer releases one.
     """
     attempt_id, confirmation = request.attempt_id, request.confirmation
     if not _ID.fullmatch(attempt_id):

@@ -53,8 +53,8 @@ def classify(intent: Deletion, report: DeleteReport) -> str:
     """Settle no instance on a reply alone, and no not-found without absence.
 
     An acknowledged instance delete stays uncertain until a complete listing
-    omits the instance; a volume listing cannot show that, so an acknowledged
-    volume delete is confirmed.
+    omits the instance. An acknowledged volume delete is confirmed by the
+    acknowledgement itself.
     """
     if report.reply is Reply.DELETED:
         return "confirmed" if intent.kind is ResourceKind.VOLUME else "uncertain"

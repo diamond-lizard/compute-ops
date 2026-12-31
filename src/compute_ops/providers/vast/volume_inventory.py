@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-# Read live volume inventory without guessing size, attachments or absence.
-"""An observed volume ID is evidence, not proof of settled name-based recovery."""
+# Read live volume inventory without guessing size or attachments.
+"""A listing read whole shows absence; a failed or cut-short one shows nothing."""
 
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from compute_ops.core.native_ids import native_number
 from compute_ops.providers.base.provider_observation import (
+    CompleteNegative,
     ExactMatch,
     Inconclusive,
     observe_label,
@@ -46,7 +47,7 @@ def _row(client: VastClient, ref: ResourceId) -> LookupResult[VolumeRow]:
     for row in rows:
         if row.info.ref == ref:
             return ExactMatch(row)
-    return Inconclusive.INCOMPLETE_INVENTORY
+    return CompleteNegative()
 
 
 def list_volume_info(client: VastClient) -> list[VolumeInfo]:
@@ -64,7 +65,7 @@ def list_attached_volume_info(client: VastClient) -> list[VolumeInfo]:
 
 
 def get_volume_info(client: VastClient, ref: ResourceId) -> LookupResult[VolumeInfo]:
-    """Return an observed exact ID without inferring absence from missing rows."""
+    """Return the exact ID, or its absence from a listing read whole."""
     found = _row(client, ref)
     return ExactMatch(found.value.info) if isinstance(found, ExactMatch) else found
 
@@ -80,16 +81,16 @@ def get_attached_volume_info(
 
 
 def find_volume_info(client: VastClient, label: str) -> LookupResult[VolumeInfo]:
-    """Name uniqueness and negative lookup are not verified for Vast volumes."""
+    """Look a label up in the whole listing; an unnamed row leaves it undecided.
+
+    A missing match does not prove that a create made nothing.
+    """
     try:
         volumes = list_volume_info(client)
     except MalformedResponseError:
         return Inconclusive.INCOMPLETE_INVENTORY
     except VastApiError:
         return Inconclusive.FAILED_READ
-    visible = observe_label(
+    return observe_label(
         volumes, label, lambda v: v.label, complete=True, unlabelled_id=None
     )
-    if isinstance(visible, Inconclusive):
-        return visible
-    return Inconclusive.INCOMPLETE_INVENTORY

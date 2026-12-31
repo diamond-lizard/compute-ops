@@ -31,16 +31,16 @@ depends on it (see [the account check](#the-account-check)).
 | `init-config` | Creates a configuration file |
 | `search` | Reads marketplace offers with your API key. Offers on blacklisted machines are hidden and counted; `--show-blacklisted` lists them |
 | `setup-check` | Checks settings, the key pair, the state directory, the account, the marketplace and SSH key registration |
-| `status`, `reconcile` | Need existing readable state. List and compare instances; normally exit 3 because volume listings are incomplete |
+| `status`, `reconcile` | Need existing readable state. List and compare instances and volumes |
 | `destroy-instance`, `destroy-volume` | Need existing state. Destroy after confirmation |
-| `adopt` | Records an existing labelled instance, creating state after a question. Volumes are refused |
+| `adopt` | Records an existing labelled instance or volume, creating state after a question |
 | `record-host-key` | Pins a host key you verified independently |
-| `forget` | Discards records of instances and rental attempts that are not listed; `--instance ID --force` also discards records of a listed or unverifiable instance or contradicting ones, so one that still runs keeps billing and may go unnoticed. For an instance Vast has never shown it asks at a terminal, and proves nothing about it. A volume creation attempt is released only on your answer after you check the listed volumes; the volume may still exist and bill. Volume records cannot be forgotten |
+| `forget` | Discards records of instances and rental attempts that are not listed; `--instance ID --force` also discards records of a listed or unverifiable instance or contradicting ones, so one that still runs keeps billing and may go unnoticed. For an instance Vast has never shown it asks at a terminal, and proves nothing about it. A volume creation attempt is released only on your answer after you check the listed volumes; the volume may still exist and bill. A volume record can be forgotten once the whole volume list omits the volume |
 | `rent-instance` | **Spends real money.** Rents an instance without a volume after confirmation. With no state, first asks at a terminal whether to create it. Rentals with a volume are refused, and so is a blacklisted machine |
 | `backup-state` | Local only; needs existing state |
 | `migrate-state` | Local only; with no state it exits 0 and creates nothing |
 | `blacklist add`, `remove`, `list` | Keeps a list of machines to avoid, which `search` hides and `rent-instance` refuses. Local only, except that `add` with no state first checks your account with Vast, then asks whether to create the state |
-| `restore-state` | Can install a compatible backup; recovery then stays pending |
+| `restore-state` | Installs a compatible backup and runs the recovery that follows |
 
 The `blacklist` commands take one machine number, a comma-separated list, inclusive ranges, or both, and add at most 1,000 machines at once:
 
@@ -61,8 +61,8 @@ to belong to that account and you confirm the change. **The backup's account is
 not checked before installation when there is no current state, or when the
 current state is lost or its account cannot be read.** Confirm yourself that the
 backup comes from a trusted source and belongs to the account you intend. A
-refusal before installation exits 1. Once installed, recovery remains pending
-(exit 5).
+refusal before installation exits 1. Once installed, recovery completes (exit 0)
+or stays pending (exit 5).
 
 **Do not rely on this command alone to find or stop charges.** Use the
 provider's console to see what exists and to delete it. An incomplete or empty
@@ -100,10 +100,10 @@ been checked only offline, against simulated replies.
 
 Other limits:
 
-- Vast volume creation is not enabled. It has not been shown that the volume
-  list is complete or that volume names are unique, so a lost create could not
-  be resolved safely. Renting with an existing volume is not supported yet and is
-  refused. Searching volume offers is available.
+- Vast volume creation is not enabled. Renting with an existing volume is not
+  supported yet and is refused. Searching volume offers is available.
+- A Vast volume list read without a fault is taken as complete, although Vast is
+  not proven to list every volume.
 - The library's `rent` also rents, and spends real money the same way. It
   refuses a rental with a volume.
 - Disk and volume sizes are in GiB, also where an option, configuration key or

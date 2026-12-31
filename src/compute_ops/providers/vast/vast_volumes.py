@@ -14,7 +14,8 @@ from compute_ops.providers.base.call_kinds import CallKind
 from compute_ops.providers.vast.api_call import ApiCall
 from compute_ops.providers.vast.mutation_responses import delete_once, require_success
 from compute_ops.providers.vast.vast_errors import MalformedResponseError
-from compute_ops.providers.vast.vast_payloads import Record, records_under, text_under
+from compute_ops.providers.vast.vast_payloads import Record, text_under
+from compute_ops.providers.vast.volume_records import whole_records
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.mutation_responses import DeleteResponse
@@ -47,11 +48,12 @@ def create_volume(
     return reported_name
 
 
-def list_volumes(client: VastClient) -> list[Record]:
-    """Return every volume on the account, as vast.ai reports them."""
-    description = "list your volumes"
+def list_volumes(
+    client: VastClient, description: str = "list your volumes"
+) -> list[Record]:
+    """Return every volume on the account, or raise; see ``whole_records``."""
     call = ApiCall(CallKind.READ, "GET", VOLUMES_PATH, description)
-    return records_under(client.perform(call), "volumes", description)
+    return whole_records(client.perform(call), description)
 
 
 def find_volume(client: VastClient, volume_id: int) -> Record | None:

@@ -10,7 +10,6 @@ from cli_restore_support import Machine, plain_backup
 from installation_support import install
 from link_support import linked, retargeting, two_places
 from restore_install_support import gate
-from state_support import ACCOUNT
 
 from compute_ops.core.confirmation import Confirmation
 from compute_ops.maintenance import MigrationResult
@@ -34,7 +33,7 @@ class _Restoring(Machine):
 
 def test_a_resume_keeps_its_state(tmp_path: Path) -> None:
     first, second, _ = two_places(tmp_path)
-    machine = _Restoring(tmp_path, proof=ACCOUNT)
+    machine = _Restoring(tmp_path)  # unproven, so the recovery stays pending
     backup = plain_backup(tmp_path)
     assert machine.run("--from", str(backup)).exit_code == 5
     machine.moving = True

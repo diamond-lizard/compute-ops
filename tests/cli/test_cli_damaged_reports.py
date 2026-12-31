@@ -17,6 +17,8 @@ from destroy_support import site
 from destroy_transports import Crashing
 from fake_transport import ok
 
+from compute_ops.core.reports.report_types import ISSUES_EXIT
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -51,11 +53,11 @@ def test_a_report_names_the_console_then_force(
     rows = [{"id": 9, "label": label_of(place)}] if listed else []
     root, proof = place.access.root, place.bound.account
     machine = Machine(tmp_path, root, proof, Listings(rows=rows))
-    before = machine.run(command, machine.config()).exit_code
+    after = 0 if command == "status" else ISSUES_EXIT
     damaged(root, RENAMED.replace("'8'", "'1'"))
     text = machine.run(command, machine.config())
     structured = machine.run(command, machine.config(), "--json")
-    assert (text.exit_code, structured.exit_code) == (before, before)
+    assert (text.exit_code, structured.exit_code) == (after, after)
     for said in (text.stdout, structured.stdout):
         assert UNFIT in said
         assert CONSOLE in said

@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-# Imported wherever a delete may go to an instance that no listing shows.
-"""A delete goes out before absence may settle; unseen, it must be acknowledged."""
+# Imported wherever a delete may go to a target that no listing shows.
+"""A delete goes out before absence may settle; unseen, it must be acknowledged.
+
+A volume has no sighting on record. A new volume's ID must therefore be
+recorded only from a listing which showed it, so that every recorded volume has
+been seen: whatever creates a volume must not report its ID before that.
+"""
 
 from typing import TYPE_CHECKING
 
@@ -10,25 +15,25 @@ from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.sightings import record_sighting
 from compute_ops.core.state.unseen_instances import unseen_instance
-from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
     from pathlib import Path
 
     from compute_ops.core.state.deletion_types import TargetCheck
-    from compute_ops.providers.base.identity import ResourceId
+    from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
-# A failed rental's instance with tries left and no reply to any delete. A try
-# with no recorded reply may never have left the process.
+# A failed rental's instance or new volume with tries left and no reply to any
+# delete. A try with no recorded reply may never have left the process.
 _OWED = (
     "SELECT 1 FROM attempt a JOIN rental r USING (op_id) WHERE a.provider = ?1 "
-    "AND a.kind = 'instance' AND a.result_id = ?2 AND a.status = 'confirmed' "
-    "AND a.gone_at IS NULL AND r.cleanup_policy = 'required' AND NOT EXISTS "
+    "AND a.kind = ?3 AND a.result_id = ?2 AND a.status = 'confirmed' "
+    "AND a.gone_at IS NULL AND r.cleanup_policy = 'required' "
+    "AND (a.kind = 'instance' OR r.volume_cleanup = 'required') AND NOT EXISTS "
     "(SELECT 1 FROM deletion d JOIN delete_try t USING (delete_id) "
-    "WHERE d.provider = ?1 AND d.kind = 'instance' AND d.native_id = ?2 "
+    "WHERE d.provider = ?1 AND d.kind = ?3 AND d.native_id = ?2 "
     "AND t.reason_code <> 'interrupted') AND NOT EXISTS "
-    "(SELECT 1 FROM deletion d WHERE d.provider = ?1 AND d.kind = 'instance' "
+    "(SELECT 1 FROM deletion d WHERE d.provider = ?1 AND d.kind = ?3 "
     "AND d.native_id = ?2 AND d.max_tries <= "
     "(SELECT COUNT(*) FROM delete_try t WHERE t.delete_id = d.delete_id))"
 )
@@ -39,14 +44,12 @@ def sends_first(
 ) -> bool:
     """Say whether a delete goes to this target even though no listing shows it.
 
-    It does for an instance never shown, and for a failed rental's instance
-    until a delete for it has been answered or its tries are spent.
+    It does for an instance never shown, and for a failed rental's instance or
+    new volume until a delete for it has been answered or its tries are spent.
     """
-    if kind is not ResourceKind.INSTANCE:
-        return False
     if unseen_instance(db, identity, kind) is not None:
         return True
-    key = (identity.provider, identity.native_id)
+    key = (identity.provider, identity.native_id, kind.value)
     return db.execute(_OWED, key).fetchone() is not None
 
 

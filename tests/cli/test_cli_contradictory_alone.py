@@ -15,7 +15,7 @@ from destroy_support import site
 from resource_fixtures import adopted, destroyed, live
 from test_cli_contradictory_reports import contradictions
 
-from compute_ops.core.reports.report_types import INCOMPLETE_EXIT
+from compute_ops.core.reports.report_types import ISSUES_EXIT
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -42,10 +42,10 @@ def test_it_is_reported_when_nothing_else_is_wrong(
     adopted(place.bound, "9", ResourceKind.INSTANCE)
     machine = _machine(place, tmp_path, 9)
     healthy = machine.run(command, machine.config(), "--json")
-    assert (healthy.exit_code, contradictions(healthy)) == (INCOMPLETE_EXIT, [])
+    assert (healthy.exit_code, contradictions(healthy)) == (0, [])
     wrong_key(place.access.root)
     said = machine.run(command, machine.config(), "--json")
-    assert said.exit_code == INCOMPLETE_EXIT
+    assert said.exit_code == (0 if command == "status" else ISSUES_EXIT)
     (issue,) = contradictions(said)
     assert (issue["qualified_id"], issue["command"]) == ("vast:9", None)
     assert "host-key record vast:8" in str(issue["action"])

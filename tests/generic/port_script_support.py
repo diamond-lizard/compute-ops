@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Imported by the scripted ports: a crash before a send, and listing truth after it.
-"""An acknowledged instance leaves the listing; volume listings never show absence."""
+"""An acknowledged instance leaves the listing; other reads are as scripted."""
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Judge the full volume listing before and after a volume release question.
-"""A listing never proves absence: it only refuses, and a person decides the rest."""
+"""No match proves that nothing was created: a listing only refuses a release."""
 
 from typing import TYPE_CHECKING, Final
 
