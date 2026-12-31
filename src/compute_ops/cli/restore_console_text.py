@@ -4,6 +4,7 @@
 
 from typing import TYPE_CHECKING, Final
 
+from compute_ops.core.labels import SUFFIX_LENGTH
 from compute_ops.core.recovery.preflight_step_types import StepKind
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 
@@ -13,12 +14,17 @@ if TYPE_CHECKING:
 _NAME = DEFAULT_TOOL_IDENTITY.command_name
 
 
+def _ending(attempt_id: str | None) -> str:
+    """Give the part of the attempt ID which the resource's name ends in."""
+    return str(attempt_id)[-SUFFIX_LENGTH:]
+
+
 def _unread_creation(sought: str, attempt_id: str | None) -> list[str]:
     """Point at the console when the attempt's own record cannot be read."""
     return [
         (
             f"Next: check the Vast console for {sought} whose name or label ends "
-            f"in {attempt_id}; it may be billing."
+            f"in _{_ending(attempt_id)}; it may be billing."
         ),
         f"  {_NAME} cannot release this creation, because its record cannot be read.",
     ]
@@ -39,7 +45,7 @@ def _unknown_creation(attempt_id: str | None) -> list[str]:
     return [
         (
             "Next: check the Vast console for an instance or volume whose name or "
-            f"label ends in {attempt_id}; it may be billing."
+            f"label ends in _{_ending(attempt_id)}; it may be billing."
         ),
         "  Its record cannot be read, so it is not known which kind was requested.",
     ]

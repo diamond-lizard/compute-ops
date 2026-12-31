@@ -21,12 +21,12 @@ _PENDING: Final = (
     "AND native_id = ? AND outcome = 'pending' AND retired_at IS NULL "
     "AND resolved_at IS NULL"
 )
-# By the ID it confirmed, or by the complete label: the attempt's primary key.
+# By the ID it confirmed, or by the complete label, which is unique per provider.
 _RENTALS: Final = (
     "SELECT op_id FROM attempt WHERE provider = ?1 AND kind = 'instance' "
     "AND result_id = ?2 AND status = 'confirmed' UNION "
-    "SELECT op_id FROM attempt WHERE attempt_id = ?3 AND provider = ?1 "
-    "AND kind = 'instance' AND label = ?4 AND status IN ('confirmed', 'released')"
+    "SELECT op_id FROM attempt WHERE provider = ?1 AND kind = 'instance' "
+    "AND label = ?3 AND status IN ('confirmed', 'released')"
 )
 # A released attempt already archived has nothing left to clean up.
 _OPERATION: Final = "SELECT op_id FROM attempt WHERE attempt_id = ?"
@@ -51,8 +51,8 @@ def require_no_delete(db: sqlite3.Connection, instance: ResourceId) -> None:
 
 def _rentals(db: sqlite3.Connection, target: Target) -> tuple[str, ...]:
     """Name the rentals this instance belongs to, by ID, label or candidate ID."""
-    ref, label = target.identity, target.label
-    key = (ref.provider, ref.native_id, label.rpartition("_")[2], label)
+    ref = target.identity
+    key = (ref.provider, ref.native_id, target.label)
     found = {row[0] for row in db.execute(_RENTALS, key)}
     held = released_candidates(db, ref.provider, "instance", ref.native_id)
     found.update(

@@ -6,6 +6,8 @@ from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING, Final
 
+from name_support import checked
+
 from compute_ops.core.state.creation_request import CreateRequest
 from compute_ops.core.state.creation_result import CreationResult
 from compute_ops.core.state.pin_slots import PinInventory
@@ -49,7 +51,7 @@ EMPTY_PINS: Final = PinInventory(frozenset())
 
 def prepared(quote: Quote) -> CreateRequest:
     """Represent a rechecked offer with a vacant private pin directory."""
-    return CreateRequest(quote, EMPTY_PINS)
+    return CreateRequest(quote, EMPTY_PINS, checked())
 
 
 def identified(attempt: Attempt, native_id: str, at: int) -> CreationResult:

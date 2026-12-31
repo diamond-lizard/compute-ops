@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from local_failure_support import FULL
+from name_support import FREE_NAMES
 from rent_delivery_support import Site, plan_of, ports_of
 from rental_selection_market_support import selection_ports
 from rental_selection_terms_support import ASK
@@ -60,6 +61,7 @@ def test_a_failure_right_after_completion_reports_ready_and_deletes_nothing(
         policy=plan.policy,
         first=first,
         check=lambda: None,
+        names=FREE_NAMES,
         expected=plan.observed,
     )
     with writer(site.access.root) as owner, start(owner) as (run, _):

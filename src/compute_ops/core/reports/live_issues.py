@@ -5,7 +5,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.labels import parse_label
+from compute_ops.core.labels import is_tool_label
 from compute_ops.core.reports.destroy_issues import failed
 from compute_ops.core.reports.issues import Issue, IssueType
 from compute_ops.core.reports.resource_keys import key_of
@@ -65,7 +65,7 @@ def _late(known: Known, key: Key, label: str) -> Issue | None:
 
 def _unrecorded(known: Known, key: Key, label: str) -> Issue | None:
     ref = ResourceId(key[0], key[2])
-    owned = parse_label(known.prefix, label) is not None
+    owned = is_tool_label(known.prefix, label)
     creating = any(
         work.creating(ref, key[1], label) for work in known.evidence.operations
     )

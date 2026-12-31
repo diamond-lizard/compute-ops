@@ -46,7 +46,7 @@ def test_other_bound_provider_cannot_continue_rental(tmp_path: Path) -> None:
     with ledger.write() as db:
         sent = record_dispatch(OperationIds(db, disk.op_id), ACCOUNT, request, 4)
     assert sent.provider == ACCOUNT.provider
-    assert sent.label == f"{FRESH.prefix}_{sent.attempt_id}"
+    assert sent.label == f"{FRESH.prefix}_{sent.attempt_id[-8:]}"
 
 
 def test_dispatch_rechecks_account_identity_even_in_valid_transaction(

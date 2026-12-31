@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from attempt_support import FRESH, INSTANCE, MOUNT, POLICY
 from create_attempt_support import LOST, Lookup, Sender, waiting
 from creation_support import started
+from name_support import checked
 from resource_fixtures import adopted
 
 from compute_ops.core.create_attempt import create_attempt
@@ -86,7 +87,7 @@ def scene(bound: Bound, case: Case) -> Iterator[tuple[RentalRun, Unresolved]]:
     with started(bound, POLICIES[case.policy]) as run:
         if case.policy == "fresh":
             create_attempt(run, Sender([VOLUME]), Lookup([]), waiting()[0])
-            run.dispatch(INSTANCE)
+            run.dispatch(INSTANCE, checked())
         unread = Inconclusive.LABELS_UNAVAILABLE
         read = unread if case.wait == "unread" else CompleteNegative()
         wait = create_attempt(run, Sender([LOST]), Lookup([read]), waiting()[0])

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from attempt_support import INSTANCE, POLICY, VOLUME
+from name_support import checked
 from state_fixtures import Bound, decided
 
 from compute_ops.core.state.attempts import Attempt, mark_unclear
@@ -31,9 +32,9 @@ if TYPE_CHECKING:
     from compute_ops.core.state.terms import Quote
 
 
-def offer(root: Path, quote: Quote) -> CreateRequest:
+def offer(root: Path, quote: Quote, prefix: str = POLICY.prefix) -> CreateRequest:
     """Pair a rechecked quote with the installation's real pin directory."""
-    return CreateRequest(quote, inspect_pins(root / "active"))
+    return CreateRequest(quote, inspect_pins(root / "active"), checked(prefix))
 
 
 @dataclass(slots=True)
@@ -59,17 +60,16 @@ class Execution:
         target = Target(
             ResourceId(sent.provider, native_id), sent.quote.kind, sent.label
         )
-        pins = inspect_pins(self.owner.root / "active")
-        result = CreationResult(
-            sent.attempt_id, Observation(target, self.now, pins), how
-        )
+        seen = Observation(target, self.now, inspect_pins(self.owner.root / "active"))
+        result = CreationResult(sent.attempt_id, seen, how)
         with self.step() as db:
             return confirm(db, self.bound.account, result)
 
     def dispatch_instance(self) -> Attempt:
         """Begin the instance stage, after any fresh storage was confirmed."""
         self.now += 1
-        ask = offer(self.owner.root, INSTANCE)
+        prefix = self.attempt.label.rpartition("_")[0]
+        ask = offer(self.owner.root, INSTANCE, prefix)
         with self.step() as db:
             slot = OperationIds(db, self.attempt.op_id)
             self.attempt = record_dispatch(slot, self.bound.account, ask, self.now)
@@ -93,7 +93,7 @@ def running(bound: Bound, policy: Rental = POLICY) -> Iterator[Execution]:
     fresh = attached is not None and attached.existing is None
     with writer(bound.root) as held:
         choice = decided(held, bound.account, 1)
-        ask = offer(bound.root, VOLUME if fresh else INSTANCE)
+        ask = offer(bound.root, VOLUME if fresh else INSTANCE, policy.prefix)
         started = begin(held, choice, RentalStart(policy, ask))
         assert isinstance(started, Attempt)
         yield Execution(held, bound, started, 1)

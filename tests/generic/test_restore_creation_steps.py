@@ -74,5 +74,5 @@ def test_other_creations_are_sent_to_the_console(
     assert steps == (Step(kind=kind, argument=ID), *after)
     shown = "\n".join(line for step in steps for line in step_lines(step))
     assert "forget" not in shown
-    assert ID in shown
+    assert f"ends in _{ID[-8:]};" in shown
     assert "Vast console" in shown

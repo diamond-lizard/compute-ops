@@ -46,7 +46,7 @@ def test_only_a_readable_record_is_offered_commands(
             [
                 (
                     "Next: check the Vast console for an instance whose name or "
-                    f"label ends in {ID}; it may be billing."
+                    f"label ends in _{ID[-8:]}; it may be billing."
                 ),
                 (
                     "  compute-ops cannot release this creation, because its "

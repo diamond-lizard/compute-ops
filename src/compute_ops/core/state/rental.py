@@ -2,11 +2,11 @@
 # Supply these validated inputs when recording a rental before its first dispatch.
 """Immutable recovery settings, independent of subsequent configuration changes."""
 
-import re
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from compute_ops.core.labels import NEW_PREFIX_LIMIT, validate_label_prefix
 from compute_ops.core.state.values import checked_integer, mount_path, require_enum
 
 if TYPE_CHECKING:
@@ -48,10 +48,8 @@ class Rental:
     attachment: Attachment | None = None
 
     def __post_init__(self) -> None:
-        """Reserve label space for the separator and complete UUID suffix."""
-        if not re.fullmatch(r"[A-Za-z0-9_]{1,31}", self.prefix):
-            message = "Invalid attempt label prefix"
-            raise ValueError(message)
+        """Reject a prefix or limit with which no rental may be recorded."""
+        validate_label_prefix(self.prefix, NEW_PREFIX_LIMIT)
         checked_integer(self.create_limit, minimum=1)
         checked_integer(self.cleanup_limit, minimum=1)
         checked_integer(self.cleanup_wait_s)

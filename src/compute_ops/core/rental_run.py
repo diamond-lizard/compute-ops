@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from compute_ops.core.progress_preference import ProgressPreference
     from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state.locks import WriterLock
+    from compute_ops.core.state.names import CheckedName
     from compute_ops.core.state.resources import Resource
     from compute_ops.core.state.terms import Quote
     from compute_ops.core.state_access import Clock
@@ -59,10 +60,10 @@ class RentalRun:
         with operation_steps.step(self.owner, choice, self.attempt.op_id) as db:
             yield db
 
-    def dispatch(self, quote: Quote) -> Attempt:
+    def dispatch(self, quote: Quote, name: CheckedName) -> Attempt:
         """Record the next creation stage's exact terms before anything is sent."""
         at = self.clock()
-        ask = CreateRequest(quote, inspect_pins(self.owner.root / "active"))
+        ask = CreateRequest(quote, inspect_pins(self.owner.root / "active"), name)
         with self.step(at) as db:
             slot = OperationIds(db, self.attempt.op_id)
             self.attempt = record_dispatch(slot, self.proof, ask, at)
@@ -80,8 +81,7 @@ class RentalRun:
         at, sent = self.clock(), self.attempt
         identity = ResourceId(sent.provider, native_id)
         target = Target(identity, sent.quote.kind, sent.label)
-        pins = inspect_pins(self.owner.root / "active")
-        seen = Observation(target, at, pins)
+        seen = Observation(target, at, inspect_pins(self.owner.root / "active"))
         result = CreationResult(sent.attempt_id, seen, Provenance.RENTAL, looked_up)
         stamp = local_evidence(self.owner.root).observed
         with installation(self.owner.root, self.owner) as tree:

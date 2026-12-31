@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from compute_ops.core.create_attempt_types import Unresolved
     from compute_ops.core.destroy_resume_results import Resolved
     from compute_ops.core.failed_startup import FailedStartup
+    from compute_ops.core.name_choice import NameSource
     from compute_ops.core.original_observation import AttemptLookup
     from compute_ops.core.readiness_deadlines import ReadinessPorts
     from compute_ops.core.rent_orders import InstanceOrder, Sender, VolumeOrder
@@ -37,9 +38,9 @@ class DeliveryPorts:
     """Typed provider callables; ``session`` returns None to leave cleanup undone.
 
     The one rate wait is ``waiting.interval_seconds`` on ``waiting.sleep``;
-    ``readiness`` is per instance, ``reader`` serves pin repair and ``target`` is
-    timed and reports every read of the instance. Both pass on the terms read;
-    ``warn`` shows differences at once, ``notice`` billing and cleanup news.
+    ``readiness`` is per instance, ``reader`` serves pin repair and ``target``
+    reports every timed read; both pass on the terms read. ``names`` finds free
+    names, ``warn`` shows differences, ``notice`` billing and cleanup news.
     """
 
     send_volume: Sender[VolumeOrder]
@@ -50,6 +51,7 @@ class DeliveryPorts:
     reader: Reader
     target: Locate
     session: Callable[[VerifiedAccount], Resolved | None]
+    names: NameSource
     warn: Callable[[str], None] = warn_on_stderr
     notice: Callable[[str], None] = warn_on_stderr
 
@@ -69,9 +71,7 @@ class Status(StrEnum):
 class Delivery:
     """The settled result; ``cleanup`` carries any retry ticket it earned.
 
-    A READY result may lack ``readiness``: its record could not be read after
-    readiness was proven. ``instance`` then still names the rental.
-    ``blacklist_note`` words what ``blacklisting`` did, or how to add the machine.
+    A READY result may lack ``readiness``, unreadable after it was proven.
     """
 
     status: Status

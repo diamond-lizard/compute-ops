@@ -2,10 +2,14 @@
 # Persist accepted evidence before returning to the dispatching service.
 """Prepare exactly one creation attempt inside a short local transaction."""
 
+from functools import partial
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from compute_ops.core.state.admission import require_admission
 from compute_ops.core.state.attempts import Attempt, authorize, read_attempt
+from compute_ops.core.state.names import recorded_name
+from compute_ops.core.state.operation_ids import allocate_id
 from compute_ops.core.state.operations_store import open_rental
 from compute_ops.core.state.recovery import require_normal
 from compute_ops.core.state.schema import StateError
@@ -30,15 +34,21 @@ def record_dispatch(
     require_normal(db)
     quote = request.quote
     volume, fresh = request.authorized_attachment(db, proof, op_id)
-    attempt_id = slot.next_id()
+    name = request.name
+    attempt_id = allocate_id(db, partial(UUID, name.attempt_id))
+    if recorded_name(db, proof.provider, name.label):
+        message = "The new name is already in local records; nothing was sent"
+        raise StateError(message)
     inserted = db.execute(
         "INSERT INTO attempt (attempt_id, op_id, provider, label, status, kind, "
         "created_at, changed_at, handle, currency) "
-        "SELECT ?1, op_id, provider, label_prefix || '_' || ?1, 'unconfirmed', "
+        "SELECT ?1, op_id, provider, ?2, 'unconfirmed', "
         "?, ?, ?, ?, ? FROM operation JOIN rental USING (op_id) "
-        "WHERE op_id = ? AND stage = ? AND disposition = 'open'",
+        "WHERE op_id = ? AND stage = ? AND disposition = 'open' "
+        "AND ?2 = label_prefix || '_' || substr(?1, 25)",
         (
             attempt_id,
+            name.label,
             quote.kind.value,
             checked_integer(at),
             at,

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-# Begin a rental under one writer and keep it until the rental ends.
+# Begin a rental under the caller's writer and keep it until the rental ends.
 """Whatever happens in the block, the execution lock is released on the way out."""
 
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
+from compute_ops.core.name_choice import choose_name
 from compute_ops.core.rental_run import RentalRun
 from compute_ops.core.state.attempts import Attempt
 from compute_ops.core.state.creation_request import CreateRequest
-from compute_ops.core.state.locks import writer
 from compute_ops.core.state.operation_write import Decision
 from compute_ops.core.state.operations import RentalStart, begin
 from compute_ops.core.state.pin_slots import inspect_pins
@@ -18,6 +18,7 @@ from compute_ops.core.state.snapshots import local_evidence
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
+    from compute_ops.core.name_choice import NameSource
     from compute_ops.core.state.exposure import ExposureReview
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state.rental import Rental
@@ -43,21 +44,24 @@ def begin_locked_rental[T](  # noqa: PLR0913
     first: Quote,
     *,
     check: Callable[[], T],
+    names: NameSource,
     exposure: ExposureReview | None = None,
     expected: Stamp | None = None,
 ) -> Iterator[tuple[RentalRun, T]]:
     """Begin the rental under a writer the caller already holds, never nesting W.
 
-    ``check`` runs before anything is recorded; a refusal from it records nothing.
-    With ``expected`` the guarded begin refuses any other local state, so a change
-    since the caller's plan is never re-baselined. The first dispatch is armed
-    once recorded, and O is released however the block ends; W stays the caller's.
+    ``check`` and the choice of a free name run before anything is recorded; a
+    refusal from either records nothing. With ``expected`` the guarded begin
+    refuses any other local state, so a change since the caller's plan is never
+    re-baselined. The first dispatch is armed once recorded, and O is released
+    however the block ends; W stays the caller's.
     """
     owner.require_root(access.root)
+    name = choose_name(owner.root, names, proof.provider, first.kind, policy.prefix)
     checked = check()
     at = access.clock()
     stamp = local_evidence(owner.root).observed if expected is None else expected
-    ask = CreateRequest(first, inspect_pins(owner.root / "active"), exposure)
+    ask = CreateRequest(first, inspect_pins(owner.root / "active"), name, exposure)
     started = begin(owner, Decision(stamp, proof, at), RentalStart(policy, ask))
     if not isinstance(started, Attempt):
         message = "Expected a rental attempt"
@@ -73,23 +77,3 @@ def begin_locked_rental[T](  # noqa: PLR0913
             error.add_note(f"Releasing the rental's lock failed too: {again}")
         raise
     _release(run)
-
-
-@contextmanager
-def begin_rental[T](
-    access: StateAccess,
-    proof: VerifiedAccount,
-    policy: Rental,
-    first: Quote,
-    check: Callable[[], T],
-) -> Iterator[tuple[RentalRun, T]]:
-    """Begin the rental and hold W and O until the block ends, however it ends.
-
-    ``check`` runs once the writer is held and before anything is recorded; a
-    refusal from it records nothing. Whatever it returns is handed to the block.
-    """
-    with (
-        writer(access.root) as owner,
-        begin_locked_rental(owner, access, proof, policy, first, check=check) as run,
-    ):
-        yield run

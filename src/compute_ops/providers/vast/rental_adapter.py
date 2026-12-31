@@ -7,6 +7,7 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 from compute_ops.core.local_programs import require_programs
+from compute_ops.core.name_choice import NameSource
 from compute_ops.core.rent import rent
 from compute_ops.core.rent_delivery_types import DeliveryPorts
 from compute_ops.core.rent_types import Preflight, RentPorts
@@ -59,7 +60,8 @@ def rental_ports(
         found = resolved(run, provider)
         return None if found is None else Adapter(found, lookup)
 
-    listing = report_inventory(client, wiring.verify).list_instances
+    source = report_inventory(client, wiring.verify)
+    listing = source.list_instances
     session = vast_session(client, bound, listing)
 
     def settle(provider: str) -> Session | None:
@@ -83,6 +85,7 @@ def rental_ports(
         reader,
         reach.pending,
         lambda proof: vast_resolver(client, proof)(proof.provider),
+        NameSource(listing, source.list_volumes, waiting.sleep),
     )
     return RentPorts(pre, delivery, settle)
 

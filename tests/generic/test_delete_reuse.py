@@ -47,20 +47,19 @@ def test_earlier_uncertainty_survives_newer_refusals(tmp_path: Path) -> None:
 def test_existing_volume_rechecked_on_rate_retry(tmp_path: Path) -> None:
     ledger = empty_ledger(tmp_path)
     policy = replace(POLICY, attachment=replace(MOUNT, existing=DISK.identity))
-    offer = prepared(INSTANCE)
     with ledger.write() as db:
-        original = start_rental(new_id(db), ACCOUNT, policy, offer, 1)
+        original = start_rental(new_id(db), ACCOUNT, policy, prepared(INSTANCE), 1)
     with ledger.write() as db:
         key = original.attempt_id
         window = reject(db, ACCOUNT, key, Rejection.RATE_LIMIT, 2)
     assert window is not None
     intent = ledger.authorize(DISK, 1)
     with pytest.raises(StateError, match="deletion"), ledger.write() as db:
-        retry_wait(db, ACCOUNT, key, (window, offer), 3)
+        retry_wait(db, ACCOUNT, key, (window, prepared(INSTANCE)), 3)
     ledger.reply(ledger.charge(intent, DISK), Reply.REFUSED)
     ledger.authorize(replace(LIVE, identity=DISK.identity))
     with ledger.write() as db:
-        assert retry_wait(db, ACCOUNT, key, (window, offer), 4) is not None
+        assert retry_wait(db, ACCOUNT, key, (window, prepared(INSTANCE)), 4) is not None
 
 
 def test_fresh_volume_is_reserved_before_any_delete_marker(tmp_path: Path) -> None:

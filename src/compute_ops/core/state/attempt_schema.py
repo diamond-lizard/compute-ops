@@ -15,8 +15,8 @@ ATTEMPT_SCHEMA: Final = (
         provider TEXT NOT NULL,
         kind TEXT NOT NULL CHECK (kind IN ('instance', 'volume')),
         label TEXT NOT NULL CHECK (
-            length(label) BETWEEN 34 AND 64
-            AND substr(label, -33) = '_' || attempt_id
+            length(label) BETWEEN 10 AND 20
+            AND substr(label, -9) = '_' || substr(attempt_id, 25)
             AND label NOT GLOB '*[^A-Za-z0-9_]*'
         ),
         status TEXT NOT NULL CHECK (status IN (

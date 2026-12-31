@@ -54,7 +54,8 @@ def _lines(result: RentResult) -> list[str]:
     note = result.delivery.blacklist_note
     assert note in result.detail.splitlines()
     kept = [line for line in result.detail.splitlines() if line != note]
-    return [re.sub(r"[0-9a-f]{32}", "ID", line) for line in kept]
+    random = r"[0-9a-f]{32}|(?<=compute_ops_)[0-9a-f]{8}"
+    return [re.sub(random, "ID", line) for line in kept]
 
 
 def test_a_failed_write_only_adds_its_line(tmp_path: Path) -> None:

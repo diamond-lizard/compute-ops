@@ -5,7 +5,7 @@
 from dataclasses import fields, replace
 from typing import TYPE_CHECKING
 
-from compute_ops.core.labels import parse_label
+from compute_ops.core.labels import is_tool_label
 from compute_ops.core.reports.inventory_results import Coverage
 from compute_ops.core.reports.report_recovery_types import (
     RecoveryRow,
@@ -50,7 +50,7 @@ def provider_rows(
         for seen in result.rows:
             record = records.get(key_of(seen.ref, kind))
             label = seen.label
-            owned = label is not None and parse_label(prefix, label) is not None
+            owned = label is not None and is_tool_label(prefix, label)
             yield ReportRow(
                 kind, seen.ref, label, owned, record is not None, seen, record
             )

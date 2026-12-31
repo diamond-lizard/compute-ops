@@ -80,7 +80,7 @@ def test_reidentification_requires_private_stage(tmp_path: Path) -> None:
     assert inspect_installation(tmp_path).observed == first
 
 
-@pytest.mark.parametrize(("version", "message"), [(0, "Older"), (5, "Newer")])
+@pytest.mark.parametrize(("version", "message"), [(0, "Older"), (6, "Newer")])
 def test_unsupported_schema_reports_both_versions(
     tmp_path: Path,
     version: int,
@@ -93,4 +93,4 @@ def test_unsupported_schema_reports_both_versions(
     with pytest.raises(StateError, match=message) as failure:
         inspect_installation(tmp_path)
     assert str(version) in str(failure.value)
-    assert "4" in str(failure.value)
+    assert "5" in str(failure.value)

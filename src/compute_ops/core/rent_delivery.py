@@ -81,6 +81,7 @@ def deliver(  # noqa: PLR0913, PLR0917
         plan.policy,
         first,
         check=lambda: None,
+        names=ports.names,
         exposure=exposure,
         expected=plan.observed,
     )

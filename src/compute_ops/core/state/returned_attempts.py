@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Imported by returned instance detection: find the attempt behind a listed instance.
-"""History is read by its primary key alone; no query walks the archive."""
+"""History is read by its unique label alone; no query walks the archive."""
 
 from typing import TYPE_CHECKING, Final, NamedTuple
 
@@ -20,11 +20,11 @@ class Made(NamedTuple):
 
 _LABELLED: Final = (
     "SELECT attempt_id, op_id, result_id, gone_at, 0 FROM attempt "
-    "WHERE attempt_id = ? AND provider = ? AND kind = 'instance' "
-    "AND status = 'confirmed' AND label = ? "
+    "WHERE provider = ?1 AND kind = 'instance' AND label = ?2 "
+    "AND status = 'confirmed' "
     "UNION ALL SELECT attempt_id, op_id, result_id, gone_at, 1 "
-    "FROM history_attempt WHERE attempt_id = ? AND provider = ? "
-    "AND kind = 'instance' AND status = 'confirmed' AND label = ?"
+    "FROM history_attempt WHERE provider = ?1 AND kind = 'instance' "
+    "AND label = ?2 AND status = 'confirmed'"
 )
 _RESULT: Final = (
     "SELECT attempt_id, op_id, result_id, gone_at, 0 FROM attempt "
@@ -33,18 +33,9 @@ _RESULT: Final = (
 )
 
 
-def attempt_of(label: str) -> str:
-    """Return the attempt ID a tool label ends in, the key in both tables.
-
-    Only a lookup of the complete label shows that the attempt made it.
-    """
-    return label.rpartition("_")[2]
-
-
 def labelled(db: sqlite3.Connection, provider: str, label: str) -> Made | None:
     """Find the confirmed instance attempt with exactly this complete label."""
-    key = (attempt_of(label), provider, label)
-    row = db.execute(_LABELLED, (*key, *key)).fetchone()
+    row = db.execute(_LABELLED, (provider, label)).fetchone()
     return None if row is None else Made(*row)
 
 

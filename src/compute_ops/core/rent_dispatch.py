@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.create_attempt import create_attempt
 from compute_ops.core.rent_orders import InstanceOrder, VolumeOrder
-from compute_ops.core.rent_recheck import check, recheck
+from compute_ops.core.rent_recheck import check, named, recheck
 from compute_ops.core.rental_selection_capacity import Confirmed
 from compute_ops.core.state.schema import StateError
 
@@ -34,8 +34,9 @@ def make_instance(flow: Flow) -> CreateOutcome:
     made, run = flow.volume, flow.run
     fresh = Confirmed(made.target.identity, run.attempt.op_id) if made else None
     if fresh is not None:
+        name = named(flow, flow.plan.terms)
         check(flow, fresh)
-        run.dispatch(flow.plan.terms)
+        run.dispatch(flow.plan.terms, name)
 
     def send(attempt: Attempt, /) -> ResourceId | Unidentified:
         plan, attached = flow.current, run.attached()

@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME
 from fake_access import LABEL, EchoTransport, reopened
 from fake_transport import ok
+from name_support import begin_rental
 from state_fixtures import viewed
 
-from compute_ops.core.rental_start import begin_rental
 from compute_ops.core.state.attempts import read_attempt
 
 if TYPE_CHECKING:

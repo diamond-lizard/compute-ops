@@ -19,7 +19,11 @@ class ToolIdentity:
     command_name: str
 
     def __post_init__(self) -> None:
-        """Reject a prefix that cannot produce a valid resource label."""
+        """Reject a prefix which no name of this tool, old or new, could carry.
+
+        A prefix too long for new names is accepted, so that its long names are
+        still recognised.
+        """
         validate_label_prefix(self.label_prefix)
 
 

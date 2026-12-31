@@ -25,7 +25,7 @@ pytestmark = pytest.mark.usefixtures("default_sigint")
 
 
 def _plain(detail: str) -> str:
-    return re.sub(r"[0-9a-f]{32}", "ID", detail)
+    return re.sub(r"[0-9a-f]{32}|(?<=compute_ops_)[0-9a-f]{8}", "ID", detail)
 
 
 @pytest.mark.parametrize(

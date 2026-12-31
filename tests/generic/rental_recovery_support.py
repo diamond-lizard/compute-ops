@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from attempt_support import FRESH, INSTANCE
 from creation_support import started
 from fake_access import reopened
+from name_support import checked
 from state_fixtures import viewed
 
 from compute_ops.core.create_attempt_types import Unresolved
@@ -38,7 +39,7 @@ def failed(bound: Bound, policy: Rental = FRESH) -> Iterator[RentalRun]:
     with started(bound, policy) as run:
         if policy is FRESH:
             run.confirm("11")
-            run.dispatch(INSTANCE)
+            run.dispatch(INSTANCE, checked())
         run.unclear()
         yield run
 
