@@ -14,6 +14,7 @@ from compute_ops.core.startup_stage import start_and_pin, unheard
 from compute_ops.core.state import completion
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.usable_known_hosts import PinLookup
+from compute_ops.core.volume_shared import VolumeSharedError, record_kept
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -39,7 +40,11 @@ def _mount(
     lookup = PinLookup(run.owner.root, run.proof, ports.boot.reader)
     first = judge_pin(ports.resolve, lookup, stage, target)
     guest = partial(ports.guest.observe, first[0], first[1], target.mount_path)
-    level = verify_mount(ports.volumes, guest, target, ports.waiting, stage)
+    try:
+        level = verify_mount(ports.volumes, guest, target, ports.waiting, stage)
+    except VolumeSharedError:  # kept before the cleanup which this failure starts
+        record_kept(run, terms.facts.op_id)
+        raise
     judge_pin(ports.resolve, lookup, stage, target, first)
     path = target.mount_path
     seen = completion.MountEvidence(target.instance, target.volume, path, level)

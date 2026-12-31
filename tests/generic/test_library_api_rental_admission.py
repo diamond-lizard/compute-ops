@@ -14,6 +14,7 @@ from report_support import tree_state
 from test_vast_rental_volumes import EXISTING, VolumeWire
 from vast_rental_adapter_support import Rig
 from vast_rental_wire_support import USER
+from vast_volume_create_support import REUSE, reuse_rig, sent
 
 from compute_ops.api import LocalState
 from compute_ops.api_inputs import RentRequest
@@ -36,10 +37,24 @@ def test_a_rental_without_a_volume_is_rented_after_one_create(tmp_path: Path) ->
     assert len(rig.wire.sent("PUT")) == 1
 
 
-def test_an_existing_volume_is_refused_with_nothing_sent_or_written(
+def test_a_free_existing_volume_is_rented_without_a_volume_create(
+    tmp_path: Path,
+) -> None:
+    rig, wire = reuse_rig(tmp_path / "rig")
+    local = LocalState(bound_root(tmp_path / "live"), rig.access.clock)
+    session = composed_session(Owned(wire, USER), local)
+    tools = rig_tools(rig, tmp_path / "key")
+    request = RentRequest(REUSE, tools.waiting)
+    result = rent(session, request, tools, askers(lambda _: "yes"))
+    assert result.status is Status.RENTED
+    assert sent(wire) == [("PUT", "/api/v0/asks/77/")]
+
+
+def test_a_volume_in_use_is_refused_with_nothing_sent_or_written(
     tmp_path: Path,
 ) -> None:
     rig = Rig(tmp_path / "rig", wire=VolumeWire())
+    rig.wire.record = {"id": 5, "actual_status": "running", "volume_info": [{"id": 9}]}
     root = bound_root(tmp_path / "live")
     local = LocalState(root, rig.access.clock)
     session = composed_session(Owned(rig.wire, USER), local)
@@ -49,8 +64,7 @@ def test_an_existing_volume_is_refused_with_nothing_sent_or_written(
     with pytest.raises(SelectionError) as caught:
         rent(session, request, tools, askers(unexpected_prompt))
     assert caught.value.reason is Refusal.VOLUME
-    said = "renting with existing volume vast:9 is not supported yet"
-    assert said in str(caught.value)
+    assert "volume vast:9 is in use by 5" in str(caught.value)
     assert not rig.wire.sent("PUT")
     assert tree_state(root) == before
 

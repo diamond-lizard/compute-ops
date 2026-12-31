@@ -7,7 +7,8 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from compute_ops.core.destroy_resume_results import BILLING
-from compute_ops.core.rental_cleanup_describe import kept_volume
+from compute_ops.core.instance_names import qualified
+from compute_ops.core.rental_cleanup_describe import volume_note
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -44,13 +45,12 @@ class ResourceReport:
     detail: str
 
 
-def qualified(identity: ResourceId) -> str:
-    """Return the provider-qualified ID, as an operator would type it."""
-    return f"{identity.provider}:{identity.native_id}"
-
-
 def _report(
-    kind: ResourceKind, origin: Origin, result: Result | None, machine: Origin | None
+    kind: ResourceKind,
+    origin: Origin,
+    result: Result | None,
+    work: Cleanup,
+    command: str,
 ) -> ResourceReport | None:
     """Describe one original creation, or None once it is proven gone."""
     identity = origin.identity
@@ -66,19 +66,19 @@ def _report(
         return None
     name = f"{kind.value} {qualified(identity)}"
     text = result.detail if result else f"{name} is not confirmed gone; {BILLING}"
-    text = kept_volume(machine, kind, identity) or text
+    text = volume_note(work, kind, identity, result, command) or text
     stage = f"cleanup_{kind.value}"
     return ResourceReport(kind, Holding.SURVIVING, origin.label, identity, stage, text)
 
 
 def resources(
-    work: Cleanup, results: Mapping[ResourceKind, Result] | None = None
+    work: Cleanup, command: str, results: Mapping[ResourceKind, Result] | None = None
 ) -> tuple[ResourceReport, ...]:
     """Report what the failed rental still holds, from its original evidence alone.
 
     An unidentified creation is named by label, a fresh volume that survives by
     its ID even while its instance is unknown, and a volume the rental only
-    attached is retained. Only the first two ever name something to delete.
+    attached is retained. ``command`` names the program in advice to delete.
     """
     known = results or {}
     both = ((ResourceKind.INSTANCE, work.instance), (ResourceKind.VOLUME, work.volume))
@@ -86,7 +86,7 @@ def resources(
         item
         for kind, origin in both
         if origin is not None
-        if (item := _report(kind, origin, known.get(kind), work.instance)) is not None
+        if (item := _report(kind, origin, known.get(kind), work, command)) is not None
     ]
     if work.existing is not None:
         name = f"volume {qualified(work.existing)}"

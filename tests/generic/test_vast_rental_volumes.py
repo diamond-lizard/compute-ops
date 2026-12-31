@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check what a whole Vast rental does with and without a volume.
-"""An instance alone reads no volume; an existing volume is not rented."""
+"""An instance alone reads no volume; a volume in use sends no create."""
 
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -13,7 +13,7 @@ from vast_rental_adapter_support import Rig
 from vast_rental_wire_support import Wire, answer
 
 from compute_ops.core.rent_types import Status
-from compute_ops.core.rental_selection_types import Refusal, SelectionError
+from compute_ops.core.rental_selection_types import SelectionError
 from compute_ops.providers.base.identity import ResourceId
 
 if TYPE_CHECKING:
@@ -69,15 +69,4 @@ def test_a_listed_instance_keeps_an_existing_volume_from_being_free(
     rig.wire.record = {"id": 5, "actual_status": "running", "volume_info": info}
     with pytest.raises(SelectionError, match=text):
         rig.rent(EXISTING)
-    assert not rig.wire.sent("PUT")
-
-
-def test_an_existing_volume_is_refused_before_consent(tmp_path: Path) -> None:
-    rig, asked = Rig(tmp_path, wire=VolumeWire()), list[Rig]()
-    with pytest.raises(SelectionError) as caught:
-        rig.rent(EXISTING, change=asked.append)
-    assert caught.value.reason is Refusal.VOLUME
-    text = "renting with existing volume vast:9 is not supported yet"
-    assert text in str(caught.value)
-    assert not asked
     assert not rig.wire.sent("PUT")

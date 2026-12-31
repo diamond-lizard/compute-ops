@@ -67,6 +67,7 @@ class VolumeChoice:
     """The volume to mount: an existing or confirmed one, or fresh capacity.
 
     ``offer`` and ``info`` are private snapshots, never aliases of provider data.
+    ``bought`` holds the terms this state accepted when it bought the volume.
     """
 
     level: VerificationLevel
@@ -75,6 +76,7 @@ class VolumeChoice:
     terms: Accepted | None
     info: VolumeInfo | None
     warnings: tuple[str, ...] = ()
+    bought: Accepted | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -47,6 +47,15 @@ class World:
         held = instance is not None and ("instance", instance.identity.native_id)
         return Presence.LIVE if held in self.live else Presence.ABSENT
 
+    def users(
+        self,
+        volume: Target,  # noqa: ARG002
+        *,
+        once: bool = False,  # noqa: ARG002
+    ) -> tuple[ResourceId, ...]:
+        """List no user of any volume."""
+        return ()
+
     def send(self, target: Target) -> Sent:
         """Take one request; a kill lands before it leaves or after it acted."""
         key = (target.kind.value, target.identity.native_id)

@@ -6,8 +6,8 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple
 
 from compute_ops.core.rent_delivery_reasons import reason
-from compute_ops.core.rent_delivery_sent import WatchedPort
 from compute_ops.core.rent_delivery_stages import who
+from compute_ops.core.rent_watched_port import WatchedPort
 from compute_ops.core.rental_cleanup import cleanup_rental
 from compute_ops.core.rental_cleanup_work import recover_one
 from compute_ops.core.rental_repair_pin import PinRepair

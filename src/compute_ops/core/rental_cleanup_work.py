@@ -72,5 +72,6 @@ def recover_one(
     late = cleanup is not None and cleanup.late is not None
     stuck = end.uncertain or pin.outcome is PinRepair.REFUSED or late
     live = end.policy in ("eligible", "required")
-    held = cleanup.resources if cleanup else (() if done else resources(end))
+    command = run.tool.command_name
+    held = cleanup.resources if cleanup else (() if done else resources(end, command))
     return report.Handled(op_id, seen, pin, done, cleanup, None, stuck, live, held)

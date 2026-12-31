@@ -35,6 +35,10 @@ class Creating(Wire):
             {"success": True, "volume_name": f"V.{MADE}"}
         )
         self.listed, self.exited = True, False
+        self.sharers: list[int] = []  # listed as users beside a created instance
+        self.lags, self.left = False, list[int]()  # listed after its delete
+        self.at_delete: Callable[[], object] = lambda: None  # of the instance
+        self.blind = False  # the volume list fails while an instance exists
         self.row: dict[str, object] | None = None
         self.meanwhile: Callable[[], object] = lambda: None  # during a create
         self.moved_to: int | None = None  # machine from the next offer read on
@@ -55,7 +59,8 @@ class Creating(Wire):
         if self.row is None or not self.listed:
             return rows
         used = bool(self.record and self.record.get("volume_info"))
-        rows.append({**self.row, "instances": [NEW] if used else []})
+        users = [NEW, *self.sharers] if used else self.left
+        rows.append({**self.row, "instances": users})
         if self.twin is not None:
             rows.append({**self.row, "instances": [], **self.twin})
         return rows
@@ -81,10 +86,13 @@ class Creating(Wire):
         self.requests.append(request)
         if method == "PUT":
             return self.create(request)
+        if method == "GET" and self.blind and self.record is not None:
+            raise LOST
         if method == "GET":
             return answer({"volumes": self.volumes()})
         if path == VOLUMES:
             self.row = None
         else:
-            self.record = None
+            self.at_delete()
+            self.record, self.left = None, [NEW] if self.lags else []
         return answer({"success": True})

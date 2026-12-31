@@ -13,9 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from compute_ops.core.create_attempt_types import SendReply
-    from compute_ops.core.deletion_port import DeletionPort, Sent, Target
     from compute_ops.core.state.attempts import Attempt
-    from compute_ops.core.state.deletion_types import Presence
     from compute_ops.providers.base.identity import ResourceKind
 
 
@@ -71,26 +69,3 @@ class Dispatched:
             shown = "" if ref is None else f" {ref.provider}:{ref.native_id}"
             found.append(f"{kind.value}{shown} (label {made.label})")
         return ", ".join(found)
-
-
-@dataclass(frozen=True, slots=True)
-class WatchedPort:
-    """A deletion port which notes each target ID, and each delete before sending."""
-
-    port: DeletionPort
-    sent: Dispatched
-
-    def observe(self, target: Target, *, inventory: bool = False) -> Presence:
-        """Read through the wrapped port; cleanup reads proven IDs alone."""
-        self.sent.identified(target.kind, target.identity)
-        return self.port.observe(target, inventory=inventory)
-
-    def survey(self, instance: Target | None, label: str) -> Presence:
-        """Read through the wrapped port."""
-        return self.port.survey(instance, label)
-
-    def send(self, target: Target) -> Sent:
-        """Note the delete, then send it; a failure may still have delivered it."""
-        self.sent.identified(target.kind, target.identity)
-        self.sent.deletes.add(target.kind)
-        return self.port.send(target)

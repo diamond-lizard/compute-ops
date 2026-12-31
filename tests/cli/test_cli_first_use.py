@@ -7,9 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from cli_rent_support import Machine
-from test_cli_rent_admission import MOUNT, LiveMachine
-from test_vast_rental_volumes import ROW
-from vast_rental_wire_support import answer
+from test_cli_rent_admission import MOUNT, LiveMachine, attaching
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -53,20 +51,20 @@ def test_an_unproven_owner_is_refused_without_a_question(tmp_path: Path) -> None
     assert not root.exists()
 
 
-def test_a_first_volume_rental_is_refused_after_state_is_created(
+def test_a_first_volume_rental_attaches_it_after_state_is_created(
     tmp_path: Path,
 ) -> None:
     machine = LiveMachine(tmp_path, lambda _: "yes")
     root = tmp_path / "fresh"
-    machine.wire.volumes = answer({"volumes": [ROW]})
+    attaching(machine)
     args = ("--volume", "vast:9", *MOUNT)
-    done = machine.run("vast:77", *args, state_dir=str(root))
-    assert done.exit_code == 1, done.stderr
+    done = machine.run("vast:77", *args, "--yes", state_dir=str(root))
+    assert done.exit_code == 0, done.stderr
     assert DECLARATION in done.stderr
     assert (root / "active").is_dir()
-    assert "renting with existing volume vast:9 is not supported yet" in done.stderr
-    assert "About to rent" not in done.stderr
-    assert machine.creates() == 0
+    assert "vast:9 has no record in this state" in done.stderr
+    assert "Attached volume vast:9" in done.stdout
+    assert machine.creates() == 1
 
 
 def test_a_lost_installation_is_never_recreated(tmp_path: Path) -> None:

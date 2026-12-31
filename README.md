@@ -12,9 +12,11 @@ behaviour described here has been checked only offline, against simulated
 provider responses. No rental with a volume has been made through this tool yet.
 
 **Renting spends real money.** `rent-instance` rents an instance without a
-volume or with a new one (`--create-volume`); renting with an existing volume is
-refused, so this release cannot attach the new volume again later, and it bills
-until you destroy it. One real rental without a volume has worked: the instance became ready, SSH login as root succeeded and
+volume, with a new one (`--create-volume`) or with one you have (`--volume`).
+Reuse needs an offer on the volume's machine. A volume keeps billing until you
+destroy it, and a failed rental never deletes one you already had, or a new one
+which it sees another instance using. One real
+rental without a volume has worked: the instance became ready, SSH login as root succeeded and
 `destroy-instance` removed it. That was one host and one image, so a rental on
 another machine may still fail. compute-ops then says so on standard error and
 tries to destroy the instance, which can also fail. The first Ctrl-C does not
@@ -37,7 +39,7 @@ depends on it (see [the account check](#the-account-check)).
 | `adopt` | Records an existing labelled instance or volume, creating state after a question |
 | `record-host-key` | Pins a host key you verified independently |
 | `forget` | Discards records of instances and rental attempts that are not listed; `--instance ID --force` also discards records of a listed or unverifiable instance or contradicting ones, so one that still runs keeps billing and may go unnoticed. For an instance Vast has never shown it asks at a terminal, and proves nothing about it. A volume creation attempt is released only on your answer after you check the listed volumes; the volume may still exist and bill. A volume record can be forgotten once the whole volume list omits the volume |
-| `rent-instance` | **Spends real money.** Rents an instance, with no volume or a new one, after confirmation. With no state, first asks at a terminal whether to create it. An existing volume is refused, and so is a blacklisted machine |
+| `rent-instance` | **Spends real money.** Rents an instance, with no volume, a new one or one you have, after confirmation. With no state, first asks at a terminal whether to create it. A blacklisted machine is refused |
 | `backup-state` | Local only; needs existing state |
 | `migrate-state` | Local only; with no state it exits 0 and creates nothing |
 | `blacklist add`, `remove`, `list` | Keeps a list of machines to avoid, which `search` hides and `rent-instance` refuses. Local only, except that `add` with no state first checks your account with Vast, then asks whether to create the state |
@@ -102,8 +104,8 @@ been checked only offline, against simulated replies.
 Other limits:
 
 - A new volume is created on the offer's machine and attached to the new
-  instance. This has been checked only against simulated replies. Renting with
-  an existing volume is not supported yet and is refused.
+  instance. `--volume` attaches a volume you already have, only to an offer on
+  its machine. Both have been checked only against simulated replies.
 - A Vast volume list read without a fault is taken as complete, although Vast is
   not proven to list every volume.
 - The library's `rent` also rents, and spends real money the same way, with
@@ -176,9 +178,7 @@ from compute_ops.api import LocalState, RetryConfig, open_vast_session
 from compute_ops.reports import InstanceQuery, Requirement, search_instances
 
 local = LocalState(state_root, utc_microseconds)
-retry = RetryConfig(
-    initial_backoff_seconds=1, max_backoff_seconds=30, max_attempts=5
-)
+retry = RetryConfig(initial_backoff_seconds=1, max_backoff_seconds=30, max_attempts=5)
 need = Requirement(gpu_count=1, vram_per_gpu_gb=24, disk_gb=64)
 with open_vast_session(api_key, local, retry) as session:
     quotes = search_instances(session, InstanceQuery(need))

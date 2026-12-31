@@ -5,12 +5,19 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import Target
-from compute_ops.core.destroy_resume_results import BILLING, Result, Status, what
+from compute_ops.core.destroy_resume_results import (
+    BILLING,
+    Result,
+    Status,
+    destroy_command,
+    what,
+)
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.verified_account import key_warning
 
 if TYPE_CHECKING:
     from compute_ops.core.state.cleanup_origins import Origin
+    from compute_ops.core.state.cleanup_state import Cleanup
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.verified_account import Sighted
 
@@ -29,6 +36,25 @@ def kept_volume(
     server = Target(machine.identity, ResourceKind.INSTANCE).qualified
     why = f"instance {server} is not known to be gone"
     return f"volume {disk} is kept: {why}; {BILLING}"
+
+
+def volume_note(
+    work: Cleanup,
+    kind: ResourceKind,
+    volume: ResourceId,
+    result: Result | None,
+    command: str,
+) -> str | None:
+    """Return what replaces a fresh volume's ledger state: why cleanup keeps it."""
+    origin = work.volume
+    if kind is not ResourceKind.VOLUME or origin is None:
+        return None
+    if work.volume_policy != "settled" or origin.exhausted:
+        return kept_volume(work.instance, kind, volume)
+    if result is not None and result.status is Status.BLOCKED:
+        return result.detail
+    said = f"{what(Target(volume, kind))} is kept and may still exist and be billing"
+    return f"{said}; to delete: {destroy_command(Target(volume, kind), command)}"
 
 
 def describe(

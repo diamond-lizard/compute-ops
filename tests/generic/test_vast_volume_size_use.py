@@ -8,18 +8,18 @@ from decimal import Decimal
 import pytest
 from common_cost_support import rate
 from common_render_rows import volume_row
-from rental_selection_market_support import BASIS, NEW, USE
-from rental_selection_support import EXISTING, offer
+from rental_selection_market_support import BASIS, USE
+from rental_selection_support import EXISTING, offer, volume
 from rental_selection_terms_support import FakeVolumes
 from vast_volume_size_support import listed
 
-from compute_ops.core.rental_selection_types import SelectionError
 from compute_ops.core.rental_selection_volume import volume_choice
 from compute_ops.core.reports.report_projections import (
     accepted_storage,
     current_storage,
 )
 from compute_ops.core.state.terms import Quote, VolumeTerms
+from compute_ops.providers.base.provider_observation import ExactMatch
 from compute_ops.providers.vast.capacity_quotes import capacity_quote
 
 
@@ -59,14 +59,8 @@ def test_an_unknown_size_projects_nothing() -> None:
     assert current_storage(row) is None
 
 
-def test_refusing_existing_volumes_still_reads_back_a_fresh_one() -> None:
-    refusing = replace(FakeVolumes(fits=False).ports(), rents_existing=False)
-    text = "renting with existing volume vast:9 is not supported yet"
-    with pytest.raises(SelectionError, match=text):
-        volume_choice(refusing, USE, offer(), BASIS, None)
-    ports = replace(FakeVolumes().ports(), rents_existing=False)
-    accepted = volume_choice(ports, NEW, offer(), BASIS, None)
-    basis = replace(BASIS, accepted=accepted)
-    chosen = volume_choice(ports, NEW, offer(), basis, EXISTING)
+def test_an_existing_volume_of_unreadable_size_is_still_chosen() -> None:
+    fake = FakeVolumes(seen=ExactMatch(volume(size_gb=None)))
+    chosen = volume_choice(fake.ports(), USE, offer(), BASIS, None)
     assert chosen is not None
     assert chosen.attach == EXISTING

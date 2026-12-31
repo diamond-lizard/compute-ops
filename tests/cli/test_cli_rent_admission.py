@@ -12,7 +12,8 @@ from composed_rental_support import bound_root, composed_session
 from ownership_wire import UNPROVEN, Owned
 from report_support import tree_state
 from test_vast_rental_volumes import ROW
-from vast_rental_wire_support import USER, answer
+from vast_rental_wire_support import NEW, USER, answer
+from vast_volume_readiness_support import GuestSsh
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
@@ -57,21 +58,32 @@ def test_a_rental_without_a_volume_is_rented_after_one_create(
     assert ("No records were found" in done.stderr) is fresh
 
 
-def test_an_existing_volume_is_refused_with_nothing_sent_or_written(
-    tmp_path: Path,
-) -> None:
+def attaching(machine: LiveMachine) -> None:
+    """List volume 9, linked to the instance once one exists, and mounted there."""
+    ssh, wire = GuestSsh(), machine.wire
+    ssh.root = "/volumes/V.9/_data"
+    machine.rig.ssh = ssh
+
+    def listed() -> None:
+        users = [NEW] if wire.record else []
+        wire.volumes = answer({"volumes": [{**ROW, "instances": users}]})
+
+    wire.during = listed
+
+
+def test_an_existing_volume_is_shown_then_attached(tmp_path: Path) -> None:
     machine = LiveMachine(tmp_path)
-    machine.wire.volumes = answer({"volumes": [ROW]})
+    attaching(machine)
     root = bound_root(tmp_path / "live")
-    before = tree_state(root)
     args = ("--volume", "vast:9", *MOUNT)
     done = machine.run("vast:77", *args, "--yes", state_dir=str(root))
-    assert done.exit_code == 1, done.stderr
-    said = "renting with existing volume vast:9 is not supported yet"
-    assert said in done.stderr
-    assert "About to rent" not in done.stderr
-    assert machine.creates() == 0
-    assert tree_state(root) == before
+    assert done.exit_code == 0, done.stderr
+    assert "Listed by Vast now: size 200 GiB" in done.stderr
+    assert "This volume already bills for storage" in done.stderr
+    assert "vast.status: active" in done.stderr
+    assert "Rate accepted when you bought it" not in done.stderr
+    assert "Attached volume vast:9" in done.stdout
+    assert machine.creates() == 1
 
 
 def test_an_unproven_account_sends_no_create(tmp_path: Path) -> None:

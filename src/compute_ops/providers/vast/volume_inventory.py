@@ -77,3 +77,17 @@ def get_attached_volume_info(
     if not isinstance(found, ExactMatch):
         return found
     return ExactMatch(_with_users(found.value, instance_listing(client)))
+
+
+def volume_users(client: VastClient, ref: ResourceId) -> tuple[ResourceId, ...]:
+    """Return the instances known to use the volume; a failed read raises nothing.
+
+    Where the volume list cannot be read, the instances which name it count.
+    """
+    found = get_attached_volume_info(client, ref)
+    if isinstance(found, ExactMatch):
+        return found.value.attached_instances or ()
+    if isinstance(found, CompleteNegative):
+        return ()
+    listing = instance_listing(client)
+    return attached_instances(native_number(ref.native_id), None, listing) or ()

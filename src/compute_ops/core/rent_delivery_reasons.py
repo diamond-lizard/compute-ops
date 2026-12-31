@@ -16,6 +16,7 @@ from compute_ops.core.rental_selection_types import SelectionError
 from compute_ops.core.ssh_errors import SshError
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.unverified_pin import UnverifiedPinError
+from compute_ops.core.volume_shared import VolumeSharedError
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
 
 if TYPE_CHECKING:
@@ -42,7 +43,7 @@ def reason(error: Exception) -> str:
     provider message or ssh text is also cut short. Anything else is named by its
     class alone, as its text could hold anything.
     """
-    if isinstance(error, SelectionError):
+    if isinstance(error, (SelectionError, VolumeSharedError)):  # both own their text
         return str(error)
     if isinstance(error, ProviderCallError):
         return f"provider call failed ({error.failure.cause.value})"

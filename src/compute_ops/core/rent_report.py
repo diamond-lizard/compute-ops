@@ -5,8 +5,8 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.instance_names import qualified
 from compute_ops.core.rental_repair_pin import PinRepair
-from compute_ops.core.rental_resource_report import qualified
 
 if TYPE_CHECKING:
     from compute_ops.core.destroy_resume_results import Result

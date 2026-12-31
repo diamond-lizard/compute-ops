@@ -84,7 +84,8 @@ def summarize(
     ticket = issue(c.run, work, found, covered=covered)
     results = () if ready else tuple(_results(c, work, found))
     kept = {r.target.kind: r for r in results}
-    reports = () if ready else resources(work, kept)
+    command = c.run.tool.command_name
+    reports = () if ready else resources(work, command, kept)
     adopted = tuple(found.adopted)
     return CleanupResult(
         ready, adopted, results, found.seen, found.late, ticket, locked, reports

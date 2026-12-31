@@ -13,6 +13,7 @@ from compute_ops.core.state.delete_evidence import DeleteReport, Reply
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.operation_handoff import debit, settle
 from compute_ops.core.volume_instance import kept_for
+from compute_ops.core.volume_shared import spare
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -47,18 +48,17 @@ def halt(found: look.Findings, target: Target, status: Status, why: str) -> Turn
     return Turn.STOP
 
 
-def record(c: look.Cleaner, effect: effects.Effect) -> Turn:
-    """Commit a settlement that sent nothing, then read the cleanup state again."""
-    settle(c.run.owner, look.decide(c.run), effect)
-    return Turn.AGAIN
-
-
 def held(c: look.Cleaner, target: Target, found: look.Findings) -> Turn | None:
-    """Stop on a fresh volume whose instance may exist, after one listing."""
+    """Stop on a fresh volume which may be in use; record one another instance uses.
+
+    Every cleanup delete passes here first, so the record of a shared volume
+    precedes even the instance delete.
+    """
     root, port = c.run.owner.root, c.resolved.port
     if why := kept_for(root, port, target, unsettled_only=False):
         return halt(found, target, Status.BLOCKED, f"was kept, nothing sent: {why}")
-    return None
+    moved = spare(c, look.read_work(c.run), found, target.kind)
+    return Turn.AGAIN if moved else None
 
 
 def send(

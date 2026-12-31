@@ -12,7 +12,8 @@ from rental_later_recovery_support import interrupted, recover, rows
 from state_fixtures import bind
 
 from compute_ops.core.destroy_resume_results import BILLING
-from compute_ops.core.rental_resource_report import Holding, qualified
+from compute_ops.core.instance_names import qualified
+from compute_ops.core.rental_resource_report import Holding
 from compute_ops.core.state.rental import Attachment, MountLevel
 from compute_ops.providers.base import provider_observation as obs
 from compute_ops.providers.base.identity import ResourceId, ResourceKind

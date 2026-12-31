@@ -80,6 +80,14 @@ class DeletionPort(Observer, Protocol):
         """
         ...
 
+    def users(self, volume: Target, *, once: bool = False) -> tuple[ResourceId, ...]:
+        """Return the instances listed as using this volume, as far as known.
+
+        Empty when none is listed or the lists cannot be read; a failed read
+        never raises. With ``once`` each read is tried a single time.
+        """
+        ...
+
     def send(self, target: Target) -> Sent:
         """Send exactly one request with no retry and report its single reply."""
         ...

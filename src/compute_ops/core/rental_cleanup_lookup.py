@@ -52,6 +52,7 @@ class Findings:
     seen_at: Stamp | None = None
     late: Target | None = None
     retry: ResourceKind | None = None
+    looked: bool = False  # the one user list read ahead of an instance delete
 
 
 def read_work(run: RentalRun) -> Cleanup:

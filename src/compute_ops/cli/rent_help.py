@@ -4,10 +4,9 @@
 
 RENT_HELP = """Rent exactly the instance offer named as <provider>:<handle>.
 
-Renting with an existing volume is not supported yet. One real rental without a
-volume became ready and accepted an SSH login as root, on one host and one
-image; on another machine a rental may still fail, and none with a volume has
-been made.
+One real rental without a volume became ready and accepted an SSH login as root,
+on one host and one image; on another machine a rental may still fail, and none
+with a volume has been made.
 
 This spends money. The offer is checked again and never replaced by another.
 A machine on the blacklist is refused before you are asked to consent, and
@@ -24,15 +23,26 @@ with blacklist remove. This has been tested only with simulated replies.
 
 --gpu-count, --min-gpu-ram-gb, --disk-gb and --image default to the config keys
 of the same name. A volume is asked for only with --volume <provider>:<id> or
---create-volume, and --volume is refused. Either needs --mount-path (config key
-mount_path). --new-volume-gb (config key new_volume_gb) and --volume-offer
-apply to --create-volume only.
+--create-volume. Either needs --mount-path (config key mount_path).
+--new-volume-gb (config key new_volume_gb) and --volume-offer apply to
+--create-volume only.
 
 --create-volume buys the volume first, on the machine of the offer, then the
 instance which mounts it. A volume which cannot be shown to be the one asked for
 is left unresolved: it may bill, and nothing is sent again. A later rent-instance
-looks for it again. A failed rental tries to delete the new volume; destroying
-the instance later keeps it, and it cannot be attached again in this release.
+looks for it again. A failed rental tries to delete the new volume, unless it
+sees another instance using it: that volume is kept and billing until
+destroy-volume. Destroying the instance later keeps the volume too, and --volume
+attaches it again.
+
+--volume attaches a volume you already have. It needs an offer on that volume's
+machine (search --volume <provider>:<id> lists them), and the volume must be
+free. That is checked again before the instance is created, and the rental fails
+if the volume then lists any instance but the new one. The volume keeps billing,
+and a failed rental never deletes it. Before consent the terms show the size
+Vast lists now, its status and, where the purchase is recorded here, the rates
+accepted then. The prices shown do not include its storage. This has been tested
+only with simulated replies.
 
 The terms are shown before the rental is sent. Unfinished earlier work is
 handled first and may delete resources without a question. --yes consents to
