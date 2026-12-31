@@ -35,6 +35,7 @@ class VolumePorts:
     quote_volume: Callable[[Quote, int, str | None], VolumeQuote]
     volume_fits: Callable[[VolumeInfo, Quote], bool]
     verification_level: Callable[[VolumeInfo | VolumeQuote], VerificationLevel]
+    rents_existing: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,10 +53,8 @@ class SelectionPorts:
 
 
 def _attachment(ports: SelectionPorts, request: RentalSelection) -> None:
-    att, named = (
-        request.policy.attachment,
-        (request.new_volume_gb, request.volume_offer),
-    )
+    att = request.policy.attachment
+    named = (request.new_volume_gb, request.volume_offer)
     if att is None:
         if any(item is not None for item in named):
             refuse(Refusal.INPUT, "a volume size or offer needs an attachment")

@@ -79,7 +79,7 @@ class Volumes:
             refuse(Refusal.VOLUME, "the capacity offer could not be read exactly")
 
     def fits(self, info: VolumeInfo, offer: Quote) -> bool:
-        """Fit needs a known size on the offer's machine; Vast gives no size."""
+        """Fit needs a known size on the offer's own machine."""
         placed = machine_of(info.extras) == machine_of(offer.extras)
         return info.size_gb is not None and placed
 
@@ -90,5 +90,7 @@ class Volumes:
     def ports(
         self, get_volume: Callable[[ResourceId], LookupResult[VolumeInfo]]
     ) -> VolumePorts:
-        """Bind the exact listing read and these capacity judgements."""
-        return VolumePorts(get_volume, self.quote, self.fits, self.level)
+        """Bind these reads and judgements; an existing volume is not rented."""
+        return VolumePorts(
+            get_volume, self.quote, self.fits, self.level, rents_existing=False
+        )

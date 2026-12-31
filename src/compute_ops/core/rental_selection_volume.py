@@ -21,11 +21,12 @@ if TYPE_CHECKING:
     from compute_ops.core.rental_selection_types import RentalSelection
     from compute_ops.core.state.rental import Attachment
     from compute_ops.providers.base.identity import ResourceId
-    from compute_ops.providers.base.provider_inventory import VolumeInfo
     from compute_ops.providers.base.provider_quotes import Quote as Offer
 
 
-def _usable(ports: VolumePorts, ref: ResourceId, offer: Offer) -> VolumeInfo:
+def _live(
+    ports: VolumePorts, ref: ResourceId, att: Attachment, offer: Offer, basis: Basis
+) -> VolumeChoice:
     seen, name = ports.get_volume(ref), f"{ref.provider}:{ref.native_id}"
     if not isinstance(seen, ExactMatch) or seen.value.ref != ref:
         refuse(Refusal.VOLUME, f"volume {name} was not found or could not be verified")
@@ -36,15 +37,12 @@ def _usable(ports: VolumePorts, ref: ResourceId, offer: Offer) -> VolumeInfo:
     if users:
         text = f"volume {name} is in use by {', '.join(u.native_id for u in users)}"
         refuse(Refusal.VOLUME, text)
+    if att.existing and not ports.rents_existing:
+        text = f"renting with existing volume {name} is not supported yet"
+        refuse(Refusal.VOLUME, text)
     if not ports.volume_fits(info, offer):
         refuse(Refusal.VOLUME, f"volume {name} does not fit this instance offer")
-    return info
-
-
-def _live(
-    ports: VolumePorts, ref: ResourceId, att: Attachment, offer: Offer, basis: Basis
-) -> VolumeChoice:
-    info, accepted = _usable(ports, ref, offer), basis.accepted
+    accepted = basis.accepted
     floor = accepted.level if accepted else None
     level = required_level(ports.verification_level(info), att, floor)
     if accepted is None:
