@@ -72,7 +72,9 @@ def detail(why: str, reports: tuple[ResourceReport, ...], command: str) -> str:
         for r in reports
         if r.holding is Holding.SURVIVING and (found := r.identity) is not None
     ]
-    return "; ".join([why, *(r.detail for r in reports), *todo])
+    said = [r.detail for r in reports]
+    todo = [advice for advice in todo if not any(advice in line for line in said)]
+    return "; ".join([why, *said, *todo])
 
 
 def hold(
@@ -84,11 +86,11 @@ def hold(
     failure: ProviderFailure | None = None,
 ) -> Delivery:
     """Report what the rental still holds; nothing is looked up or deleted."""
-    reports = resources(read_work(flow.run))
-    text = detail(why, reports, flow.access.tool.command_name)
+    command = flow.access.tool.command_name
+    reports = resources(read_work(flow.run), command)
     return Delivery(
         status,
-        text,
+        detail(why, reports, command),
         volume=flow.volume,
         unresolved=unresolved,
         failure=failure,

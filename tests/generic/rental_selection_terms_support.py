@@ -93,4 +93,4 @@ class FakeVolumes:
         """Return the typed callables of this fake."""
         fits, level = self.volume_fits, self.verification_level
         read, quote = self.get_volume, self.quote_volume
-        return VolumePorts(read, quote, fits, level, lambda: True, rents_existing=True)
+        return VolumePorts(read, quote, fits, level, lambda: True)

@@ -6,7 +6,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from compute_ops.core.blacklist_refusal import require_unlisted
-from compute_ops.core.rental_ownership_notes import ownership_warnings
+from compute_ops.core.rental_ownership_notes import bought_terms, ownership_warnings
 from compute_ops.core.rental_selection_key import require_bound
 from compute_ops.core.rental_selection_types import Refusal, refuse
 from compute_ops.core.state.database import snapshot
@@ -71,7 +71,8 @@ def _reserve(
         _origin(db, choice, rental_id, names[1])
     label = choice.info.label if choice.info else None
     notes = ownership_warnings(db, choice.attach, label, names[0])
-    return replace(choice, warnings=notes)
+    bought = bought_terms(db, choice.attach)
+    return replace(choice, warnings=notes, bought=bought)
 
 
 def settle(

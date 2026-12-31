@@ -11,6 +11,7 @@ from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from compute_ops.core.deletion_port import Sent, Target
+    from compute_ops.providers.base.identity import ResourceId
 
 
 class Surveys:
@@ -21,6 +22,15 @@ class Surveys:
     def survey(self, instance: Target | None, label: str) -> Presence:  # noqa: ARG002
         """Answer a complete listing with neither the ID nor the label."""
         return Presence.ABSENT
+
+    def users(
+        self,
+        volume: Target,  # noqa: ARG002
+        *,
+        once: bool = False,  # noqa: ARG002
+    ) -> tuple[ResourceId, ...]:
+        """Answer that no volume lists a user."""
+        return ()
 
 
 @dataclass(frozen=True, slots=True)

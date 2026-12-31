@@ -12,6 +12,7 @@ credential store involved at all. Every call is made from wherever this object
 lives --- the operator's own machine --- and never from a rented instance.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from compute_ops.providers.vast.retry import send_with_retries
@@ -49,6 +50,12 @@ class VastClient:
         self._api_key = api_key
         self._recovery = recovery
         self._base_url = base_url
+
+    def without_retries(self) -> VastClient:
+        """Return a client over the same transport which makes one attempt only."""
+        policy = replace(self._recovery.policy, max_attempts=1)
+        once = replace(self._recovery, policy=policy)
+        return VastClient(self._transport, self._api_key, once, self._base_url)
 
     def perform(self, call: ApiCall) -> object:
         """Carry out one call and return the data vast.ai answered with."""

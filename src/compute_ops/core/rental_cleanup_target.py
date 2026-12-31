@@ -65,7 +65,7 @@ def _try(
     if intent is None:
         return open_intent(c, work, (check, choice), found)
     if intent.in_flight:
-        return out.record(c, effects.Recheck(intent.delete_id, check))
+        return seen.record(c, effects.Recheck(intent.delete_id, check))
     return after.send(c, intent, check, choice, found)
 
 

@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.damaged_record import DamagedRecordError
+from compute_ops.core.state.volume_kept import retire_volume_delete
 
 if TYPE_CHECKING:
     import sqlite3
@@ -36,10 +37,5 @@ def end_cleanup(db: sqlite3.Connection, op_id: str, at: int) -> bool:
             "changed_at = ?, ended_at = ? WHERE op_id = ?",
             (at, at, op_id),
         )
-        db.execute(
-            "UPDATE deletion SET retired_at = ?, changed_at = ? WHERE op_id = ? "
-            "AND kind = 'volume' AND outcome = 'pending' "
-            "AND retired_at IS NULL AND resolved_at IS NULL",
-            (at, at, op_id),
-        )
+        retire_volume_delete(db, op_id, at)
     return pending

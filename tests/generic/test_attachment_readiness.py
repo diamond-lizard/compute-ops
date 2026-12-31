@@ -62,6 +62,8 @@ def test_positive_evidence_is_accepted_at_the_level_promised_and_supported(
         ({"identity": IdentityResult.MISMATCH}, STRICT),
         ({"level": FLOOR}, STRICT),
         ({"level": pi.VerificationLevel.UNSUPPORTED}, MINIMUM),
+        ({"attached": (OTHER,)}, STRICT),
+        ({"attached": (INSTANCE, OTHER)}, STRICT),
     ],
 )
 def test_wrong_evidence_or_a_capability_gap_stops_at_once(
@@ -78,7 +80,6 @@ def test_wrong_evidence_or_a_capability_gap_stops_at_once(
     [
         ({"attached": ()}, STRICT),
         ({"attached": None}, STRICT),
-        ({"attached": (OTHER,)}, STRICT),
         ({"answer": po.CompleteNegative()}, STRICT),
         ({"answer": po.Inconclusive.AMBIGUOUS_MATCH}, STRICT),
         ({"identity": UNCLEAR}, STRICT),

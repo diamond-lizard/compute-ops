@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from compute_ops.core.destroy_resume_results import Resolver, Result
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state_access import StateAccess
+    from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.verified_account import VerifiedAccount
     from compute_ops.providers.vast.vast_client import VastClient
 
@@ -42,6 +43,10 @@ class ResumePort:
     def survey(self, instance: Target | None, label: str) -> Presence:
         """Survey through the plain port, which already answers a failed read."""
         return self.inner.survey(instance, label)
+
+    def users(self, volume: Target, *, once: bool = False) -> tuple[ResourceId, ...]:
+        """Read through the plain port, which never raises for a failed read."""
+        return self.inner.users(volume, once=once)
 
     def send(self, target: Target) -> Sent:
         """Send once through the plain port."""

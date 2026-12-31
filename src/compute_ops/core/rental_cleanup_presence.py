@@ -12,6 +12,7 @@ from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.deletions import pending_for
 from compute_ops.core.state.installation import installation
+from compute_ops.core.state.operation_handoff import settle
 from compute_ops.core.state.send_first import sends_first
 
 if TYPE_CHECKING:
@@ -43,5 +44,11 @@ def read(
         gone: effects.Effect = effects.Absence(check)
         if intent is not None:
             gone = effects.Recheck(intent.delete_id, check)
-        return out.record(c, gone)
+        return record(c, gone)
     return check, intent
+
+
+def record(c: look.Cleaner, effect: effects.Effect) -> out.Turn:
+    """Commit a settlement that sent nothing, then read the cleanup state again."""
+    settle(c.run.owner, look.decide(c.run), effect)
+    return out.Turn.AGAIN

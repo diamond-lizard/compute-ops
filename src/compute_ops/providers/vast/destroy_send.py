@@ -23,10 +23,12 @@ from compute_ops.providers.vast.vast_errors import (
 )
 from compute_ops.providers.vast.vast_instances import destroy_instance
 from compute_ops.providers.vast.vast_volumes import destroy_volume
+from compute_ops.providers.vast.volume_inventory import volume_users
 
 if TYPE_CHECKING:
     from compute_ops.core.deletion_port import Target
     from compute_ops.core.state.deletion_types import Presence
+    from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.vast.mutation_responses import DeleteResponse
     from compute_ops.providers.vast.vast_client import VastClient
 
@@ -67,6 +69,11 @@ class VastDeletionPort:
         """Look for this instance's ID or label in one complete listing."""
         ref = None if instance is None else instance.identity
         return survey_instance(self.client, ref, label)
+
+    def users(self, volume: Target, *, once: bool = False) -> tuple[ResourceId, ...]:
+        """Join the volume's own list with the instances which name it."""
+        client = self.client.without_retries() if once else self.client
+        return volume_users(client, volume.identity)
 
     def send(self, target: Target) -> Sent:
         """Send one destruction exactly once, never resending after any answer."""

@@ -49,7 +49,6 @@ class Market:
             volumes.fits,
             volumes.level,
             partial(new_volume_provable, self.client),
-            rents_existing=False,  # renting with an existing volume is refused
         )
         return SelectionPorts(
             name=PROVIDER,

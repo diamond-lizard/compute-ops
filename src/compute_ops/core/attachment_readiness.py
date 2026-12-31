@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Verify a volume is attached and mounted from positive provider and guest evidence.
-"""Missing evidence waits; a definitively wrong volume or identity stops at once."""
+"""Missing evidence waits; a wrong volume, identity or another user stops at once."""
 
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -12,6 +12,7 @@ from compute_ops.core.readiness_terms import (
     AttachmentRejectedError,
 )
 from compute_ops.core.state.rental import MountLevel
+from compute_ops.core.volume_shared import VolumeSharedError
 from compute_ops.providers.base.provider_inventory import VerificationLevel
 from compute_ops.providers.base.provider_mount_identity import IdentityResult
 from compute_ops.providers.base.provider_observation import ExactMatch
@@ -24,11 +25,19 @@ if TYPE_CHECKING:
     )
     from compute_ops.core.readiness_terms import MountTarget
     from compute_ops.core.waiting import Waiting
+    from compute_ops.providers.base.identity import ResourceId
 
 UNABLE = "The provider cannot verify the promised attachment level"
 WRONG = "The guest mount is definitively not the requested volume"
 OTHER = "The provider answered for a different volume"
 ELSEWHERE = "The guest answered for a different mount path"
+
+
+def _listed_alone(users: tuple[ResourceId, ...], target: MountTarget) -> bool:
+    """Say whether the instance is listed; any other listed user is definitive."""
+    if others := [user for user in users if user != target.instance]:
+        raise VolumeSharedError(target.volume, others)
+    return bool(users)
 
 
 def look(
@@ -50,7 +59,7 @@ def look(
     if not exact and not (floor and target.required is MountLevel.ATTACHMENT):
         raise AttachmentRejectedError(UNABLE)
     attached = info.attached_instances
-    if attached is None or target.instance not in attached:
+    if attached is None or not _listed_alone(attached, target):
         return None
     mount = timely(deadline, guest)
     if not isinstance(mount, ExactMatch):

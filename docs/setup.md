@@ -189,7 +189,7 @@ creates or attaches a volume by itself.
 | `restore-state` | `state_dir`; `providers` and `retry` for provider access |
 | `destroy-instance`, `destroy-volume` | `state_dir`, `providers`, `retry`; `cleanup_destroy_attempts` and `cleanup_destroy_wait_seconds` for a new deletion, not for closing one Vast acknowledged once the instance is no longer listed |
 | `adopt`, `record-host-key`, `forget` | `state_dir`, `providers`, `retry`; `lock_wait_seconds` for `forget --rental-attempt` |
-| `rent-instance` | Every key in the example except `gpu_model` and `charges_lookback_days`; `mount_path` and `mount_timeout_seconds` only with a volume, `new_volume_gb` only with `--create-volume`; renting with an existing volume is refused |
+| `rent-instance` | Every key in the example except `gpu_model` and `charges_lookback_days`; `mount_path` and `mount_timeout_seconds` only with a volume, `new_volume_gb` only with `--create-volume` |
 
 See [commands](commands.md) for all options.
 

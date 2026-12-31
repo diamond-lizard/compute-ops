@@ -37,9 +37,6 @@ def _live(
     if users:
         text = f"volume {name} is in use by {', '.join(u.native_id for u in users)}"
         refuse(Refusal.VOLUME, text)
-    if att.existing and not ports.rents_existing:
-        text = f"renting with existing volume {name} is not supported yet"
-        refuse(Refusal.VOLUME, text)
     if not ports.volume_fits(info, offer):
         refuse(Refusal.VOLUME, f"volume {name} does not fit this instance offer")
     accepted = basis.accepted

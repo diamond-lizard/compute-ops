@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from compute_ops.core.deletion_port import DeletionPort, Sent, Target
     from compute_ops.core.state.delete_evidence import Reply
     from compute_ops.core.state.deletion_types import Presence
+    from compute_ops.providers.base.identity import ResourceId
 
 
 @dataclass(slots=True)
@@ -38,6 +39,10 @@ class Watched:
     def survey(self, instance: Target | None, label: str) -> Presence:
         """List through the port."""
         return self.port.survey(instance, label)
+
+    def users(self, volume: Target, *, once: bool = False) -> tuple[ResourceId, ...]:
+        """Read through the port."""
+        return self.port.users(volume, once=once)
 
     def send(self, target: Target) -> Sent:
         """Note the delete before it leaves, then its answer."""

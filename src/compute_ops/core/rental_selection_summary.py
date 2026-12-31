@@ -5,6 +5,7 @@
 from decimal import Decimal
 from typing import TYPE_CHECKING, Final
 
+from compute_ops.core.rental_selection_existing import NOT_PUBLISHED, existing_lines
 from compute_ops.providers.base.provider_inventory import VerificationLevel
 from compute_ops.providers.base.provider_rates import PublishedRate, RateAvailability
 
@@ -13,7 +14,6 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.provider_quotes import ProviderDetails, VolumeQuote
     from compute_ops.providers.base.provider_rates import ObservedRate
 
-NOT_PUBLISHED: Final = "not published"
 LEVELS: Final = {
     VerificationLevel.EXACT_IDENTITY: "exact identity, matched to the volume ID",
     VerificationLevel.ATTACHMENT_AND_MOUNT: (
@@ -72,7 +72,8 @@ def _volume(path: str, choice: VolumeChoice | None) -> list[str]:
         lines += _capacity(choice.offer)
     if choice.attach is not None:
         name = f"{choice.attach.provider}:{choice.attach.native_id}"
-        lines += [f"Volume {name} will be attached", "Cleanup: never deletes it"]
+        lines += [f"Volume {name} will be attached", *existing_lines(choice)]
+        lines.append("Cleanup: never deletes it")
     return lines + [f"Warning: {warning}" for warning in choice.warnings]
 
 

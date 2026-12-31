@@ -12,6 +12,7 @@ from compute_ops.core.destroy_resume_results import Status
 from compute_ops.core.state.cleanup import recover_rental
 from compute_ops.core.state.operations import resume
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.volume_shared import spare
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.provider_observation import CompleteNegative
 
@@ -69,6 +70,7 @@ def begin(
         out.halt(found, kept, Status.UNKNOWN, why)
         return False
     recover(c.run, work.op_id)
+    spare(c, look.read_work(c.run), found)  # before any delete of this pass
     return True
 
 

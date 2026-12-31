@@ -16,12 +16,16 @@ from vast_rental_adapter_support import Rig
 from vast_volume_create_wire import MADE, Creating
 from vast_volume_readiness_support import GuestSsh
 
+from compute_ops.providers.base.identity import ResourceId
+
 if TYPE_CHECKING:
     from pathlib import Path
 
     from vast_rental_wire_support import Wire
 
 FRESH: Final = replace(ASK, policy=mounted(), new_volume_gb=128)
+OWNED: Final = ResourceId("vast", str(MADE))
+REUSE: Final = replace(ASK, policy=mounted(existing=OWNED))
 _HELD: Final = (
     "INSERT INTO resource (provider, kind, native_id, label, provenance, "
     "recorded_at) VALUES (?, ?, ?, ?, ?, 1)"
@@ -40,6 +44,13 @@ def rig_of(parent: Path) -> tuple[Rig, Creating]:
     ssh, wire = GuestSsh(), Creating()
     ssh.root = f"/volumes/V.{MADE}/_data"
     return Rig(parent, wire=wire, ssh=ssh), wire
+
+
+def reuse_rig(parent: Path) -> tuple[Rig, Creating]:
+    """Return a rig which already holds volume 55, free, on the offer's machine."""
+    rig, wire = rig_of(parent)
+    wire.row = {"id": MADE, "machine_id": 20, "disk_space": 50.0, "status": "active"}
+    return rig, wire
 
 
 def sent(wire: Wire) -> list[tuple[str, str]]:
