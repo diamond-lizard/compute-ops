@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING
 
-from compute_ops.core.rental_selection_ports import SelectionPorts
+from compute_ops.core.rental_selection_ports import SelectionPorts, VolumePorts
 from compute_ops.core.rental_selection_types import Refusal, refuse
 from compute_ops.providers.vast.instance_quote_search import named_instance_quote
 from compute_ops.providers.vast.offer_validation import OfferGoneError
 from compute_ops.providers.vast.rental_adapter_requests import whole
 from compute_ops.providers.vast.rental_adapter_runtime import PROVIDER
 from compute_ops.providers.vast.rental_adapter_volumes import READ, Volumes
+from compute_ops.providers.vast.volume_attachments import new_volume_provable
 from compute_ops.providers.vast.volume_inventory import get_attached_volume_info
 
 if TYPE_CHECKING:
@@ -41,7 +42,15 @@ class Market:
 
     def selection(self, run: Runtime, read_key: Callable[[], str]) -> SelectionPorts:
         """Bind the account, quote, key and volume reads of one selection."""
-        read_volume = partial(get_attached_volume_info, self.client)
+        volumes = Volumes(self.client)
+        ports = VolumePorts(
+            partial(get_attached_volume_info, self.client),
+            volumes.quote,
+            volumes.fits,
+            volumes.level,
+            partial(new_volume_provable, self.client),
+            rents_existing=False,  # renting with an existing volume is refused
+        )
         return SelectionPorts(
             name=PROVIDER,
             supports_volumes=True,
@@ -49,5 +58,5 @@ class Market:
             get_quote=self.get_quote,
             list_ssh_keys=run.list_ssh_keys,
             read_key=read_key,
-            volumes=Volumes(self.client).ports(read_volume),
+            volumes=ports,
         )

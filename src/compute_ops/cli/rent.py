@@ -30,9 +30,7 @@ def _params() -> list[click.Parameter]:
         click.Option(
             ["--volume"], type=QualifiedId(), help="Attach a volume; refused today."
         ),
-        click.Option(
-            ["--create-volume"], is_flag=True, help="New volume; refused today."
-        ),
+        click.Option(["--create-volume"], is_flag=True, help="Buy a new volume."),
         click.Option(["--new-volume-gb"], type=int, help="New volume size, GiB."),
         click.Option(
             ["--volume-offer"], type=QualifiedId(), help="Capacity for the new volume."

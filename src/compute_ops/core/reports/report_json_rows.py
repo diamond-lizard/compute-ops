@@ -18,6 +18,7 @@ from compute_ops.core.reports.report_labels import recorded_label
 from compute_ops.core.reports.report_resource_notes import history_object
 from compute_ops.core.reports.report_rows import saved_of
 from compute_ops.core.reports.report_saved_pin import saved_object
+from compute_ops.core.reports.report_size_notes import size_object
 from compute_ops.providers.base.provider_inventory import VolumeInfo
 
 if TYPE_CHECKING:
@@ -58,6 +59,7 @@ def row_object(row: ReportRow, costs: RowCosts | None) -> dict[str, object]:
         "qualified_id": qualified(row.ref),
         "label": row.label,
         "recorded_label": recorded_label(row),
+        "size_difference": size_object(row),
         "owned": row.owned,
         "recorded": row.recorded,
         "provenance": None if row.resource is None else row.resource.provenance.value,

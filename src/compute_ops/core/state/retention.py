@@ -10,6 +10,7 @@ from compute_ops.core.state.recovery_progress import Action, Resolution, repair
 from compute_ops.core.state.retention_match import retain_match
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.sightings import record_sighting
+from compute_ops.core.state.unproven_ids import counted_id
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -40,10 +41,7 @@ def _validate(decision: Retention, attempt: Attempt, proof: VerifiedAccount) -> 
         or target.identity.provider != attempt.provider
         or target.kind != attempt.quote.kind
         or target.label != attempt.label
-        or (
-            attempt.candidate_id not in (None, target.identity.native_id)
-            and not attempt.candidate_claimed
-        )
+        or counted_id(attempt) not in (None, target.identity.native_id)
     ):
         message = "Retention requires consent and one exact live match"
         raise StateError(message)

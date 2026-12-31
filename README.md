@@ -9,11 +9,12 @@ Requires Python 3.14.10 or newer. Only Vast is configured.
 
 **This is not ready for operational use with paid resources.** Nearly all
 behaviour described here has been checked only offline, against simulated
-provider responses. Volume rentals lack the evidence they need and are refused.
+provider responses. No rental with a volume has been made through this tool yet.
 
-**Renting spends real money.** `rent-instance` works only without a volume:
-rentals with a new or existing volume are refused. One real rental without a
-volume has worked: the instance became ready, SSH login as root succeeded and
+**Renting spends real money.** `rent-instance` rents an instance without a
+volume or with a new one (`--create-volume`); renting with an existing volume is
+refused, so this release cannot attach the new volume again later, and it bills
+until you destroy it. One real rental without a volume has worked: the instance became ready, SSH login as root succeeded and
 `destroy-instance` removed it. That was one host and one image, so a rental on
 another machine may still fail. compute-ops then says so on standard error and
 tries to destroy the instance, which can also fail. The first Ctrl-C does not
@@ -36,7 +37,7 @@ depends on it (see [the account check](#the-account-check)).
 | `adopt` | Records an existing labelled instance or volume, creating state after a question |
 | `record-host-key` | Pins a host key you verified independently |
 | `forget` | Discards records of instances and rental attempts that are not listed; `--instance ID --force` also discards records of a listed or unverifiable instance or contradicting ones, so one that still runs keeps billing and may go unnoticed. For an instance Vast has never shown it asks at a terminal, and proves nothing about it. A volume creation attempt is released only on your answer after you check the listed volumes; the volume may still exist and bill. A volume record can be forgotten once the whole volume list omits the volume |
-| `rent-instance` | **Spends real money.** Rents an instance without a volume after confirmation. With no state, first asks at a terminal whether to create it. Rentals with a volume are refused, and so is a blacklisted machine |
+| `rent-instance` | **Spends real money.** Rents an instance, with no volume or a new one, after confirmation. With no state, first asks at a terminal whether to create it. An existing volume is refused, and so is a blacklisted machine |
 | `backup-state` | Local only; needs existing state |
 | `migrate-state` | Local only; with no state it exits 0 and creates nothing |
 | `blacklist add`, `remove`, `list` | Keeps a list of machines to avoid, which `search` hides and `rent-instance` refuses. Local only, except that `add` with no state first checks your account with Vast, then asks whether to create the state |
@@ -100,12 +101,13 @@ been checked only offline, against simulated replies.
 
 Other limits:
 
-- Vast volume creation is not enabled. Renting with an existing volume is not
-  supported yet and is refused. Searching volume offers is available.
+- A new volume is created on the offer's machine and attached to the new
+  instance. This has been checked only against simulated replies. Renting with
+  an existing volume is not supported yet and is refused.
 - A Vast volume list read without a fault is taken as complete, although Vast is
   not proven to list every volume.
-- The library's `rent` also rents, and spends real money the same way. It
-  refuses a rental with a volume.
+- The library's `rent` also rents, and spends real money the same way, with
+  the same limits.
 - Disk and volume sizes are in GiB, also where an option, configuration key or
   field name ends in `gb`.
 - Offline checks do not establish that destruction or recovery behaves correctly

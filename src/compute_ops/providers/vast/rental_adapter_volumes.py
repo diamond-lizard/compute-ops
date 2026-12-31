@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 # Price, place and judge Vast volume capacity without proving more than was read.
-"""Capacity on the instance's own machine and exact allocation; nothing is created."""
+"""Capacity on the instance's own machine and exact allocation; reads only."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.rental_selection_ports import VolumePorts
 from compute_ops.core.rental_selection_types import Refusal, refuse
 from compute_ops.providers.vast.capacity_quotes import (
     capacity_quotes,
@@ -17,18 +16,16 @@ from compute_ops.providers.vast.offer_validation import (
 )
 from compute_ops.providers.vast.rental_adapter_requests import whole
 from compute_ops.providers.vast.vast_errors import VastApiError
-from compute_ops.providers.vast.volume_identity import volume_level
+from compute_ops.providers.vast.volume_identity import VOLUME_LEVEL
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Mapping, Sequence
     from decimal import Decimal
 
-    from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_inventory import (
         VerificationLevel,
         VolumeInfo,
     )
-    from compute_ops.providers.base.provider_observation import LookupResult
     from compute_ops.providers.base.provider_quotes import Quote, VolumeQuote
     from compute_ops.providers.vast.vast_client import VastClient
 
@@ -79,18 +76,9 @@ class Volumes:
             refuse(Refusal.VOLUME, "the capacity offer could not be read exactly")
 
     def fits(self, info: VolumeInfo, offer: Quote) -> bool:
-        """Fit needs a known size on the offer's own machine."""
-        placed = machine_of(info.extras) == machine_of(offer.extras)
-        return info.size_gb is not None and placed
+        """Fit needs the offer's own machine; the listed size is not judged."""
+        return machine_of(info.extras) == machine_of(offer.extras)
 
-    def level(self, evidence: VolumeInfo | VolumeQuote) -> VerificationLevel:
-        """Claim identity proof for a live volume only, never for new capacity."""
-        return volume_level(evidence)
-
-    def ports(
-        self, get_volume: Callable[[ResourceId], LookupResult[VolumeInfo]]
-    ) -> VolumePorts:
-        """Bind these reads and judgements; an existing volume is not rented."""
-        return VolumePorts(
-            get_volume, self.quote, self.fits, self.level, rents_existing=False
-        )
+    def level(self, _evidence: VolumeInfo | VolumeQuote) -> VerificationLevel:
+        """Claim identity proof, for a live volume and for new capacity alike."""
+        return VOLUME_LEVEL

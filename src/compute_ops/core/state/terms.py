@@ -59,17 +59,20 @@ class InstanceTerms:
 
 @dataclass(frozen=True, slots=True)
 class VolumeTerms:
-    """Request size and two representations of the same storage charge."""
+    """Request size, rates, the machine asked and the ID the create reply named."""
 
     requested_gb: int
     price_per_gb_month: Decimal
     quoted_hourly: Decimal
+    machine_id: int
+    named_id: str | None = None  # the ID a create reply named, unproven
 
     def __post_init__(self) -> None:
         """Require both accepted rates; comparison belongs to the adapter."""
         checked_integer(self.requested_gb, minimum=1)
         required_price(self.price_per_gb_month)
         required_price(self.quoted_hourly)
+        checked_integer(self.machine_id, minimum=1)
 
 
 @dataclass(frozen=True, slots=True)

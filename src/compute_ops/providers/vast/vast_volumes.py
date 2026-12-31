@@ -3,23 +3,23 @@
 A volume is physically tied to the machine it was created on and cannot move, so
 which machine one sits on is part of what is read back about it.
 
-vast.ai answers a creation with the volume's *name* and no identifier, so
-finding a freshly created volume means listing what exists and looking for it.
-That is no loss: the account's own state is what this project trusts anyway.
+vast.ai answers a creation with the volume's *name*, ``V.<id>``, and no
+identifier field, so the number read from it counts only once the listing shows
+that volume under the name that was sent.
 """
 
 from typing import TYPE_CHECKING
 
 from compute_ops.providers.base.call_kinds import CallKind
 from compute_ops.providers.vast.api_call import ApiCall
-from compute_ops.providers.vast.mutation_responses import delete_once, require_success
-from compute_ops.providers.vast.vast_errors import MalformedResponseError
-from compute_ops.providers.vast.vast_payloads import Record, text_under
+from compute_ops.providers.vast.mutation_responses import delete_once
+from compute_ops.providers.vast.volume_create_reply import volume_create_number
 from compute_ops.providers.vast.volume_records import whole_records
 
 if TYPE_CHECKING:
     from compute_ops.providers.vast.mutation_responses import DeleteResponse
     from compute_ops.providers.vast.vast_client import VastClient
+    from compute_ops.providers.vast.vast_payloads import Record
 
 VOLUMES_PATH = "/api/v0/volumes/"
 
@@ -29,8 +29,10 @@ def create_volume(
     offer_id: int,
     size_gb: int,
     name: str | None = None,
-) -> str:
-    """Create one volume from a volume offer, returning the name vast.ai gave it.
+) -> int | None:
+    """Create one volume from a volume offer; return the ID its reply names.
+
+    None means an affirmed create whose reply names no ID.
 
     Treated as cautiously as creating an instance: a volume costs storage from
     the moment it exists, so an unclear outcome is reported rather than retried.
@@ -40,12 +42,7 @@ def create_volume(
     if name is not None:
         payload["name"] = name
     call = ApiCall(CallKind.CREATE, "PUT", VOLUMES_PATH, description, payload=payload)
-    answer = client.perform(call)
-    require_success(answer, description)
-    reported_name = text_under(answer, "volume_name", description)
-    if not reported_name.strip():
-        raise MalformedResponseError(description, "empty volume name")
-    return reported_name
+    return volume_create_number(client, call)
 
 
 def list_volumes(

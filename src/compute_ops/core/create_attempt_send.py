@@ -14,13 +14,12 @@ from compute_ops.core.state.transactions import stamp
 from compute_ops.providers.base.provider_outcomes import ProviderCallError
 
 if TYPE_CHECKING:
-    from compute_ops.core.create_attempt_types import CreateSend, Unidentified
+    from compute_ops.core.create_attempt_types import CreateSend, SendReply
     from compute_ops.core.rental_run import RentalRun
     from compute_ops.core.state.attempts import Attempt
-    from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_failures import ProviderFailure
 
-type Sent = ResourceId | Unidentified | ProviderFailure
+type Sent = SendReply | ProviderFailure
 
 
 def stored(run: RentalRun) -> Attempt:

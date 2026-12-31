@@ -21,7 +21,7 @@ from compute_ops.core.state.locks import writer
 from compute_ops.core.state.publication_receipt import Stable, marker
 from compute_ops.core.state.recovery import RestoreReceipt
 from compute_ops.core.state.restoration import stage_recovery
-from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.schema import SCHEMA_VERSION, StateError
 from compute_ops.core.state.snapshots import local_evidence, observe
 from compute_ops.core.state.transactions import transaction
 
@@ -80,7 +80,9 @@ def test_reidentification_requires_private_stage(tmp_path: Path) -> None:
     assert inspect_installation(tmp_path).observed == first
 
 
-@pytest.mark.parametrize(("version", "message"), [(0, "Older"), (6, "Newer")])
+@pytest.mark.parametrize(
+    ("version", "message"), [(0, "Older"), (SCHEMA_VERSION + 1, "Newer")]
+)
 def test_unsupported_schema_reports_both_versions(
     tmp_path: Path,
     version: int,
@@ -93,4 +95,4 @@ def test_unsupported_schema_reports_both_versions(
     with pytest.raises(StateError, match=message) as failure:
         inspect_installation(tmp_path)
     assert str(version) in str(failure.value)
-    assert "5" in str(failure.value)
+    assert str(SCHEMA_VERSION) in str(failure.value)

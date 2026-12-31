@@ -31,6 +31,7 @@ class FakePort:
     rates: dict[tuple[ResourceKind, str], Decimal] = field(default_factory=dict)
     broken: Inconclusive | None = None
     calls: list[str] = field(default_factory=list)
+    sizes: dict[tuple[ResourceKind, str], int] = field(default_factory=dict)
 
     def find(self, kind: ResourceKind, native_id: str) -> LookupResult[Target]:
         """Read one ID, reporting the label it carries."""
@@ -55,7 +56,8 @@ class FakePort:
         return ExactMatch(Target(ResourceId(self.provider, ids[0]), kind, label))
 
     def exposure(self, kind: ResourceKind, native_id: str) -> Exposure:
-        """Report the rate shown for this resource, or none."""
+        """Report the rate and listed size shown for this resource, or none."""
         self.calls.append("exposure")
         rate = self.rates.get((kind, native_id))
-        return Exposure(rate, None if rate is None else "USD")
+        size = self.sizes.get((kind, native_id))
+        return Exposure(rate, None if rate is None else "USD", size)

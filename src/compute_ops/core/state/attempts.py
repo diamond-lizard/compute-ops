@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.bindings import verify_account
-from compute_ops.core.state.candidates import keep_candidate, owned_elsewhere
+from compute_ops.core.state.candidates import claimed_elsewhere, keep_candidate
 from compute_ops.core.state.recovery import require_normal
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.term_reads import read_terms
@@ -58,7 +58,7 @@ def read_attempt(db: sqlite3.Connection, attempt_id: str) -> Attempt:
         raise StateError(message)
     quote = Quote(row[4], row[5], read_terms(db, attempt_id, ResourceKind(row[6])))
     status = AttemptStatus(row[3])
-    held = (row[7], row[8], owned_elsewhere(db, attempt_id, row[1], row[6], row[7]))
+    held = (row[7], row[8], claimed_elsewhere(db, attempt_id, row[1], quote, row[7]))
     return Attempt(attempt_id, row[0], row[1], row[2], status, quote, *held)
 
 

@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     import sqlite3
 
 APPLICATION_ID: Final = 0x434F5053
-SCHEMA_VERSION: Final = 5
+SCHEMA_VERSION: Final = 6
 MAX_INTEGER: Final = (1 << 63) - 1
 
 _OPERATIONAL: Final = (
@@ -87,5 +87,10 @@ def verify_schema(db: sqlite3.Connection) -> None:
     sql = "SELECT sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'"
     rows = db.execute(sql)
     if {row[0] for row in rows} != _EXPECTED:
-        message = "Unexpected database catalog; restore a compatible backup"
+        message = (
+            "Unexpected database catalog: its layout does not match this release. "
+            "If this is a backup, choose another one. If it is the current state, "
+            "restore a backup this release can open. If there is none: "
+            f"{OLDER_SCHEMA_ADVICE}"
+        )
         raise StateError(message)

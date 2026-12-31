@@ -27,13 +27,14 @@ def store_terms(
     if isinstance(terms, VolumeTerms):
         db.execute(
             "INSERT INTO volume_terms "
-            "(attempt_id, requested_gb, price_per_gb_month, quoted_hourly) "
-            "VALUES (?, ?, ?, ?)",
+            "(attempt_id, requested_gb, price_per_gb_month, quoted_hourly, "
+            "machine_id) VALUES (?, ?, ?, ?, ?)",
             (
                 attempt_id,
                 terms.requested_gb,
                 encode_amount(terms.price_per_gb_month),
                 encode_amount(terms.quoted_hourly),
+                terms.machine_id,
             ),
         )
         return
@@ -59,7 +60,7 @@ def store_terms(
     )
 
 
-type VolumeRow = tuple[int, str, str]
+type VolumeRow = tuple[int, str, str, int, str | None]
 type InstanceRow = tuple[
     int, str, str, str | None, str | None, str, str | None, str | None
 ]
@@ -71,6 +72,8 @@ def volume_from_row(row: VolumeRow) -> VolumeTerms:
         row[0],
         required_price(decode_amount(row[1])),
         required_price(decode_amount(row[2])),
+        row[3],
+        row[4],
     )
 
 

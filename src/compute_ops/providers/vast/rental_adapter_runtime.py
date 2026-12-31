@@ -19,12 +19,13 @@ from compute_ops.providers.vast.account_evidence import read_vast_keys
 from compute_ops.providers.vast.rental_adapter_requests import OrderError, instance_call
 from compute_ops.providers.vast.vast_errors import VastApiError
 from compute_ops.providers.vast.vast_instances import create_instance
+from compute_ops.providers.vast.volume_send import send_ordered_volume
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from compute_ops.core.create_attempt_types import Unidentified
+    from compute_ops.core.create_attempt_types import SendReply
     from compute_ops.core.rent_orders import InstanceOrder, VolumeOrder
     from compute_ops.core.state_access import StateAccess
     from compute_ops.providers.base.verified_account import VerifiedAccount
@@ -86,8 +87,12 @@ class Runtime:
             raise provider_error(error) from None
         return ResourceId(PROVIDER, native_text(made))
 
-    def send_volume(self, order: VolumeOrder) -> Unidentified:
-        """Refuse locally: creating a Vast volume is not enabled."""
-        del order
-        message = "no Vast volume create is sent; creating one is not enabled"
-        raise ProviderCallError(LOCAL, message)
+    def send_volume(self, order: VolumeOrder) -> SendReply:
+        """Send the one volume create; the ID the reply names is not yet proven."""
+        try:
+            return send_ordered_volume(self.client, order)
+        except OrderError:
+            message = "the volume order differs from the accepted terms"
+            raise ProviderCallError(LOCAL, message) from None
+        except VastApiError as error:
+            raise provider_error(error) from None

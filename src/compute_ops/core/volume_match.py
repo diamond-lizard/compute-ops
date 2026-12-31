@@ -10,6 +10,7 @@ from compute_ops.core.settlement_refusals import (
     CandidateStandsError,
     UnverifiedAbsenceError,
 )
+from compute_ops.core.state.unproven_ids import counted_id
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.base.provider_observation import Inconclusive
 
@@ -19,8 +20,11 @@ if TYPE_CHECKING:
 
 
 def saved_candidate(attempt: Attempt) -> ResourceId | None:
-    """Name the attempt's saved unproven ID, unless another attempt claims it."""
-    native = None if attempt.candidate_claimed else attempt.candidate_id
+    """Name the attempt's saved unproven ID, unless another attempt claims it.
+
+    That is its candidate, or else the ID which its create reply named.
+    """
+    native = counted_id(attempt)
     return None if native is None else ResourceId(attempt.provider, native)
 
 

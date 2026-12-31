@@ -21,6 +21,7 @@ from compute_ops.core.state.migration_source import (
     migration_snapshot,
     preview_source,
 )
+from compute_ops.core.state.schema import SCHEMA_VERSION
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -60,7 +61,7 @@ def test_without_consent_nothing_changes(
     code, out, err = operator.migrate(confirmation, workflow=synthetic)
     assert (code, out) == (1, "")
     assert reason in err
-    assert "Schema version: 5 -> 6\n" in err
+    assert f"Schema version: {SCHEMA_VERSION} -> {SCHEMA_VERSION + 1}\n" in err
     assert "Verified backup will be created at: " in err
     assert preview_source(operator.state, capture) == before
     assert not (operator.state / "backups").exists()

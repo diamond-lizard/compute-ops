@@ -35,7 +35,7 @@ def test_projections_use_the_rows_size_and_a_known_rate(
         {**room, "storage_cost": 2, "storage_total_cost": 1}, requested
     )
     assert priced.capacity_gb == capacity
-    terms = VolumeTerms(priced.requested_gb, Decimal(2), Decimal(1))
+    terms = VolumeTerms(priced.requested_gb, Decimal(2), Decimal(1), 90)
     (info,) = listed(str(live))
     row = volume_row(quote=Quote("51", "USD", terms))
     row = replace(row, observation=info)
@@ -51,7 +51,7 @@ def test_projections_use_the_rows_size_and_a_known_rate(
 
 def test_an_unknown_size_projects_nothing() -> None:
     (info,) = listed("53.5")
-    terms = VolumeTerms(128, Decimal(2), Decimal(1))
+    terms = VolumeTerms(128, Decimal(2), Decimal(1), 90)
     row = volume_row(quote=Quote("51", "USD", terms))
     known = replace(info, storage_rate=rate("3", "GB/month"))
     row = replace(row, observation=known)

@@ -14,6 +14,7 @@ from older_state_support import mark_older
 from compute_ops.core.state.backup_snapshot_evidence import capture
 from compute_ops.core.state.installation_files import DATABASE
 from compute_ops.core.state.migration_source import preview_source
+from compute_ops.core.state.schema import SCHEMA_VERSION
 from compute_ops.maintenance import MigrationPreview, migrate_state
 from compute_ops.types import StateError
 
@@ -48,7 +49,7 @@ def _revision(path: Path) -> int:
     return int(row[0])
 
 
-@pytest.mark.parametrize("version", [1, 2, 3, 4])
+@pytest.mark.parametrize("version", [1, 2, 3, 4, SCHEMA_VERSION - 1])
 def test_an_older_schema_is_refused_unchanged(tmp_path: Path, version: int) -> None:
     root = tmp_path / "state"
     install(root)

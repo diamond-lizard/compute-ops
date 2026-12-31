@@ -6,7 +6,6 @@ from math import isfinite
 from typing import TYPE_CHECKING
 
 from compute_ops.core.candidate_evidence import CandidateStands
-from compute_ops.core.original_observation import observe_original
 from compute_ops.core.pacing import remaining_delay
 from compute_ops.core.progress import waiting_progress
 from compute_ops.providers.base.provider_observation import (
@@ -17,9 +16,10 @@ from compute_ops.providers.base.provider_observation import (
 )
 
 if TYPE_CHECKING:
-    from compute_ops.core.original_observation import AttemptLookup, Undecided
+    from collections.abc import Callable
+
+    from compute_ops.core.original_observation import Original, Undecided
     from compute_ops.core.progress import Advance
-    from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state.resources import Target
     from compute_ops.core.waiting import Waiting
 
@@ -51,9 +51,7 @@ def _keep(held: Undecided | None, found: Undecided) -> Undecided:
     return found if weight and weight >= _weight(held) else held
 
 
-def _poll(
-    attempt: Attempt, lookup: AttemptLookup, waiting: Waiting, bar: Advance
-) -> Waited:
+def _poll(look: Callable[[], Original], waiting: Waiting, bar: Advance) -> Waited:
     """Probe at the interval to one cutoff; an answer at or after it is late."""
     worst: Undecided | None = None
     negative, last = False, None
@@ -66,7 +64,7 @@ def _poll(
             waiting.sleep(pause)
         if (last := waiting.clock()) >= deadline:
             break
-        found = observe_original(attempt, lookup)
+        found = look()
         if (now := waiting.clock()) >= deadline:
             worst = worst or Inconclusive.FAILED_READ
             break
@@ -82,12 +80,12 @@ def _poll(
 
 
 def wait_for_original(
-    attempt: Attempt, lookup: AttemptLookup, waiting: Waiting
+    name: str, look: Callable[[], Original], waiting: Waiting
 ) -> Waited:
     """Return the one exact target, or what an unsuccessful wait actually saw.
 
     Any undecided or late read taints the wait; None means nothing was read.
     """
-    label = f"waiting for {attempt.label}"
+    label = f"waiting for {name}"
     with waiting_progress(label, waiting.progress, waiting.timeout_seconds) as bar:
-        return _poll(attempt, lookup, waiting, bar)
+        return _poll(look, waiting, bar)

@@ -6,9 +6,11 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core import rent_delivery_reasons as said
 from compute_ops.core import rent_delivery_stages as stage
+from compute_ops.core.create_attempt_send import stored
 from compute_ops.core.create_attempt_types import Unresolved
 from compute_ops.core.rent_delivery_failure import abort
 from compute_ops.core.rent_delivery_types import Status
+from compute_ops.core.state.unproven_ids import unproven_id
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.provider_observation import CompleteNegative
 
@@ -27,7 +29,8 @@ def worded(flow: Flow, ended: Ended) -> tuple[str, ProviderFailure | None]:
         sent = ResourceKind.INSTANCE in flow.sent.creates
         kind = ResourceKind.INSTANCE if sent else ResourceKind.VOLUME
         provider = flow.run.attempt.provider
-        return said.unresolved_reason(provider, ended, kind), None
+        held = None if sent else unproven_id(stored(flow.run))
+        return said.unresolved_reason(provider, ended, kind, held), None
     cause = ended.failure.cause
     why = flow.declined or f"the provider refused the create ({cause})"
     return why, ended.failure

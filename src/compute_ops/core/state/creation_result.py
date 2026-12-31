@@ -17,6 +17,7 @@ from compute_ops.core.state.resources import (
     insert_resource,
 )
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.unproven_ids import counted_id
 from compute_ops.core.state.unresolved_links import unresolved_for
 from compute_ops.core.state.values import require_enum
 from compute_ops.providers.base.identity import ResourceKind
@@ -45,10 +46,7 @@ class CreationResult:
             attempt.provider != key.provider
             or attempt.quote.kind is not target.kind
             or target.label != attempt.label
-            or (
-                attempt.candidate_id not in (None, key.native_id)
-                and not attempt.candidate_claimed
-            )
+            or counted_id(attempt) not in (None, key.native_id)
             or self.provenance not in (Provenance.RENTAL, Provenance.RECOVERED)
         ):
             message = "Creation evidence conflicts with the original attempt"

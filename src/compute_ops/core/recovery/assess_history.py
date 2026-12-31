@@ -11,6 +11,7 @@ from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.core.state.deletion_types import DeleteOutcome
 from compute_ops.core.state.local_inventory import SlotState
 from compute_ops.core.state.operation_probe import Liveness
+from compute_ops.core.state.unproven_ids import unproven_id
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 if TYPE_CHECKING:
@@ -32,7 +33,7 @@ _UNFINISHED = {
 
 
 def _unresolved(attempt: Attempt) -> Finding:
-    native = attempt.candidate_id
+    native = unproven_id(attempt)
     return Finding(
         code=Code.UNRESOLVED_CREATION,
         provider=attempt.provider,
@@ -72,8 +73,7 @@ def _pins(evidence: ReportEvidence) -> Iterator[Finding]:
     removing = (row.instance for row in slots if row.state is SlotState.REMOVING)
     pending = evidence.inventory.facts.pending_pins
     for instance in dict.fromkeys((*pending, *removing)):
-        kind = ResourceKind.INSTANCE
-        yield Finding.target(Code.PENDING_PIN_CHANGE, kind, instance)
+        yield Finding.target(Code.PENDING_PIN_CHANGE, ResourceKind.INSTANCE, instance)
 
 
 type Asked = dict[Key, list[tuple[Deletion, bool]]]

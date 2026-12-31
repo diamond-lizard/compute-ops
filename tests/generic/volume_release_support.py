@@ -17,6 +17,7 @@ from state_support import ACCOUNT
 from compute_ops.core.settle_attempt import Request
 from compute_ops.core.state.attempts import mark_unclear
 from compute_ops.core.state.locks import writer
+from compute_ops.core.state.volume_findings import store_named_id
 from compute_ops.providers.vast.settle_flow import settle_vast_attempt
 
 if TYPE_CHECKING:
@@ -81,10 +82,18 @@ class Trial:
         return status(self.bound.root, self.attempt.attempt_id)
 
 
-def trial(parent: Path, *, candidate: str | None = None) -> Trial:
-    """Publish a root holding one unclear volume attempt, maybe with a candidate."""
+def trial(
+    parent: Path, *, candidate: str | None = None, named: str | None = None
+) -> Trial:
+    """Publish a root holding one unclear volume attempt.
+
+    It may hold a candidate, or the ID which the create reply named.
+    """
     bound, attempt = pending(parent, volume=True)
     if candidate is not None:
         with writer(bound.root) as owner, update(owner) as db:
             mark_unclear(db, ACCOUNT, attempt.attempt_id, 2, candidate)
+    if named is not None:
+        with writer(bound.root) as owner, update(owner) as db:
+            store_named_id(db, attempt.attempt_id, named)
     return Trial(bound, attempt)

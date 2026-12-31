@@ -10,8 +10,8 @@ from compute_ops.core.rental_selection_capacity import (
     new_size,
     require_same,
     required_level,
-    volume_terms,
 )
+from compute_ops.core.rental_selection_terms import volume_terms
 from compute_ops.core.rental_selection_types import Refusal, VolumeChoice, refuse
 from compute_ops.providers.base.provider_observation import ExactMatch
 
@@ -57,6 +57,9 @@ def _capacity(
     offer: Offer,
     basis: Basis,
 ) -> VolumeChoice:
+    if not ports.new_volume_provable():
+        why = "the instance listing is unread or an instance names no volumes plainly"
+        refuse(Refusal.VOLUME, f"a new volume could not be shown free: {why}")
     size, accepted = new_size(request), basis.accepted
     prior = accepted.offer if accepted else None
     named = request.volume_offer if prior is None else prior.handle

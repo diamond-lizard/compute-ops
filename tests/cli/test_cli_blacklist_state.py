@@ -16,6 +16,7 @@ from restore_preflight_support import active_database
 from state_fixtures import bind
 
 from compute_ops.core.state.locks import writer
+from compute_ops.core.state.schema import SCHEMA_VERSION
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -47,10 +48,11 @@ def test_without_records_nothing_is_created(tmp_path: Path, *, present: bool) ->
     assert not present or list(operator.state.iterdir()) == []
 
 
-@pytest.mark.parametrize("version", [3, 4, 6])
+@pytest.mark.parametrize("version", [3, 4, SCHEMA_VERSION - 1, SCHEMA_VERSION + 1])
 def test_another_schema_is_refused(tmp_path: Path, version: int) -> None:
     older = f"Error: Older state schema {version};"
-    said = "Error: Newer state schema 6 > 5;" if version > 5 else older
+    newer = f"Error: Newer state schema {SCHEMA_VERSION + 1} > {SCHEMA_VERSION};"
+    said = newer if version > SCHEMA_VERSION else older
     bound = bind(tmp_path)
     database = active_database(bound.root)
     mark_older(database, version)

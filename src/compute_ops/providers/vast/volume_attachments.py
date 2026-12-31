@@ -15,6 +15,7 @@ from compute_ops.providers.vast.verified_inventory import complete_instance_reco
 from compute_ops.providers.vast.volume_mentions import (
     entry_instances,
     mentions_volume,
+    plain_volume_info,
     whole_id,
 )
 
@@ -31,6 +32,15 @@ def instance_listing(client: VastClient) -> list[Record] | None:
         return complete_instance_records(client)
     except VastApiError:
         return None
+
+
+def new_volume_provable(client: VastClient) -> bool:
+    """Say whether the instance listing could show a volume yet to be made free.
+
+    It must be complete, and every instance must plainly name its volumes or none.
+    """
+    listing = instance_listing(client)
+    return listing is not None and all(map(plain_volume_info, listing))
 
 
 def attached_instances(

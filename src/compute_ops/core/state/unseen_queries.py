@@ -38,11 +38,13 @@ _ORIGIN_COLUMNS: Final = (
     "JOIN delete_try AS t USING (delete_id) WHERE x.provider = a.provider "
     "AND x.kind = a.kind AND x.native_id = a.result_id "
     "AND x.resolved_at IS NULL AND t.reason_code = 'deleted'), "
-    "a.candidate_id, a.kind = 'instance' AND a.status = 'confirmed' "
+    "COALESCE(a.candidate_id, v.named_id), a.kind = 'instance' "
+    "AND a.status = 'confirmed' "
     "AND a.gone_at IS NULL AND NOT "
 )
 _ORIGIN_ROWS: Final = (
     " FROM attempt a LEFT JOIN deletion d USING (op_id, kind) "
+    "LEFT JOIN volume_terms v ON v.attempt_id = a.attempt_id "
     "WHERE a.op_id = ? AND a.status IN ('confirmed', 'unconfirmed', 'unclear')"
 )
 # The creations of one rental, the last column saying whether one was forgotten.

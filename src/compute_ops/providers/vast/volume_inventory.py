@@ -10,7 +10,6 @@ from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     ExactMatch,
     Inconclusive,
-    observe_label,
 )
 from compute_ops.providers.vast.vast_errors import MalformedResponseError, VastApiError
 from compute_ops.providers.vast.volume_attachments import (
@@ -78,19 +77,3 @@ def get_attached_volume_info(
     if not isinstance(found, ExactMatch):
         return found
     return ExactMatch(_with_users(found.value, instance_listing(client)))
-
-
-def find_volume_info(client: VastClient, label: str) -> LookupResult[VolumeInfo]:
-    """Look a label up in the whole listing; an unnamed row leaves it undecided.
-
-    A missing match does not prove that a create made nothing.
-    """
-    try:
-        volumes = list_volume_info(client)
-    except MalformedResponseError:
-        return Inconclusive.INCOMPLETE_INVENTORY
-    except VastApiError:
-        return Inconclusive.FAILED_READ
-    return observe_label(
-        volumes, label, lambda v: v.label, complete=True, unlabelled_id=None
-    )

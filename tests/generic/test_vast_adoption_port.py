@@ -84,3 +84,16 @@ def test_no_live_rate_is_claimed_and_no_read_is_made_for_one() -> None:
     assert this.exposure(INSTANCE, "9") == Exposure()
     assert this.exposure(VOLUME, "11") == Exposure()
     assert (this.provider, transport.requests) == ("vast", [])
+
+
+@pytest.mark.parametrize(
+    ("space", "expected"), [(128, 128), (128.5, None), (0, None), (None, None)]
+)
+def test_a_volumes_listed_size_comes_from_the_read_already_made(
+    space: float | None, expected: int | None
+) -> None:
+    this, transport = port(volumes([{**DISK, "disk_space": space}]))
+    target = Target(ResourceId("vast", "11"), VOLUME, LABEL)
+    assert this.find(VOLUME, "11") == ExactMatch(target)
+    assert this.exposure(VOLUME, "11") == Exposure(size_gb=expected)
+    assert len(transport.requests) == 1

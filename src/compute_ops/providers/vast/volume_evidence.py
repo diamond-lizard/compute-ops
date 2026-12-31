@@ -17,7 +17,7 @@ from compute_ops.core.state.installation import installation
 from compute_ops.core.state.pin_reads import slot_location
 from compute_ops.providers.base.provider_failures import ProviderFailure
 from compute_ops.providers.base.provider_observation import Inconclusive
-from compute_ops.providers.vast.volume_identity import mount_identity, volume_level
+from compute_ops.providers.vast.volume_identity import VOLUME_LEVEL, mount_identity
 from compute_ops.providers.vast.volume_inventory import get_attached_volume_info
 
 if TYPE_CHECKING:
@@ -53,9 +53,9 @@ class VolumeEvidence:
         verified_account(run.root, lambda: proof, ref.provider)
         return get_attached_volume_info(run.client, ref)
 
-    def verification_level(self, volume: VolumeInfo) -> VerificationLevel:
+    def verification_level(self, _volume: VolumeInfo) -> VerificationLevel:
         """Declare the level a live volume supports."""
-        return volume_level(volume)
+        return VOLUME_LEVEL
 
     def check_mount_identity(
         self, volume: VolumeInfo, mount: GuestMount

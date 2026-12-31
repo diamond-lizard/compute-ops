@@ -13,7 +13,7 @@ from compute_ops.providers.vast.create_attempt_lookup import read_vast_label
 from compute_ops.providers.vast.instance_inventory import find_instance_info
 from compute_ops.providers.vast.release_volumes import volume_listing
 from compute_ops.providers.vast.report_inventory import report_inventory
-from compute_ops.providers.vast.volume_inventory import find_volume_info
+from compute_ops.providers.vast.volume_lookup import find_volume_info
 
 if TYPE_CHECKING:
     from compute_ops.core.reports.inventory_types import InstanceListing

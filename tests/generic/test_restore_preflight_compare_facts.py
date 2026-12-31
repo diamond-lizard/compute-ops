@@ -50,7 +50,7 @@ def test_known_candidate_cannot_be_dropped_or_replaced() -> None:
 
 def test_volume_terms_are_compared_exactly() -> None:
     old = create(1, VOLUME)
-    terms = VolumeTerms(9, Decimal("0.09"), Decimal("0.001"))
+    terms = VolumeTerms(9, Decimal("0.09"), Decimal("0.001"), 20)
     new = replace(old, attempt=replace(old.attempt, quote=replace(VOLUME, terms=terms)))
     assert differs(old, new) == (Field.TERMS,)
 

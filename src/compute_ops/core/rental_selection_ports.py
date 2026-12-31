@@ -35,6 +35,7 @@ class VolumePorts:
     quote_volume: Callable[[Quote, int, str | None], VolumeQuote]
     volume_fits: Callable[[VolumeInfo, Quote], bool]
     verification_level: Callable[[VolumeInfo | VolumeQuote], VerificationLevel]
+    new_volume_provable: Callable[[], bool]  # could a new one be shown free?
     rents_existing: bool
 
 

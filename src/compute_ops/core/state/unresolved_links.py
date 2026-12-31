@@ -27,13 +27,18 @@ def unresolved_for(
     kind: ResourceKind,
     label: str | None,
 ) -> tuple[Linked, ...]:
-    """Name the unresolved attempts with this label, or with its ID as candidate."""
+    """Name the unresolved attempts with this label, or with its ID as candidate.
+
+    A volume create reply may have named an ID instead of a candidate.
+    """
     provider, native = identity.provider, identity.native_id
     rows = db.execute(
-        "SELECT a.attempt_id, a.label, a.candidate_id, o.origin_installation "
-        "FROM attempt a JOIN operation o USING (op_id) WHERE a.provider = ? "
+        "SELECT a.attempt_id, a.label, COALESCE(a.candidate_id, v.named_id), "
+        "o.origin_installation FROM attempt a JOIN operation o USING (op_id) "
+        "LEFT JOIN volume_terms v ON v.attempt_id = a.attempt_id WHERE a.provider = ? "
         "AND a.kind = ? AND a.status IN ('unconfirmed', 'unclear') "
-        "AND (a.label = ? OR a.candidate_id = ?) ORDER BY a.attempt_id",
+        "AND (a.label = ? OR COALESCE(a.candidate_id, v.named_id) = ?) "
+        "ORDER BY a.attempt_id",
         (provider, kind.value, label, native),
     ).fetchall()
     found: list[Linked] = []

@@ -4,7 +4,7 @@
 
 from typing import TYPE_CHECKING, Final
 
-from compute_ops.core.adoption_charges import accepted, current
+from compute_ops.core.adoption_charges import accepted, current, listed_lines
 from compute_ops.core.adoption_kept_preview import kept_lines
 from compute_ops.core.state.adoption_lookup import Disposition
 from compute_ops.core.state.returned_history import Past
@@ -58,6 +58,7 @@ def describe(
         f"  {_EFFECTS[found.disposition]}",
         f"  Charges: {current(evidence.exposure)}",
         f"  Accepted terms: {accepted(found)}",
+        *listed_lines(found, request, evidence.exposure),
         f"  Missing evidence: {', '.join(found.gaps) or 'none'}",
         "  Nothing at the provider is created, changed, relabelled or deleted;",
         "  no readiness, host-key trust or cleanup authority is gained.",

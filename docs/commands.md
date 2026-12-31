@@ -8,21 +8,21 @@ Commands that depend on your Vast account first check that the API key belongs t
 
 | Command | What happens today |
 | --- | --- |
-| `rent-instance` | **Spends real money.** Rents an instance without a volume. Rentals with a new or existing volume are refused. |
+| `rent-instance` | **Spends real money.** Rents an instance, with no volume or a new one. Renting with an existing volume is refused. |
 | `destroy-instance`, `destroy-volume`, `record-host-key` | Work, with existing state. |
-| `adopt`, `forget` | Work for instances and volumes and, for `forget`, rental attempts. A volume record is forgotten only once the whole volume list omits the volume. An unresolved volume creation is released only on your answer, after its listed volumes are shown (see [state and recovery](state-and-recovery.md#unresolved-evidence)). |
+| `adopt`, `forget` | Work for instances and volumes and, for `forget`, rental attempts. For a volume, `adopt` shows the size bought as part of the accepted terms, then the size Vast lists now (or `unknown`), and warns with both sizes when they differ; a manual adoption has no accepted terms and no such warning. A volume record is forgotten only once the whole volume list omits the volume. An unresolved volume creation is released only on your answer, after its listed volumes are shown (see [state and recovery](state-and-recovery.md#unresolved-evidence)). |
 | `status`, `reconcile` | List and compare instances and volumes. With no state they exit 1 and print no report. |
 | `setup-check` | Checks, among other things, that the account can be proven and that the state directory can be used or created. |
 | `restore-state` | Installs a backup and runs the recovery that follows. |
 | `init-config`, `search`, `backup-state`, `migrate-state`, `blacklist` | Do not check the account, except `blacklist add` where there is no state yet. |
 
-Volume creation and attachment are refused.
+With `--create-volume` a new volume is bought first, on the offer's machine, and then the instance which mounts it. Before anything is bought, the rental is refused if Vast's instance list cannot be read completely or an instance on it does not plainly say which volumes it has, because the new volume could not be shown unused. The volume counts as this rental's only when the volume list shows the sent name on exactly one volume, on the machine asked for, and no other record holds its ID; if the create reply named an ID, it must be that volume. Otherwise nothing more is created, deleted or sent again: the attempt stays unresolved, the volume may exist and bill, and a later `rent-instance` looks for it again under the same conditions; if it finds it, that run records the volume and deletes it, without asking, as the cleanup of the unfinished rental. If Vast lists another size than you bought, a warning shows both. If it lists no usable size (none, or not a positive whole number), a warning gives the size you bought, and the size shows as unknown: `status` leaves it empty (`-` in Markdown, `null` in `--json`) and estimates no storage cost for the volume. Either way the rental continues, the volume is not deleted for it, and the listed size is not saved. A new volume is kept when you destroy the instance, and this release cannot attach it again. None of this has been tried against the live service through this tool.
 
 One real rental without a volume has worked through this command: the instance became ready, SSH login as root succeeded and `destroy-instance` removed it. That was one host and one image, so a rental on another machine may still fail; compute-ops then tries to destroy the instance, which can also fail, above all if this machine's disk or state is failing. If the reply to the create is lost and the instance cannot be identified, nothing is destroyed and it may keep billing. Watch the instance in the Vast console.
 
 **Do not rely on this tool alone to see or stop spending.** Check running instances and volumes in the Vast console.
 
-Descriptions below of rentals with a volume explain their design, not something you can do today.
+Descriptions below of renting with an existing volume explain their design, not something you can do today.
 
 ## Running
 
@@ -119,7 +119,7 @@ While `rent-instance` waits for a new instance, it compares the hourly price and
 ## What reports can and cannot tell you
 
 - An incomplete inventory does not show that a resource is absent.
-- `status` and `reconcile` list every instance and volume that Vast lists and that carries this tool's label or has a record here; the others are only counted, unless `status --all` is given. A record of something Vast does not list gets no row. A missing instance or volume is reported as an issue once its list is complete. A volume list counts as complete when it was read without a fault; Vast is not proven to list every volume. A recorded one whose label was changed or removed stays listed, with its accepted price, estimates and charges, and both labels are shown. If the new label is not this tool's, no connection details are given.
+- `status` and `reconcile` list every instance and volume that Vast lists and that carries this tool's label or has a record here; the others are only counted, unless `status --all` is given. A record of something Vast does not list gets no row. A missing instance or volume is reported as an issue once its list is complete. A volume list counts as complete when it was read without a fault; Vast is not proven to list every volume. A recorded one whose label was changed or removed stays listed, with its accepted price, estimates and charges, and both labels are shown. If the new label is not this tool's, no connection details are given. For a recorded volume with accepted terms, a note (`Changed sizes` in Markdown, `size_difference` in `--json`) shows both sizes whenever the size Vast lists now differs from the size bought; it is absent when the listed size is unknown, and it changes no exit code.
 - For a listed, recorded instance with this tool's label and a reported address, `status` shows the SSH command once its host key is recorded. If no key is recorded, it shows the `record-host-key` command instead. The login user is the one Vast names, or `root` if it names none. If the name is unusable, no connection details are given.
 - Reports read billed charges only with `status --charges`, over the last `charges_lookback_days` days. Their coverage is never claimed to be complete.
 - `destroy-instance` shows any bandwidth billed so far, and says "none shown yet" for a direction Vast lists no charge for. A non-zero amount below a cent is never shown as `$0.00`. If the charges cannot be read, or Vast reports no usable start time, it says that they are unavailable and why, which does not mean zero, and goes on to the confirmation.

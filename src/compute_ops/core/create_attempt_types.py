@@ -22,6 +22,16 @@ class Unidentified(StrEnum):
     ACKNOWLEDGED = "acknowledged_without_id"
 
 
+@dataclass(frozen=True, slots=True)
+class Claimed:
+    """A confirmed create named this ID, which only a listing can prove."""
+
+    native_id: str
+
+
+type SendReply = ResourceId | Unidentified | Claimed
+
+
 @dataclass(slots=True)
 class DispatchGrant:
     """Memory-only authority to send one attempt, spent before anything is sent."""
@@ -45,14 +55,14 @@ class DispatchGrant:
 class CreateSend(Protocol):
     """Send the one create for an attempt; failures raise ProviderCallError."""
 
-    def __call__(self, attempt: Attempt, /) -> ResourceId | Unidentified:
-        """Return the exact created ID, or say the reply carried none."""
+    def __call__(self, attempt: Attempt, /) -> SendReply:
+        """Return the created ID, the ID still to be proven, or that none came."""
         ...
 
 
 @dataclass(frozen=True, slots=True)
 class Created:
-    """The attempt's resource is recorded; ``by_lookup`` if the reply was lost."""
+    """The attempt's resource is recorded; ``by_lookup`` if a listing gave the ID."""
 
     resource: Resource
     by_lookup: bool
@@ -62,9 +72,8 @@ class Created:
 class Unresolved:
     """The attempt stays durably unclear; None means no lookup ever completed.
 
-    ``attempt_id`` names the exact attempt the wait covered, so no later
-    consumer can apply this observation to a different attempt. ``offer_gone``
-    says the reply reported the offer as gone, which rules nothing out.
+    ``attempt_id`` names the exact attempt the wait covered, so no later consumer
+    applies it to another. ``offer_gone``: the reply said so; it rules nothing out.
     """
 
     observation: CompleteNegative | Undecided | None

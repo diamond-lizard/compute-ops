@@ -12,10 +12,8 @@ from compute_ops.providers.vast.instance_inventory import (
     find_instance_info,
     get_instance_info,
 )
-from compute_ops.providers.vast.volume_inventory import (
-    find_volume_info,
-    get_volume_info,
-)
+from compute_ops.providers.vast.volume_inventory import get_volume_info
+from compute_ops.providers.vast.volume_lookup import find_volume_info
 
 if TYPE_CHECKING:
     from compute_ops.providers.base.provider_inventory import InstanceInfo, VolumeInfo
@@ -62,8 +60,13 @@ class VastAttemptLookup:
         """Send only reads; report one ID's label state."""
         return read_vast_label(self.client, kind, native_id)
 
-    def observe(self, kind: ResourceKind, label: str) -> LookupResult[Target]:
-        """Send only reads; match the exact label in the kind's whole listing."""
+    def observe(
+        self, kind: ResourceKind, label: str, machine_id: int | None = None
+    ) -> LookupResult[Target]:
+        """Send only reads; match the exact label in the kind's whole listing.
+
+        ``machine_id`` holds a volume match to that machine.
+        """
         if kind is ResourceKind.INSTANCE:
             return _observed(find_instance_info(self.client, label), kind)
-        return _observed(find_volume_info(self.client, label), kind)
+        return _observed(find_volume_info(self.client, label, machine_id), kind)

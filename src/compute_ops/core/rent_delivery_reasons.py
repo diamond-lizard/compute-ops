@@ -57,13 +57,20 @@ def reason(error: Exception) -> str:
     return f"unexpected error in the program ({name})"
 
 
-def unresolved_reason(provider: str, outcome: Unresolved, kind: ResourceKind) -> str:
-    """Say what stays unknown after a create, and what the wait had to report."""
+def unresolved_reason(
+    provider: str, outcome: Unresolved, kind: ResourceKind, saved: str | None = None
+) -> str:
+    """Say what stays unknown after a create, and what the wait had to report.
+
+    ``saved`` is the unproven ID the attempt keeps, which only a listing can prove.
+    """
     named = detail(outcome.observation, provider)
     why = f"the {kind.value} create is unresolved{named}"
+    if saved is not None:
+        why = f"{why}; its saved unproven ID is {kind.value} {provider}:{saved}"
     if outcome.offer_gone:
         gone = f"{provider.capitalize()} reports the offer gone"
-        why = f"{why}; {gone}, but a created instance has not been ruled out"
+        why = f"{why}; {gone}, but a created {kind.value} has not been ruled out"
     return why
 
 

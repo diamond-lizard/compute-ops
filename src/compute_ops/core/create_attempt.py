@@ -2,13 +2,16 @@
 # Run one live create attempt without ever resending an unclear dispatch.
 """Callable by the future rent coordinator; it owns no storage and no provider."""
 
+from functools import partial
 from typing import TYPE_CHECKING
 
 from compute_ops.core.create_attempt_lookup import require_bounds, wait_for_original
 from compute_ops.core.create_attempt_refusal import refuse
-from compute_ops.core.create_attempt_send import send_once, stored
-from compute_ops.core.create_attempt_types import Created, Unresolved
+from compute_ops.core.create_attempt_send import send_once
+from compute_ops.core.create_attempt_types import Claimed, Created, Unresolved
+from compute_ops.core.original_observation import observe_original
 from compute_ops.core.state.resources import Target
+from compute_ops.core.unclear_keeping import keep_unclear
 from compute_ops.core.unsaved_create import saving
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.provider_failures import (
@@ -30,30 +33,20 @@ def _save(run: RentalRun, native_id: str, *, looked_up: bool) -> Resource:
         return run.confirm(native_id, looked_up=looked_up)
 
 
-def _mark_unclear(run: RentalRun, candidate: str | None) -> None:
-    """Keep the charge; a failure to keep a candidate still names it."""
-    if candidate is None:
-        run.unclear()
-        return
-    with saving(run, run.attempt, candidate, "unproven candidate"):
-        run.unclear(candidate)
-
-
 def _after_unclear(
     run: RentalRun,
     lookup: AttemptLookup,
     waiting: Waiting,
-    failure: ProviderFailure | None,
+    sent: ProviderFailure | Claimed | None,
 ) -> CreateOutcome:
-    """Keep the charge and candidate durable, then wait for the original only."""
-    candidate = None if failure is None else failure.candidate_id
-    _mark_unclear(run, candidate)
-    attempt = run.attempt if candidate is None else stored(run)
-    found = wait_for_original(attempt, lookup, waiting)
+    """Keep the charge and unproven ID durable, then wait for the original only."""
+    attempt = keep_unclear(run, sent)
+    look = partial(observe_original, run.owner.root, attempt, lookup)
+    found = wait_for_original(attempt.label, look, waiting)
     if isinstance(found, Target):
         saved = _save(run, found.identity.native_id, looked_up=True)
         return Created(saved, by_lookup=True)
-    gone = failure is not None and failure.offer_gone
+    gone = isinstance(sent, ProviderFailure) and sent.offer_gone
     return Unresolved(found, attempt.attempt_id, offer_gone=gone)
 
 
@@ -65,15 +58,14 @@ def _once(
     recheck: Recheck | None,
 ) -> CreateOutcome | None:
     """Spend the grant and settle on what the reply proved; None means continue."""
-    provider = run.attempt.provider
-    sent = send_once(run, send)
+    provider, sent = run.attempt.provider, send_once(run, send)
     if isinstance(sent, ResourceId) and sent.provider == provider:
         return Created(_save(run, sent.native_id, looked_up=False), by_lookup=False)
     proven = RejectionCertainty.PROVEN_REJECTED
-    failure = sent if isinstance(sent, ProviderFailure) else None
-    if failure is not None and failure.rejection is proven:
-        return refuse(run, failure, recheck)
-    return _after_unclear(run, lookup, waiting, failure)
+    if isinstance(sent, ProviderFailure) and sent.rejection is proven:
+        return refuse(run, sent, recheck)
+    kept = sent if isinstance(sent, ProviderFailure | Claimed) else None
+    return _after_unclear(run, lookup, waiting, kept)
 
 
 def create_attempt(
@@ -86,8 +78,8 @@ def create_attempt(
     """Send the run's armed attempt once and report its settled outcome.
 
     Only a proven rate rejection can continue, and only when ``recheck`` returns
-    a freshly validated request; otherwise the window goes to the caller. An
-    unclear send is looked up by label and never sent again.
+    a validated request; else the window goes to the caller. An unclear send is
+    looked up by label and never sent again.
     """
     require_bounds(waiting)
     while (outcome := _once(run, send, lookup, waiting, recheck)) is None:

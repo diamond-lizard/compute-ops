@@ -22,6 +22,7 @@ from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     ExactMatch,
     Inconclusive,
+    Unlabelled,
 )
 from compute_ops.providers.vast.create_attempt_lookup import VastAttemptLookup
 from compute_ops.providers.vast.settle_flow import VastLookup
@@ -65,12 +66,11 @@ def test_a_live_match_or_unproved_absence_never_releases(
 def test_a_doubtful_or_unnamed_volume_listing_is_no_negative(
     listing: dict[str, object],
 ) -> None:
-    reply = ok(json.dumps(listing))
-    client = scripted_client(ScriptedTransport([reply, reply]))
+    client = scripted_client(ScriptedTransport([ok(json.dumps(listing))] * 2))
     automatic = VastAttemptLookup(client).observe(ResourceKind.VOLUME, "wanted")
     settling = VastLookup(client).observe(ResourceKind.VOLUME, "wanted")
     for found in (automatic, settling):
-        assert isinstance(found, Inconclusive)
+        assert isinstance(found, Inconclusive | Unlabelled)
 
 
 @pytest.mark.parametrize("case", ASKS)

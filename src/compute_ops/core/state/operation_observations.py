@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Self
 
 from compute_ops.core.state.attempts import Attempt, AttemptStatus
 from compute_ops.core.state.operation_probe import Liveness, LockProbe
+from compute_ops.core.state.unproven_ids import unproven_id
 
 if TYPE_CHECKING:
     from compute_ops.core.state.deletions import Deletion
@@ -58,7 +59,7 @@ class ObservedOperation:
             and attempt.quote.kind is kind
             and attempt.label == label
             and attempt.status in (AttemptStatus.UNCONFIRMED, AttemptStatus.UNCLEAR)
-            and attempt.candidate_id in (None, identity.native_id)
+            and unproven_id(attempt) in (None, identity.native_id)
             for attempt in self.work.attempts
         )
 

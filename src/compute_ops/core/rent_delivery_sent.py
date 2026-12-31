@@ -12,7 +12,7 @@ from compute_ops.providers.base.provider_outcomes import ProviderCallError
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from compute_ops.core.create_attempt_types import Unidentified
+    from compute_ops.core.create_attempt_types import SendReply
     from compute_ops.core.deletion_port import DeletionPort, Sent, Target
     from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state.deletion_types import Presence
@@ -34,9 +34,7 @@ class Dispatched:
     creates: dict[ResourceKind, Made] = field(default_factory=dict)
     deletes: set[ResourceKind] = field(default_factory=set)
 
-    def create(
-        self, attempt: Attempt, send: Callable[[], ResourceId | Unidentified]
-    ) -> ResourceId | Unidentified:
+    def create(self, attempt: Attempt, send: Callable[[], SendReply]) -> SendReply:
         """Note the request just before ``send`` makes it, then any ID it gives.
 
         A request the provider provably rejected is forgotten: it made nothing.

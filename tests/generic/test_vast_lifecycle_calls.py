@@ -74,10 +74,10 @@ def test_listing_instances_follows_every_page_to_the_end() -> None:
     assert "after_token=more" in transport.requests[1].url
 
 
-def test_creating_a_volume_reports_the_name_vast_ai_gave_it() -> None:
+def test_creating_a_volume_reports_the_number_its_name_holds() -> None:
     answer = '{"success": true, "volume_name": "V.20118481"}'
     transport = ScriptedTransport([ok(answer)])
-    assert create_volume(scripted_client(transport), 333333, 128) == "V.20118481"
+    assert create_volume(scripted_client(transport), 333333, 128) == 20118481
     assert sent_body(transport) == {"id": 333333, "size": 128}
 
 

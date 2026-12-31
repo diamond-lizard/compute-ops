@@ -28,7 +28,7 @@ def instance_quote(rate: str = "0.5") -> Quote:
 
 def volume_quote() -> Quote:
     """Build accepted volume terms at a fixed monthly rate per gigabyte."""
-    return Quote("cap", "USD", VolumeTerms(10, Decimal("0.2"), Decimal("0.001")))
+    return Quote("cap", "USD", VolumeTerms(10, Decimal("0.2"), Decimal("0.001"), 20))
 
 
 def link(*, pinned: bool = True) -> ReportConnection:
