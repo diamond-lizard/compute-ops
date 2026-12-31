@@ -14,18 +14,16 @@ from compute_ops.core.state.installation import installation
 from compute_ops.core.state.names import CheckedName, recorded_name
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import ResourceKind
+from compute_ops.providers.base.provider_outcomes import ProviderCallError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from compute_ops.core.reports.inventory_results import KindResult
-    from compute_ops.core.reports.inventory_types import (
-        InstanceListing,
-        InventoryBatch,
-    )
+    from compute_ops.core.listed_volumes import VolumeListing
+    from compute_ops.core.reports.inventory_types import InstanceListing
     from compute_ops.core.state.operation_ids import IdGenerator
-    from compute_ops.providers.base.provider_inventory import InstanceInfo, VolumeInfo
+    from compute_ops.providers.base.provider_failures import FailureCause
 
 TRIES: Final = 3
 PAUSE_S: Final = 5.0
@@ -40,22 +38,25 @@ class NameSource:
     """Where the provider lists names, how to wait and where new IDs come from."""
 
     instances: InstanceListing
-    volumes: Callable[[], InventoryBatch[VolumeInfo]] | None
+    volumes: VolumeListing | None  # keeps every name of a volume, not one label
     sleep: Callable[[float], None]
     generate: IdGenerator = uuid4
 
 
 def _listed(source: NameSource, provider: str, kind: ResourceKind) -> set[str | None]:
     """Read every name of this kind afresh; anything less than all of them refuses."""
-    found: KindResult[InstanceInfo] | KindResult[VolumeInfo]
-    if kind is ResourceKind.INSTANCE:
-        found = read_kind(provider, source.instances)
+    cause: FailureCause | None
+    if kind is ResourceKind.VOLUME and source.volumes is not None:
+        try:
+            return {name for row in source.volumes() for name in row.names}
+        except ProviderCallError as error:
+            cause = error.failure.cause
     else:
-        found = read_kind(provider, source.volumes)
-    if found.coverage is Coverage.COMPLETE:
-        return {row.label for row in found.rows}
-    fault = found.fault
-    cause = None if fault is None else fault.cause
+        listing = source.instances if kind is ResourceKind.INSTANCE else None
+        found = read_kind(provider, listing)
+        if found.coverage is Coverage.COMPLETE:
+            return {row.label for row in found.rows}
+        cause = None if found.fault is None else found.fault.cause
     why = "" if cause is None else f" (cause {cause.value})"
     message = (
         f"The {kind.value} listing could not be read completely{why}, so it is not "

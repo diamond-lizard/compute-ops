@@ -58,8 +58,11 @@ def test_a_live_match_or_unproved_absence_never_releases(
     assert status(bound.root, attempt.attempt_id) is AttemptStatus.UNCLEAR
 
 
-@pytest.mark.parametrize("listing", [{"volumes": []}, {"volumes": [{"id": 1}]}])
-def test_vast_volume_listings_never_prove_absence(
+@pytest.mark.parametrize(
+    "listing",
+    [{"volumes": [], "next_token": "more"}, {"volumes": [{"id": 1}]}],
+)
+def test_a_doubtful_or_unnamed_volume_listing_is_no_negative(
     listing: dict[str, object],
 ) -> None:
     reply = ok(json.dumps(listing))

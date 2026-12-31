@@ -46,11 +46,7 @@ def _read(client: VastClient, kind: ResourceKind, ref: ResourceId) -> Seen:
 
 @dataclass(frozen=True, slots=True)
 class VastAdoptionPort:
-    """The account's own client, used only to read.
-
-    Vast volume names are not verified unique, so a label lookup for a volume
-    never reports a single match, even when exactly one visible row carries it.
-    """
+    """The account's own client, used only to read."""
 
     client: VastClient
 

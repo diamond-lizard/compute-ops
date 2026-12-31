@@ -2,16 +2,12 @@
 # Parse one Vast volume listing into rows with every name each one reports.
 """The whole listing is refused if any part of it cannot be used."""
 
-from collections.abc import Mapping
 from typing import TYPE_CHECKING, NamedTuple
 
-from compute_ops.providers.base.call_kinds import CallKind
 from compute_ops.providers.base.identity import ResourceId
 from compute_ops.providers.base.provider_inventory import VolumeInfo
-from compute_ops.providers.vast.api_call import ApiCall
-from compute_ops.providers.vast.vast_errors import MalformedResponseError
-from compute_ops.providers.vast.vast_payloads import records_under, whole_number_under
-from compute_ops.providers.vast.vast_volumes import VOLUMES_PATH
+from compute_ops.providers.vast.vast_payloads import whole_number_under
+from compute_ops.providers.vast.vast_volumes import list_volumes
 from compute_ops.providers.vast.volume_names import volume_names
 from compute_ops.providers.vast.wire_numbers import exact
 
@@ -34,8 +30,6 @@ def _purchased_gb(value: object) -> int | None:
 
 def _volume_info(record: Record, names: frozenset[str]) -> VolumeInfo:
     identifier = whole_number_under(record, "id", DESCRIPTION)
-    if identifier <= 0:
-        raise MalformedResponseError(DESCRIPTION, "invalid volume identifier")
     state = record.get("status")
     machine = record.get("machine_id")
     valid_machine = (
@@ -60,19 +54,14 @@ class VolumeRow(NamedTuple):
 
 
 def read_volume_rows(client: VastClient) -> list[VolumeRow]:
-    """Return each unfiltered volume and its names; refuse partial or duplicate IDs.
+    """Return each volume and its names, only from a whole list; see ``list_volumes``.
 
     The observation's label is None when the names differ, so they are kept too.
     Its attachments are unknown: they also need the instance listing.
     """
-    payload = client.perform(ApiCall(CallKind.READ, "GET", VOLUMES_PATH, DESCRIPTION))
-    if isinstance(payload, Mapping) and payload.get("next_token") is not None:
-        raise MalformedResponseError(DESCRIPTION, "unexpected volume cursor")
     rows: list[VolumeRow] = []
-    for record in records_under(payload, "volumes", DESCRIPTION):
+    for record in list_volumes(client, DESCRIPTION):
         names = volume_names(record)
         info = _volume_info(record, names)
         rows.append(VolumeRow(info, names, record.get("instances")))
-    if len({row.info.ref for row in rows}) != len(rows):
-        raise MalformedResponseError(DESCRIPTION, "duplicate volume identifier")
     return rows

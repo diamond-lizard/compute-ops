@@ -69,7 +69,7 @@ def is_gone(
 
     A target that vanished after it was shown as listed is refused, with the
     plain absence signal. One shown as gone that is listed again is refused
-    as a change: nothing shown was agreed to for destroying it. An instance
+    as a change: nothing shown was agreed to for destroying it. A target
     which is sent to although unlisted (never shown, or owed by a failed
     rental) is not gone here: unlisted, it is sent to only if shown that way.
     """

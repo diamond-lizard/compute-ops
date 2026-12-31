@@ -59,7 +59,7 @@ def test_a_release_through_the_command_lets_a_restore_proceed(tmp_path: Path) ->
     assert status(root, attempt.attempt_id) is AttemptStatus.RELEASED
     after = machine.run("--from", backup)
     assert attempt.attempt_id not in after.stderr
-    assert after.exit_code == 5, after.stderr
+    assert after.exit_code == 0, after.stderr
 
 
 @pytest.mark.parametrize(

@@ -16,7 +16,6 @@ from resource_fixtures import adopted, destroyed, live
 from test_cli_contradictory_reports import contradictions
 
 from compute_ops.cli.resource_action_forget import forget_command
-from compute_ops.core.reports.report_types import INCOMPLETE_EXIT
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -36,7 +35,7 @@ BORROWED = (
 def _action(machine: Machine) -> str:
     """Return the advice of the one contradiction which ``status`` reports."""
     said = machine.run("status", machine.config(), "--json")
-    assert said.exit_code == INCOMPLETE_EXIT, (said.stderr, said.exception)
+    assert said.exit_code == 0, (said.stderr, said.exception)
     (issue,) = contradictions(said)
     return str(issue["action"])
 
@@ -72,7 +71,7 @@ def test_a_healthy_record_is_not_named_for_a_stuck_one(tmp_path: Path) -> None:
     damaged(root, "UPDATE resource SET slot = 1 WHERE native_id = '9'")
     machine = Machine(tmp_path, root, place.bound.account, Listings())
     said = machine.run("status", machine.config(), "--json")
-    assert said.exit_code == INCOMPLETE_EXIT, (said.stderr, said.exception)
+    assert said.exit_code == 0, (said.stderr, said.exception)
     (issue,) = contradictions(said)
     assert issue["qualified_id"] == "vast:9"
     assert STUCK in str(issue["action"])

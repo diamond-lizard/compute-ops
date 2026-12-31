@@ -72,7 +72,7 @@ def test_restore_installs_under_the_declared_lower_directory(tmp_path: Path) -> 
     with search_only(home.parent):
         shown = durable_ancestor(machine.root, native_filesystem())
         result = machine.run("--from", str(backup))
-    assert (result.exit_code, machine.asked) == (5, 1), result.stdout + result.stderr
+    assert (result.exit_code, machine.asked) == (0, 1), result.stdout + result.stderr
     assert (shown.path, shown.stop) == (home, ClimbStop.UNREADABLE)
     assert printed(shown) in result.stderr
-    assert len(gate(machine.root)) == 1
+    assert gate(machine.root) == []

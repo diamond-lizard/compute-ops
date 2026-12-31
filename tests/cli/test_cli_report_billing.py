@@ -11,6 +11,7 @@ from cli_report_wire import Listings
 from resource_fixtures import adopted
 from vast_report_support import instance
 
+from compute_ops.core.reports.report_types import ISSUES_EXIT
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -33,8 +34,8 @@ def test_an_unrecorded_labelled_instance_is_an_issue_with_clean_json(
 ) -> None:
     machine = machine_at(tmp_path, installed_site, f"compute_ops_{'0' * 32}")
     done = machine.run(name, machine.config(), "--json")
-    # Volume listings cannot show absence, so the inventory stays incomplete.
-    assert done.exit_code == 3, done.stderr + repr(done.exception)
+    expected = 0 if name == "status" else ISSUES_EXIT
+    assert done.exit_code == expected, done.stderr + repr(done.exception)
     document = json.loads(done.stdout)
     assert [item["type"] for item in document["issues"]] == ["unrecorded_resource"]
     assert "no local record" in done.stderr
@@ -46,7 +47,7 @@ def test_charges_are_read_only_when_asked_for(
     kept = adopted(installed_site.bound, "21", ResourceKind.INSTANCE)
     machine = machine_at(tmp_path, installed_site, kept.target.label)
     ran = machine.run("status", machine.config(), "--json")
-    assert ran.exit_code == 3, ran.stderr + repr(ran.exception)
+    assert ran.exit_code == 0, ran.stderr + repr(ran.exception)
     plain = json.loads(ran.stdout)
     assert [item["state"] for item in plain["billing_coverage"]] == ["not_requested"]
     refused = machine.run("status", machine.config(), "--charges", "--json")

@@ -14,6 +14,7 @@ from compute_ops.core.rent_types import Preflight, RentPorts
 from compute_ops.core.rental_recovery_ports import Adapter, Ports
 from compute_ops.providers.vast.create_attempt_lookup import VastAttemptLookup
 from compute_ops.providers.vast.destroy_resume import vast_resolver
+from compute_ops.providers.vast.release_volumes import volume_listing
 from compute_ops.providers.vast.rental_adapter_market import Market
 from compute_ops.providers.vast.rental_adapter_readiness import Reach
 from compute_ops.providers.vast.rental_adapter_resolver import resolved
@@ -60,8 +61,7 @@ def rental_ports(
         found = resolved(run, provider)
         return None if found is None else Adapter(found, lookup)
 
-    source = report_inventory(client, wiring.verify)
-    listing = source.list_instances
+    listing = report_inventory(client, wiring.verify).list_instances
     session = vast_session(client, bound, listing)
 
     def settle(provider: str) -> Session | None:
@@ -85,7 +85,7 @@ def rental_ports(
         reader,
         reach.pending,
         lambda proof: vast_resolver(client, proof)(proof.provider),
-        NameSource(listing, source.list_volumes, waiting.sleep),
+        NameSource(listing, volume_listing(client), waiting.sleep),
     )
     return RentPorts(pre, delivery, settle)
 

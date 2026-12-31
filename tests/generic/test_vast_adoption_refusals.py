@@ -53,11 +53,12 @@ def test_a_change_after_consent_refuses_with_nothing_recorded(
     assert state_of(this) == before
 
 
-def test_a_vast_volume_label_is_never_one_match_even_when_visible(
+def test_a_vast_volume_label_carried_twice_refuses_adoption(
     tmp_path: Path,
 ) -> None:
     disk = {"id": 11, "name": LABEL, "status": "active"}
-    this, operator = scene(tmp_path, [volumes([disk])] * 2), Operator()
+    both = volumes([disk, {**disk, "id": 12}])
+    this, operator = scene(tmp_path, [both] * 2), Operator()
     before = state_of(this)
     with pytest.raises(StateError, match="Cannot rule out duplicates"):
         adopt_it(this, VOLUME, "11", operator)

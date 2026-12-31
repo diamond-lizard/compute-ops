@@ -16,11 +16,12 @@ from compute_ops.core.state.names import CheckedName
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
+    from compute_ops.core.listed_volumes import ListedVolume
     from compute_ops.core.rental_run import RentalRun
     from compute_ops.core.state.rental import Rental
     from compute_ops.core.state.terms import Quote
     from compute_ops.core.state_access import StateAccess
-    from compute_ops.providers.base.provider_inventory import InstanceInfo, VolumeInfo
+    from compute_ops.providers.base.provider_inventory import InstanceInfo
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
@@ -28,8 +29,8 @@ def _instances() -> InventoryBatch[InstanceInfo]:
     return InventoryBatch((), complete=True)
 
 
-def _volumes() -> InventoryBatch[VolumeInfo]:
-    return InventoryBatch((), complete=True)
+def _volumes() -> tuple[ListedVolume, ...]:
+    return ()
 
 
 def _unslept(_seconds: float) -> None:

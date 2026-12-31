@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Drive typed volume inventory through the existing offline transport.
-"""Leave attachment state and negative recovery unproved."""
+"""Leave attachment state unproved; only a whole listing shows absence."""
 
 import json
 
@@ -8,9 +8,16 @@ import pytest
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 
-from compute_ops.providers.base.identity import ResourceId
-from compute_ops.providers.base.provider_observation import ExactMatch, Inconclusive
+from compute_ops.core.deletion_port import Target
+from compute_ops.core.state.deletion_types import Presence
+from compute_ops.providers.base.identity import ResourceId, ResourceKind
+from compute_ops.providers.base.provider_observation import (
+    CompleteNegative,
+    ExactMatch,
+    Inconclusive,
+)
 from compute_ops.providers.base.provider_rates import RateAvailability
+from compute_ops.providers.vast.destroy_send import VastDeletionPort
 from compute_ops.providers.vast.volume_inventory import (
     find_volume_info,
     get_volume_info,
@@ -40,21 +47,35 @@ def test_visible_identity_does_not_infer_an_empty_attachment_set() -> None:
 
 
 @pytest.mark.parametrize(
-    "payload",
+    ("payload", "found", "presence"),
     [
-        {"volumes": []},
-        {"volumes": [ROW, ROW]},
-        {"volumes": [ROW], "next_token": "next"},
+        ({"volumes": []}, CompleteNegative(), Presence.ABSENT),
+        (
+            {"volumes": [ROW, ROW]},
+            Inconclusive.INCOMPLETE_INVENTORY,
+            Presence.UNKNOWN,
+        ),
+        (
+            {"volumes": [], "next_token": "next"},
+            Inconclusive.INCOMPLETE_INVENTORY,
+            Presence.UNKNOWN,
+        ),
+        (
+            {"success": False, "volumes": []},
+            Inconclusive.INCOMPLETE_INVENTORY,
+            Presence.UNKNOWN,
+        ),
     ],
+    ids=["empty", "duplicate", "paged", "unsuccessful"],
 )
-def test_empty_partial_or_duplicate_inventory_cannot_confirm_outcome(
-    payload: dict[str, object],
+def test_only_a_whole_listing_shows_a_volume_absent(
+    payload: dict[str, object], found: object, presence: Presence
 ) -> None:
-    transport = ScriptedTransport([ok(json.dumps(payload))])
-    assert (
-        get_volume_info(scripted_client(transport), REF)
-        is Inconclusive.INCOMPLETE_INVENTORY
-    )
+    reply = ok(json.dumps(payload))
+    client = scripted_client(ScriptedTransport([reply, reply]))
+    assert get_volume_info(client, REF) == found
+    port = VastDeletionPort(client)
+    assert port.observe(Target(REF, ResourceKind.VOLUME)) is presence
 
 
 def test_divergent_volume_names_never_resolve_an_exact_label() -> None:
@@ -67,9 +88,10 @@ def test_divergent_volume_names_never_resolve_an_exact_label() -> None:
     )
 
 
-def test_visible_name_is_not_yet_proof_of_recovery_uniqueness() -> None:
-    transport = ScriptedTransport([ok(json.dumps({"volumes": [ROW]}))])
-    assert (
-        find_volume_info(scripted_client(transport), "attempt")
-        is Inconclusive.INCOMPLETE_INVENTORY
-    )
+def test_a_label_matches_one_listed_volume_or_none() -> None:
+    reply = ok(json.dumps({"volumes": [ROW]}))
+    client = scripted_client(ScriptedTransport([reply, reply]))
+    found = find_volume_info(client, "attempt")
+    assert isinstance(found, ExactMatch)
+    assert found.value.ref == REF
+    assert find_volume_info(client, "another") == CompleteNegative()

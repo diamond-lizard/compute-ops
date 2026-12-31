@@ -61,14 +61,12 @@ def test_positive_volume_name_does_not_override_missing_evidence(
     assert _find(case, vast=vast) is expected
 
 
-def test_same_visible_volume_does_not_imply_same_name_recovery_capability() -> None:
-    case = InventoryCase(("wanted",))
-    observed = _find(case, vast=False)
-    assert observed == ExactMatch(fake_volume(0, "wanted"))
-    assert _find(case, vast=True) is Inconclusive.INCOMPLETE_INVENTORY
-    absent = InventoryCase(("wanted-extra",))
-    assert _find(absent, vast=False) == CompleteNegative()
-    assert _find(absent, vast=True) is Inconclusive.INCOMPLETE_INVENTORY
+@pytest.mark.parametrize("vast", [False, True], ids=["fake", "vast"])
+def test_a_whole_listing_gives_one_match_or_a_negative(*, vast: bool) -> None:
+    observed = _find(InventoryCase(("wanted",)), vast=vast)
+    assert isinstance(observed, ExactMatch)
+    assert observed.value.label == "wanted"
+    assert _find(InventoryCase(("wanted-extra",)), vast=vast) == CompleteNegative()
 
 
 @pytest.mark.parametrize("vast", [False, True], ids=["fake", "vast"])

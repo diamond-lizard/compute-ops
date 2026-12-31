@@ -32,8 +32,7 @@ def test_status_lists_an_unlisted_state_beside_a_running_instance(
     proof = installed_site.bound.account
     machine = Machine(tmp_path, installed_site.access.root, proof, Listings(rows=rows))
     done = machine.run("status", machine.config(), "--json")
-    # Volume listings cannot show absence, so only that inventory is incomplete.
-    assert done.exit_code == 3, done.stderr + repr(done.exception)
+    assert done.exit_code == 0, done.stderr + repr(done.exception)
     document = json.loads(done.stdout)
     seen = [
         (row["id"], row["recorded"], row["state"], row["raw_state"])
@@ -43,5 +42,5 @@ def test_status_lists_an_unlisted_state_beside_a_running_instance(
         ("21", True, "unknown", "hibernating"),
         ("22", True, "running", "running"),
     ]
-    assert [item["kind"] for item in document["provider_errors"]] == ["volume"]
+    assert document["provider_errors"] == []
     assert document["issues"] == []

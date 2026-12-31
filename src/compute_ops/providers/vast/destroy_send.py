@@ -8,23 +8,25 @@ from typing import TYPE_CHECKING
 from compute_ops.core.deletion_port import Sent
 from compute_ops.core.native_ids import native_number
 from compute_ops.core.state.delete_evidence import Reply
-from compute_ops.core.state.deletion_types import Presence
 from compute_ops.providers.base.identity import ResourceKind
-from compute_ops.providers.base.provider_observation import ExactMatch
 from compute_ops.providers.base.provider_outcomes import DestroyResult
 from compute_ops.providers.vast.forget_absence import instance_inventory
 from compute_ops.providers.vast.instance_survey import survey_instance
 from compute_ops.providers.vast.retry_errors import AmbiguousOutcomeError
+from compute_ops.providers.vast.target_presence import (
+    instance_presence,
+    volume_presence,
+)
 from compute_ops.providers.vast.vast_errors import (
     ApiStatusError,
     MalformedResponseError,
 )
-from compute_ops.providers.vast.vast_instances import destroy_instance, get_instance
+from compute_ops.providers.vast.vast_instances import destroy_instance
 from compute_ops.providers.vast.vast_volumes import destroy_volume
-from compute_ops.providers.vast.volume_inventory import get_volume_info
 
 if TYPE_CHECKING:
     from compute_ops.core.deletion_port import Target
+    from compute_ops.core.state.deletion_types import Presence
     from compute_ops.providers.vast.mutation_responses import DeleteResponse
     from compute_ops.providers.vast.vast_client import VastClient
 
@@ -37,19 +39,6 @@ def number_of(target: Target) -> int:
         message = f"not a {PROVIDER} resource: {target.qualified}"
         raise ValueError(message)
     return native_number(target.identity.native_id)
-
-
-def instance_presence(client: VastClient, number: int) -> Presence:
-    """Read one instance; only a record carrying exactly this ID is live."""
-    try:
-        record = get_instance(client, number)
-    except MalformedResponseError:
-        return Presence.UNKNOWN
-    if record is None:
-        return Presence.ABSENT
-    seen = record.get("id")
-    exact = isinstance(seen, int) and not isinstance(seen, bool) and seen == number
-    return Presence.LIVE if exact else Presence.UNKNOWN
 
 
 def send_once(client: VastClient, kind: ResourceKind, number: int) -> DeleteResponse:
@@ -66,15 +55,10 @@ class VastDeletionPort:
     client: VastClient
 
     def observe(self, target: Target, *, inventory: bool = False) -> Presence:
-        """Report presence; a volume can never be proved absent here.
-
-        Vast's volume read has no completeness evidence, so a volume is LIVE
-        when its exact ID is listed and otherwise UNKNOWN.
-        """
+        """Report presence; a volume read is always the whole volume listing."""
         number = number_of(target)
         if target.kind is ResourceKind.VOLUME:
-            found = get_volume_info(self.client, target.identity)
-            return Presence.LIVE if isinstance(found, ExactMatch) else Presence.UNKNOWN
+            return volume_presence(self.client, target)
         if inventory:
             return instance_inventory(self.client, number)
         return instance_presence(self.client, number)

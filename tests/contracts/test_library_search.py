@@ -85,11 +85,11 @@ def test_invalid_volume_search_does_not_read(
 @pytest.mark.parametrize(
     ("payload", "detail"),
     [
-        ('{"volumes":[]}', "could not be verified"),
+        ('{"volumes":[]}', "was not found"),
         ('{"volumes":[{"id":17}]}', "placement is unavailable"),
     ],
 )
-def test_incomplete_volume_does_not_trigger_search(payload: str, detail: str) -> None:
+def test_an_unusable_volume_does_not_trigger_search(payload: str, detail: str) -> None:
     transport = ScriptedTransport([ok(payload)])
     market = VastMarketplace(scripted_client(transport))
     with pytest.raises(ConfigError, match=detail):

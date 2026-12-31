@@ -4,33 +4,21 @@
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.state.cleanup_lookup import check_lookup
 from compute_ops.core.state.cleanup_state import Cleanup, cleanup_state
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
-from compute_ops.core.state.transactions import stamp
-from compute_ops.core.state.unlisted_sends import VolumeHeldError, require_unclaimed
+from compute_ops.core.state.unlisted_sends import (
+    VolumeHeldError,
+    may_send,
+    require_unclaimed,
+)
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     import sqlite3
 
     from compute_ops.core.state.deletions import Deletion
-
-
-def _check_lookup(db: sqlite3.Connection, work: Cleanup, check: TargetCheck) -> None:
-    """Demand a new complete negative observation before each speculative cleanup."""
-    instance = work.instance
-    if not instance or instance.identity is not None:
-        return
-    evidence = check.negative
-    if (
-        evidence is None
-        or evidence.attempt_id != instance.attempt_id
-        or evidence.label != instance.label
-        or evidence.observed != stamp(db)
-    ):
-        message = "Recheck the unresolved instance label before volume cleanup"
-        raise StateError(message)
 
 
 def require_target(db: sqlite3.Connection, work: Cleanup, check: TargetCheck) -> None:
@@ -44,7 +32,7 @@ def require_target(db: sqlite3.Connection, work: Cleanup, check: TargetCheck) ->
         or origin.identity != check.identity
         or origin.exhausted
         or check.presence is Presence.UNKNOWN
-        or (check.presence is Presence.ABSENT and kind is ResourceKind.VOLUME)
+        or (kind is ResourceKind.VOLUME and not may_send(db, check))
     ):
         message = "Not an eligible live cleanup target in the required order"
         raise StateError(message)
@@ -60,7 +48,7 @@ def require_target(db: sqlite3.Connection, work: Cleanup, check: TargetCheck) ->
         if work.volume_policy != "required":
             message = "No fresh volume cleanup remains authorized"
             raise StateError(message)
-        _check_lookup(db, work, check)
+        check_lookup(db, work, check)
 
 
 def require_order(db: sqlite3.Connection, intent: Deletion, check: TargetCheck) -> None:
@@ -96,4 +84,4 @@ def require_instance_gone(db: sqlite3.Connection, check: TargetCheck) -> None:
         if work.first is ResourceKind.INSTANCE:
             message = "Confirm removal of the rental instance before its volume"
             raise VolumeHeldError(message)
-        _check_lookup(db, work, check)
+        check_lookup(db, work, check)

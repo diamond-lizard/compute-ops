@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check Vast label lookups report observed targets only, with make pytest.
-"""Instances use the strict inventory; a volume never becomes a proven match."""
+"""Both kinds are matched by the exact label in a listing read whole."""
 
 import json
 from typing import TYPE_CHECKING
@@ -80,7 +80,8 @@ def test_an_unlisted_state_does_not_hide_the_attempts_instance() -> None:
     assert methods == ["GET"]
 
 
-def test_a_uniquely_named_volume_still_proves_nothing_under_current_evidence() -> None:
+def test_a_uniquely_named_listed_volume_is_the_attempts_target() -> None:
     found, methods = _observe(ResourceKind.VOLUME, [_volumes(LABEL)])
-    assert found is Inconclusive.INCOMPLETE_INVENTORY
+    target = Target(ResourceId("vast", "7"), ResourceKind.VOLUME, LABEL)
+    assert found == ExactMatch(target)
     assert methods == ["GET"]

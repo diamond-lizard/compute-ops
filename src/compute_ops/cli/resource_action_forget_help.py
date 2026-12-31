@@ -14,10 +14,10 @@ when no instance carries its label; its request may still succeed later and
 bill. Nothing is destroyed then, but a later rental may automatically delete the
 new volume made for that rental attempt. --rental-attempt may ask you to dismiss
 a saved instance ID; a wrong answer can leave an untracked instance billing.
-Vast is not proven to return volume names, so no listing shows that a volume is
-absent. A volume attempt is released only on your answer, after the whole volume
-list was read: check the listed volumes in the Vast console first, as the volume
-may still exist and bill.
+Vast is not proven to return volume names, so no listing shows that a volume
+attempt created nothing. It is released only on your answer, after the whole
+volume list was read: check the listed volumes in the Vast console first, as the
+volume may still exist and bill.
 Forgetting an instance the provider has never shown proves nothing about it:
 check the Vast console first, as it may still exist and bill.
 --force, with --instance only, discards an instance's local records although they

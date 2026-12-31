@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Check forget and adopt refuse a volume the account cannot settle.
-"""Vast volume listings prove neither absence nor a unique name."""
+"""A listed or doubtful volume is kept, and so is a shared name unadopted."""
 
 from typing import TYPE_CHECKING
 
@@ -36,9 +36,12 @@ def methods(at: Desk) -> list[str]:
     ("listing", "refusal"),
     [
         (LISTED, "still lists volume vast:11"),
-        (UNLISTED, "could not establish whether volume vast:11"),
+        (
+            ok('{"volumes": [], "next_token": "more"}'),
+            "could not establish whether volume vast:11",
+        ),
     ],
-    ids=["listed", "unlisted"],
+    ids=["listed", "cut-short"],
 )
 def test_forgetting_a_volume_keeps_the_record(
     installed_site: Site, tmp_path: Path, listing: Answer, refusal: str
@@ -54,10 +57,23 @@ def test_forgetting_a_volume_keeps_the_record(
     assert recorded(installed_site) == (("volume", "11"),)
 
 
-def test_adopting_a_volume_refuses_an_unverifiable_name(
+def test_forgetting_a_volume_a_whole_listing_omits_drops_the_record(
     installed_site: Site, tmp_path: Path
 ) -> None:
-    disk = ok(volumes([{"id": 11, "name": LABEL, "status": "active"}]))
+    adopted(installed_site.bound, "11", ResourceKind.VOLUME)
+    at = desk(installed_site, tmp_path, UNLISTED, UNLISTED)
+    at.replies = ["yes"]
+    done = at.invoke(forget_command, "--volume", "vast:11")
+    assert done.exit_code == 0, done.stderr
+    assert len(at.prompts) == 1
+    assert recorded(installed_site) == ()
+
+
+def test_adopting_a_volume_refuses_a_shared_name(
+    installed_site: Site, tmp_path: Path
+) -> None:
+    row = {"id": 11, "name": LABEL, "status": "active"}
+    disk = ok(volumes([row, {**row, "id": 12}]))
     at = desk(installed_site, tmp_path, disk, disk)
     at.replies = ["yes"]
     done = at.invoke(adopt_command, "--volume", "vast:11")

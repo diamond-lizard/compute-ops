@@ -71,9 +71,10 @@ def refusal(db: sqlite3.Connection, probe: TargetCheck) -> str | None:
 def ordering(root: Path, intent: Deletion) -> str | None:
     """Return why a live volume must wait for its rental's instance, else None.
 
-    A short separate local read, taken only after the target was seen live and
-    never while a provider call is in progress. Only this policy refusal is
-    caught; storage failures are never swallowed.
+    A short separate local read, taken only when a send may follow (the target
+    was seen live, or is sent to although unlisted) and never while a provider
+    call is in progress. Only this policy refusal is caught; storage failures are
+    never swallowed.
     """
     if intent.kind is not ResourceKind.VOLUME:
         return None

@@ -287,8 +287,7 @@ compute-ops search --provider vast --volume-offers --new-volume-gb 100
 ```
 
 `status` and `reconcile` are not setup checks. They need existing readable
-state: without it they exit 1 and make no report. With it they normally exit 3,
-because volume listings are incomplete.
+state: without it they exit 1 and make no report.
 
 ## Permissions and scope
 

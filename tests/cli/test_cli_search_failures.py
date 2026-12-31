@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     import pytest
 
 
-def test_unobserved_volume_is_refused_before_quotes_are_requested(
+def test_unlisted_volume_is_refused_before_quotes_are_requested(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     world = World(tmp_path, capsys)
@@ -24,7 +24,7 @@ def test_unobserved_volume_is_refused_before_quotes_are_requested(
         {**READ, **GPU}, "--provider", "vast", "--volume", "vast:55", "--json"
     )
     assert (code, out) == (1, "")
-    assert "volume vast:55 could not be verified" in err
+    assert "volume vast:55 was not found" in err
     assert world.wire.routes() == [VOLUMES]
     assert (world.opened, world.closed) == (1, 1)
 

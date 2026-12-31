@@ -146,7 +146,7 @@ No further delete is sent after an acknowledgement, also not after an interrupti
 - `destroy-instance` looks again too, and takes the complete list over a single read that shows nothing. If the instance is absent, it asks you to confirm, records it as deleted and sends nothing; this needs no `cleanup_destroy_attempts` or `cleanup_destroy_wait_seconds`. If it is still listed, it asks you to confirm a new delete with a new set of tries. If the list cannot be read, it changes nothing.
 - `status` and `reconcile` report the deletion as acknowledged: the issue's `stage` is `delete_acknowledged` and its `remaining` is empty (`null` in JSON), because no further try will be made. This differs from a deletion whose tries are used up.
 
-This applies to instances. Vast volume lists cannot show that a volume is gone, so an acknowledged volume delete counts at once.
+This applies to instances. An acknowledged volume delete counts at once. A new volume whose delete a failed rental still owes is sent that delete, even if the volume list does not show it, before its absence is accepted.
 
 ## Seen instances
 
@@ -259,13 +259,13 @@ Before you `forget` anything, and above all before `forget --instance --force`:
 
 ## Restoring
 
-**Warning: a restore is not a way to get back to normal today.** The restored state enters recovery, which cannot currently be completed for Vast because volume listings are incomplete. New rentals stay blocked while recovery is pending. Do not restore to try something out. If the current state can still be backed up, back it up first.
+**Warning: do not restore to try something out.** The restored state enters recovery, and new rentals stay blocked until it completes. If the current state can still be backed up, back it up first.
 
 `restore-state` takes exactly one of `--from PATH` or `--resume`, once. It reads only `state_dir` and provider access from the configuration, and changes nothing at a provider.
 
 `--from` installs a backup after you confirm at a terminal. It replaces only the active state; backups and other entries are kept. The machine blacklist is part of the active state and becomes the backup's: entries added since the backup are gone, and entries removed since then come back. It does not undo anything done at the provider. Further questions can follow: about state that could not be read, a change of account, or discarding an incomplete recovery.
 
-**The backup's account is not checked before installation when there is no existing state, or when the current state is lost or its account cannot be read.** Verify independently that it is the backup you intend and that it belongs to the intended account. Recovery stays pending afterwards and compares the backup's account with your API key.
+**The backup's account is not checked before installation when there is no existing state, or when the current state is lost or its account cannot be read.** Verify independently that it is the backup you intend and that it belongs to the intended account. The recovery which follows compares the backup's account with your API key.
 
 ```sh
 compute-ops restore-state --from /srv/backups/compute-ops-example
@@ -300,7 +300,7 @@ Read the output and act on what it reports.
   - If Vast lists it, keep it with `adopt --instance` or remove it with `destroy-instance`.
   - If Vast does not list it, recovery stays blocked while it is pending. `destroy-instance` can still send its delete. `forget --instance` clears the blocker, but does not prove that the instance is gone.
   - If its saved records contradict each other, the output sends you to the Vast console first, then to [`forget --instance ID --force`](#forcing-a-forget).
-- **Recovery is active (exit 5).** The backup is installed; do not install it again. Advance consent is not accepted for destroying while it is pending. `forget` needs an answer at a terminal meanwhile, and volume records cannot be forgotten.
+- **Recovery is active (exit 5).** The backup is installed; do not install it again. Advance consent is not accepted for destroying while it is pending. `forget` needs an answer at a terminal meanwhile.
 - **A saved record is damaged (exit 5).** The message says that resuming will stop at the same record, and shows no command to run next. The restored state stays installed and new rentals stay blocked. Check the Vast console for resources that may be billing.
 - **Installation is uncertain.** Do not assume the old state is still in place. Keep the whole state directory and inspect the path the message names. The message also suggests `--resume`; that only reassesses a pending recovery and does not finish or repair an installation. If an interrupted publication is reported, stop and keep the directory as it is.
 - **A superseded tree was not removed.** Leave that tree in place. While it is there, other commands refuse the state with `Interrupted publication at ...`, `restore-state --resume` cannot complete the recovery, and no command removes it. Check the Vast console for resources that may be billing.
