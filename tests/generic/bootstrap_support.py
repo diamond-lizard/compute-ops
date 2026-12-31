@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state.resources import Resource
     from compute_ops.core.waiting import Waiting
+    from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 HOST, PORT = "proxy", 100
@@ -60,11 +61,14 @@ def run_of(run: Execution) -> RentalRun:
     return rental_run(run.owner, run.bound.account, run.attempt, run.now + 1)
 
 
+def address(instance: ResourceId) -> SshTarget:
+    """Return where to reach an instance, on the shared test address."""
+    return SshTarget(instance, HOST, PORT, private_key_path=Path("/keys/vast"))
+
+
 def target_of(instance: Resource) -> SshTarget:
-    """Return where to reach a confirmed instance, on the shared test address."""
-    return SshTarget(
-        instance.target.identity, HOST, PORT, private_key_path=Path("/keys/vast")
-    )
+    """Return where to reach a confirmed instance."""
+    return address(instance.target.identity)
 
 
 def located(found: Resource, seen: Callable[[], None], _: object) -> SshTarget:

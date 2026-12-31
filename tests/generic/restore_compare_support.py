@@ -24,8 +24,12 @@ BOUND_ACCOUNTS: Final = ((PROVIDER, OLD),)
 
 
 def attempt_id(n: int) -> str:
-    """Return a distinct valid local attempt ID."""
-    return f"{n:012x}4{0:03x}8{0:015x}"
+    """Return a distinct valid local attempt ID.
+
+    Both ends carry n: the start keeps the IDs ordered, and a resource name
+    uses the end.
+    """
+    return f"{n:012x}4{0:03x}8{0:07x}{n:08x}"
 
 
 def attempt(

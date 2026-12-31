@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from attempt_support import FRESH, INSTANCE, POLICY, prepared
 from create_attempt_support import LIMITED, LOST, Lookup, Sender, exact, failed, waiting
 from creation_support import started
+from name_support import checked
 from rental_model_support import Killed, Out
 from state_fixtures import viewed
 
@@ -58,7 +59,7 @@ def serve(
 ) -> None:
     """Dispatch a later stage, send once through the real service, absorb a kill."""
     if later:
-        run.dispatch(INSTANCE)
+        run.dispatch(INSTANCE, checked())
     if out is Out.UNSENT:
         return
     look = Lookup([seen(out, native)])

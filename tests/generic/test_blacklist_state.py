@@ -29,18 +29,18 @@ if TYPE_CHECKING:
     from compute_ops.core.state.transactions import Stamp
 
 _REFUSAL = (
-    "Older state schema 3; this release supports 4 and cannot upgrade it. Check on "
+    "Older state schema {}; this release supports 5 and cannot upgrade it. Check on "
     "the provider's website that nothing recorded in this state still exists or "
     "bills, then use a new state directory, or keep using the release that wrote "
     "this one"
 )
 
 
-def test_new_state_has_an_empty_blacklist_in_schema_4(tmp_path: Path) -> None:
+def test_new_state_has_an_empty_blacklist_in_schema_5(tmp_path: Path) -> None:
     root = tmp_path / "state"
     install(root)
     with viewed(root) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (4,)
+        assert db.execute("PRAGMA user_version").fetchone() == (5,)
         assert db.execute("SELECT * FROM blacklist").fetchall() == []
 
 
@@ -62,16 +62,19 @@ def _write(root: Path, first: Stamp) -> None:
         pytest.fail("writer accepted older state")
 
 
-def test_schema_3_is_refused_and_left_unchanged(tmp_path: Path) -> None:
+@pytest.mark.parametrize("version", [3, 4])
+def test_an_older_schema_is_refused_and_left_unchanged(
+    tmp_path: Path, version: int
+) -> None:
     root = tmp_path / "state"
     first = install(root)
-    mark_older(root / "active" / DATABASE, 3)
+    mark_older(root / "active" / DATABASE, version)
     before = _files(root)
     with pytest.raises(OlderSchemaError) as read, viewed(root):
         pytest.fail("reader accepted older state")
     with pytest.raises(OlderSchemaError):
         _write(root, first)
-    assert str(read.value) == _REFUSAL
+    assert str(read.value) == _REFUSAL.format(version)
     assert _files(root) == before
     wal = root / "active" / f"{DATABASE}-wal"
     assert not wal.exists() or wal.stat().st_size == 0

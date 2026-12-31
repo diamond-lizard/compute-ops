@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from attempt_support import FRESH, INSTANCE, POLICY, VOLUME, identified, prepared
+from name_support import checked
 from state_support import ACCOUNT, new_id, observed, staged
 
 from compute_ops.core.state.attempts import AttemptStatus, read_attempt
@@ -36,7 +37,7 @@ def test_occupied_path_blocks_even_the_first_volume_charge(
     directory.mkdir()
     existing = directory / slot_name(1)
     existing.write_bytes(b"unclassified")
-    request = CreateRequest(quote, inspect_pins(tmp_path))
+    request = CreateRequest(quote, inspect_pins(tmp_path), checked())
     with (
         pytest.raises(PinSlotError, match="occupied"),
         change(path, owner, first, ACCOUNT) as db,
@@ -50,14 +51,14 @@ def test_recheck_before_rate_limit_retry(tmp_path: Path) -> None:
     path, owner, first = staged(tmp_path)
     directory = tmp_path / "known-hosts"
     directory.mkdir()
-    request = CreateRequest(INSTANCE, inspect_pins(tmp_path))
+    request = CreateRequest(INSTANCE, inspect_pins(tmp_path), checked())
     with change(path, owner, first, ACCOUNT) as db:
         old = start_rental(new_id(db), ACCOUNT, POLICY, request, 1)
     with change(path, owner, observed(path), ACCOUNT) as db:
         window = reject(db, ACCOUNT, old.attempt_id, Rejection.RATE_LIMIT, 2)
     assert window is not None
     (directory / slot_name(1)).touch()
-    updated = replace(request, pins=inspect_pins(tmp_path))
+    updated = replace(request, pins=inspect_pins(tmp_path), name=checked())
     current = observed(path)
     with (
         pytest.raises(PinSlotError, match="occupied"),
@@ -73,9 +74,8 @@ def test_post_dispatch_conflict_preserves_only_a_candidate(tmp_path: Path) -> No
     path, owner, first = staged(tmp_path)
     with change(path, owner, first, ACCOUNT) as db:
         sent = start_rental(new_id(db), ACCOUNT, POLICY, prepared(INSTANCE), 1)
-    directory = tmp_path / "known-hosts"
-    directory.mkdir()
-    (directory / slot_name(1)).touch()
+    (tmp_path / "known-hosts").mkdir()
+    (tmp_path / "known-hosts" / slot_name(1)).touch()
     result = identified(sent, "0001", 2)
     observation = replace(result.observation, pins=inspect_pins(tmp_path))
     conflict = replace(result, observation=observation)

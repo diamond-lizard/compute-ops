@@ -39,7 +39,7 @@ def _unclear(folder: Path, sql: str) -> tuple[Attempt, str]:
 
 def test_a_creation_without_its_own_terms_names_no_command(tmp_path: Path) -> None:
     sent, said = _unclear(tmp_path, OWN)
-    assert f"instance whose name or label ends in {sent.attempt_id}" in said
+    assert f"instance whose name or label ends in _{sent.attempt_id[-8:]}" in said
     assert "Vast console" in said
     assert "cannot release this creation" in said
     assert "forget --" not in said
@@ -54,7 +54,8 @@ def test_a_volume_creation_without_its_terms_names_no_command(tmp_path: Path) ->
     machine = Machine(tmp_path, proof=ACCOUNT)
     result = machine.run("--from", str(plain_backup(tmp_path)))
     assert (result.exit_code, machine.asked) == (1, 0), result.stderr
-    assert f"volume whose name or label ends in {sent.attempt_id}" in result.stderr
+    ending = sent.attempt_id[-8:]
+    assert f"volume whose name or label ends in _{ending}" in result.stderr
     assert "cannot release this creation" in result.stderr
     assert "forget --" not in result.stderr
     desk = Desk(tmp_path, bound.root, ScriptedTransport([]), ACCOUNT, ["yes"])

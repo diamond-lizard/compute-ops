@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.exit_text import current_rate, destroy_text, exits
 from compute_ops.core.instance_names import qualified
-from compute_ops.core.labels import parse_label
+from compute_ops.core.labels import is_tool_label
 from compute_ops.core.state.obstacle_types import Why
 from compute_ops.core.state.returned_history import Past
 
@@ -62,11 +62,11 @@ def ways_out(
     is not offered as a next step while adoption would refuse it.
     """
     target, prefix = qualified(item.instance), tool.label_prefix
-    complete = item.label is not None and parse_label(prefix, item.label) is not None
+    complete = item.label is not None and is_tool_label(prefix, item.label)
     if obstacle is not None or complete:
         return exits(tool, target, obstacle)
     wanted = item.expected
-    known = wanted is not None and parse_label(prefix, wanted) is not None
+    known = wanted is not None and is_tool_label(prefix, wanted)
     named = f" {wanted}" if known else ""
     keep = (
         f"restore its tool label{named} in the provider's console and then run "

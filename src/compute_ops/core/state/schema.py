@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     import sqlite3
 
 APPLICATION_ID: Final = 0x434F5053
-SCHEMA_VERSION: Final = 4
+SCHEMA_VERSION: Final = 5
 MAX_INTEGER: Final = (1 << 63) - 1
 
 _OPERATIONAL: Final = (

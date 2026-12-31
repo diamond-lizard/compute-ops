@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 OLDER = (
-    "Older state schema 2; this release supports 4 and cannot upgrade it. Check on "
+    "Older state schema 2; this release supports 5 and cannot upgrade it. Check on "
     "the provider's website that nothing recorded in this state still exists or "
     "bills, then use a new state directory, or keep using the release that wrote "
     "this one"

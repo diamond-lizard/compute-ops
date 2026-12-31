@@ -9,6 +9,7 @@ import pytest
 from held_interrupt_rig import rigged
 from held_interrupt_support import CONTINUES
 from local_failure_support import FULL
+from name_support import FREE_NAMES
 from rent_delivery_support import plan_of
 from rental_selection_market_support import selection_ports
 from rental_selection_terms_support import ASK
@@ -45,6 +46,7 @@ def test_a_ready_rental_is_only_settled(tmp_path: Path) -> None:
         policy=plan.policy,
         first=first,
         check=lambda: None,
+        names=FREE_NAMES,
         expected=plan.observed,
     )
     with writer(site.access.root) as owner, start(owner) as (run, _):

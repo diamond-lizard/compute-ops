@@ -2,9 +2,9 @@
 # Match one adoption target's label against attempts and other records.
 """A gone record may give way and a restored attempt be settled; else it refuses."""
 
-import re
 from typing import TYPE_CHECKING
 
+from compute_ops.core.labels import is_tool_label
 from compute_ops.core.state import retention_match as rm
 from compute_ops.core.state.resources import recorded
 from compute_ops.core.state.returned_history import record_gone
@@ -20,13 +20,8 @@ if TYPE_CHECKING:
 
 
 def require_complete_label(label: str, prefix: str) -> None:
-    """Require exactly ``<prefix>_<32 hex digits>`` for a tool-created resource."""
-    head, _, suffix = label.rpartition("_")
-    if (
-        head != prefix
-        or not re.fullmatch(r"[A-Za-z0-9_]{1,31}", head)
-        or not re.fullmatch(r"[0-9a-fA-F]{32}", suffix)
-    ):
+    """Require a complete tool name, as recognition elsewhere does."""
+    if not is_tool_label(prefix, label):
         message = "Manual adoption requires a complete tool label"
         raise StateError(message)
 

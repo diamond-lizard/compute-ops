@@ -37,7 +37,7 @@ def test_unsent_and_ambiguous_attempts_both_block_new_spend(
     with change(path, owner, first, ACCOUNT) as db:
         sent = start_rental(new_id(db), ACCOUNT, policy, prepared(quote), 5)
     assert UUID(hex=sent.attempt_id).version == 4
-    assert sent.label == f"compute_ops_{sent.attempt_id}"
+    assert (len(sent.label), sent.label) == (20, f"compute_ops_{sent.attempt_id[-8:]}")
     for status in (AttemptStatus.UNCONFIRMED, AttemptStatus.UNCLEAR):
         current = observed(path)
         with snapshot(path) as db:
@@ -82,7 +82,7 @@ def test_unsettled_attempt_cannot_lose_accepted_terms(tmp_path: Path) -> None:
         assert read_attempt(db, old.attempt_id).quote == INSTANCE
 
 
-@pytest.mark.parametrize("prefix", ["", "bad:prefix", "x" * 32])
+@pytest.mark.parametrize("prefix", ["", "bad:prefix", "x" * 12])
 def test_prefix_must_fit_a_complete_label(prefix: str) -> None:
     with pytest.raises(ValueError, match="prefix"):
         replace(POLICY, prefix=prefix)

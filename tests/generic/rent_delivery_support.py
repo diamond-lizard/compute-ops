@@ -4,13 +4,13 @@
 
 from dataclasses import dataclass, field, replace
 from functools import partial
-from pathlib import Path
 from typing import TYPE_CHECKING
 
-from bootstrap_support import HOST, PORT, located
+from bootstrap_support import address, located
 from create_attempt_support import Lookup
 from fake_access import access_in
 from fake_waiting import FakeClock, instant_waiting
+from name_support import FREE_NAMES
 from readiness_fakes import INSTANCE, VOLUME, World, ports_for
 from rental_selection_market_support import Market, selection_ports
 from rental_selection_support import POLICY, volume
@@ -21,10 +21,10 @@ from compute_ops.core.rent_delivery_types import DeliveryPorts
 from compute_ops.core.rental_selection import select_rental
 from compute_ops.core.state.rental import Attachment, MountLevel
 from compute_ops.providers.base.provider_observation import CompleteNegative, ExactMatch
-from compute_ops.providers.base.ssh_target import SshTarget
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from destroy_resume_support import KindPort
     from state_fixtures import Bound
@@ -40,7 +40,6 @@ if TYPE_CHECKING:
 type Answer = ResourceId | BaseException | Callable[[], ResourceId]
 MOUNT = Attachment("/data dir", MountLevel.EXACT, 120)
 FRESH = replace(ASK, policy=replace(POLICY, attachment=MOUNT), new_volume_gb=128)
-reach = partial(SshTarget, host=HOST, port=PORT, private_key_path=Path("/keys/vast"))
 
 
 @dataclass(slots=True, kw_only=True)
@@ -81,7 +80,7 @@ def _send[T](orders: list[T], replies: list[Answer], order: T, /) -> ResourceId:
 
 
 def ports_of(site: Site) -> made.DeliveryPorts:
-    ready = ports_for(site.world, lambda: reach(INSTANCE))
+    ready = ports_for(site.world, partial(address, INSTANCE))
     return DeliveryPorts(
         partial(_send, site.volume_orders, site.volumes),
         partial(_send, site.instance_orders, site.instances),
@@ -91,6 +90,7 @@ def ports_of(site: Site) -> made.DeliveryPorts:
         ready.boot.reader,
         located,
         lambda proof: Resolved(site.port, proof) if site.port else None,
+        FREE_NAMES,
     )
 
 

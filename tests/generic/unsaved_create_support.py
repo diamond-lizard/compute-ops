@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 from attempt_support import INSTANCE, POLICY
 from fake_access import Ticks
+from name_support import begin_rental
 from state_fixtures import ScriptedOwner, viewed
 
-from compute_ops.core.rental_start import begin_rental
 from compute_ops.core.state.attempts import read_attempt
 from compute_ops.core.state_access import StateAccess
 

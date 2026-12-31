@@ -56,7 +56,7 @@ def test_a_past_label_is_recognised_under_another_id(
     label = leave(place)
     (item,) = found(place, ("55", label))
     assert (item.instance.native_id, item.past, item.archived) == ("55", past, False)
-    assert item.attempt_id == label.rpartition("_")[2]
+    assert str(item.attempt_id).endswith(label.rpartition("_")[2])
     assert item.accepted is not None
     assert item.accepted.amount == Decimal("0.012345678901234567890123456789")
     assert (item.accepted.currency, item.accepted.unit) == ("USD", "hour")

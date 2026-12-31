@@ -48,14 +48,17 @@ def test_no_advance_consent_and_no_unsupported_upgrade(operator: Operator) -> No
     assert not (operator.state / "backups").exists()
 
 
-def test_older_state_is_refused_with_what_to_check_first(operator: Operator) -> None:
+@pytest.mark.parametrize("version", [3, 4])
+def test_older_state_is_refused_with_what_to_check_first(
+    operator: Operator, version: int
+) -> None:
     install(operator.state)
-    mark_older(operator.state / "active" / DATABASE, 3)
+    mark_older(operator.state / "active" / DATABASE, version)
     refusal = (
-        "Error: No supported migration from state schema 3; this release cannot "
-        "upgrade it. Check on the provider's website that nothing recorded in this "
-        "state still exists or bills, then use a new state directory, or keep using "
-        "the release that wrote this one\n"
+        f"Error: No supported migration from state schema {version}; this release "
+        "cannot upgrade it. Check on the provider's website that nothing recorded in "
+        "this state still exists or bills, then use a new state directory, or keep "
+        "using the release that wrote this one\n"
     )
     assert operator.migrate(Confirmation(ask=unasked)) == (1, "", refusal)
     assert not (operator.state / "backups").exists()

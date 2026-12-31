@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Imported for a volume preview: recorded instances which a rental attached it to.
-"""Attempts are read by primary key or current ID; history is never scanned."""
+"""Attempts are read by ID, result or unique label; history is never scanned."""
 
 from typing import TYPE_CHECKING, Final
 
@@ -14,8 +14,12 @@ _RECORDS: Final = (
     "WHERE provider = ? AND kind = 'instance' ORDER BY native_id"
 )
 _OWN: Final = (
-    "SELECT attempt_id FROM attempt WHERE provider = ? AND kind = 'instance' "
-    "AND result_id = ?"
+    "SELECT attempt_id FROM attempt WHERE provider = ?1 AND kind = 'instance' "
+    "AND result_id = ?2 UNION "
+    "SELECT attempt_id FROM attempt WHERE provider = ?1 AND kind = 'instance' "
+    "AND label = ?3 UNION "
+    "SELECT attempt_id FROM history_attempt WHERE provider = ?1 "
+    "AND kind = 'instance' AND label = ?3"
 )
 _LINKED: Final = tuple(
     f"SELECT 1 FROM {kept}attempt a JOIN {kept}instance_terms t "  # noqa: S608
@@ -34,8 +38,8 @@ def attached_records(db: sqlite3.Connection, volume: ResourceId) -> tuple[str, .
     found = []
     provider = volume.provider
     for native, label, own in db.execute(_RECORDS, (provider,)).fetchall():
-        attempts = {own, label.rpartition("_")[2]}
-        attempts.update(row[0] for row in db.execute(_OWN, (provider, native)))
+        attempts = {own}
+        attempts.update(r[0] for r in db.execute(_OWN, (provider, native, label)))
         keys = (
             (attempt, provider, native, label, volume.native_id)
             for attempt in attempts

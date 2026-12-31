@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     import sqlite3
 
     from compute_ops.core.state.exposure import ExposureReview
+    from compute_ops.core.state.names import CheckedName
     from compute_ops.core.state.pin_slots import PinInventory
     from compute_ops.core.state.terms import Quote
     from compute_ops.providers.base.verified_account import VerifiedAccount
@@ -26,6 +27,7 @@ class CreateRequest:
 
     quote: Quote
     pins: PinInventory
+    name: CheckedName
     exposure: ExposureReview | None = None
 
     def authorized_attachment(

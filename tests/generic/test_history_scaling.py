@@ -27,15 +27,15 @@ _BATCH: Final = 256
 
 def _terminal(db: sqlite3.Connection, policy: Rental, quote: Quote, size: int) -> str:
     """Batch fixture setup in one write, without a sync per simulated refusal."""
-    request = prepared(quote)
     with transaction(db, stamp(db)):
         rental = replace(policy, create_limit=size)
-        attempt = start_rental(new_id(db), ACCOUNT, rental, request, 1)
+        attempt = start_rental(new_id(db), ACCOUNT, rental, prepared(quote), 1)
         for ordinal in range(1, size):
             key = attempt.attempt_id
             window = reject(db, ACCOUNT, key, Rejection.RATE_LIMIT, ordinal * 2)
             assert window is not None
-            retry = retry_wait(db, ACCOUNT, key, (window, request), ordinal * 2 + 1)
+            again = (window, prepared(quote))
+            retry = retry_wait(db, ACCOUNT, key, again, ordinal * 2 + 1)
             assert retry is not None
             attempt = retry
         reject(db, ACCOUNT, attempt.attempt_id, Rejection.REFUSED, size * 2)

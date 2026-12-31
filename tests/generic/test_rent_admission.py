@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Never
 import pytest
 from fake_terminal import FakeTerminal
 from fake_waiting import FakeClock, instant_waiting
+from name_support import FREE_NAMES
 from readiness_fakes import World, ports_for
 from rent_preview_support import REQUEST, Scene, held, survivor
 from state_fixtures import committed
@@ -51,8 +52,7 @@ class Talk:
 
 def answer(talk: Talk, who: str, _: str) -> str:
     talk.asked.append((who, held(talk.scene.access.root)))
-    if who in talk.hooks:
-        talk.hooks[who]()
+    talk.hooks.get(who, lambda: None)()
     return talk.replies.get(who, "yes")
 
 
@@ -65,7 +65,7 @@ def run(talk: Talk, *, advance: bool = False) -> RentResult:
 
     wait, ready = instant_waiting(FakeClock()), ports_for(World(), never)
     args = (never, never, scene.lookup, wait, lambda *_: ready, ready.boot.reader)
-    delivery = DeliveryPorts(*args, never, never)
+    delivery = DeliveryPorts(*args, never, never, FREE_NAMES)
     ports = RentPorts(scene.preflight(), delivery, never)
     said = Confirmation(advance, partial(ask, "consent"), None, FakeTerminal())
     charge = Terminal(partial(ask, "charges"), None, FakeTerminal())
