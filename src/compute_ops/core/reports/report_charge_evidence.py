@@ -74,10 +74,13 @@ def charge_evidence(
 ) -> ReportCharges | None:
     """Return reported charges, or None when neither source concerns this resource.
 
-    Without a window only incidental facts are shown, never as complete.
+    Without a window only incidental facts are shown, never as complete. A
+    ledger's counted period, where it has one, replaces the requested window.
     """
     if window is None:
         ledger = None
+    elif ledger is not None and ledger.counted is not None:
+        window = ledger.counted
     if ledger is None and not any(scoped(c, ref, kind) for c in incidental):
         return None
     kept: list[ReportedCharge] = []

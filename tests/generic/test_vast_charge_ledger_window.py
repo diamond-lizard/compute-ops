@@ -1,67 +1,96 @@
 #!/usr/bin/env python3
-# Exercise exact window attribution of Vast charges offline.
-"""Vast charges are attributed to a half-open window exactly, not prorated."""
+# Exercise whole-day attribution of Vast charges offline.
+"""A Vast row's days are all counted, even where the window starts mid-day."""
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from urllib.parse import parse_qs, urlsplit
 
+import pytest
 from fake_transport import ScriptedTransport, ok
-from vast_ledger_fixtures import END, FIRST, START, WINDOW, ledger, page
+from vast_ledger_fixtures import (
+    CLOSES,
+    DAY,
+    DAYS,
+    END,
+    FIRST,
+    OPENS,
+    START,
+    ledger,
+    page,
+)
 
-from compute_ops.providers.base.provider_ledger import ChargeWindow, LedgerCoverage
+from compute_ops.providers.base.provider_ledger import LedgerCoverage
 
 
-def row(name: str, amount: object, start: int, end: int) -> dict[str, object]:
-    """Derive a matching volume posting with explicit bounds."""
-    return {**FIRST, "id": name, "amount": amount, "start": start, "end": end}
+def row(start: int, end: int, **changed: object) -> dict[str, object]:
+    """Derive a matching volume posting over the named days."""
+    return {**FIRST, "amount": 0.153, "start": start, "end": end, **changed}
 
 
-def test_stamp_boundaries_are_half_open_and_straddlers_are_not_prorated() -> None:
-    rows = (
-        FIRST,
-        row("tail", 3, END - 100, END),
-        row("edge", 4, END, END),
-        row("cross", 7, END - 10, END + 10),
-        row("early", 8, START - 10, START - 10),
-    )
-    transport = ScriptedTransport([ok(page(*rows, count=len(rows)))])
+@pytest.mark.parametrize(
+    ("start", "end", "first", "after"),
+    [
+        (START, END, OPENS, CLOSES + timedelta(days=1)),
+        (START, START, OPENS, CLOSES),
+        (END, END, CLOSES, CLOSES + timedelta(days=1)),
+    ],
+    ids=["first-day-and-later", "first-day-only", "report-day"],
+)
+def test_a_row_of_any_queried_day_is_counted_over_its_whole_days(
+    start: int, end: int, first: object, after: object
+) -> None:
+    transport = ScriptedTransport([ok(page(row(start, end), count=1))])
     found = ledger(transport)
-    assert found.coverage is LedgerCoverage.PARTIAL
-    assert found.covered is None
-    assert [c.amount for c in found.charges] == [Decimal(0), Decimal(3)]
-
-
-def test_fractional_bounds_floor_on_the_wire_but_filter_exactly_locally() -> None:
-    half = timedelta(milliseconds=500)
-    window = ChargeWindow(
-        start=datetime.fromtimestamp(START, UTC) + half,
-        end=datetime.fromtimestamp(END, UTC) + half,
-    )
-    late = row("late", 2, END, END)
-    transport = ScriptedTransport([ok(page(FIRST, late, count=2))])
-    found = ledger(transport, window)
+    assert [(c.amount, c.currency, c.start, c.end) for c in found.charges] == [
+        (Decimal("0.153"), "USD", first, after)
+    ]
+    assert (found.coverage, found.none_listed) == (LedgerCoverage.PARTIAL, False)
+    assert (found.covered, found.counted) == (DAYS, DAYS)
     query = parse_qs(urlsplit(transport.requests[0].url).query)
-    day = json.loads(query["select_filters"][0])["day"]
-    assert day == {"gte": START, "lte": END}
-    assert [c.amount for c in found.charges] == [Decimal(2)]
+    assert json.loads(query["select_filters"][0])["day"] == {"gte": START, "lte": END}
 
 
-def test_malformed_and_contradictory_rows_are_skipped_not_attributed() -> None:
-    rows = (
-        row("typed", 1, START + 5, START + 5) | {"type": "instance"},
-        row("word", "abc", START + 6, START + 6),
-        row("lower", 1, START + 7, START + 7) | {"currency": "usd"},
-        row("good", 5, START + 8, START + 8),
+def test_a_stated_currency_is_kept() -> None:
+    found = ledger(
+        ScriptedTransport([ok(page(row(START, START, currency="EUR"), count=1))])
     )
-    found = ledger(ScriptedTransport([ok(page(*rows, count=len(rows)))]), WINDOW)
-    assert [c.provider_record_id for c in found.charges] == ["good"]
+    assert [c.currency for c in found.charges] == ["EUR"]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        row(START + 1, END),
+        row(START, END + 1),
+        row(END, START),
+        row(START - DAY, START),
+        row(START, START, type="instance"),
+        row(START, START, amount="abc"),
+        row(START, START, currency="usd"),
+    ],
+    ids=[
+        "start-within-day",
+        "end-within-day",
+        "reversed",
+        "before-the-days",
+        "kind",
+        "amount",
+        "currency",
+    ],
+)
+def test_an_unverified_row_is_withheld_and_the_others_are_kept(
+    bad: dict[str, object],
+) -> None:
+    good = row(END, END, amount=5)
+    found = ledger(ScriptedTransport([ok(page(bad, good, count=2))]))
+    assert [c.amount for c in found.charges] == [Decimal(5)]
     assert found.coverage is LedgerCoverage.PARTIAL
 
 
-def test_a_posting_exactly_at_the_window_end_is_suppressed_on_its_own() -> None:
-    edge = row("edge", 4, END, END)
-    found = ledger(ScriptedTransport([ok(page(edge, count=1))]))
-    assert found.charges == ()
-    assert found.coverage is LedgerCoverage.UNAVAILABLE
+def test_an_incomplete_read_keeps_its_rows_and_claims_no_coverage() -> None:
+    first = page(row(START, START), count=2, cursor="next")
+    found = ledger(ScriptedTransport([ok(first), ok(page(count=2))]))
+    assert [c.amount for c in found.charges] == [Decimal("0.153")]
+    assert (found.covered, found.counted) == (None, DAYS)

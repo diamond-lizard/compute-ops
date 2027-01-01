@@ -64,9 +64,8 @@ class ChargeWindow:
             return Placement.INSIDE if inside else Placement.OUTSIDE
         if end <= self.start or start >= self.end:
             return Placement.OUTSIDE
-        if self.start <= start and end <= self.end:
-            return Placement.INSIDE
-        return Placement.STRADDLING
+        inside = self.start <= start and end <= self.end
+        return Placement.INSIDE if inside else Placement.STRADDLING
 
     def intersect(self, other: ChargeWindow) -> ChargeWindow | None:
         """Return the shared interval, or None when nothing is shared."""
@@ -97,3 +96,4 @@ class ChargeLedger:
     detail: str | None = None
     covered: ChargeWindow | None = None
     none_listed: bool = False
+    counted: ChargeWindow | None = None  # amounts total this, which holds the request

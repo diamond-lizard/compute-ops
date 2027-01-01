@@ -22,7 +22,7 @@ def test_exact_parent_zero_and_window_survive_pagination_without_double_counting
     )
     second = page(
         FIRST,
-        {**FIRST, "id": "second", "amount": 2, "start": END - 1, "end": END - 1},
+        {**FIRST, "amount": 2, "start": END, "end": END},
         count=4,
     )
     transport = ScriptedTransport([ok(first), ok(second)])
@@ -59,7 +59,7 @@ def test_empty_and_denied_ledgers_do_not_report_successful_zero() -> None:
     assert failed.coverage is LedgerCoverage.FAILED
 
 
-def test_conflicting_postings_and_missing_currency_are_not_attributed() -> None:
+def test_conflicting_postings_and_a_null_currency_are_not_attributed() -> None:
     raw = page(FIRST, {**FIRST, "amount": 10}, {**FIRST, "currency": None}, count=3)
     found = ledger(ScriptedTransport([ok(raw)]))
     assert found.coverage is LedgerCoverage.UNAVAILABLE
