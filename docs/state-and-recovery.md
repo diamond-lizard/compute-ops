@@ -254,6 +254,7 @@ Before you `forget` anything, and above all before `forget --instance --force`:
 | `State directory ... is busy` | Wait for the other command, then retry |
 | `Cannot guard ...` or `Cannot lock ...` | Do not assume another command holds a lock. Check access to the state directory, keep its contents as they are and read the rest of the message |
 | `Interrupted publication at ...` | Keep the directory untouched. No command of this command line repairs it |
+| `Could not check for old operation lock files` or `Could not remove old operation lock files` | A warning only: the command goes on. Before a new rental or delete is recorded, the program removes the lock files in `active/operations/` which finished work no longer needs. The warning says why it could not, naming each such file it had to keep, and the next rental or delete tries again. No action is needed unless the warning repeats |
 | Missing or lost installation | Check that `state_dir` is right and the storage is mounted before considering a restore |
 | `status` or `reconcile` exits 1 with no report | Read the message. With no state at `state_dir` this is expected; use the Vast console |
 | Report exits 3 | Treat the report as incomplete, and use the Vast console |

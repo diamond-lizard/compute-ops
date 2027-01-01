@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Read bounded operation evidence before taking or retiring a liveness object.
+# Read bounded operation evidence before resuming work or removing its lock file.
 """Terminal state alone cannot exclude later linked cleanup."""
 
 from typing import TYPE_CHECKING
@@ -80,10 +80,10 @@ def require_resumable(
         raise StateError(message)
 
 
-def require_obsolete(db: sqlite3.Connection, op_id: str) -> None:
-    """Require no reusable authority, including after failed instance deletion."""
+def obsolete(db: sqlite3.Connection, op_id: str) -> bool:
+    """Say whether it is recorded and keeps no reusable authority."""
     row = db.execute(
-        "SELECT 1 FROM operation o WHERE op_id = ?1 AND (ended_at IS NULL "
+        "SELECT 1 FROM operation WHERE op_id = ?1 AND NOT (ended_at IS NULL "
         "OR disposition IN ('open', 'unresolved') OR EXISTS ("
         "SELECT 1 FROM rental WHERE op_id = ?1 AND ("
         "cleanup_policy IN ('required', 'eligible') OR retry_attempt_id IS NOT NULL "
@@ -94,6 +94,4 @@ def require_obsolete(db: sqlite3.Connection, op_id: str) -> None:
         "AND retired_at IS NULL AND resolved_at IS NULL))",
         (op_id,),
     ).fetchone()
-    if row is not None:
-        message = "Operation still has possible work"
-        raise StateError(message)
+    return row is not None

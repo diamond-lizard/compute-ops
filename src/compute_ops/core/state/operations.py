@@ -20,6 +20,7 @@ from compute_ops.core.state.operation_ids import (
     RecoveryApproval,
 )
 from compute_ops.core.state.operation_state import check_stamp, require_resumable
+from compute_ops.core.state.operation_sweep import sweep
 from compute_ops.core.state.operation_write import Decision, write
 from compute_ops.core.state.recovery_progress import Action
 from compute_ops.core.state.sightings import record_sighting
@@ -48,6 +49,7 @@ def begin(
 ) -> Attempt | Deletion:
     """Acquire the new identity before publishing its first transaction."""
     owner.activity.require_idle()
+    sweep(owner)
     with installation(owner.root, owner, exclusive=True) as tree, ExitStack() as files:
         with snapshot(tree) as db:
             check_stamp(db, decision.expected)
