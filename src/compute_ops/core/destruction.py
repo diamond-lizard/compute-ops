@@ -1,10 +1,7 @@
 """Showing what destroying something means, and refusing unless it is agreed.
 
-Nothing else in this project calls into here. Destruction is not part of
-recovering from a failure, not part of cleaning up after an interruption, and
-not something a successful step triggers: a freshly rented instance whose
-preparation went wrong is left running, for the operator to look at and to
-destroy themselves if that is what they decide.
+This is the question put before a destruction the operator asked for. The cleanup
+of a failed rental deletes what that rental created without asking it.
 
 Once confirmed, whatever was named is destroyed --- including an instance with a
 run still in progress. The confirmation exists to inform that decision, never to

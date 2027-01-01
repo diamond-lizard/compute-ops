@@ -9,7 +9,7 @@ Requires Python 3.14.10 or newer. Only Vast is configured.
 
 **This is not ready for operational use with paid resources.** Nearly all
 behaviour described here has been checked only offline, against simulated
-provider responses. No rental with a volume has been made through this tool yet.
+provider responses.
 
 **Renting spends real money.** `rent-instance` rents an instance without a
 volume, with a new one (`--create-volume`) or with one you have (`--volume`).
@@ -17,7 +17,10 @@ Reuse needs an offer on the volume's machine. A volume keeps billing until you
 destroy it, and a failed rental never deletes one you already had, or a new one
 which it sees another instance using. One real
 rental without a volume has worked: the instance became ready, SSH login as root succeeded and
-`destroy-instance` removed it. That was one host and one image, so a rental on
+`destroy-instance` removed it. One real run with volumes has also worked: a rental
+with a new volume, then a second instance on the same volume, which still held the
+data written by the first; both instances and the volume were then destroyed. Each
+was one host, so a rental on
 another machine may still fail. compute-ops then says so on standard error and
 tries to destroy the instance, which can also fail. The first Ctrl-C does not
 stop that cleanup; a second one does, and the instance may then keep billing.
@@ -106,7 +109,7 @@ Other limits:
 
 - A new volume is created on the offer's machine and attached to the new
   instance. `--volume` attaches a volume you already have, only to an offer on
-  its machine. Both have been checked only against simulated replies.
+  its machine. Each has worked in one real run, on one host.
 - A Vast volume list read without a fault is taken as complete, although Vast is
   not proven to list every volume.
 - The library's `rent` also rents, and spends real money the same way, with

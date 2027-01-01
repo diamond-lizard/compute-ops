@@ -5,9 +5,9 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.host_key_record_types import HostKeyRecording
+from compute_ops.core.host_key_record_types import HostKeyRecording, Listed
 from compute_ops.core.state_access import StateAccess
-from compute_ops.providers.vast.checked_target import fresh_endpoint
+from compute_ops.providers.vast.checked_listing import fresh_listing
 from compute_ops.providers.vast.host_key_evidence import observed_record
 
 if TYPE_CHECKING:
@@ -30,9 +30,9 @@ class VastHostKeyPort:
     reader: Reader
     workspace: Path
 
-    def endpoint(self, instance: ResourceId, proof: VerifiedAccount) -> tuple[str, int]:
-        """Return the host and port the provider reports for the instance now."""
-        return fresh_endpoint(self.client, instance, proof)
+    def listed(self, instance: ResourceId, proof: VerifiedAccount) -> Listed:
+        """Return the endpoint and label the provider reports for the instance now."""
+        return Listed(*fresh_listing(self.client, instance, proof))
 
     def record(self, endpoint: tuple[str, int], expected: str) -> bytes:
         """Return the one exact record the endpoint presents, proven to be expected."""

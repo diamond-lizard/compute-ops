@@ -14,11 +14,19 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.verified_account import VerifiedAccount
 
 
+@dataclass(frozen=True, slots=True)
+class Listed:
+    """Where the provider says the instance is, and the label it lists, if any."""
+
+    endpoint: tuple[str, int]
+    label: str | None
+
+
 class HostKeyPort(Protocol):
     """Read-only provider and endpoint evidence; it can log in to nothing."""
 
-    def endpoint(self, instance: ResourceId, proof: VerifiedAccount) -> tuple[str, int]:
-        """Return the exact host and port the provider reports for the instance now."""
+    def listed(self, instance: ResourceId, proof: VerifiedAccount) -> Listed:
+        """Return the exact endpoint and the label the provider reports now."""
         ...
 
     def record(self, endpoint: tuple[str, int], expected: str) -> bytes:
@@ -57,7 +65,7 @@ class Shown:
     """The provider facts the operator was shown, rechecked after the answer."""
 
     proof: VerifiedAccount
-    endpoint: tuple[str, int]
+    listed: Listed
     record: bytes
 
 

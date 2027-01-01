@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from cli_resource_action_key_support import KEY, PRESENTED, Tools, pinning
+from fake_transport import ScriptedTransport, ok
 from pin_support import slot_file
 from record_host_key_fixtures import bare
 
@@ -21,6 +22,24 @@ def test_a_verified_key_is_pinned_after_both_questions(tmp_path: Path) -> None:
     assert done.exit_code == 0, done.stderr
     assert f"Recorded host key {KEY} for vast:9 at proxy:100 (first)." in done.stdout
     assert slot_file(this.root).read_text() == PRESENTED
+
+
+def test_a_renamed_instance_is_warned_of_before_the_question(tmp_path: Path) -> None:
+    this = bare(tmp_path)
+    renamed = ok(
+        '{"instances": {"id": 9, "ssh_host": "proxy", "ssh_port": 100, '
+        '"label": "renamed"}}'
+    )
+    at = pinning(this, tmp_path, Tools("ed25519"), KEY, "", "yes")
+    at.wire = ScriptedTransport([renamed, renamed])
+    done = at.invoke(record_command, "vast:9")
+    assert done.exit_code == 0, done.stderr
+    saved = this.held.instance.target.label
+    warning = (
+        f"Warning: vast:9 was recorded with label {saved}, but is now listed "
+        "with label renamed."
+    )
+    assert warning in done.stderr.splitlines()
 
 
 def test_the_next_key_type_is_read_when_the_first_is_absent(tmp_path: Path) -> None:
