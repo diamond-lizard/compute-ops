@@ -20,7 +20,7 @@ def require_choice(db: sqlite3.Connection, attempt: Attempt) -> None:
         "SELECT 1 FROM rental JOIN operation USING (op_id) "
         "JOIN installation ON origin_installation = installation_id "
         "WHERE op_id = ? AND retained_at IS NULL AND cleanup_policy <> 'retired' "
-        "AND volume_cleanup IN ('none', 'settled')",
+        "AND volume_cleanup IN ('none', 'settled', 'retired')",
         (attempt.op_id,),
     ).fetchone()
     if (

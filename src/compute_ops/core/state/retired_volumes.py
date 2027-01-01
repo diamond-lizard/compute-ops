@@ -16,7 +16,7 @@ _ROWS: Final = (
     "AND i.kind = 'instance' AND i.status = 'confirmed' AND i.gone_at IS NULL) "
     "FROM resource s JOIN attempt a ON a.attempt_id = s.attempt_id "
     "JOIN rental r ON r.op_id = a.op_id "
-    "WHERE a.kind = 'volume' AND r.volume_cleanup = 'retired'"
+    "WHERE a.kind = 'volume' AND r.cleanup_policy = 'retired'"
 )
 
 

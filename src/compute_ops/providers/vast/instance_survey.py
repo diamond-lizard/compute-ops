@@ -23,3 +23,12 @@ def survey_instance(
         return Presence.UNKNOWN
     listed = any(row.ref == instance or row.label == label for row in rows)
     return Presence.LIVE if listed else Presence.ABSENT
+
+
+def listed_label(client: VastClient, instance: ResourceId) -> str | None:
+    """Return the label listed for the ID; None if none can be read for it."""
+    try:
+        rows = list_instance_info(client)
+    except VastApiError:
+        return None
+    return next((row.label for row in rows if row.ref == instance), None)

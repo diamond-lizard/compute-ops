@@ -37,10 +37,9 @@ if TYPE_CHECKING:
 class DeliveryPorts:
     """Typed provider callables; ``session`` returns None to leave cleanup undone.
 
-    The one rate wait is ``waiting.interval_seconds`` on ``waiting.sleep``;
-    ``readiness`` is per instance, ``reader`` serves pin repair and ``target``
-    reports every timed read; both pass on the terms read. ``names`` finds free
-    names, ``warn`` shows differences, ``notice`` billing and cleanup news.
+    The one rate wait is ``waiting.interval_seconds`` on ``waiting.sleep``. Per
+    instance, ``readiness`` and ``target`` pass on the terms read; ``reader``
+    repairs pins, ``names`` finds free names, ``warn`` and ``notice`` say news.
     """
 
     send_volume: Sender[VolumeOrder]
@@ -88,6 +87,7 @@ class Delivery:
     blacklisting: Blacklisting = Blacklisting.NOT_APPLICABLE
     blacklist_note: str = ""
     held_back: bool = False  # a Ctrl-C was noted and did not stop the cleanup
+    volume_shared: bool = False  # another listed instance failed the rental
 
     def terms_lines(self) -> list[str]:
         """Word the accepted-terms comparison, offering destroy unless it is gone."""

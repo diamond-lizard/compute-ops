@@ -12,6 +12,7 @@ from compute_ops.core.rent_delivery_proven import proven_facts, ready_anyway, se
 from compute_ops.core.rent_delivery_reasons import reason
 from compute_ops.core.rent_delivery_stages import detail, hold, unresolved_create
 from compute_ops.core.rent_delivery_types import Delivery
+from compute_ops.core.volume_shared import shared_failure
 
 if TYPE_CHECKING:
     from compute_ops.core.rent_delivery_types import Status
@@ -66,14 +67,21 @@ def _settled(
 
 
 def abort(
-    flow: Flow, status: Status, why: str, *, failure: ProviderFailure | None = None
+    flow: Flow,
+    status: Status,
+    why: str,
+    *,
+    failure: ProviderFailure | None = None,
+    interrupt: KeyboardInterrupt | None = None,
 ) -> Delivery:
     """Say so, then clean up once under W and O; unresolved creations only report.
 
     An error from the cleanup itself is not raised: the result then names what
     may still exist, from memory, and what to do about it. A rental proven
     ready stays ready. A second Ctrl-C raises KeyboardInterrupt out of here.
+    ``interrupt`` is the first one, which may carry the failure it cut short.
     """
     with announced_cleanup(flow, status, why):
         done = _settled(flow, status, why, failure)
-    return replace(done, held_back=flow.ctrl_c.pressed)
+    shared = shared_failure(flow.ending) or shared_failure(interrupt)
+    return replace(done, held_back=flow.ctrl_c.pressed, volume_shared=shared)

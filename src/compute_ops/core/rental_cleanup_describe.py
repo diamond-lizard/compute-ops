@@ -49,7 +49,7 @@ def volume_note(
     origin = work.volume
     if kind is not ResourceKind.VOLUME or origin is None:
         return None
-    if work.volume_policy != "settled" or origin.exhausted:
+    if work.volume_policy not in ("settled", "retired") or origin.exhausted:
         return kept_volume(work.instance, kind, volume)
     if result is not None and result.status is Status.BLOCKED:
         return result.detail

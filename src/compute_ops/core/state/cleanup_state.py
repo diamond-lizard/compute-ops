@@ -33,14 +33,14 @@ class Cleanup:
     def first(self) -> ResourceKind | None:
         """A surviving instance blocks the volume even after its budget runs out.
 
-        A volume settled for this rental is never a target again.
+        A volume settled or kept for good is never a target again.
         """
         machine = self.instance
         if machine and machine.identity and not (machine.gone or machine.forgotten):
             return ResourceKind.INSTANCE
         if (
             self.volume
-            and self.volume_policy != "settled"
+            and self.volume_policy not in ("settled", "retired")
             and self.volume.identity
             and not self.volume.gone
             and not self.volume.exhausted

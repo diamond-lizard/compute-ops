@@ -22,7 +22,10 @@ def retire_rental(db: sqlite3.Connection, row: sqlite3.Row) -> Row:
         q = "SELECT 1 FROM attempt WHERE op_id=? AND status IN('unclear','unconfirmed')"
         if db.execute(q, (row["op_id"],)).fetchone() is None:
             return tuple(row)
-    volume = "retired" if row["attachment"] == "fresh" else row["volume_cleanup"]
+    volume = row["volume_cleanup"]
+    # A volume kept for good stays told apart: see volume_kept.
+    if row["attachment"] == "fresh" and row["cleanup_policy"] != "retired":
+        volume = "settled" if volume == "retired" else "retired"
     return replace_row(
         row, retry_attempt_id=None, cleanup_policy="retired", volume_cleanup=volume
     )

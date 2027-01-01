@@ -11,7 +11,7 @@ from compute_ops.core.state.delete_evidence import Reply
 from compute_ops.providers.base.identity import ResourceKind
 from compute_ops.providers.base.provider_outcomes import DestroyResult
 from compute_ops.providers.vast.forget_absence import instance_inventory
-from compute_ops.providers.vast.instance_survey import survey_instance
+from compute_ops.providers.vast.instance_survey import listed_label, survey_instance
 from compute_ops.providers.vast.retry_errors import AmbiguousOutcomeError
 from compute_ops.providers.vast.target_presence import (
     instance_presence,
@@ -74,6 +74,10 @@ class VastDeletionPort:
         """Join the volume's own list with the instances which name it."""
         client = self.client.without_retries() if once else self.client
         return volume_users(client, volume.identity)
+
+    def listed_label(self, instance: ResourceId) -> str | None:
+        """Read the label from one complete instance listing."""
+        return listed_label(self.client, instance)
 
     def send(self, target: Target) -> Sent:
         """Send one destruction exactly once, never resending after any answer."""

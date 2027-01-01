@@ -56,6 +56,10 @@ class World:
         """List no user of any volume."""
         return ()
 
+    def listed_label(self, instance: ResourceId) -> str | None:  # noqa: ARG002
+        """Show no label for any instance."""
+        return None
+
     def send(self, target: Target) -> Sent:
         """Take one request; a kill lands before it leaves or after it acted."""
         key = (target.kind.value, target.identity.native_id)

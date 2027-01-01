@@ -44,6 +44,10 @@ class Watched:
         """Read through the port."""
         return self.port.users(volume, once=once)
 
+    def listed_label(self, instance: ResourceId) -> str | None:
+        """Read through the port."""
+        return self.port.listed_label(instance)
+
     def send(self, target: Target) -> Sent:
         """Note the delete before it leaves, then its answer."""
         self.replies.append(None)
