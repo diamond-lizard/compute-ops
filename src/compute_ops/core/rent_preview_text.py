@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.confirmation import ConfirmationRequiredError
-from compute_ops.core.rent_report import prior_lines
+from compute_ops.core.rent_prior_report import prior_lines
 from compute_ops.core.rental_selection_summary import describe
 from compute_ops.core.rental_selection_types import Refusal, SelectionError
 

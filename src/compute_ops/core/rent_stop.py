@@ -8,8 +8,9 @@ from typing import TYPE_CHECKING, Final
 from compute_ops.core.rent_delivery_reasons import reason
 from compute_ops.core.rent_delivery_types import Status as Delivered
 from compute_ops.core.rent_next_step import next_step
+from compute_ops.core.rent_prior_report import prior_lines
 from compute_ops.core.rent_readable import read_failure
-from compute_ops.core.rent_report import failure_text, prior_lines
+from compute_ops.core.rent_report import failure_text
 from compute_ops.core.rent_stop_unasked import pressed, unreleasable
 from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.retry_quit import Request as RetryRequest

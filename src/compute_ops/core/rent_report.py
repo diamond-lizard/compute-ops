@@ -6,21 +6,25 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
-from compute_ops.core.rental_repair_pin import PinRepair
 
 if TYPE_CHECKING:
     from compute_ops.core.destroy_resume_results import Result
     from compute_ops.core.rent_delivery_types import Delivery
     from compute_ops.core.rental_cleanup_report import CleanupResult
-    from compute_ops.core.rental_recovery_report import Handled, Recovery
+    from compute_ops.core.rental_recovery_report import Recovery
+    from compute_ops.core.tool_identity import ToolIdentity
 
 
 @dataclass(frozen=True, slots=True)
 class Prior:
-    """Earlier work this invocation did under the writer before any consent."""
+    """Earlier work this invocation did under the writer before any consent.
+
+    ``tool`` names the program in advice about what that work left.
+    """
 
     deletions: tuple[Result, ...]
     recovery: Recovery
+    tool: ToolIdentity
 
 
 def cleanup_lines(cleanup: CleanupResult) -> list[str]:
@@ -33,33 +37,6 @@ def cleanup_lines(cleanup: CleanupResult) -> list[str]:
     ]
     late = cleanup.late
     lines += [f"Late match, not adopted: {qualified(late.identity)}"] if late else []
-    return lines
-
-
-def _handled(item: Handled) -> list[str]:
-    lines = [f"  {s.kind} {s.label}: {s.outcome}{s.named}" for s in item.rechecks]
-    lines += [f"  skipped: {item.skipped}"] if item.skipped else []
-    if item.pin.outcome is not PinRepair.NONE:
-        lines.append(f"  pin {item.pin.outcome.value}: {item.pin.detail}")
-    lines += ["  readiness bookkeeping finished"] if item.completed else []
-    lines += [f"  {r.detail}" for r in item.resources]
-    lines += [f"  {x}" for x in cleanup_lines(item.cleanup)] if item.cleanup else []
-    return [f"Earlier rental {item.op_id}:", *lines] if lines else []
-
-
-def prior_lines(prior: Prior) -> list[str]:
-    """Describe earlier deletions, rechecked rentals and late released labels."""
-    lines = [f"Earlier deletion: {result.detail}" for result in prior.deletions]
-    for item in prior.recovery.handled:
-        lines += _handled(item)
-    lines += [
-        f"Released {late.kind.value} label {late.label} (attempt "
-        f"{late.release.attempt_id}, {late.release.reason.value}) now exists as "
-        f"{qualified(late.found)}; this run did not adopt it"
-        for late in prior.recovery.late
-    ]
-    if n := prior.recovery.unchecked:
-        lines.append(f"{n} released label(s) could not be read conclusively")
     return lines
 
 
