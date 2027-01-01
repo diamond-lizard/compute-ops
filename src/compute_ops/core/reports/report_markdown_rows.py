@@ -9,6 +9,7 @@ from compute_ops.core.markdown_table import markdown_table
 from compute_ops.core.reports.report_costs import eligible
 from compute_ops.core.reports.report_markdown_costs import COST_HEADS, cost_cells
 from compute_ops.core.reports.report_text import line_safe, plain, safe_row
+from compute_ops.core.state.damaged_price import DAMAGED_PRICE
 from compute_ops.core.state.terms import VolumeTerms
 from compute_ops.providers.base.provider_inventory import InstanceState, VolumeInfo
 
@@ -34,7 +35,8 @@ def _accepted(row: ReportRow) -> str | None:
     if quote is None or not eligible(row):
         return None
     if isinstance(quote.terms, VolumeTerms):
-        return f"{quote.terms.price_per_gb_month}/GB-month {quote.currency}"
+        rate = quote.terms.price_per_gb_month
+        return DAMAGED_PRICE if rate is None else f"{rate}/GB-month {quote.currency}"
     return f"{quote.terms.hourly_rate}/hour {quote.currency}"
 
 

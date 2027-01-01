@@ -32,11 +32,16 @@ def terms_object(quote: Quote | None) -> dict[str, object] | None:
     body: dict[str, object] = {"offer": quote.handle, "currency": quote.currency}
     terms = quote.terms
     if isinstance(terms, VolumeTerms):
-        return body | {
-            "requested_gb": terms.requested_gb,
-            "price_per_gb_month": str(terms.price_per_gb_month),
-            "quoted_hourly": str(terms.quoted_hourly),
+        prices = {
+            "price_per_gb_month": terms.price_per_gb_month,
+            "quoted_hourly": terms.quoted_hourly,
         }
+        shown = {
+            name: None if rate is None else str(rate) for name, rate in prices.items()
+        }
+        damaged = [name for name, rate in prices.items() if rate is None]
+        marked = {"damaged": damaged} if damaged else {}
+        return body | {"requested_gb": terms.requested_gb} | shown | marked
     return body | {
         "disk_gb": terms.disk_gb,
         "hourly_rate": str(terms.hourly_rate),

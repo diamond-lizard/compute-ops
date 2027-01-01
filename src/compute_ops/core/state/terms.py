@@ -62,16 +62,17 @@ class VolumeTerms:
     """Request size, rates, the machine asked and the ID the create reply named."""
 
     requested_gb: int
-    price_per_gb_month: Decimal
-    quoted_hourly: Decimal
+    price_per_gb_month: Decimal | None  # None: the saved value is damaged
+    quoted_hourly: Decimal | None
     machine_id: int
     named_id: str | None = None  # the ID a create reply named, unproven
 
     def __post_init__(self) -> None:
-        """Require both accepted rates; comparison belongs to the adapter."""
+        """Check the rates that are known; only a damaged record leaves one unknown."""
         checked_integer(self.requested_gb, minimum=1)
-        required_price(self.price_per_gb_month)
-        required_price(self.quoted_hourly)
+        prices = (self.price_per_gb_month, self.quoted_hourly)
+        for price in (p for p in prices if p is not None):
+            required_price(price)
         checked_integer(self.machine_id, minimum=1)
 
 

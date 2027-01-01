@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.recovery.preflight_types import VolumeAttachment, VolumeLink
 from compute_ops.core.state.attempts import Attempt, read_attempt
+from compute_ops.core.state.damaged_price import require_priced
 from compute_ops.core.state.schema import StateError
 from compute_ops.providers.base.identity import ResourceId, ResourceKind, nonempty_text
 
@@ -23,7 +24,9 @@ _LINK: Final = (
 def _fresh(db: sqlite3.Connection, attempt_id: object) -> Attempt | None:
     if attempt_id is None:
         return None
-    return read_attempt(db, nonempty_text(attempt_id, "attempt ID"))
+    found = read_attempt(db, nonempty_text(attempt_id, "attempt ID"))
+    require_priced(found.quote, found.attempt_id)
+    return found
 
 
 def read_link(db: sqlite3.Connection, attempt: Attempt) -> VolumeLink | None:

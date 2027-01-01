@@ -58,7 +58,7 @@ def test_a_rental_without_a_volume_is_rented_after_one_create(
     assert ("No records were found" in done.stderr) is fresh
 
 
-def attaching(machine: LiveMachine) -> None:
+def attaching(machine: Machine) -> None:
     """List volume 9, linked to the instance once one exists, and mounted there."""
     ssh, wire = GuestSsh(), machine.wire
     ssh.root = "/volumes/V.9/_data"

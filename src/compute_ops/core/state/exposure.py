@@ -5,7 +5,9 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.state.damaged_price import DAMAGED_PRICE
 from compute_ops.core.state.deletion_types import Presence
+from compute_ops.core.state.terms import InstanceTerms
 from compute_ops.core.state.values import require_enum, required_price
 from compute_ops.providers.base.identity import ResourceId, ResourceKind, nonempty_text
 
@@ -31,6 +33,16 @@ class Rate:
         required_price(self.amount)
         nonempty_text(self.currency, "currency")
         nonempty_text(self.unit, "rate unit")
+
+
+def accepted_rate(quote: Quote) -> Rate | str:
+    """Express the accepted price in its original unit, or say it is damaged."""
+    terms = quote.terms
+    if isinstance(terms, InstanceTerms):
+        return Rate(terms.hourly_rate, quote.currency, "hour")
+    if terms.price_per_gb_month is None:
+        return DAMAGED_PRICE
+    return Rate(terms.price_per_gb_month, quote.currency, "GB-month")
 
 
 @dataclass(frozen=True, slots=True)

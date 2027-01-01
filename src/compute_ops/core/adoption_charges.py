@@ -4,10 +4,13 @@
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.state.damaged_price import DAMAGED_PRICE
 from compute_ops.core.state.terms import Applicability, InstanceTerms, VolumeTerms
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
+    from decimal import Decimal
+
     from compute_ops.core.adoption_types import AdoptRequest, Exposure
     from compute_ops.core.state.adoption_lookup import Candidate
     from compute_ops.core.state.terms import Bandwidth, Quote
@@ -22,6 +25,11 @@ def _band(name: str, band: Bandwidth, currency: str) -> str:
     return f"{name} not applicable"
 
 
+def _storage(amount: Decimal | None, unit: str) -> str:
+    """Spell one stored volume rate, or say that it is damaged."""
+    return f"storage {DAMAGED_PRICE if amount is None else f'{amount} {unit}'}"
+
+
 def _rates(quote: Quote) -> list[str]:
     """List every stored rate of the quote in its own unit, never converted."""
     terms, cur = quote.terms, quote.currency
@@ -33,8 +41,8 @@ def _rates(quote: Quote) -> list[str]:
             f"disk {terms.disk_gb} GiB",
         ]
     return [
-        f"storage {terms.price_per_gb_month} {cur}/GB-month",
-        f"storage {terms.quoted_hourly} {cur}/hour",
+        _storage(terms.price_per_gb_month, f"{cur}/GB-month"),
+        _storage(terms.quoted_hourly, f"{cur}/hour"),
         f"size bought {terms.requested_gb} GiB",
     ]
 

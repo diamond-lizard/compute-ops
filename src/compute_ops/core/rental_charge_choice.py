@@ -9,14 +9,14 @@ from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import destroy_command, what
 from compute_ops.core.retry_quit import require_idle
 from compute_ops.core.state.deletion_types import Presence
-from compute_ops.core.state.exposure import ExposureReview
+from compute_ops.core.state.exposure import ExposureReview, Rate
 from compute_ops.core.state.schema import StateError
 
 if TYPE_CHECKING:
     from compute_ops.core.rental_charge_observe import Seen
     from compute_ops.core.rental_charge_review import Assessment
     from compute_ops.core.retry_quit_choice import Terminal
-    from compute_ops.core.state.exposure import ExposureScope, Rate
+    from compute_ops.core.state.exposure import ExposureScope
 
 PROMPT = "Type 'yes' to rent despite these charges, anything else to stop: "
 STALE = "outstanding charges or local state changed since the preview"
@@ -28,10 +28,10 @@ class UnacknowledgedError(StateError):
     """Charges are outstanding and nobody acknowledged them."""
 
 
-def _rate(word: str, rate: Rate | None) -> str:
-    if rate is None:
-        return f"{word} rate unknown"
-    return f"{word} rate {rate.amount} {rate.currency}/{rate.unit}"
+def _rate(word: str, rate: Rate | str | None) -> str:
+    if isinstance(rate, Rate):
+        rate = f"{rate.amount} {rate.currency}/{rate.unit}"
+    return f"{word} rate {rate or 'unknown'}"
 
 
 def _line(item: Seen, command: str) -> str:

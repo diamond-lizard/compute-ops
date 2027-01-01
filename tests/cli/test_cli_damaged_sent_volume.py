@@ -48,10 +48,16 @@ def test_a_readable_volume_attempt_is_offered_for_release(tmp_path: Path) -> Non
     assert RELEASE in _said(*_unresolved(tmp_path))
 
 
+def test_a_damaged_volume_price_does_not_withhold_the_release(tmp_path: Path) -> None:
+    site, delivery = _unresolved(tmp_path)
+    damaged(site.access.root, "UPDATE volume_terms SET price_per_gb_month = 'x'")
+    assert RELEASE in _said(site, delivery)
+
+
 @pytest.mark.parametrize(
     ("spoil", "fault"),
     [
-        ("UPDATE volume_terms SET price_per_gb_month = 'x'", "cannot be read"),
+        ("DELETE FROM volume_terms", "Missing accepted terms"),
         ("DELETE FROM attempt", "is missing"),
     ],
 )

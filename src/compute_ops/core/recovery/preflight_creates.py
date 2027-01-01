@@ -11,7 +11,9 @@ from compute_ops.core.recovery.preflight_rows import account_for, rows_of
 from compute_ops.core.recovery.preflight_types import CreateExposure
 from compute_ops.core.recovery.preflight_unreadable import unreadable
 from compute_ops.core.recovery.preflight_unreadable_types import UnreadableCreate
-from compute_ops.core.state.attempts import read_attempt
+from compute_ops.core.state.attempt_operation import operation_of
+from compute_ops.core.state.attempts import Attempt, read_attempt
+from compute_ops.core.state.damaged_price import require_priced
 from compute_ops.core.state.slot_agreement import records_disagree
 from compute_ops.core.state.unresolved_attempts import UNRESOLVED
 from compute_ops.providers.base.identity import ResourceId
@@ -20,6 +22,15 @@ if TYPE_CHECKING:
     import sqlite3
 
     from compute_ops.core.recovery.preflight_gaps import Gaps
+
+
+def _releasable(db: sqlite3.Connection, attempt: Attempt) -> bool:
+    """Whether the release command also finds the record of its operation."""
+    try:
+        operation_of(db, attempt)
+    except READ_ERRORS:
+        return False
+    return True
 
 
 def _create(
@@ -40,6 +51,12 @@ def _create(
     except READ_ERRORS as error:
         reason = gaps.add(GapSection.ATTEMPT, error, attempt_id)
         return unreadable(db, attempt_id, reason, usable=True)
+    try:
+        require_priced(attempt.quote, attempt_id)
+    except READ_ERRORS as error:
+        reason = gaps.add(GapSection.ATTEMPT, error, attempt_id)
+        only = _releasable(db, attempt)
+        return unreadable(db, attempt_id, reason, usable=False, price_only=only)
     return CreateExposure(
         account=account, attempt=attempt, volume=volume, misfit=misfit
     )

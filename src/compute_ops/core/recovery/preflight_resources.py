@@ -8,6 +8,7 @@ from compute_ops.core.recovery.preflight_gap_types import GapSection
 from compute_ops.core.recovery.preflight_gaps import READ_ERRORS
 from compute_ops.core.recovery.preflight_rows import Row, built, rows_of
 from compute_ops.core.recovery.preflight_types import ResourceTerms
+from compute_ops.core.state.damaged_price import require_priced
 from compute_ops.core.state.resources import Provenance, Resource, Target
 from compute_ops.core.state.term_reads import accepted_terms
 from compute_ops.core.state.values import checked_integer
@@ -47,9 +48,9 @@ def _charges(
     kept: list[ResourceTerms] = []
     for resource in found:
         try:
-            kept.append(
-                ResourceTerms(resource=resource, quote=accepted_terms(db, resource))
-            )
+            quote = accepted_terms(db, resource)
+            require_priced(quote, resource.attempt_id)
+            kept.append(ResourceTerms(resource=resource, quote=quote))
         except READ_ERRORS as error:
             gaps.add(GapSection.TERMS, error, resource.attempt_id)
     return tuple(kept)

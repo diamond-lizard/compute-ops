@@ -21,6 +21,8 @@ def accepted_storage(row: ReportRow) -> Projection | None:
     if not isinstance(info, VolumeInfo) or info.size_gb is None:
         return None
     rate = quote.terms.price_per_gb_month
+    if rate is None:
+        return None
     return Projection(
         basis=Basis.ACCEPTED_STORAGE,
         currency=quote.currency,
