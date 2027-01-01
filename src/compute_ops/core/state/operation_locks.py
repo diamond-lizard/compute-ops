@@ -58,6 +58,12 @@ def acquire(
             raise StateError(message) from error
 
 
+def names(tree: Installation) -> list[str]:
+    """List every entry of the operations directory, whatever its kind."""
+    with ExitStack() as paths:
+        return os.listdir(_directory(paths, tree))
+
+
 def remove_idle(tree: Installation, op_id: str) -> bool:
     """After proving obsolescence, close the idle lock before unlinking it."""
     name = lock_name(op_id)

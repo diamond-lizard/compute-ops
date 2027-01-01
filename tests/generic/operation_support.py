@@ -19,6 +19,7 @@ from compute_ops.core.state.installation import installation
 from compute_ops.core.state.operation_ids import lock_name
 from compute_ops.core.state.operation_write import Decision
 from compute_ops.core.state.operations import RentalStart, begin
+from compute_ops.core.state.rejections import Rejection, reject
 from compute_ops.core.state.snapshots import local_evidence
 
 if TYPE_CHECKING:
@@ -60,6 +61,14 @@ def update(owner: WriterLock) -> Iterator[sqlite3.Connection]:
         change(tree.path, tree, expected, ACCOUNT) as db,
     ):
         yield db
+
+
+def refuse(owner: WriterLock) -> str:
+    """Finish a rental through a refused create, and return its operation."""
+    attempt = start(owner)
+    with update(owner) as db:
+        reject(db, ACCOUNT, attempt.attempt_id, Rejection.REFUSED, 2)
+    return attempt.op_id
 
 
 def object_path(root: Path, op_id: str) -> Path:
