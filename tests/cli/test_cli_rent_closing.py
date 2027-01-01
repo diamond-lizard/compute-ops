@@ -8,7 +8,9 @@ from typing import TYPE_CHECKING
 import click
 import pytest
 
+from compute_ops.api_outcomes import RentResult, RentStatus
 from compute_ops.cli.rent_closing import closing_failures
+from compute_ops.cli.rent_outcome import outcome
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -71,9 +73,24 @@ def test_every_kind_of_failure_is_completed(
             id="already-named",
         ),
         pytest.param("It may still bill.", [RECONCILE], id="may-bill"),
+        pytest.param("It is unresolved and may bill.", [RECONCILE], id="unresolved"),
     ],
 )
 def test_without_a_configuration_file_none_is_named(
     said: str, added: list[str]
 ) -> None:
     assert _completed(_refusal(said), None).splitlines() == [said, *added]
+
+
+def test_a_command_printed_earlier_gets_its_configuration_file() -> None:
+    config = Path("my settings.yml")
+    added = "Add it: `compute-ops blacklist add 7`."
+    earlier = RentResult(RentStatus.FOLLOW_UP, added)
+    result = RentResult(RentStatus.DECLINED, "Declined.", earlier=(earlier,))
+    with (
+        pytest.raises(click.ClickException) as caught,
+        closing_failures(config) as shown,
+    ):
+        outcome(result, shown)
+    argument = f"'{config.absolute()}'"
+    assert caught.value.message.splitlines() == ["Declined.", repeat(argument)]

@@ -86,12 +86,13 @@ def run_rent(host: Callable[[], RentHost] | None, values: RentValues) -> str:
     report is completed once, here, with the steps which it lacks.
     """
     selected, given = selectors(values), values["config_file"]
-    with closing_failures(given):
+    repeated = given and given.absolute()  # now: the directory may go while renting
+    with closing_failures(repeated) as shown:
         with noted(), refusals(supplied_flags(values)), stops():
             machine = (host or live_rent_host)()
             path = config_path(machine.actions.market.env, selected=given)
             found = resolve_rent(load_inputs(path, overrides(values)), selected)
             check_private_key(found.key_path)
             result = _rent(machine, found, selected, yes=values["yes"])
-        handoff = outcome(result)
-    return "\n".join([handoff, *config_line(handoff, given)])
+        handoff = outcome(result, shown)
+    return "\n".join([handoff, *config_line(handoff, repeated)])

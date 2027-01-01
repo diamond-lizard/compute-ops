@@ -30,6 +30,7 @@ _MAY_BILL: Final = (
     "may still",
     "may be billing",
     "may exist",
+    "may bill",
 )
 
 
@@ -52,28 +53,31 @@ def _missing(report: str, config_file: Path | None) -> list[str]:
     return lines + config_line("\n".join([report, *lines]), config_file)
 
 
-def _note(error: BaseException, config_file: Path | None) -> None:
+def _note(error: BaseException, shown: list[str], config_file: Path | None) -> None:
     """Add the missing lines to an error or interrupt which already has notes."""
     if notes := getattr(error, "__notes__", ()):
-        for line in _missing("\n".join(notes), config_file):
+        for line in _missing("\n".join([*shown, *notes]), config_file):
             error.add_note(line)
 
 
 @contextmanager
-def closing_failures(config_file: Path | None) -> Iterator[None]:
+def closing_failures(config_file: Path | None) -> Iterator[list[str]]:
     """Complete a refusal's message, or the notes of an error or interrupt.
 
-    A usage error is left as it is: it keeps its exit status and advises nothing.
+    The caller adds to the yielded list each report which it printed earlier;
+    their commands count as named here. A usage error is left as it is: it keeps
+    its exit status and advises nothing.
     """
+    shown: list[str] = []
     try:
-        yield
+        yield shown
     except click.UsageError:
         raise
     except click.ClickException as refusal:
-        if not (lines := _missing(refusal.message, config_file)):
+        if not (lines := _missing("\n".join([*shown, refusal.message]), config_file)):
             raise
         message = "\n".join([refusal.message, *lines])
         raise click.ClickException(message) from None
     except (Exception, KeyboardInterrupt) as error:
-        _note(error, config_file)
+        _note(error, shown, config_file)
         raise
