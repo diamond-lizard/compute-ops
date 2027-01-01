@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING
 from compute_ops.core.recovery.preflight_gap_types import GapReason, GapSection
 from compute_ops.core.recovery.preflight_gaps import READ_ERRORS
 from compute_ops.core.recovery.preflight_links import read_link
+from compute_ops.core.recovery.preflight_price_only import unpriced_step
 from compute_ops.core.recovery.preflight_rows import account_for, rows_of
 from compute_ops.core.recovery.preflight_types import CreateExposure
 from compute_ops.core.recovery.preflight_unreadable import unreadable
 from compute_ops.core.recovery.preflight_unreadable_types import UnreadableCreate
-from compute_ops.core.state.attempt_operation import operation_of
-from compute_ops.core.state.attempts import Attempt, read_attempt
+from compute_ops.core.state.attempts import read_attempt
 from compute_ops.core.state.damaged_price import require_priced
 from compute_ops.core.state.slot_agreement import records_disagree
 from compute_ops.core.state.unresolved_attempts import UNRESOLVED
@@ -22,15 +22,6 @@ if TYPE_CHECKING:
     import sqlite3
 
     from compute_ops.core.recovery.preflight_gaps import Gaps
-
-
-def _releasable(db: sqlite3.Connection, attempt: Attempt) -> bool:
-    """Whether the release command also finds the record of its operation."""
-    try:
-        operation_of(db, attempt)
-    except READ_ERRORS:
-        return False
-    return True
 
 
 def _create(
@@ -55,8 +46,8 @@ def _create(
         require_priced(attempt.quote, attempt_id)
     except READ_ERRORS as error:
         reason = gaps.add(GapSection.ATTEMPT, error, attempt_id)
-        only = _releasable(db, attempt)
-        return unreadable(db, attempt_id, reason, usable=False, price_only=only)
+        step = unpriced_step(db, attempt, misfit=misfit)
+        return unreadable(db, attempt_id, reason, usable=False, unpriced=step)
     return CreateExposure(
         account=account, attempt=attempt, volume=volume, misfit=misfit
     )

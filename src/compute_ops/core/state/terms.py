@@ -31,8 +31,9 @@ class Bandwidth:
     def __post_init__(self) -> None:
         """Reject partially reported or contradictory bandwidth terms."""
         require_enum(self.mode, Applicability)
-        if self.mode is Applicability.PUBLISHED:
+        if self.rate is not None:
             required_price(self.rate)
+        if self.mode is Applicability.PUBLISHED:
             nonempty_text(self.unit, "bandwidth unit")
         elif self.rate is not None or self.unit is not None:
             message = "Invalid bandwidth applicability or unexpected terms"
@@ -44,14 +45,15 @@ class InstanceTerms:
     """Cost for the requested disk allocation and both traffic directions."""
 
     disk_gb: int
-    hourly_rate: Decimal
+    hourly_rate: Decimal | None  # None here or in a published rate: damaged
     inbound: Bandwidth
     outbound: Bandwidth
 
     def __post_init__(self) -> None:
         """Require complete instance terms, including both bandwidth directions."""
         checked_integer(self.disk_gb, minimum=1)
-        required_price(self.hourly_rate)
+        if self.hourly_rate is not None:
+            required_price(self.hourly_rate)
         if not all(isinstance(b, Bandwidth) for b in (self.inbound, self.outbound)):
             message = "Expected both bandwidth directions"
             raise TypeError(message)

@@ -36,20 +36,27 @@ class TermsComparison:
     instance: ResourceId
     command: str
     currency: str
-    hourly: Decimal
+    hourly: Decimal | None  # None: the saved accepted price is damaged
     disk_gb: int
     reported: ReportedTerms = field(default_factory=ReportedTerms)
 
     def _price(self) -> Decimal | None:
-        """Return the reported price, if it is in the accepted currency."""
+        """Return the reported price, if the accepted one can be compared with it."""
         rate = self.reported.hourly
-        return None if rate is None or rate.currency != self.currency else rate.amount
+        if self.hourly is None or rate is None or rate.currency != self.currency:
+            return None
+        return rate.amount
 
     def differences(self) -> list[str]:
         """Say each reported value that differs from the accepted one."""
         price, disk, found = self._price(), self.reported.disk_gb, []
         name = f"instance {self.instance.provider}:{self.instance.native_id}"
-        if price is not None and not prices_match(self.hourly, price):
+        accepted = self.hourly
+        if (
+            price is not None
+            and accepted is not None
+            and not prices_match(accepted, price)
+        ):
             unit = f"{self.currency}/hour"
             found.append(
                 f"{name} reported a price of {price} {unit}; "

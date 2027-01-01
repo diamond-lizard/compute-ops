@@ -4,9 +4,9 @@
 
 from typing import TYPE_CHECKING
 
-import pytest
 from cli_damaged_records_support import damaged, refusal, value
 from cli_resource_action_destroy_support import DESTROY, DESTROY_VOLUME, desk
+from damaged_rate_support import DISK, unchecked
 from destroy_answers import EMPTY
 from destroy_records import fresh_rental, instance
 from destroy_support import site
@@ -20,15 +20,12 @@ ATTEMPT = "SELECT attempt_id FROM attempt WHERE kind = "
 CONSOLE = "Check it in the Vast console, and destroy it there"
 
 
-@pytest.mark.parametrize("column", ["hourly_rate", "inbound_rate"])
-def test_destroy_instance_refuses_an_unreadable_amount(
-    tmp_path: Path, column: str
-) -> None:
+def test_destroy_instance_refuses_unreadable_terms(tmp_path: Path) -> None:
     place = site(tmp_path / "s")
     instance(place, unseen=True)
     root = place.access.root
     attempt = value(root, ATTEMPT + "'instance'")
-    damaged(root, f"UPDATE instance_terms SET {column} = 'x'")  # noqa: S608
+    unchecked(root, DISK)
     said = refusal(desk(place, tmp_path), DESTROY, "vast:9", "--yes")
     assert f"creation attempt {attempt} cannot be read" in said
     assert "The instance vast:9 may still exist and be billing" in said
@@ -37,13 +34,12 @@ def test_destroy_instance_refuses_an_unreadable_amount(
     assert "forget" not in said
 
 
-@pytest.mark.parametrize("column", ["hourly_rate", "inbound_rate"])
-def test_forget_refuses_an_unreadable_amount(tmp_path: Path, column: str) -> None:
+def test_forget_refuses_unreadable_terms(tmp_path: Path) -> None:
     place = site(tmp_path / "s")
     instance(place, unseen=True)
     root = place.access.root
     attempt = value(root, ATTEMPT + "'instance'")
-    damaged(root, f"UPDATE instance_terms SET {column} = 'x'")  # noqa: S608
+    unchecked(root, DISK)
     at = desk(place, tmp_path, EMPTY)
     said = refusal(at, forget_command, "--instance", "vast:9")
     assert f"creation attempt {attempt} cannot be read" in said

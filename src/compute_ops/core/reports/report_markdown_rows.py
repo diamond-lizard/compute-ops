@@ -31,13 +31,13 @@ def _extras(row: ReportRow) -> dict[str, object]:
 
 
 def _accepted(row: ReportRow) -> str | None:
-    quote = row.terms
-    if quote is None or not eligible(row):
+    if (quote := row.terms) is None or not eligible(row):
         return None
     if isinstance(quote.terms, VolumeTerms):
         rate = quote.terms.price_per_gb_month
         return DAMAGED_PRICE if rate is None else f"{rate}/GB-month {quote.currency}"
-    return f"{quote.terms.hourly_rate}/hour {quote.currency}"
+    hourly = quote.terms.hourly_rate
+    return DAMAGED_PRICE if hourly is None else f"{hourly}/hour {quote.currency}"
 
 
 def _size(row: ReportRow) -> int | None:

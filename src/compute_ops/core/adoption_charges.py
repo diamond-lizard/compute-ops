@@ -4,7 +4,7 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.state.damaged_price import DAMAGED_PRICE
+from compute_ops.core.state.damaged_price import DAMAGED_PRICE, hourly_text
 from compute_ops.core.state.terms import Applicability, InstanceTerms, VolumeTerms
 from compute_ops.providers.base.identity import ResourceKind
 
@@ -20,9 +20,11 @@ NONE = "none; a manual adoption has no accepted terms and live rates never stand
 
 def _band(name: str, band: Bandwidth, currency: str) -> str:
     """Spell one traffic direction: its stored rate, or that it does not apply."""
-    if band.mode is Applicability.PUBLISHED:
-        return f"{name} {band.rate} {currency}/{band.unit}"
-    return f"{name} not applicable"
+    if band.mode is not Applicability.PUBLISHED:
+        return f"{name} not applicable"
+    if band.rate is None:
+        return f"{name} {DAMAGED_PRICE}"
+    return f"{name} {band.rate} {currency}/{band.unit}"
 
 
 def _storage(amount: Decimal | None, unit: str) -> str:
@@ -35,7 +37,7 @@ def _rates(quote: Quote) -> list[str]:
     terms, cur = quote.terms, quote.currency
     if isinstance(terms, InstanceTerms):
         return [
-            f"compute {terms.hourly_rate} {cur}/hour",
+            f"compute {hourly_text(terms.hourly_rate, cur)}",
             _band("inbound", terms.inbound, cur),
             _band("outbound", terms.outbound, cur),
             f"disk {terms.disk_gb} GiB",

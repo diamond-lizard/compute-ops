@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from compute_ops.core.exit_text import unseen_exits
 from compute_ops.core.reports.issues import Issue, IssueType
 from compute_ops.core.reports.resource_keys import key_of
+from compute_ops.core.state.damaged_price import hourly_text
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -42,7 +43,7 @@ def never_shown(
             label=item.label,
             action=(
                 "Never shown by the provider since it was created; it may exist and "
-                f"be billing at {item.hourly_rate} {item.currency}/hour. Check the "
-                "provider's console"
+                f"be billing at {hourly_text(item.hourly_rate, item.currency)}. "
+                "Check the provider's console"
             ),
         )

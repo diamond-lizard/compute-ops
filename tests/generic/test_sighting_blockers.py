@@ -43,7 +43,7 @@ def test_a_lost_unseen_instance_is_named_with_both_next_steps(tmp_path: Path) ->
     assert "forget --instance vast:9, which does not prove" in text
 
 
-def test_an_unreadable_unseen_instance_suggests_no_backup(tmp_path: Path) -> None:
+def test_a_damaged_price_of_an_unseen_instance_names_destroy(tmp_path: Path) -> None:
     place = site(tmp_path)
     instance(place, unseen=True)
     source = backup(place)
@@ -52,7 +52,8 @@ def test_an_unreadable_unseen_instance_suggests_no_backup(tmp_path: Path) -> Non
     text = _refusal(tmp_path, place, source)
     assert "Unreadable unseen rental attempt" in text
     assert "check instance vast:9 in the Vast console" in text
-    assert "destroy-instance" not in text
+    assert "Only a saved price of its creation is damaged" in text
+    assert "run compute-ops destroy-instance vast:9, and restore again" in text
     assert "forget --" not in text
     assert "preserves this evidence" not in text
 

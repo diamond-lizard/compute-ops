@@ -17,6 +17,13 @@ if TYPE_CHECKING:
     import sqlite3
 
 
+def _stored(side: Bandwidth) -> str | None:
+    """Encode a rate about to be saved; an unknown published one is never written."""
+    if side.mode is Applicability.PUBLISHED:
+        return encode_amount(required_price(side.rate))
+    return encode_amount(side.rate)
+
+
 def store_terms(
     db: sqlite3.Connection,
     attempt_id: str,
@@ -48,12 +55,12 @@ def store_terms(
         (
             attempt_id,
             terms.disk_gb,
-            encode_amount(terms.hourly_rate),
+            encode_amount(required_price(terms.hourly_rate)),
             terms.inbound.mode.value,
-            encode_amount(terms.inbound.rate),
+            _stored(terms.inbound),
             terms.inbound.unit,
             terms.outbound.mode.value,
-            encode_amount(terms.outbound.rate),
+            _stored(terms.outbound),
             terms.outbound.unit,
             volume_id,
             fresh_id,
@@ -72,11 +79,16 @@ def volume_from_row(row: VolumeRow) -> VolumeTerms:
     return VolumeTerms(row[0], saved_price(row[1]), saved_price(row[2]), row[3], row[4])
 
 
+def _side(mode: str, stored: str | None, unit: str | None) -> Bandwidth:
+    """Rebuild one direction; a damaged published rate alone stays unknown."""
+    side = Applicability(mode)
+    published = side is Applicability.PUBLISHED
+    rate = saved_price(stored) if published else decode_amount(stored)
+    return Bandwidth(side, rate, unit)
+
+
 def instance_from_row(row: InstanceRow) -> InstanceTerms:
-    """Rebuild the accepted compute and traffic rates from one stored row."""
+    """Rebuild the accepted compute and traffic rates; a damaged one is unknown."""
     return InstanceTerms(
-        row[0],
-        required_price(decode_amount(row[1])),
-        Bandwidth(Applicability(row[2]), decode_amount(row[3]), row[4]),
-        Bandwidth(Applicability(row[5]), decode_amount(row[6]), row[7]),
+        row[0], saved_price(row[1]), _side(*row[2:5]), _side(*row[5:8])
     )

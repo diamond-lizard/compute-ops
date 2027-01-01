@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from cli_damaged_records_support import damaged
+from cli_damaged_sent_support import UNDECODABLE
 from fake_terminal import FakeTerminal, unexpected_prompt
 from fake_waiting import instant_waiting
 from rent_lifecycle_support import Voices, rent_at
@@ -22,12 +23,14 @@ if TYPE_CHECKING:
 
     from compute_ops.core.rent_types import RentPorts, RentRequest
 
+UNIT = f"UPDATE instance_terms SET inbound_unit = {UNDECODABLE}"  # noqa: S608
+
 
 @pytest.mark.parametrize("stream", [FakeTerminal, io.StringIO])
 @pytest.mark.parametrize(
     ("spoil", "fault"),
     [
-        ("UPDATE instance_terms SET hourly_rate = 'x'", "cannot be read"),
+        (UNIT, "cannot be read"),
         ("DELETE FROM attempt", "is missing"),
     ],
 )

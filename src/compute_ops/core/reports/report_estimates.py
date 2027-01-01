@@ -35,11 +35,12 @@ def compute_estimate(row: ReportRow, now: datetime) -> Estimate | None:
         return None
     if not isinstance(info, InstanceInfo) or info.started_at is None:
         return None
+    if (rate := quote.terms.hourly_rate) is None:  # damaged: unknown, never zero
+        return None
     began = info.started_at
     first, last = began.astimezone(UTC), now.astimezone(UTC)
     elapsed = max(timedelta(0), last - first)
     micros = elapsed // timedelta(microseconds=1)
-    rate = quote.terms.hourly_rate
     return Estimate(
         category=Category.COMPUTE,
         basis=Basis.ACCEPTED_HOURLY,

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 # Run on the host with: pytest tests/cli/test_cli_rent_warning_damaged.py
-"""Unreadable terms of a running rental stop the next one; missing ones only warn."""
+"""Damaged terms of a running rental stop the next one; missing ones only warn."""
 
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
+import pytest
 from cli_damaged_records_support import damaged, value
 from cli_rent_support import Machine
+from damaged_rate_support import DISK, HOURLY, unchecked
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -29,16 +31,26 @@ def searches(machine: Machine) -> int:
     return sum(urlsplit(item.url).path == "/api/v0/bundles/" for item in sent)
 
 
-def test_an_unreadable_amount_stops_before_anything_is_sent(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("sql", "said"),
+    [
+        (HOURLY, "A saved price of instance vast:4242 is damaged"),
+        (DISK, "creation attempt {} cannot be read"),
+    ],
+    ids=["price", "other"],
+)
+def test_a_damaged_record_stops_before_anything_is_sent(
+    tmp_path: Path, sql: str, said: str
+) -> None:
     machine = rented(tmp_path)
     root = machine.rig.access.root
     attempt = value(root, "SELECT attempt_id FROM attempt")
-    damaged(root, "UPDATE instance_terms SET hourly_rate = 'x'")
+    unchecked(root, sql)
     before = searches(machine)
     done = machine.run("vast:77", "--yes")
     assert done.exit_code == 1, (done.stderr, done.exception)
     assert isinstance(done.exception, SystemExit)
-    assert f"creation attempt {attempt} cannot be read" in done.stderr
+    assert said.format(attempt) in done.stderr
     assert WARNING not in done.stderr
     assert searches(machine) == before
     assert machine.creates() == 1

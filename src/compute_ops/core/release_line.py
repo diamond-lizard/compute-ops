@@ -17,9 +17,12 @@ _HOW: Final = {
 }
 
 
+def release_command(attempt_id: str, kind: ResourceKind, command: str) -> str:
+    """Name the releasing command and what it takes, without naming the attempt."""
+    return f"'{command} forget --rental-attempt {attempt_id}' {_HOW[kind]}"
+
+
 def release_line(attempt_id: str, kind: ResourceKind, command: str) -> str:
     """Name the command which releases this attempt, and what it takes."""
-    return (
-        f"For the {kind.value} creation of attempt {attempt_id}: '{command} forget "
-        f"--rental-attempt {attempt_id}' {_HOW[kind]}"
-    )
+    named = release_command(attempt_id, kind, command)
+    return f"For the {kind.value} creation of attempt {attempt_id}: {named}"

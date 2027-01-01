@@ -12,6 +12,7 @@ from compute_ops.core.destroy_preview import (
     DestructionPreview,
 )
 from compute_ops.core.native_ids import native_text
+from compute_ops.core.state.damaged_price import hourly_text
 from compute_ops.core.unseen_texts import closing_acknowledged, sending
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 from compute_ops.providers.base.verified_account import key_warning
@@ -53,7 +54,7 @@ def closing(seen: Recorded, instance_vast_id: int) -> DestructionPreview:
 def _owed(seen: Recorded) -> str:
     rate = "not recorded"
     if seen.quote is not None:
-        rate = f"{seen.hourly_rate} {seen.quote.currency}/hour"
+        rate = hourly_text(seen.hourly_rate, seen.quote.currency)
     return (
         "the provider does not currently show this instance, and the delete its "
         "failed rental owes has had no answer, so it may exist and be billing. "

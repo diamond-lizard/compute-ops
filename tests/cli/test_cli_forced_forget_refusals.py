@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING
 
 import pytest
-from cli_damaged_records_support import damaged, refusal
+from cli_damaged_records_support import refusal
 from cli_forced_forget_support import (
     UNREADABLE,
     label,
@@ -13,6 +13,7 @@ from cli_forced_forget_support import (
     operator,
     recorded_instance,
 )
+from damaged_rate_support import DISK, unchecked
 from destroy_records import instance
 from destroy_support import site
 from returned_adoption_support import vanished
@@ -25,7 +26,6 @@ if TYPE_CHECKING:
 FORCE = "forget --instance vast:9 --force"
 DESTROY = "'compute-ops destroy-instance vast:9'"
 ADOPT = "adopt --instance vast:9"
-TERMS = "UPDATE instance_terms SET hourly_rate = 'x'"
 
 
 @pytest.mark.parametrize("unseen", [False, True])
@@ -69,7 +69,7 @@ def test_an_unreadable_listing_says_to_try_again(
 
 def test_unreadable_terms_are_not_offered_to_force(tmp_path: Path) -> None:
     place = recorded_instance(tmp_path)
-    damaged(place.access.root, TERMS)
+    unchecked(place.access.root, DISK)
     at = operator(place, tmp_path, listed(9, "x"))
     assert "--force" not in refusal(at, forget_command, "--instance", "vast:9")
     forced = refusal(

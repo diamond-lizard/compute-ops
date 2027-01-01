@@ -17,6 +17,7 @@ from returned_adoption_support import (
 )
 from returned_scene_support import found
 
+from compute_ops.core.state.exposure import Rate
 from compute_ops.core.state.returned_history import Past
 
 if TYPE_CHECKING:
@@ -57,6 +58,6 @@ def test_a_past_label_is_recognised_under_another_id(
     (item,) = found(place, ("55", label))
     assert (item.instance.native_id, item.past, item.archived) == ("55", past, False)
     assert str(item.attempt_id).endswith(label.rpartition("_")[2])
-    assert item.accepted is not None
+    assert isinstance(item.accepted, Rate)
     assert item.accepted.amount == Decimal("0.012345678901234567890123456789")
     assert (item.accepted.currency, item.accepted.unit) == ("USD", "hour")
