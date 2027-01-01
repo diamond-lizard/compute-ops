@@ -53,6 +53,7 @@ def test_a_failed_account_check_names_the_instance_and_its_command(
     assert f"{named}; it may still exist and be billing" in done.detail
     assert "`compute-ops destroy-instance vast:4242`" in done.detail
     assert "`compute-ops destroy-volume vast:0011`" in done.detail
+    assert "solved, only after instance vast:4242 is gone." in done.detail
 
 
 def test_a_full_disk_before_the_delete_says_it_was_not_destroyed(

@@ -6,11 +6,12 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.confirmation import AFFIRMATIVE, show
 from compute_ops.core.deletion_port import Target
-from compute_ops.core.destroy_resume_results import destroy_command, what
+from compute_ops.core.destroy_resume_results import what
 from compute_ops.core.retry_quit import require_idle
 from compute_ops.core.state.deletion_types import Presence
 from compute_ops.core.state.exposure import ExposureReview, Rate
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.volume_order_text import any_user_command
 
 if TYPE_CHECKING:
     from compute_ops.core.rental_charge_observe import Seen
@@ -43,7 +44,7 @@ def _line(item: Seen, command: str) -> str:
     if fact.outcome == "exhausted" and fact.reason == "deleted":
         last = "deletion acknowledged, not confirmed by a listing, not sent again"
     last += f", last reply {fact.reason}" if fact.reason else ""
-    steps = f"check it, or destroy it deliberately: {destroy_command(target, command)}"
+    steps = f"check it, or destroy it deliberately: {any_user_command(target, command)}"
     return f"  {what(target)}{label}: {last}; {price}\n    {steps}"
 
 
@@ -56,9 +57,8 @@ def describe(assessment: Assessment, command: str) -> str:
     lines = ["Outstanding charges are not covered by consenting to a rental."]
     for title, presence in groups:
         found = [i for i in assessment.items if i.presence is presence]
-        lines.extend(
-            [title, *(_line(item, command) for item in found)] if found else []
-        )
+        if found:
+            lines += [title, *(_line(item, command) for item in found)]
     return "\n".join([*lines, SCOPE])
 
 

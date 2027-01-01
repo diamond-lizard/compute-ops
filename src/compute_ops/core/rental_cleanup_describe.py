@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.verified_account import Sighted
 
 SETTLED = {"deleted": Status.DELETED, "gone": Status.GONE}
-NOT_GONE = "is not known to be gone"  # a volume so kept gets no delete advice
+NOT_GONE = "is not known to be gone"  # earlier-rental reports add no command
 
 
 def kept_volume(

@@ -2,7 +2,7 @@
 # Word what earlier rentals and deletions did, and how to remove what survives.
 """No command for the unidentified, retained, kept, gone or undestroyable."""
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import Status, destroy_command
@@ -12,6 +12,7 @@ from compute_ops.core.rent_report import cleanup_lines
 from compute_ops.core.rental_cleanup_describe import NOT_GONE
 from compute_ops.core.rental_repair_pin import PinRepair
 from compute_ops.core.rental_resource_report import Holding
+from compute_ops.core.volume_order_text import AFTER_USER, after_held
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -19,8 +20,6 @@ if TYPE_CHECKING:
     from compute_ops.core.rent_report import Prior
     from compute_ops.core.rental_recovery_report import Handled
     from compute_ops.core.rental_resource_report import ResourceReport
-
-AFTER_USER: Final = ", only after any instance using it is gone"
 
 
 def _removing(text: str, target: Target, command: str, after: str) -> str:
@@ -33,18 +32,14 @@ def _removing(text: str, target: Target, command: str, after: str) -> str:
     advice = destroy_command(target, command)
     if advice not in text:
         text = f"{text}; to delete: {advice}"
-    return f"{text}{after}" if target.kind is ResourceKind.VOLUME else text
+    if target.kind is ResourceKind.VOLUME and after not in text:
+        text = f"{text}{after}"
+    return text
 
 
 def _resource_lines(reports: tuple[ResourceReport, ...], command: str) -> list[str]:
     """Say what each resource is, the instance first, as the reports are ordered."""
-    after = ""
-    for made in reports:
-        if made.kind is ResourceKind.INSTANCE:
-            found = made.identity
-            name = f"instance {qualified(found)}" if found else ""
-            name = name or f"the instance with label {made.label}"
-            after = f", only after {name} is gone"
+    after = after_held(reports)
     return [
         _removing(r.detail, Target(found, r.kind), command, after)
         if r.holding is Holding.SURVIVING and (found := r.identity) is not None
