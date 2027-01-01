@@ -8,10 +8,8 @@ from typing import TYPE_CHECKING, Final
 from compute_ops.core.candidate_evidence import detail
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.mount_check import VolumeNotMountedError
-from compute_ops.core.readiness_terms import (
-    AttachmentNotVerifiedError,
-    AttachmentRejectedError,
-)
+from compute_ops.core.mount_pin import MOUNT_TIMEOUTS, timeout_cause
+from compute_ops.core.readiness_terms import AttachmentRejectedError
 from compute_ops.core.rental_selection_types import SelectionError
 from compute_ops.core.ssh_errors import SshError
 from compute_ops.core.state.schema import StateError
@@ -29,7 +27,7 @@ if TYPE_CHECKING:
 _UNREADY: Final = (
     SshError,
     AttachmentRejectedError,
-    AttachmentNotVerifiedError,
+    *MOUNT_TIMEOUTS,
     VolumeNotMountedError,
     UnverifiedPinError,
 )
@@ -40,8 +38,9 @@ def reason(error: Exception) -> str:
 
     Local state and system errors keep their own text. An ``SshError`` adds its
     cause, which may quote ssh or the provider: what is quoted is escaped, and a
-    provider message or ssh text is also cut short. Anything else is named by its
-    class alone, as its text could hold anything.
+    provider message or ssh text is also cut short. A mount stage which timed out
+    adds its own text, escaped, and the cause of an ``SshError`` it rose from.
+    Anything else is named by its class alone, as its text could hold anything.
     """
     if isinstance(error, (SelectionError, VolumeSharedError)):  # both own their text
         return str(error)
@@ -50,6 +49,8 @@ def reason(error: Exception) -> str:
     name = type(error).__name__
     if isinstance(error, _UNREADY):
         cause = error.cause if isinstance(error, SshError) else ""
+        if isinstance(error, MOUNT_TIMEOUTS):
+            cause = timeout_cause(error)
         return f"{name}: the instance did not become ready{cause}"
     if isinstance(error, (StateError, OSError)):
         return str(error)

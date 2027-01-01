@@ -61,7 +61,11 @@ WHY_EXITED = (
         ),
         (
             SILENT,
-            "InstanceNeverReadyError: the instance did not become ready; last seen: ",
+            (
+                "InstanceNeverReadyError: the instance did not become ready; "
+                "startup stage timed out: no working SSH with a recorded host key "
+                "on vast:4242 within 600s; last seen: "
+            ),
         ),
     ],
     ids=["failed-status", "lasting-error", "startup-limit"],
