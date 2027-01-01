@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     import sqlite3
 
     from compute_ops.core.recovery.preflight_gap_types import GapReason
+    from compute_ops.core.recovery.preflight_step_types import StepKind
 
 _PLAIN: Final = (
     "SELECT provider, kind, label, status, result_id FROM attempt WHERE attempt_id = ?"
@@ -25,7 +26,7 @@ def unreadable(
     reason: GapReason,
     *,
     usable: bool,
-    price_only: bool = False,
+    unpriced: StepKind | None = None,
 ) -> UnreadableCreate:
     """Keep what the plain attempt row still shows, or only the ID and reason.
 
@@ -42,7 +43,7 @@ def unreadable(
             reason=reason,
             usable=usable,
             result_id=row[4] if isinstance(row[4], str) and row[4] else None,
-            price_only=price_only,
+            unpriced=unpriced,
         )
     except READ_ERRORS:
         return UnreadableCreate(

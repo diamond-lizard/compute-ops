@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.state.attempts import read_attempt
+from compute_ops.core.state.damaged_price import hourly_text
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.slot_agreement import records_disagree
 from compute_ops.core.state.term_reads import attached_volume
@@ -30,7 +31,7 @@ class UnseenInstance:
     attempt_id: str
     instance: ResourceId
     label: str
-    hourly_rate: Decimal
+    hourly_rate: Decimal | None
     currency: str
     fresh_volume: ResourceId | None
     volume: ResourceId | None
@@ -41,7 +42,7 @@ class UnseenInstance:
         ref = self.instance
         return (
             f"instance {ref.provider}:{ref.native_id} (label {self.label}, "
-            f"accepted {self.hourly_rate} {self.currency}/hour)"
+            f"accepted {hourly_text(self.hourly_rate, self.currency)})"
         )
 
 
@@ -51,8 +52,7 @@ def _unseen(db: sqlite3.Connection, attempt_id: str) -> UnseenInstance:
     if not isinstance(terms, InstanceTerms) or native is None:
         message = "Instance attempt lacks its accepted terms or ID; restore state"
         raise StateError(message)
-    volume = attached_volume(db, attempt_id)
-    ref = ResourceId(attempt.provider, native)
+    volume, ref = attached_volume(db, attempt_id), ResourceId(attempt.provider, native)
     return UnseenInstance(
         attempt_id,
         ref,

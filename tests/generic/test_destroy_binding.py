@@ -68,6 +68,7 @@ def test_a_new_revision_with_a_different_accepted_rate_is_refused(
     assert preview.read.quote is not None
     terms = preview.read.quote.terms
     assert isinstance(terms, InstanceTerms)
+    assert terms.hourly_rate is not None
     dearer = replace(terms, hourly_rate=terms.hourly_rate + Decimal(1))
     other = Quote("offer:001", "USD", dearer)
     stale = replace(preview, read=replace(preview.read, quote=other))

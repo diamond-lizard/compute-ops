@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 from cli_damaged_records_support import damaged
+from cli_damaged_sent_support import UNDECODABLE
 from fake_waiting import instant_waiting
 from rent_lifecycle_support import Voices, rent_at
 from test_rent_retry_lifecycle import lost_instance_site, sessions
@@ -18,6 +19,8 @@ if TYPE_CHECKING:
 
     from compute_ops.core.rent_types import RentPorts, RentRequest
 
+UNIT = f"UPDATE instance_terms SET inbound_unit = {UNDECODABLE}"  # noqa: S608
+
 
 def test_a_damaged_attempt_is_not_offered_a_release_command(tmp_path: Path) -> None:
     site = lost_instance_site(tmp_path)
@@ -26,7 +29,7 @@ def test_a_damaged_attempt_is_not_offered_a_release_command(tmp_path: Path) -> N
     first = rent_at(site, voices, sessions=resolve)
     assert first.delivery is not None
     asked = list(voices.asked)
-    damaged(site.bound.root, "UPDATE instance_terms SET hourly_rate = 'x'")
+    damaged(site.bound.root, UNIT)
     ports = cast("RentPorts", SimpleNamespace(sessions=resolve))
     waiting = instant_waiting(site.clock)
     request = cast("RentRequest", SimpleNamespace(waiting=waiting))

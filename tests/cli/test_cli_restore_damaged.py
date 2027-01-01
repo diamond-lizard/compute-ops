@@ -8,6 +8,7 @@ import pytest
 from cli_damaged_records_support import damaged, tables
 from cli_restore_support import Machine
 from damaged_price_support import BOTH, HOURLY, MONTHLY, saved_prices
+from damaged_rate_support import DISK, unchecked
 from destroy_records import instance
 from destroy_support import site
 from pin_support import fingerprints
@@ -66,7 +67,7 @@ def test_a_damaged_volume_price_is_shown_as_unknown_on_resume(
 
 def test_a_damaged_record_names_no_next_command(tmp_path: Path) -> None:
     machine, _ = _restored(tmp_path)
-    damaged(machine.root, "UPDATE instance_terms SET hourly_rate = 'x'")
+    unchecked(machine.root, DISK)
     before = tables(machine.root)
     done = machine.run("--resume")
     assert done.exit_code == 5, done.stdout + done.stderr

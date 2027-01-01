@@ -1,9 +1,6 @@
 """Assemble the destruction warning from local and provider evidence.
 
-The recorded accepted price and label come from one guarded read of the state,
-which is checked again after the provider has answered. Callers can identify
-work on any live instance, independently of those records. Billed bandwidth is
-information only: failing to read it is said in the warning and stops nothing.
+The recorded price and label are read once and rechecked after the provider.
 """
 
 from typing import TYPE_CHECKING
@@ -93,7 +90,9 @@ def instance_preview_for(
     return DestructionPreview(
         what=f"instance {instance_vast_id}",
         label=UNCLAIMED if seen.label is None else seen.label,
-        detail=detail(record, seen.hourly_rate, now, bandwidth),
+        detail=detail(
+            record, seen.hourly_rate, now, bandwidth, damaged=seen.price_damaged
+        ),
         work_in_progress=work,
         read=seen,
     )

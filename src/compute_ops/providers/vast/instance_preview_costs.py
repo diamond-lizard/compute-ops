@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.costs import describe_cost, elapsed_hours
+from compute_ops.core.state.damaged_price import DAMAGED_PRICE
 from compute_ops.providers.base.provider_failures import FailureCause
 from compute_ops.providers.vast.instance_start import started_at
 from compute_ops.providers.vast.vast_payloads import Record, optional_number
@@ -31,6 +32,8 @@ def detail(
     price: Decimal | None,
     now: float,
     bandwidth: BandwidthCharges | FailureCause | None,
+    *,
+    damaged: bool = False,
 ) -> str:
     """Return the cost line for one instance, plus the host-key note.
 
@@ -40,10 +43,8 @@ def detail(
     """
     started = started_at(record)
     if price is None:
-        cost = (
-            "its accepted price is not recorded here, so its accrued "
-            "cost cannot be estimated"
-        )
+        known = DAMAGED_PRICE if damaged else "not recorded here"
+        cost = f"its accepted price is {known}, so its accrued cost cannot be estimated"
     elif started is None:
         cost = (
             f"accepted at ${price:.3f}/hour; vast.ai reports no start "

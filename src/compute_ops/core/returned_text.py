@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 from compute_ops.core.exit_text import current_rate, destroy_text, exits
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.labels import is_tool_label
+from compute_ops.core.state.exposure import Rate
 from compute_ops.core.state.obstacle_types import Why
 from compute_ops.core.state.returned_history import Past
 
@@ -47,8 +48,9 @@ def _history(item: Returned) -> str:
 
 
 def _charges(item: Returned, current: ObservedRate) -> str:
-    accepted = "unknown"
-    if (rate := item.accepted) is not None:
+    rate = item.accepted
+    accepted = rate or "unknown"
+    if isinstance(rate, Rate):
         accepted = f"{rate.amount} {rate.currency}/{rate.unit}"
     return f"{current_rate(current)}, accepted rate {accepted}"
 

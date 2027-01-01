@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.blacklist_refusal import require_unlisted_now
 from compute_ops.core.contradiction_text import pending_refusals
+from compute_ops.core.rent_price_refusal import require_rates
 from compute_ops.core.rent_refusals import listing_refusal, review, stale
 from compute_ops.core.rent_returned import check_returned
 from compute_ops.core.rent_terms import charge_request
@@ -60,6 +61,7 @@ def admit(  # noqa: PLR0913
     stops += pending_refusals(owner.root, access.tool.command_name)
     if stops:
         return RentResult(Status.BLOCKED, "\n".join(stops))
+    require_rates(access.root, access.tool.command_name)
     original = seen.prepared
     if local_evidence(owner.root).observed != original.observed:
         # An addition to the blacklist moves the stamp too: name it, not the stamp.

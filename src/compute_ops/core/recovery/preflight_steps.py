@@ -50,24 +50,22 @@ def _unreadable_step(item: UnreadableCreate) -> Step | None:
 
     A creation or instance whose own record cannot be read is only checked in the
     console, because no command can release, destroy or forget it. So is an
-    unreadable volume creation, except where only a saved price is damaged: that
-    one is checked and then released.
+    unreadable volume creation. Where only a saved price is damaged, the step
+    which the read named is taken instead.
     """
     if item.status is not AttemptStatus.CONFIRMED:
-        if item.price_only:
-            kind = StepKind.SETTLE_UNPRICED_VOLUME
-            return Step(kind=kind, argument=item.attempt_id)
         kind = _unresolved_kind(item.kind)
         volume = item.kind is ResourceKind.VOLUME
         if kind is StepKind.SETTLE_ATTEMPT and (volume or not item.usable):
             kind = _console_check(item.kind)
-        return Step(kind=kind, argument=item.attempt_id)
+        return Step(kind=item.unpriced or kind, argument=item.attempt_id)
     if item.provider is None or item.result_id is None:
         return None
     kind = StepKind.CHECK_UNREADABLE_INSTANCE
     if item.usable:
         kind = StepKind.RESOLVE_INSTANCE
-    return Step(kind=kind, argument=f"{item.provider}:{item.result_id}")
+    target = f"{item.provider}:{item.result_id}"
+    return Step(kind=item.unpriced or kind, argument=target)
 
 
 def next_steps(found: Comparison) -> tuple[Step, ...]:

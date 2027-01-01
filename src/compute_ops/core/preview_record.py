@@ -68,8 +68,15 @@ class Recorded:
         return self.progress is not None
 
     @property
+    def price_damaged(self) -> bool:
+        """Return whether the recorded accepted hourly price cannot be read."""
+        if self.quote is None or not isinstance(self.quote.terms, InstanceTerms):
+            return False
+        return self.quote.terms.hourly_rate is None
+
+    @property
     def hourly_rate(self) -> Decimal | None:
-        """Return the accepted hourly price exactly as recorded, if there is one."""
+        """Return the accepted hourly price; None if damaged or not recorded."""
         if self.quote is None or not isinstance(self.quote.terms, InstanceTerms):
             return None
         return self.quote.terms.hourly_rate

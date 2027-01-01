@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from compute_ops.core.contradiction_text import pending_refusals
 from compute_ops.core.destroy_resume import resume_interrupted
 from compute_ops.core.release_advice import release_advice
+from compute_ops.core.rent_price_refusal import require_rates
 from compute_ops.core.rent_report import Prior, blockers
 from compute_ops.core.rent_returned import check_returned
 from compute_ops.core.rent_stop import refused, with_prior
@@ -66,16 +67,14 @@ def prepare(
 ) -> Preview | RentResult:
     """Do earlier work, select exact terms and assess charges; never ask anyone.
 
-    Under the new writer, state must be normal and the account the bound one
-    before any recovery; a missing key or quote never blocks that cleanup.
-    Settling a vanished target moves the local stamp, so the terms are
-    rechecked until they agree. A later refusal is blocked with that work.
-    Unseen instances are looked for first, and an acknowledged delete whose
-    instance is unlisted is settled, before the earlier work can delete its
-    volume. After that work, a failure to remove a settled one's pin stops the
-    rental, as do instances still pending or just seen, any listed instance
-    which state recorded as gone or let go of, and a listing which cannot show
-    that; these and contradicting records are named beside any other blocker.
+    State must be normal and the account the bound one before any recovery, which
+    no missing key, quote or saved price blocks. The terms are rechecked until
+    they agree with the local stamp, and a later refusal is blocked with that
+    work. Unseen instances are looked for first, and an acknowledged delete of an
+    unlisted one is settled, before earlier work can delete its volume. Then a
+    failed pin removal stops the rental, as do pending or just seen instances,
+    listed ones recorded as gone or let go of, or an unclear listing. A live
+    instance's damaged saved price refuses before the offer search.
     """
     begin(access.root)
     check, name = ports.selection.check_access, ports.selection.name
@@ -92,6 +91,7 @@ def prepare(
         returned = check_returned(access, ports.listing, proof)
         if found := [*found, *returned.stops]:
             return with_prior(Status.BLOCKED, "\n".join(found), prior)
+        require_rates(access.root, access.tool.command_name)  # before any offer search
         prepared, assessed = agreed_terms(owner, access, request, ports)
     except (SelectionError, StateError) as error:
         return refused(error, prior)

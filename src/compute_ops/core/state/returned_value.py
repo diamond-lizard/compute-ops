@@ -5,6 +5,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from compute_ops.core.state.damaged_price import DAMAGED_PRICE
 from compute_ops.core.state.exposure import Rate
 from compute_ops.core.state.term_reads import read_terms
 from compute_ops.core.state.terms import InstanceTerms
@@ -38,7 +39,7 @@ class Returned:
     past_id: str | None = None
     attempt_id: str | None = None
     archived: bool = False
-    accepted: Rate | None = None
+    accepted: Rate | str | None = None  # a str says why a saved rate is unknown
     expected: str | None = None
     candidate: bool = False  # the ID was only a released attempt's unproven one
 
@@ -54,13 +55,15 @@ def build(
 
     ``known`` is the attempt ID and, without one, the recorded label.
     """
-    archived, rate = False, None
+    archived = False
+    rate: Rate | str | None = None
     attempt_id, expected = known
     if attempt_id is not None:
         key = (attempt_id, attempt_id)
         currency, expected, kept = db.execute(_CURRENCY, key).fetchone()
         terms = read_terms(db, attempt_id, ResourceKind.INSTANCE)
         if isinstance(terms, InstanceTerms):
-            rate = Rate(terms.hourly_rate, currency, "hour")
+            hourly = terms.hourly_rate
+            rate = DAMAGED_PRICE if hourly is None else Rate(hourly, currency, "hour")
         archived = bool(kept)
     return Returned(*listed, *past, past_id, attempt_id, archived, rate, expected)

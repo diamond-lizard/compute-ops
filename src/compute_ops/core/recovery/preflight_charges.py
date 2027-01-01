@@ -21,7 +21,7 @@ class Charge:
 
     label: str
     item: str
-    amount: Decimal | None  # None: the saved price is damaged
+    amount: Decimal | None  # None: the saved price is damaged, never zero
     currency: str
     unit: str
 
@@ -36,17 +36,19 @@ def _charge(
 
 
 def quote_charges(label: str, quote: Quote) -> tuple[Charge, ...]:
-    """List every accepted rate of a quote, including both traffic directions."""
+    """List every accepted rate of a quote, including both traffic directions.
+
+    A preflight counts a damaged rate as a gap; a resumed recovery shows it.
+    """
     terms = quote.terms
     if not isinstance(terms, InstanceTerms):
-        # A preflight counts a damaged rate as a gap; a resumed recovery shows it.
         return (
             _charge(label, quote, "storage", terms.price_per_gb_month, "GB-month"),
             _charge(label, quote, "storage", terms.quoted_hourly, "hour"),
         )
     found = [_charge(label, quote, "compute", terms.hourly_rate, "hour")]
     for item, band in (("inbound", terms.inbound), ("outbound", terms.outbound)):
-        if band.mode is Applicability.PUBLISHED and band.rate is not None:
+        if band.mode is Applicability.PUBLISHED:
             found.append(_charge(label, quote, item, band.rate, band.unit or ""))
     return tuple(found)
 

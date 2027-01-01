@@ -4,6 +4,7 @@
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.state.damaged_price import damaged_rates
 from compute_ops.core.state.terms import VolumeTerms
 from compute_ops.providers.base.provider_rates import PublishedRate
 
@@ -42,9 +43,14 @@ def terms_object(quote: Quote | None) -> dict[str, object] | None:
         damaged = [name for name, rate in prices.items() if rate is None]
         marked = {"damaged": damaged} if damaged else {}
         return body | {"requested_gb": terms.requested_gb} | shown | marked
-    return body | {
-        "disk_gb": terms.disk_gb,
-        "hourly_rate": str(terms.hourly_rate),
-        "inbound": _accepted(terms.inbound),
-        "outbound": _accepted(terms.outbound),
-    }
+    hourly, unknown = terms.hourly_rate, damaged_rates(terms)
+    return (
+        body
+        | {
+            "disk_gb": terms.disk_gb,
+            "hourly_rate": None if hourly is None else str(hourly),
+            "inbound": _accepted(terms.inbound),
+            "outbound": _accepted(terms.outbound),
+        }
+        | ({"damaged": unknown} if unknown else {})
+    )

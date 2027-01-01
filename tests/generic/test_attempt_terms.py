@@ -67,9 +67,7 @@ def test_existing_volume_cannot_cross_providers(tmp_path: Path) -> None:
         start_rental(new_id(db), ACCOUNT, policy, prepared(INSTANCE), 10)
 
 
-def test_bandwidth_requires_a_rate_and_unit_or_explicit_exemption() -> None:
-    with pytest.raises(ValueError, match="Missing"):
-        Bandwidth(Applicability.PUBLISHED, unit="GB")
+def test_bandwidth_requires_a_unit_or_explicit_exemption() -> None:
     with pytest.raises(TypeError, match="unit"):
         Bandwidth(Applicability.PUBLISHED, Decimal(0))
     with pytest.raises(ValueError, match="unexpected"):

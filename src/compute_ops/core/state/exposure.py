@@ -39,6 +39,8 @@ def accepted_rate(quote: Quote) -> Rate | str:
     """Express the accepted price in its original unit, or say it is damaged."""
     terms = quote.terms
     if isinstance(terms, InstanceTerms):
+        if terms.hourly_rate is None:
+            return DAMAGED_PRICE
         return Rate(terms.hourly_rate, quote.currency, "hour")
     if terms.price_per_gb_month is None:
         return DAMAGED_PRICE

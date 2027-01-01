@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.misfit_text import unfit
+from compute_ops.core.state.damaged_price import hourly_text
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 
 if TYPE_CHECKING:
@@ -26,7 +27,7 @@ def _volume(item: UnseenInstance) -> str:
 
 
 def _recorded(item: UnseenInstance) -> str:
-    rate = f"{item.hourly_rate} {item.currency}/hour"
+    rate = hourly_text(item.hourly_rate, item.currency)
     return f"Recorded: accepted {rate}; {_volume(item)}"
 
 

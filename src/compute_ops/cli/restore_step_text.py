@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.cli.restore_console_text import CONSOLE_CHECKS
+from compute_ops.cli.restore_unpriced_text import UNPRICED
 from compute_ops.core.recovery.preflight_step_types import StepKind
 from compute_ops.core.tool_identity import DEFAULT_TOOL_IDENTITY
 
@@ -55,7 +56,7 @@ def step_lines(step: Step) -> list[str]:
     """Spell one safe next step as commands or choices."""
     if step.kind is StepKind.SETTLE_ATTEMPT:
         return [f"Next: {_NAME} forget --rental-attempt {step.argument}"]
-    check = CONSOLE_CHECKS.get(step.kind)
+    check = CONSOLE_CHECKS.get(step.kind) or UNPRICED.get(step.kind)
     if check is not None:
         return check(step.argument)
     if step.kind is StepKind.RESOLVE_INSTANCE:
