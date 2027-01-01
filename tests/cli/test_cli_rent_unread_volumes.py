@@ -53,7 +53,8 @@ def test_an_unreadable_volume_list_does_not_stop_the_rental(
     assert done.stderr.splitlines().count(SAID) == 1
     usual = Machine(tmp_path / "usual").run("vast:77", "--yes")
     assert usual.exit_code == 0, usual.stderr
-    assert done.stdout == usual.stdout
+    # Each names its own configuration file; the handoffs are otherwise alike.
+    assert done.stdout == usual.stdout.replace(str(tmp_path / "usual"), str(tmp_path))
 
 
 def test_a_volume_list_which_was_read_is_not_mentioned(tmp_path: Path) -> None:

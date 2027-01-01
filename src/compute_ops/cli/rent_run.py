@@ -9,6 +9,7 @@ from compute_ops.api_interaction import Askers
 from compute_ops.cli.action_binding import bind_absent_state
 from compute_ops.cli.action_session import opened_session, warn_unclosed
 from compute_ops.cli.marketplace_errors import refusals
+from compute_ops.cli.rent_closing import closing_failures, config_line
 from compute_ops.cli.rent_host import live_rent_host
 from compute_ops.cli.rent_outcome import outcome
 from compute_ops.cli.rent_policy import rent_request, rental_tools
@@ -81,13 +82,16 @@ def run_rent(host: Callable[[], RentHost] | None, values: RentValues) -> str:
     """Return the handoff of a ready rental, or raise a Click error.
 
     Selectors are judged first, then every rental and failure-path setting and
-    the private key; only then are the credential and a session opened.
+    the private key; only then are the credential and a session opened. A failure
+    report is completed once, here, with the steps which it lacks.
     """
-    selected = selectors(values)
-    with noted(), refusals(supplied_flags(values)), stops():
-        machine = (host or live_rent_host)()
-        path = config_path(machine.actions.market.env, selected=values["config_file"])
-        found = resolve_rent(load_inputs(path, overrides(values)), selected)
-        check_private_key(found.key_path)
-        result = _rent(machine, found, selected, yes=values["yes"])
-    return outcome(result)
+    selected, given = selectors(values), values["config_file"]
+    with closing_failures(given):
+        with noted(), refusals(supplied_flags(values)), stops():
+            machine = (host or live_rent_host)()
+            path = config_path(machine.actions.market.env, selected=given)
+            found = resolve_rent(load_inputs(path, overrides(values)), selected)
+            check_private_key(found.key_path)
+            result = _rent(machine, found, selected, yes=values["yes"])
+        handoff = outcome(result)
+    return "\n".join([handoff, *config_line(handoff, given)])

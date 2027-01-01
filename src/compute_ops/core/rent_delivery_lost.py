@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import Target
 from compute_ops.core.destroy_resume_results import destroy_command
+from compute_ops.core.rent_console_advice import forget_after_console
 from compute_ops.core.rent_delivery_reasons import reason
 from compute_ops.core.rent_delivery_types import Status
 from compute_ops.core.volume_order_text import after_instance
@@ -68,7 +69,8 @@ def lost(why: str, failed: Exception, sent: Dispatched, command: str) -> str:
         if (made := sent.creates.get(kind)) is not None
     ]
     held = held or ["No create request is known to have made anything."]
-    return " ".join([f"{why}; cleanup failed too: {reason(failed)}.", *held])
+    said = [f"{why}; cleanup failed too: {reason(failed)}.", *held]
+    return " ".join([*said, *forget_after_console(sent, command)])
 
 
 def unreleased(
@@ -82,16 +84,3 @@ def unreleased(
     else:
         note = f"{why}{own}; check `{command} status` and the Vast console."
     return replace(done, detail=f"{done.detail}; {note}")
-
-
-def not_destroyed(sent: Dispatched, pin: str, command: str) -> str:
-    """Say that an unverifiable host key file stopped the instance's cleanup."""
-    made = sent.creates.get(ResourceKind.INSTANCE)
-    if made is None or made.identity is None:
-        return f"the instance was not destroyed, because of its host key file ({pin})"
-    target = Target(made.identity, ResourceKind.INSTANCE)
-    return (
-        f"instance {target.qualified} was not destroyed, because its host key "
-        f"file could not be verified ({pin}). Destroy it in the Vast console or "
-        f"with `{destroy_command(target, command)}`"
-    )

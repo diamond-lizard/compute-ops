@@ -77,3 +77,5 @@ def test_a_lasting_keygen_failure_says_the_instance_was_not_destroyed(
     assert (done.status, port.sends) == (Status.FAILED, [])
     assert "instance vast:4242 was not destroyed" in done.detail
     assert "`compute-ops destroy-instance vast:4242`" in done.detail
+    after = "once Vast no longer lists it, discard its record with"
+    assert f"{after} `compute-ops forget --instance vast:4242`" in done.detail

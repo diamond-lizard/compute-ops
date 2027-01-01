@@ -33,8 +33,7 @@ UNSTAMPED: Final = (
 REFUSAL: Final = (
     "renting is refused: vast machine 20 is blacklisted since "
     "1970-01-01T00:00:00+00:00: slow disk. No instance was created. To remove "
-    "the entry, run `compute-ops blacklist remove --provider vast 20` with the "
-    "same --config-file, if you used one."
+    "the entry, run `compute-ops blacklist remove --provider vast 20`."
 )
 
 

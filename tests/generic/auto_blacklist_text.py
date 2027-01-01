@@ -4,10 +4,9 @@
 
 from typing import Final
 
-_RUN: Final = "run `compute-ops blacklist {} --provider vast 20` with the same "
-_HINT: Final = "--config-file, if you used one."
-ADD: Final = _RUN.format("add") + _HINT
-REMOVE: Final = _RUN.format("remove") + _HINT
+_RUN: Final = "run `compute-ops blacklist {} --provider vast 20`."
+ADD: Final = _RUN.format("add")
+REMOVE: Final = _RUN.format("remove")
 OPTION: Final = f"If you want later rentals to avoid vast machine 20, {ADD}"
 FAILED_REASON: Final = "the provider reported that startup failed"
 LIMIT_REASON: Final = "startup did not finish within the 600s limit"
