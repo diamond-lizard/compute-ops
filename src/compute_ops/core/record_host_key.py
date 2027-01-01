@@ -51,12 +51,14 @@ def record_host_key(
         message = "The instance belongs to another provider than the account"
         raise StateError(message)
     require_bound_account(root, proof)
-    endpoint = port.endpoint(request.instance, proof)
+    listed = port.listed(request.instance, proof)
+    endpoint = listed.endpoint
     label = f"{endpoint[0]}:{endpoint[1]}"
     wanted = Wanted(request.instance, label, request.expected, request.replaces)
     preview = preview_first(root, proof, wanted, recording.reader)
-    shown = Shown(proof, endpoint, port.record(endpoint, request.expected))
-    summary = describe(request, preview, label, access.tool.command_name)
+    shown = Shown(proof, listed, port.record(endpoint, request.expected))
+    command = access.tool.command_name
+    summary = describe(request, preview, label, listed.label, command)
     action = f"record a host key for {label}"
     try:
         agreed = ask(action, summary, confirmation, recovering=preview.recovering)

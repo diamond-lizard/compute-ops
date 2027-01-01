@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.unverified_pin import UnverifiedPinError
 from compute_ops.providers.base.verified_account import UNPROVEN_KEY
-from compute_ops.providers.vast.checked_target import fresh_endpoint
+from compute_ops.providers.vast.checked_listing import fresh_endpoint
 from compute_ops.providers.vast.host_key_evidence import observed_record
 
 if TYPE_CHECKING:

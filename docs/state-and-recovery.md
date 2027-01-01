@@ -108,7 +108,7 @@ These rules have been tested only with simulated replies.
 - A carried pin stays marked as carried: the restored installation never confirmed it. It is not turned into an ordinary pin by the restore.
 - Reports are designed to show a carried pin separately, with its saved address, only for a recorded instance of a verified account and only while the file still matches exactly. An unverified account is shown none.
 
-`record-host-key` is designed to pin only a key that matches a fingerprint you obtained independently of this tool.
+`record-host-key` is designed to pin only a key that matches a fingerprint you obtained independently of this tool. If Vast lists a label for the instance other than the recorded one, or none, its question warns you and shows the difference; the recorded label is not changed. If the label changes while you answer, nothing is recorded.
 
 ## Migration
 

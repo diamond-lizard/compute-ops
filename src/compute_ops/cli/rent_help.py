@@ -4,9 +4,10 @@
 
 RENT_HELP = """Rent exactly the instance offer named as <provider>:<handle>.
 
-One real rental without a volume became ready and accepted an SSH login as root,
-on one host and one image; on another machine a rental may still fail, and none
-with a volume has been made.
+One real rental without a volume became ready and accepted an SSH login as root.
+One real run with volumes also worked: a new volume, then a second instance on
+it, which still held the data. Each was on one host; on another machine a rental
+may still fail.
 
 This spends money. The offer is checked again and never replaced by another.
 A machine on the blacklist is refused before you are asked to consent, and
@@ -41,8 +42,9 @@ free. That is checked again before the instance is created, and the rental fails
 if the volume then lists any instance but the new one. The volume keeps billing,
 and a failed rental never deletes it. Before consent the terms show the size
 Vast lists now, its status and, where the purchase is recorded here, the rates
-accepted then. The prices shown do not include its storage. This has been tested
-only with simulated replies.
+accepted then. The prices shown do not include its storage. Attaching a volume
+has worked in one real run; refusals and failures have been tested only with
+simulated replies.
 
 The terms are shown before the rental is sent. Unfinished earlier work is
 handled first and may delete resources without a question. --yes consents to

@@ -38,8 +38,10 @@ def rent(
     ``delivery.blacklisting`` says what happened. Raises
     ``SelectionError`` for a refused rental, such as one on a blacklisted
     machine, with an unproven account, an unregistered key, a quote which cannot
-    be read exactly or any volume. After earlier unfinished work or an earlier
-    round did something, the result may report the refusal instead.
+    be read exactly, a volume which is missing, in use, of unknown use or unfit
+    for the offer, or no eligible offer for a new one. After earlier unfinished
+    work or an earlier round did something, the result may report the refusal
+    instead.
     """
     wiring = VastRentalWiring(
         session.client,
