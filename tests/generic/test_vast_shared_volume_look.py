@@ -5,6 +5,8 @@
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
+import pytest
+from destroy_answers import EMPTY, LISTING, MISSING
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 from vast_volume_create_support import FRESH, rig_of, sent
@@ -17,6 +19,8 @@ from compute_ops.providers.vast.destroy_send import VastDeletionPort
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from fake_transport import Answer
 
 
 def test_a_failing_volume_list_is_tried_once_before_the_instance_delete(
@@ -32,6 +36,24 @@ def test_a_failing_volume_list_is_tried_once_before_the_instance_delete(
     routes = [(r.method, urlsplit(r.url).path) for r in wire.requests]
     start, end = routes.index(creates[1]), routes.index(("DELETE", ONE))
     assert routes[start:end].count(("GET", VOLUMES)) == 1
+
+
+@pytest.mark.parametrize(
+    ("answer", "native", "label"),
+    [
+        (LISTING, "9", "x"),
+        (LISTING, "8", None),
+        (EMPTY, "9", None),
+        (MISSING, "9", None),
+        (ok('{"instances": "none"}'), "9", None),
+    ],
+    ids=["listed", "not-listed", "empty", "failed", "malformed"],
+)
+def test_a_label_is_read_only_from_a_listing_which_shows_the_instance(
+    answer: Answer, native: str, label: str | None
+) -> None:
+    port = VastDeletionPort(scripted_client(ScriptedTransport([answer])))
+    assert port.listed_label(ResourceId("vast", native)) == label
 
 
 def test_an_instance_naming_the_volume_counts_when_its_list_fails() -> None:

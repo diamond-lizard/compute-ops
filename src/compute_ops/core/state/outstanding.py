@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Enumerate outstanding deletion targets before a new rental is admitted.
-"""Exposure covers explicit deletes and failed rentals, including pre-intent work."""
+"""Deletes, failed rentals (also before any intent) and volumes kept for good."""
 
 from enum import Enum, auto
 from typing import TYPE_CHECKING
@@ -9,6 +9,7 @@ from compute_ops.core.state.awaited_absence import awaits_absence
 from compute_ops.core.state.cleanup_state import Cleanup, cleanup_state
 from compute_ops.core.state.deletion_types import Presence, TargetCheck
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.state.volume_kept import volumes_kept_for_good
 from compute_ops.core.state.volume_owner import made_for, unrecorded_acknowledged
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
@@ -89,6 +90,8 @@ def outstanding(db: sqlite3.Connection) -> dict[Target, Obligation]:
             message = "Recover the outstanding rental before spending again"
             raise StateError(message)
         _include_rental(cleanup_state(db, op_id), targets)
+    for volume in volumes_kept_for_good(db):
+        targets.setdefault((volume, ResourceKind.VOLUME), Obligation.DISCLOSE)
     for key, duty in targets.items():
         if duty is Obligation.RESUME:
             targets[key] = _held(db, key) or duty

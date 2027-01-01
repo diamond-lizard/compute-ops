@@ -45,7 +45,7 @@ def _noted(
 ) -> Delivery:
     startup = done.startup
     if startup is None:
-        if machine is None:
+        if machine is None or done.volume_shared:  # the machine is not at fault
             return done
         note = said.option_note(access.tool.command_name, machine)
         return replace(done, blacklist_note=note)
@@ -59,6 +59,8 @@ def noted(
     owner: WriterLock, access: StateAccess, offer: Quote, done: Delivery
 ) -> Delivery:
     """Return ``done`` with its machine listed or with how to list it.
+
+    A rental failed by another instance on its volume gets neither note.
 
     Call after cleanup, under the writer which delivered. A ready rental is
     returned as it is. An ``Exception`` or ``KeyboardInterrupt`` raised while

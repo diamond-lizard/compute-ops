@@ -96,7 +96,7 @@ Nothing is added for a login refused for its whole retry period, an interrupt, a
 
 The entry is written after cleanup has ended, whatever cleanup's outcome was. It holds the reason, the instance ID and what Vast last said about the status, and it is marked as added by the program. The result says that the machine was added and shows the command that removes it. The entry stays until you remove it with `blacklist remove`. A machine which is already listed keeps its entry. If the entry cannot be saved, or it cannot be confirmed that it was, the result says why and shows the `blacklist add` command; the report of the cleanup and the exit code do not change.
 
-For most other failed rentals the result shows the `blacklist add` command, if the offer names a machine. It is yours to use or not.
+For most other failed rentals the result shows the `blacklist add` command, if the offer names a machine. It is yours to use or not. A rental which failed because another instance is listed on its volume does not show it: the machine is not at fault, and it holds the volume.
 
 These rules have been tested only with simulated replies.
 
@@ -124,7 +124,9 @@ State with a newer schema is also refused unchanged; use a newer release.
 
 After a create request has been sent, a rental that fails for any ordinary reason tries to clean up what it rented, once, instance first; one whose readiness is already recorded is kept and reported as ready. A failing local machine can prevent that: nothing is deleted without first being recorded, an ID that is not proven to be the rental's is never deleted, and an unreadable saved host-key file stops the cleanup. The result then names each instance or volume that may still exist, and you can destroy it in the Vast console, or run `destroy-instance` or `destroy-volume` once the problem is solved. A later `rent-instance` also takes up the cleanup of an unfinished rental: after an acknowledged delete it only reads the list, otherwise it tries again. Neither is certain to end the billing.
 
-A new volume which lists an instance other than the rental's own, at the mount check or when a cleanup looks, is recorded as kept before anything more is deleted. No delete is sent for it, also on a later run after that instance is gone; it may still be billing, and only `destroy-volume` deletes it. While the rental's own instance ID is unknown, a single listed user may be that instance: the volume delete is then only held back, nothing is recorded, and a later run may delete the volume.
+A new volume which lists an instance other than the rental's own, at the mount check or when a cleanup looks, is recorded as kept before anything more is deleted. No delete is sent for it, also on a later run after that instance is gone; it may still be billing, and only `destroy-volume` deletes it. While the rental's own instance ID is unknown, a single listed user may be that instance. If the instance list shows it with the label sent for the rental's instance, the volume delete is only held back: nothing is recorded, that instance is not deleted on this ground, and a later run may delete the volume. With any other label, or one that cannot be read, the volume is recorded as kept.
+
+Every later `rent-instance` shows a volume so recorded with the outstanding charges and asks you to acknowledge it, until it is destroyed or its record is removed with `forget`.
 
 Before the cleanup sends its first request, one line on standard error says why startup ended, what it is about to clean up, with the instance ID where it is known, and what Ctrl-C does. It is shown at a terminal or not. Where a create is unresolved it says that nothing is deleted now. Where the saved host key still has to be checked it says that the rental is then deleted or kept. It does not promise that anything will be deleted: the final result says what was.
 

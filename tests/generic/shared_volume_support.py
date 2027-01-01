@@ -33,9 +33,17 @@ _STATE = (
 
 @dataclass(slots=True)
 class Using(Surveyed):
-    """List the named instances as users of every volume."""
+    """List the named instances as users of every volume, with these labels.
+
+    An instance without a label here is one whose label cannot be read.
+    """
 
     listed: list[str] = field(default_factory=list)
+    labels: dict[str, str] = field(default_factory=dict)
+
+    def listed_label(self, instance: ResourceId) -> str | None:
+        """Answer the scripted label."""
+        return self.labels.get(instance.native_id)
 
     def users(
         self,

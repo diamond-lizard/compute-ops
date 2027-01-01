@@ -21,8 +21,11 @@ def _retire(db: sqlite3.Connection, installation: str, at: int) -> None:
     db.execute("UPDATE deletion SET retired_at = ? WHERE retired_at IS NULL", (at,))
     db.execute(
         "UPDATE rental SET cleanup_policy = 'retired', retry_attempt_id = NULL, "
-        "volume_cleanup = CASE WHEN attachment = 'fresh' THEN 'retired' "
-        "ELSE volume_cleanup END WHERE cleanup_policy IN ('eligible', 'required') "
+        # A volume kept for good stays told apart: see volume_kept.
+        "volume_cleanup = CASE WHEN attachment <> 'fresh' "
+        "OR cleanup_policy = 'retired' THEN volume_cleanup "
+        "WHEN volume_cleanup = 'retired' THEN 'settled' ELSE 'retired' END "
+        "WHERE cleanup_policy IN ('eligible', 'required') "
         "OR EXISTS (SELECT 1 FROM attempt a WHERE a.op_id = rental.op_id "
         "AND a.status IN ('unconfirmed', 'unclear'))",
     )

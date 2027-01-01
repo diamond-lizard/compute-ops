@@ -88,6 +88,10 @@ class DeletionPort(Observer, Protocol):
         """
         ...
 
+    def listed_label(self, instance: ResourceId) -> str | None:
+        """Return the label listed for this ID, or None; a failed read never raises."""
+        ...
+
     def send(self, target: Target) -> Sent:
         """Send exactly one request with no retry and report its single reply."""
         ...

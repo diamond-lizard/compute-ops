@@ -35,7 +35,7 @@ def _interrupted(flow: Flow, interrupt: KeyboardInterrupt) -> Delivery:
         with suppress(Exception):  # wording never costs the cleanup
             before, failure = worded(flow, flow.ending)
             why = f"{why}; the failure before it: {before}"
-    return abort(flow, Status.INTERRUPTED, why, failure=failure)
+    return abort(flow, Status.INTERRUPTED, why, failure=failure, interrupt=interrupt)
 
 
 def guarded(flow: Flow, step: Callable[[], Delivery]) -> Delivery:

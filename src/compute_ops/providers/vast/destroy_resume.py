@@ -48,6 +48,10 @@ class ResumePort:
         """Read through the plain port, which never raises for a failed read."""
         return self.inner.users(volume, once=once)
 
+    def listed_label(self, instance: ResourceId) -> str | None:
+        """Read through the plain port, which never raises for a failed read."""
+        return self.inner.listed_label(instance)
+
     def send(self, target: Target) -> Sent:
         """Send once through the plain port."""
         return self.inner.send(target)

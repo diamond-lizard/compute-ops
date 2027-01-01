@@ -51,6 +51,7 @@ def test_another_listed_user_fails_the_rental_before_the_guest_is_read(
     assert done is not None
     assert done.status is Delivered.FAILED
     assert "volume vast:55 is also listed as used by vast:5" in done.detail
+    assert done.blacklist_note == ""
     assert "nor that instance is touched" in done.detail
     assert sent(wire) == [CREATE, ("DELETE", ONE)]
     assert not [r for r in wire.requests if "/instances/5/" in r.url]

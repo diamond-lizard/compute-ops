@@ -32,6 +32,10 @@ class Surveys:
         """Answer that no volume lists a user."""
         return ()
 
+    def listed_label(self, instance: ResourceId) -> str | None:  # noqa: ARG002
+        """Answer that no listing shows a label for it."""
+        return None
+
 
 @dataclass(frozen=True, slots=True)
 class Before:

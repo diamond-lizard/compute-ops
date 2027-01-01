@@ -32,6 +32,10 @@ class WatchedPort:
         """Read through the wrapped port."""
         return self.port.users(volume, once=once)
 
+    def listed_label(self, instance: ResourceId) -> str | None:
+        """Read through the wrapped port."""
+        return self.port.listed_label(instance)
+
     def send(self, target: Target) -> Sent:
         """Note the delete, then send it; a failure may still have delivered it."""
         self.sent.identified(target.kind, target.identity)
