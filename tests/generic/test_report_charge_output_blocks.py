@@ -2,6 +2,9 @@
 # Check which resources get a charge block and how each is identified.
 """A withheld or partial result keeps its block; a shared ID names its kind."""
 
+import json
+
+import pytest
 from common_render_rows import instance_row, volume_row
 from report_charge_support import both, charge, charge_report, charged, scope
 
@@ -36,3 +39,14 @@ def test_instance_and_volume_sharing_an_id_stay_distinct() -> None:
     assert [row["kind"] for row in document["resources"]] == ["instance", "volume"]
     assert "### instance ` vast:1 `" in text
     assert "### volume ` vast:1 `" in text
+
+
+@pytest.mark.parametrize("billed", [True, False], ids=["with-rows", "without-rows"])
+def test_the_text_says_destroyed_resources_are_left_out(*, billed: bool) -> None:
+    row = instance_row()
+    records = (charge(row, "1"),) if billed else ()
+    document, text = both(charge_report(charged(row, *records)))
+    note = "Destroyed resources are not included; check the provider's billing page."
+    assert note in text.splitlines()
+    assert ("### instance" in text) is billed
+    assert "Destroyed resources" not in json.dumps(document)
