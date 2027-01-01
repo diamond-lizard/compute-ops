@@ -24,7 +24,7 @@ def test_confirmed_empty_differs_from_actual_zero() -> None:
     assert first["partial"] is False
     assert [r["amount"] for r in second["records"]] == ["0"]
     assert "No charges were recorded" in text
-    assert "ledger compute: 0 USD" in text
+    assert "ledger compute: $0" in text
 
 
 @pytest.mark.parametrize(
@@ -52,7 +52,7 @@ def test_failed_query_keeps_incidental_positive() -> None:
     record = document["resources"][0]["charges"]["records"][0]
     assert (record["source"], record["amount"]) == ("incidental", "1.25")
     assert document["billing_coverage"][0]["state"] == "failed"
-    assert "incidental compute: 1.25 USD" in text
+    assert "incidental compute: $1.25" in text
 
 
 def test_null_for_foreign_unrecorded_and_without_window() -> None:
@@ -71,7 +71,7 @@ def test_ordinary_status_shows_incidental_without_window() -> None:
     document, text = both(charge_report(charged(row, kept), window=None))
     assert document["resources"][0]["charges"]["records"][0]["amount"] == "2"
     assert "Requested window" not in text
-    assert "incidental compute: 2 USD" in text
+    assert "incidental compute: $2" in text
 
 
 def test_estimates_stay_separate_from_charges() -> None:
@@ -83,4 +83,4 @@ def test_estimates_stay_separate_from_charges() -> None:
     assert resource["estimate"]["amount"] != "7.25"
     assert resource["charges"]["records"][0]["amount"] == "7.25"
     assert "compute estimate:" in text
-    assert "ledger compute: 7.25 USD" in text
+    assert "ledger compute: $7.25" in text

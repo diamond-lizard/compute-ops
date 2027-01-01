@@ -50,5 +50,5 @@ def test_incidental_charges_are_shown_although_the_ledger_lists_none() -> None:
     entry = replace(scope(row, BillingState.UNAVAILABLE), none_listed=True)
     found = charge_report(charged(row, kept, partial=True), billing=(entry,))
     _, text = both(found)
-    assert "incidental compute: 2 USD" in text
+    assert "incidental compute: $2" in text
     assert "None shown yet" not in text

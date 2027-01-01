@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# Script Vast billing pages over one fixed volume window.
-"""Scripted Vast billing pages and a fixed volume window for ledger tests."""
+# Script Vast billing pages over one requested volume window.
+"""Rows are shaped as Vast sends them: no currency or ID, days as UTC midnights."""
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from fake_client import scripted_client
@@ -18,18 +18,23 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.provider_ledger import ChargeLedger
 
 REF = ResourceId("vast", "19")
-START, END = 1_790_000_000, 1_790_086_400
+DAY = 86_400
+START = 20_717 * DAY  # a UTC midnight
+END = START + DAY  # the report day
+OPENS, CLOSES = (datetime.fromtimestamp(day, UTC) for day in (START, END))
+# Opens and closes mid-day, as a rolling window usually does.
 WINDOW = ChargeWindow(
-    start=datetime.fromtimestamp(START, UTC), end=datetime.fromtimestamp(END, UTC)
+    start=OPENS + timedelta(hours=12), end=CLOSES + timedelta(hours=12)
 )
+DAYS = ChargeWindow(start=OPENS, end=CLOSES + timedelta(days=1))
 FIRST: dict[str, object] = {
-    "id": "first",
     "source": "volume-19",
     "type": "volume",
-    "currency": "USD",
+    "description": "1 day",
     "amount": 0,
     "start": START,
     "end": START,
+    "metadata": {"label": "volume"},
     "items": [{"type": "gpu", "amount": 40}],
 }
 
@@ -40,7 +45,7 @@ def page(*rows: dict[str, object], count: int, cursor: str | None = None) -> str
 
 
 def ledger(transport: ScriptedTransport, window: ChargeWindow = WINDOW) -> ChargeLedger:
-    """Read one fixed volume window; same-number instances are distinct."""
+    """Read one volume window; same-number instances are distinct."""
     return read_contract_charges(
         scripted_client(transport), REF, ResourceKind.VOLUME, window=window
     )

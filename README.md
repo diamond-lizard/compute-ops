@@ -135,7 +135,8 @@ Other limits:
   provider's console before trying a paid operation again.
 - Reports read billed charges only when asked; `destroy-instance` also reads
   billed bandwidth for its warning. Coverage is never claimed complete. Missing
-  is not zero.
+  is not zero. Report charges are counted over whole UTC days, and a Vast charge
+  which names no currency is assumed to be in US dollars.
 
 ## Getting started
 

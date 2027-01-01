@@ -26,14 +26,14 @@ if TYPE_CHECKING:
     from fake_transport import Answer
 
 NOW = datetime(2026, 1, 2, tzinfo=UTC)
-DURING = int(datetime(2026, 1, 1, 6, tzinfo=UTC).timestamp())
+DAY = int(datetime(2026, 1, 1, tzinfo=UTC).timestamp())
 CHARGE = {
     "source": "instance-21",
     "type": "instance",
-    "currency": "USD",
+    "description": "1 day",
     "amount": 2,
-    "start": DURING,
-    "end": DURING,
+    "start": DAY,
+    "end": DAY,
 }
 BILLED = ok(json.dumps({"results": [CHARGE], "total": 1, "next_token": None}))
 DENIED = refused(403, "forbidden", "read denied")

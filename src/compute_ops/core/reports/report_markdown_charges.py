@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from compute_ops.core.reports.report_charge_types import ReportedCharge
     from compute_ops.core.reports.report_types import Report, ReportRow
     from compute_ops.providers.base.identity import ResourceId, ResourceKind
-    from compute_ops.providers.base.provider_ledger import ChargeWindow
+    from compute_ops.providers.base.provider_ledger import Charge, ChargeWindow
 
 INTRO = "Charges are provider billing records; estimates are listed separately."
 UNKNOWN = "No amounts were retrieved; coverage is incomplete. This is not zero."
@@ -26,9 +26,16 @@ def span(window: ChargeWindow) -> str:
     return f"{window.start.isoformat()} to {window.end.isoformat()}"
 
 
+def _money(charge: Charge) -> str:
+    if charge.currency != "USD":
+        return f"{charge.amount} {charge.currency}"
+    sign = "-" if charge.amount.is_signed() else ""
+    return f"{sign}${charge.amount.copy_abs()}"
+
+
 def _record(item: ReportedCharge, window: ChargeWindow | None) -> str:
     charge = item.charge
-    text = f"- {item.source.value} {charge.category}: {charge.amount} {charge.currency}"
+    text = f"- {item.source.value} {charge.category}: {_money(charge)}"
     if window is None or (charge.start, charge.end) != (window.start, window.end):
         text += f", {charge.start.isoformat()} to {charge.end.isoformat()}"
     if charge.provider_record_id is not None:
@@ -49,7 +56,7 @@ def _empty(state: BillingCoverage | None, *, partial: bool) -> str | None:
     return f"No amounts were retrieved (state {state.state.value}); this is not zero."
 
 
-def _block(row: ReportRow, scopes: Scopes, window: ChargeWindow | None) -> str:
+def _block(row: ReportRow, scopes: Scopes) -> str:
     found = row.charges
     if found is None:
         return ""
@@ -64,10 +71,10 @@ def _block(row: ReportRow, scopes: Scopes, window: ChargeWindow | None) -> str:
     if covered is None:
         lines.append("Covered interval: not established.")
     else:
-        lines.append(f"Covered interval: {span(covered)}.")
+        lines.append(f"Covered interval: {span(covered)} (UTC, end excluded).")
     if found.partial:
         lines.append("Amounts may be incomplete.")
-    lines += [note] if note else [_record(item, window) for item in found.records]
+    lines += [note] if note else [_record(item, covered) for item in found.records]
     return "\n".join(map(line_safe, lines))
 
 
@@ -75,7 +82,7 @@ def charges_section(report: Report) -> str:
     """List each eligible resource's charges, or the requested window alone."""
     window = report.charge_window
     scopes = {(c.kind, c.ref): c for c in report.billing_coverage if c.ref is not None}
-    shown = [b for row in report.resources if (b := _block(row, scopes, window))]
+    shown = [b for row in report.resources if (b := _block(row, scopes))]
     if not shown and window is None:
         return ""
     head = ["## Charges", INTRO]
