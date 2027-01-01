@@ -20,5 +20,5 @@ def test_only_the_volume_command_waits_for_its_users(installed_site: Site) -> No
     said = describe(rc.scene(installed_site), "compute-ops").splitlines()
     assert [line for line in said if line.startswith(STEP)] == [
         f"{STEP}instance vast:9",
-        f"{STEP}volume vast:11, only after any instance using it is gone",
+        f"{STEP}volume vast:11, only after every instance using it is gone",
     ]

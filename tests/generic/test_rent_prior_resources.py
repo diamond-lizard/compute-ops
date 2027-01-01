@@ -58,7 +58,8 @@ MACHINE_LINE = f"  {LEFT}{DROP_MACHINE}"
                 f"  {UNSEEN}",
                 (
                     f"  {LEFT_DISK}{DROP_DISK}, only after the instance with label "
-                    "lbl is gone"
+                    "lbl is gone and its rental attempt is released with forget "
+                    "--rental-attempt"
                 ),
             ],
             id="unidentified-instance",

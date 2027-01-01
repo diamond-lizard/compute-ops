@@ -53,7 +53,7 @@ def test_a_stalled_volume_deletion_says_what_goes_first(installed_site: Site) ->
     line = said(resume(installed_site, stalling()))
     assert line.endswith(
         "; to delete: compute-ops destroy-volume vast:11, "
-        "only after any instance using it is gone"
+        "only after every instance using it is gone"
     )
 
 
@@ -90,6 +90,7 @@ def test_a_blocked_rent_says_how_to_delete_what_survives(tmp_path: Path) -> None
     assert found.status is Status.BLOCKED
     assert (
         "; to delete: compute-ops destroy-volume vast:0011, only after the "
-        f"instance with label {label} is gone"
+        f"instance with label {label} is gone and its rental attempt is released "
+        "with forget --rental-attempt"
     ) in found.detail
     assert "destroy-instance" not in found.detail

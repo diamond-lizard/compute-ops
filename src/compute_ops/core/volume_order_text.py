@@ -11,6 +11,7 @@ from compute_ops.core.instance_names import qualified
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
+    from compute_ops.core.state.cleanup_origins import Origin
     from compute_ops.providers.base.identity import ResourceId
 
 
@@ -42,7 +43,16 @@ def only_after(name: str) -> str:
 
 
 # Said of a volume whose instance is not known where the advice is worded.
-AFTER_USER: Final = only_after("any instance using it")
+AFTER_USER: Final = only_after("every instance using it")
+# An unresolved instance's volume is deleted only once its attempt is released.
+_RELEASED: Final = " is released with forget --rental-attempt"
+
+
+def after_users(machine: Origin | None) -> str:
+    """Say every user goes first, and an unresolved rental attempt is released."""
+    if machine is None or machine.identity is not None:
+        return AFTER_USER
+    return f"{AFTER_USER} and the rental attempt for label {machine.label}{_RELEASED}"
 
 
 def any_user_command(target: Target, command: str) -> str:
@@ -54,7 +64,8 @@ def any_user_command(target: Target, command: str) -> str:
 def after_instance(identity: ResourceId | None, label: str | None) -> str:
     """Name the instance which goes first, by ID or by its creation's label."""
     if identity is None:
-        return only_after(f"the instance with label {label}")
+        gone = f"the instance with label {label}"
+        return f"{only_after(gone)} and its rental attempt{_RELEASED}"
     return only_after(f"instance {qualified(identity)}")
 
 
@@ -73,13 +84,14 @@ def advice(target: Target, command: str, after: str) -> str:
 
 
 def ordered[R: Reported](reports: tuple[R, ...], command: str) -> tuple[R, ...]:
-    """Add the order to a volume's text which already names its command."""
+    """Add the order to a volume's text which names its command but no condition."""
     if not (after := after_held(reports)):
         return reports
     return tuple(
         replace(r, detail=f"{r.detail}{after}")
         if r.kind is ResourceKind.VOLUME
         and r.identity is not None
+        and AFTER_USER not in r.detail
         and destroy_command(Target(r.identity, r.kind), command) in r.detail
         else r
         for r in reports

@@ -11,7 +11,10 @@ from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
 INSTANCE, VOLUME = ResourceKind.INSTANCE, ResourceKind.VOLUME
 RUN = "`compute-ops destroy-volume vast:55` once the local problem is solved"
-BY_LABEL = ", only after the instance with label lbl is gone"
+BY_LABEL = (
+    ", only after the instance with label lbl is gone and its rental attempt is "
+    "released with forget --rental-attempt"
+)
 ONCE = (
     "Once Vast no longer lists what you destroyed in its console, discard a record "
     "still kept of it with "
@@ -40,7 +43,7 @@ def _made(machine: ResourceId | None, *deleted: ResourceKind) -> Dispatched:
         ),
         pytest.param(_made(MACHINE, VOLUME), f"{RUN}{AFTER}.", BOTH, id="volume-sent"),
         pytest.param(
-            _made(MACHINE, INSTANCE, VOLUME), f"{RUN}.", BOTH, id="both-sent-in-order"
+            _made(MACHINE, INSTANCE, VOLUME), f"{RUN}{AFTER}.", BOTH, id="both-sent"
         ),
         pytest.param(
             _made(None),

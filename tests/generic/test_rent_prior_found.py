@@ -23,7 +23,7 @@ from compute_ops.core.state.release_evidence import Release, ReleaseReason
 from compute_ops.core.state.resources import Target
 from compute_ops.providers.base.identity import ResourceId, ResourceKind
 
-ANY_USER = ", only after any instance using it is gone"
+ANY_USER = ", only after every instance using it is gone"
 
 
 def test_a_cleaned_up_rental_names_each_survivor_once() -> None:

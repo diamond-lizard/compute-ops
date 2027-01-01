@@ -28,7 +28,10 @@ if TYPE_CHECKING:
 KEPT = "volume vast:55 is kept and may still exist and be billing"
 HELD = f"volume vast:55 is kept: instance vast:7421 is not known to be gone; {BILLING}"
 UNSEEN = f"instance with label lbl was not identified; {BILLING}"
-BY_LABEL = ", only after the instance with label lbl is gone"
+BY_LABEL = (
+    ", only after the instance with label lbl is gone and its rental attempt is "
+    "released with forget --rental-attempt"
+)
 MACHINE_SAID = f"why; {LEFT}{DROP_MACHINE}"
 
 

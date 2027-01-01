@@ -60,8 +60,7 @@ def lost(why: str, failed: Exception, sent: Dispatched, command: str) -> str:
     """Word both reasons and every resource a create request may have made."""
     order = (ResourceKind.INSTANCE, ResourceKind.VOLUME)
     server, after = sent.creates.get(ResourceKind.INSTANCE), ""
-    # A volume delete sent after the instance's own shows the instance was gone.
-    if server is not None and not sent.deletes.issuperset(order):
+    if server is not None:
         after = after_instance(server.identity, server.label)
     held = [
         _left(kind, made, sent, command, after if kind is ResourceKind.VOLUME else "")

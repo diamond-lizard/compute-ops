@@ -32,7 +32,8 @@ def _removing(text: str, target: Target, command: str, after: str) -> str:
     advice = destroy_command(target, command)
     if advice not in text:
         text = f"{text}; to delete: {advice}"
-    if target.kind is ResourceKind.VOLUME and after not in text:
+    said = after in text or AFTER_USER in text
+    if target.kind is ResourceKind.VOLUME and not said:
         text = f"{text}{after}"
     return text
 

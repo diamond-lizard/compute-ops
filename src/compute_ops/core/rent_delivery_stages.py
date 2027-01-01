@@ -12,7 +12,7 @@ from compute_ops.core.state.cleanup import key_unchecked
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.readiness import readiness
-from compute_ops.core.volume_order_text import advice, after_held
+from compute_ops.core.volume_order_text import AFTER_USER, advice, after_held
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -72,7 +72,7 @@ def detail(why: str, reports: tuple[ResourceReport, ...], command: str) -> str:
         parts.append(r.detail)
         if r.holding is Holding.SURVIVING and (found := r.identity) is not None:
             step = advice(Target(found, r.kind), command, after)
-            parts += [] if step in r.detail else [step]
+            parts += [] if step in r.detail or AFTER_USER in r.detail else [step]
     return "; ".join(parts)
 
 
