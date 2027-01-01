@@ -12,7 +12,7 @@ from compute_ops.cli.marketplace_errors import refusals
 from compute_ops.cli.rent_host import live_rent_host
 from compute_ops.cli.rent_outcome import outcome
 from compute_ops.cli.rent_policy import rent_request, rental_tools
-from compute_ops.cli.rent_refusals import interruption_notice, stops
+from compute_ops.cli.rent_refusals import interruption_notice, noted, stops
 from compute_ops.cli.rent_request import (
     PROVIDER,
     overrides,
@@ -84,7 +84,7 @@ def run_rent(host: Callable[[], RentHost] | None, values: RentValues) -> str:
     the private key; only then are the credential and a session opened.
     """
     selected = selectors(values)
-    with refusals(supplied_flags(values)), stops():
+    with noted(), refusals(supplied_flags(values)), stops():
         machine = (host or live_rent_host)()
         path = config_path(machine.actions.market.env, selected=values["config_file"])
         found = resolve_rent(load_inputs(path, overrides(values)), selected)

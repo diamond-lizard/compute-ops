@@ -17,6 +17,7 @@ from compute_ops.core.state.operations import resume
 from compute_ops.core.state.recovery import pending_recovery
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.snapshots import local_evidence
+from compute_ops.core.stopped_work import noting, rental_stopped
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,13 +46,19 @@ def _current(root: Path, op_id: str) -> Attempt | None:
 
 
 def _attend(
-    owner: WriterLock, access: StateAccess, adapter: Adapter, ports: Ports, op_id: str
+    owner: WriterLock,
+    access: StateAccess,
+    adapter: Adapter | None,
+    ports: Ports,
+    op_id: str,
 ) -> report.Handled:
     """Take one rental's lock, recheck it under the writer, release what is held.
 
-    A rental settled or released meanwhile is skipped; one that is no longer
-    normal, current, unfinished work under the lock is never looked up.
+    Without a trusted provider, or once settled or released, it is skipped; one no
+    longer normal, current, unfinished work under the lock is never looked up.
     """
+    if adapter is None:
+        return report.Handled(op_id, skipped="no verified provider", unresolved=True)
     proof, gone = adapter.resolved.proof, report.Handled(op_id, skipped="not current")
     if (attempt := _current(owner.root, op_id)) is None:
         return gone
@@ -83,13 +90,10 @@ def recover_rentals(
         order, restoring = rental_work(db), pending_recovery(db) is not None
     adapters: dict[str, Adapter | None] = {}
     handled: list[report.Handled] = []
-    for op_id, provider in order:
-        if provider not in adapters:
-            adapters[provider] = trusted(owner.root, ports, provider)
-        if (adapter := adapters[provider]) is None:
-            skip = "no verified provider"
-            handled.append(report.Handled(op_id, skipped=skip, unresolved=True))
-            continue
-        handled.append(_attend(owner, access, adapter, ports, op_id))
-    late, unchecked = late_arrivals(owner.root, adapters, ports)
+    with noting(lambda: rental_stopped(owner.root, access.tool, order, handled)):
+        for name in dict.fromkeys(provider for _, provider in order):
+            adapters[name] = trusted(owner.root, ports, name)
+        for op_id, provider in order:
+            handled.append(_attend(owner, access, adapters[provider], ports, op_id))
+        late, unchecked = late_arrivals(owner.root, adapters, ports)
     return report.Recovery(tuple(handled), late, unchecked, restoring)
