@@ -20,7 +20,12 @@ _PLAIN: Final = (
 
 
 def unreadable(
-    db: sqlite3.Connection, attempt_id: str, reason: GapReason, *, usable: bool
+    db: sqlite3.Connection,
+    attempt_id: str,
+    reason: GapReason,
+    *,
+    usable: bool,
+    price_only: bool = False,
 ) -> UnreadableCreate:
     """Keep what the plain attempt row still shows, or only the ID and reason.
 
@@ -37,6 +42,7 @@ def unreadable(
             reason=reason,
             usable=usable,
             result_id=row[4] if isinstance(row[4], str) and row[4] else None,
+            price_only=price_only,
         )
     except READ_ERRORS:
         return UnreadableCreate(

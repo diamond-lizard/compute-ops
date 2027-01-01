@@ -4,8 +4,10 @@
 
 from typing import TYPE_CHECKING
 
+import pytest
 from cli_damaged_records_support import damaged, tables
 from cli_restore_support import Machine
+from damaged_price_support import BOTH, HOURLY, MONTHLY, saved_prices
 from destroy_records import instance
 from destroy_support import site
 from pin_support import fingerprints
@@ -16,6 +18,8 @@ from compute_ops.maintenance import backup_state
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+UNKNOWN = "unknown (the saved price is damaged)"
 
 
 def _restored(folder: Path) -> tuple[Machine, str]:
@@ -36,6 +40,28 @@ def test_an_undamaged_recovery_names_the_resume_command(tmp_path: Path) -> None:
     assert resumed.exit_code == 5, resumed.stdout + resumed.stderr
     assert "Next: compute-ops restore-state --resume" in resumed.stdout
     assert "Resuming will stop" not in resumed.stdout
+
+
+@pytest.mark.parametrize(
+    ("sql", "monthly", "hourly"),
+    [
+        (MONTHLY, UNKNOWN, "0.001 USD"),
+        (HOURLY, "0.09 USD", UNKNOWN),
+        (BOTH, UNKNOWN, UNKNOWN),
+    ],
+)
+def test_a_damaged_volume_price_is_shown_as_unknown_on_resume(
+    tmp_path: Path, sql: str, monthly: str, hourly: str
+) -> None:
+    machine, _ = _restored(tmp_path)
+    damaged(machine.root, sql)
+    before = saved_prices(machine.root)
+    done = machine.run("--resume")
+    assert done.exit_code == 5, (done.stdout, done.exception)
+    assert f"storage {monthly} per GB-month" in done.stdout
+    assert f"storage {hourly} per hour" in done.stdout
+    assert "Next: compute-ops restore-state --resume" in done.stdout
+    assert saved_prices(machine.root) == before
 
 
 def test_a_damaged_record_names_no_next_command(tmp_path: Path) -> None:

@@ -49,11 +49,14 @@ def _unreadable_step(item: UnreadableCreate) -> Step | None:
     """Like a readable create; an unseen instance needs a readable ID.
 
     A creation or instance whose own record cannot be read is only checked in the
-    console, because no command can release, destroy or forget it. So is every
-    unreadable volume creation: only a volume link can fail on a usable record,
-    and a volume has none.
+    console, because no command can release, destroy or forget it. So is an
+    unreadable volume creation, except where only a saved price is damaged: that
+    one is checked and then released.
     """
     if item.status is not AttemptStatus.CONFIRMED:
+        if item.price_only:
+            kind = StepKind.SETTLE_UNPRICED_VOLUME
+            return Step(kind=kind, argument=item.attempt_id)
         kind = _unresolved_kind(item.kind)
         volume = item.kind is ResourceKind.VOLUME
         if kind is StepKind.SETTLE_ATTEMPT and (volume or not item.usable):

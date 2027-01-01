@@ -4,10 +4,8 @@
 
 from typing import TYPE_CHECKING, Final
 
-from compute_ops.core.state.damaged_record import (
-    DamagedRecordError,
-    UnreadableRecordError,
-)
+from compute_ops.core.state.damaged_price import unreadable_terms
+from compute_ops.core.state.damaged_record import DamagedRecordError
 from compute_ops.core.state.schema import StateError
 from compute_ops.core.state.term_rows import instance_from_row, volume_from_row
 from compute_ops.core.state.terms import Quote
@@ -61,8 +59,7 @@ def read_terms(
     try:
         return volume_from_row(row) if volume else instance_from_row(row)
     except (ValueError, TypeError) as error:
-        message = f"The accepted terms of creation attempt {attempt_id} cannot be read"
-        raise UnreadableRecordError(message) from error
+        raise unreadable_terms(attempt_id) from error
 
 
 def accepted_terms(db: sqlite3.Connection, resource: Resource) -> Quote | None:

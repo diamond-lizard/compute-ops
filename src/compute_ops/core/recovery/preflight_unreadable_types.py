@@ -17,7 +17,8 @@ class UnreadableCreate:
 
     Other fields are None if even the attempt row failed; it never matches by ID.
     usable is True only if the attempt and its account binding were read, so
-    that only its volume link failed.
+    that only its volume link failed. price_only is True only for a volume
+    attempt whose records were read apart from a damaged saved price.
     """
 
     attempt_id: str
@@ -28,3 +29,4 @@ class UnreadableCreate:
     reason: GapReason
     usable: bool
     result_id: str | None = None
+    price_only: bool = False

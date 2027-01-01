@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Imported by compute_ops.cli.restore_step_text to spell the console checks.
-"""Each sends to the console first; only a damaged one then names a command."""
+"""Each sends to the console first; a command follows only where one still works."""
 
 from typing import TYPE_CHECKING, Final
 
@@ -38,6 +38,17 @@ def _instance_creation(attempt_id: str | None) -> list[str]:
 def _volume_creation(attempt_id: str | None) -> list[str]:
     """Point at the console when the volume attempt's record cannot be read."""
     return _unread_creation("a volume", attempt_id)
+
+
+def _unpriced_volume(attempt_id: str | None) -> list[str]:
+    """Name the release of a volume attempt of which only a price is damaged."""
+    return [
+        _unread_creation("a volume", attempt_id)[0],
+        (
+            "  Only a saved price of this creation is damaged. Then run "
+            f"{_NAME} forget --rental-attempt {attempt_id}, and restore again."
+        ),
+    ]
 
 
 def _unknown_creation(attempt_id: str | None) -> list[str]:
@@ -80,6 +91,7 @@ def _damaged_instance(target: str | None) -> list[str]:
 CONSOLE_CHECKS: Final[Mapping[StepKind, Callable[[str | None], list[str]]]] = {
     StepKind.CHECK_INSTANCE_CREATION: _instance_creation,
     StepKind.CHECK_VOLUME_CREATION: _volume_creation,
+    StepKind.SETTLE_UNPRICED_VOLUME: _unpriced_volume,
     StepKind.CHECK_UNKNOWN_CREATION: _unknown_creation,
     StepKind.CHECK_UNREADABLE_INSTANCE: _unreadable_instance,
     StepKind.CHECK_DAMAGED_INSTANCE: _damaged_instance,

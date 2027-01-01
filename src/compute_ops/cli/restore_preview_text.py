@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from compute_ops.core.clock import moment
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.recovery.preflight_gap_types import GapReason
+from compute_ops.core.state.damaged_price import DAMAGED_PRICE
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -18,8 +19,12 @@ if TYPE_CHECKING:
 
 def charge_line(charge: Charge) -> str:
     """Show one accepted rate; it is never a total."""
-    price = f"{charge.amount} {charge.currency} per {charge.unit}"
-    return f"  accepted rate for {charge.label}: {charge.item} {price}"
+    price = DAMAGED_PRICE
+    if charge.amount is not None:
+        price = f"{charge.amount} {charge.currency}"
+    return (
+        f"  accepted rate for {charge.label}: {charge.item} {price} per {charge.unit}"
+    )
 
 
 def scope_lines(preview: InstallPreview) -> list[str]:

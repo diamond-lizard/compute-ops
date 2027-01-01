@@ -29,9 +29,6 @@ _OUTBOUND = (
         (ResourceKind.INSTANCE, "UPDATE instance_terms SET hourly_rate = 'x'"),
         (ResourceKind.INSTANCE, "UPDATE instance_terms SET inbound_rate = 'x'"),
         (ResourceKind.INSTANCE, _OUTBOUND),
-        (ResourceKind.VOLUME, "UPDATE volume_terms SET price_per_gb_month = 'x'"),
-        (ResourceKind.VOLUME, "UPDATE volume_terms SET quoted_hourly = 'x'"),
-        (ResourceKind.VOLUME, "UPDATE volume_terms SET quoted_hourly = NULL"),
     ],
 )
 def test_an_unreadable_amount_is_an_unreadable_record(

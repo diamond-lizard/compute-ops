@@ -21,12 +21,14 @@ class Charge:
 
     label: str
     item: str
-    amount: Decimal
+    amount: Decimal | None  # None: the saved price is damaged
     currency: str
     unit: str
 
 
-def _charge(label: str, quote: Quote, item: str, amount: Decimal, unit: str) -> Charge:
+def _charge(
+    label: str, quote: Quote, item: str, amount: Decimal | None, unit: str
+) -> Charge:
     """Pair one accepted amount with the exact label and the quote's currency."""
     return Charge(
         label=label, item=item, amount=amount, currency=quote.currency, unit=unit
@@ -37,6 +39,7 @@ def quote_charges(label: str, quote: Quote) -> tuple[Charge, ...]:
     """List every accepted rate of a quote, including both traffic directions."""
     terms = quote.terms
     if not isinstance(terms, InstanceTerms):
+        # A preflight counts a damaged rate as a gap; a resumed recovery shows it.
         return (
             _charge(label, quote, "storage", terms.price_per_gb_month, "GB-month"),
             _charge(label, quote, "storage", terms.quoted_hourly, "hour"),

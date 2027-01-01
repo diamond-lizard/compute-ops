@@ -10,6 +10,7 @@ class StepKind(StrEnum):
     """Resolutions, or checks where none exists; restoring releases nothing."""
 
     SETTLE_ATTEMPT = "settle_attempt"
+    SETTLE_UNPRICED_VOLUME = "settle_unpriced_volume"
     CHECK_INSTANCE_CREATION = "check_instance_creation"
     CHECK_VOLUME_CREATION = "check_volume_creation"
     CHECK_UNKNOWN_CREATION = "check_unknown_creation"

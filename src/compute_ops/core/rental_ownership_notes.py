@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Imported by rental selection's state check: what records say of a chosen volume.
-"""Notes refuse no reuse; a damaged record of the bought terms does."""
+"""Notes refuse no reuse; a damaged record of the bought terms does, prices apart."""
 
 from typing import TYPE_CHECKING
 
@@ -32,7 +32,7 @@ def bought_terms(db: sqlite3.Connection, ref: ResourceId) -> Quote | None:
     """Return the terms accepted when the recorded volume was bought, if held.
 
     Raises ``DamagedRecordError`` when the record names an attempt whose terms
-    are missing or cannot be read.
+    are missing or cannot be read. A damaged storage rate alone is left unknown.
     """
     held = recorded(db, ref, ResourceKind.VOLUME)
     return None if held is None else accepted_terms(db, held)

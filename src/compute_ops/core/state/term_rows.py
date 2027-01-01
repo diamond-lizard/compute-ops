@@ -4,6 +4,7 @@
 
 from typing import TYPE_CHECKING
 
+from compute_ops.core.state.damaged_price import saved_price
 from compute_ops.core.state.terms import (
     Applicability,
     Bandwidth,
@@ -32,8 +33,8 @@ def store_terms(
             (
                 attempt_id,
                 terms.requested_gb,
-                encode_amount(terms.price_per_gb_month),
-                encode_amount(terms.quoted_hourly),
+                encode_amount(required_price(terms.price_per_gb_month)),
+                encode_amount(required_price(terms.quoted_hourly)),
                 terms.machine_id,
             ),
         )
@@ -67,14 +68,8 @@ type InstanceRow = tuple[
 
 
 def volume_from_row(row: VolumeRow) -> VolumeTerms:
-    """Rebuild the accepted storage rates from one stored row."""
-    return VolumeTerms(
-        row[0],
-        required_price(decode_amount(row[1])),
-        required_price(decode_amount(row[2])),
-        row[3],
-        row[4],
-    )
+    """Rebuild one stored row; a damaged storage rate alone stays unknown."""
+    return VolumeTerms(row[0], saved_price(row[1]), saved_price(row[2]), row[3], row[4])
 
 
 def instance_from_row(row: InstanceRow) -> InstanceTerms:

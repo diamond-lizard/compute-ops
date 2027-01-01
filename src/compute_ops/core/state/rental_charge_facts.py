@@ -7,20 +7,18 @@ from typing import TYPE_CHECKING
 
 from compute_ops.core.state.bindings import account_id, verify_account
 from compute_ops.core.state.database import snapshot
-from compute_ops.core.state.exposure import Rate
+from compute_ops.core.state.exposure import Rate, accepted_rate
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.outstanding import Obligation, Target, outstanding
 from compute_ops.core.state.recovery import require_normal
 from compute_ops.core.state.resources import recorded
 from compute_ops.core.state.term_reads import accepted_terms
-from compute_ops.core.state.terms import InstanceTerms
 from compute_ops.core.state.transactions import stamp
 
 if TYPE_CHECKING:
     import sqlite3
     from pathlib import Path
 
-    from compute_ops.core.state.terms import Quote
     from compute_ops.core.state.transactions import Stamp
     from compute_ops.providers.base.identity import ResourceId, ResourceKind
     from compute_ops.providers.base.verified_account import VerifiedAccount
@@ -44,7 +42,7 @@ class Fact:
     outcome: str | None
     reason: str | None
     label: str | None
-    accepted: Rate | None
+    accepted: Rate | str | None  # a str says why a saved rate is unknown
 
     @property
     def key(self) -> Target:
@@ -61,15 +59,7 @@ class Local:
     facts: tuple[Fact, ...]
 
 
-def accepted_rate(quote: Quote) -> Rate:
-    """Express the accepted price in its original unit, never converted."""
-    terms = quote.terms
-    if isinstance(terms, InstanceTerms):
-        return Rate(terms.hourly_rate, quote.currency, "hour")
-    return Rate(terms.price_per_gb_month, quote.currency, "GB-month")
-
-
-def _known(db: sqlite3.Connection, key: Target) -> tuple[str | None, Rate | None]:
+def _known(db: sqlite3.Connection, key: Target) -> tuple[str | None, Rate | str | None]:
     item = recorded(db, *key)
     if item is None:
         return None, None

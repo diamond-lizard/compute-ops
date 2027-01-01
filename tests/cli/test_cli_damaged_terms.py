@@ -61,14 +61,12 @@ def test_destroy_instance_advises_no_command_without_terms(tmp_path: Path) -> No
     assert "forget" not in said
 
 
-def test_destroy_volume_refuses_an_unreadable_price(tmp_path: Path) -> None:
+def test_destroy_volume_refuses_missing_terms(tmp_path: Path) -> None:
     place = site(tmp_path / "s")
     fresh_rental(place, unseen=True)
-    root = place.access.root
-    attempt = value(root, ATTEMPT + "'volume'")
-    damaged(root, "UPDATE volume_terms SET price_per_gb_month = 'x'")
+    damaged(place.access.root, "DELETE FROM volume_terms")
     said = refusal(desk(place, tmp_path), DESTROY_VOLUME, "vast:11", "--yes")
-    assert f"creation attempt {attempt} cannot be read" in said
+    assert "Missing accepted terms for creation attempt" in said
     assert "The volume vast:11 may still exist and be billing" in said
     assert CONSOLE in said
     assert "destroy-volume" not in said
