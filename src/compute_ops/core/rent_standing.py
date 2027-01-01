@@ -34,8 +34,8 @@ def held_back(db: sqlite3.Connection, work: Cleanup, command: str) -> str:
     if facts.ready:
         return (
             f"  instance {qualified(machine.identity)} is recorded as ready: this "
-            "rental is kept, not cleaned up, and is billing; no delete command is "
-            "given"
+            "rental is kept, not cleaned up, and may be billing; no delete command "
+            "is given"
         )
     if work.policy == "eligible" and key_unchecked(db, facts):
         return undecided(command)

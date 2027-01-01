@@ -9,7 +9,7 @@ from compute_ops.api_interaction import Askers
 from compute_ops.cli.action_binding import bind_absent_state
 from compute_ops.cli.action_session import opened_session, warn_unclosed
 from compute_ops.cli.marketplace_errors import refusals
-from compute_ops.cli.rent_closing import closing_failures, config_line
+from compute_ops.cli.rent_closing import closing_failures, config_line, resolved_config
 from compute_ops.cli.rent_host import live_rent_host
 from compute_ops.cli.rent_outcome import outcome
 from compute_ops.cli.rent_policy import rent_request, rental_tools
@@ -86,7 +86,7 @@ def run_rent(host: Callable[[], RentHost] | None, values: RentValues) -> str:
     report is completed once, here, with the steps which it lacks.
     """
     selected, given = selectors(values), values["config_file"]
-    repeated = given and given.absolute()  # now: the directory may go while renting
+    repeated = resolved_config(given)  # now: the directory may go while renting
     with closing_failures(repeated) as shown:
         with noted(), refusals(supplied_flags(values)), stops():
             machine = (host or live_rent_host)()

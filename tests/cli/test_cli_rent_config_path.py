@@ -4,7 +4,7 @@
 
 import json
 from pathlib import Path, PosixPath
-from typing import TYPE_CHECKING, Self, cast
+from typing import TYPE_CHECKING, NoReturn, Self, cast
 
 import click
 import pytest
@@ -60,3 +60,21 @@ def test_a_directory_lost_while_renting_keeps_the_report(
         said = caught.value.message
     assert lost
     assert repeat(path) in said.splitlines()
+
+
+def _no_machine() -> NoReturn:
+    pytest.fail("no machine may be opened once the path cannot be resolved")
+
+
+def test_a_directory_already_gone_is_refused_before_renting() -> None:
+    path = Path("config.yml")
+    words = ["vast:77", "--yes", "--config-file", str(path)]
+    values = rent_instance_command().make_context("rent-instance", words).params
+    chosen = values["config_file"] = Resolvable(path)
+    chosen.lost = [True]
+    with pytest.raises(click.ClickException) as caught:
+        run_rent(_no_machine, cast("RentValues", values))
+    assert caught.value.message == (
+        "Cannot resolve the --config-file path config.yml: the working directory "
+        "is gone. Nothing was rented"
+    )

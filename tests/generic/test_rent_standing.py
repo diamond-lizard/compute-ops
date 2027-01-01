@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 UNDECIDED = undecided("compute-ops")
 KEPT = (
     "  instance vast:0009 is recorded as ready: this rental is kept, not cleaned "
-    "up, and is billing; no delete command is given"
+    "up, and may be billing; no delete command is given"
 )
 
 

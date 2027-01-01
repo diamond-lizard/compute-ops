@@ -34,6 +34,21 @@ _MAY_BILL: Final = (
 )
 
 
+def resolved_config(config_file: Path | None) -> Path | None:
+    """Make the path absolute, or refuse where the working directory is gone."""
+    if config_file is None:
+        return None
+    try:
+        return config_file.absolute()
+    except OSError as error:
+        argument = line_safe(str(config_file))
+        message = (
+            f"Cannot resolve the --config-file path {argument}: {error}. "
+            "Nothing was rented"
+        )
+        raise click.ClickException(message) from None
+
+
 def config_line(report: str, config_file: Path | None) -> list[str]:
     """Name the argument to repeat, if one was given and the report has commands."""
     if config_file is None:

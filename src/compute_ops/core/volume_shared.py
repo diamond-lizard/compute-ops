@@ -17,7 +17,7 @@ from compute_ops.core.lost_create_user import foreign, lost_label
 from compute_ops.core.readiness_terms import AttachmentRejectedError
 from compute_ops.core.state.cleanup_progress import advance_cleanup
 from compute_ops.core.state.volume_kept import keep_volume
-from compute_ops.core.volume_order_text import after_users
+from compute_ops.core.volume_order_text import AFTER_USER
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -90,7 +90,7 @@ def spare(
     text = (
         f"{what(target)} is kept: also listed as used by {names}; {BILLING}; "
         f"to delete: {destroy_command(target, c.run.tool.command_name)}"
-        f"{after_users(machine)}"
+        f"{AFTER_USER}"
     )
     found.stopped[ResourceKind.VOLUME] = Result(target, Status.BLOCKED, text)
     if recorded:

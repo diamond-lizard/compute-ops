@@ -11,7 +11,6 @@ from compute_ops.core.instance_names import qualified
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
-    from compute_ops.core.state.cleanup_origins import Origin
     from compute_ops.providers.base.identity import ResourceId
 
 
@@ -48,13 +47,6 @@ AFTER_USER: Final = only_after("every instance using it")
 _RELEASED: Final = " is released with forget --rental-attempt"
 
 
-def after_users(machine: Origin | None) -> str:
-    """Say every user goes first, and an unresolved rental attempt is released."""
-    if machine is None or machine.identity is not None:
-        return AFTER_USER
-    return f"{AFTER_USER} and the rental attempt for label {machine.label}{_RELEASED}"
-
-
 def any_user_command(target: Target, command: str) -> str:
     """Give the command which deletes a target whose own instance is unknown."""
     said = destroy_command(target, command)
@@ -84,14 +76,20 @@ def advice(target: Target, command: str, after: str) -> str:
 
 
 def ordered[R: Reported](reports: tuple[R, ...], command: str) -> tuple[R, ...]:
-    """Add the order to a volume's text which names its command but no condition."""
+    """Add to a volume's text what must happen before its command works."""
     if not (after := after_held(reports)):
         return reports
+    release = "".join(  # for a text which already waits for every user
+        f" and the rental attempt for label {r.label}{_RELEASED}"
+        for r in reports
+        if r.kind is ResourceKind.INSTANCE and r.identity is None
+    )
     return tuple(
-        replace(r, detail=f"{r.detail}{after}")
+        replace(r, detail=f"{r.detail}{release}")
+        if AFTER_USER in r.detail
+        else replace(r, detail=f"{r.detail}{after}")
         if r.kind is ResourceKind.VOLUME
         and r.identity is not None
-        and AFTER_USER not in r.detail
         and destroy_command(Target(r.identity, r.kind), command) in r.detail
         else r
         for r in reports
