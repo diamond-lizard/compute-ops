@@ -24,6 +24,9 @@ def test_advance_consent_destroys_once(installed_site: Site, tmp_path: Path) -> 
     done = at.invoke(DESTROY, "vast:9", "--yes")
     assert done.exit_code == 0, done.stderr
     assert "Destroyed instance vast:9." in done.stdout
+    billing = "Check charges on the provider's billing page"
+    last = f"{billing}; status does not show them for destroyed resources."
+    assert done.stdout.splitlines()[-1] == last
     assert sent(at) == ["/api/v0/instances/9/"]
     assert recorded(installed_site) == ()
 

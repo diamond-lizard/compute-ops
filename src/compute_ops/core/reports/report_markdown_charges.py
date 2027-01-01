@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.provider_ledger import Charge, ChargeWindow
 
 INTRO = "Charges are provider billing records; estimates are listed separately."
+UNSHOWN = "Destroyed resources are not included; check the provider's billing page."
 UNKNOWN = "No amounts were retrieved; coverage is incomplete. This is not zero."
 
 type Scopes = dict[tuple[ResourceKind | None, ResourceId], BillingCoverage]
@@ -85,7 +86,7 @@ def charges_section(report: Report) -> str:
     shown = [b for row in report.resources if (b := _block(row, scopes))]
     if not shown and window is None:
         return ""
-    head = ["## Charges", INTRO]
+    head = ["## Charges", INTRO, UNSHOWN]
     if window is not None:
         head.append(f"Requested window: {span(window)} (UTC, end excluded).")
     return "\n\n".join((*head, *shown))

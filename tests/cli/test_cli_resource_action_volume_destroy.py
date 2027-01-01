@@ -28,7 +28,11 @@ def test_a_volume_is_destroyed_after_an_interactive_yes(
     done = at.invoke(DESTROY_VOLUME, "vast:11")
     assert done.exit_code == 0, done.stderr
     assert "permanently erases all its data" in done.stderr
-    assert "Destroyed volume vast:11." in done.stdout
+    billing = "Check charges on the provider's billing page"
+    assert done.stdout.splitlines() == [
+        "Destroyed volume vast:11.",
+        f"{billing}; status does not show them for destroyed resources.",
+    ]
     assert len(at.prompts) == 1
     assert sent(at) == ["/api/v0/volumes/"]
     assert recorded(installed_site) == ()

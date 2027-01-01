@@ -39,7 +39,8 @@ def destroyed(target: Target, command: str, *, unsent: bool = False) -> str:
         lines = [f"{gone}; nothing was sent by this run."]
     if target.kind is ResourceKind.INSTANCE:
         lines.append(f"Volumes are retained; list them with `{command} status --all`.")
-    lines.append(f"Check charges with `{command} status --all --charges`.")
+    billing = "Check charges on the provider's billing page"
+    lines.append(f"{billing}; status does not show them for destroyed resources.")
     return "\n".join(lines)
 
 
