@@ -52,10 +52,15 @@ class NetworkFailureError(Exception):
     never answered may still have taken effect on vast.ai's side.
     """
 
-    def __init__(self, method: str, url: str, reason: str) -> None:
-        """Record which call failed and what the transport reported."""
+    def __init__(self, method: str, url: str, reason: str, text: str = "") -> None:
+        """Record which call failed and what the transport reported.
+
+        ``reason`` is the exception's type; ``text`` is its own words, for an
+        operator's eyes only.
+        """
         self.method = method
         self.url = url
         self.reason = reason
+        self.text = text
         message = f"{method} {url} failed without a reply: {reason}"
         super().__init__(message)

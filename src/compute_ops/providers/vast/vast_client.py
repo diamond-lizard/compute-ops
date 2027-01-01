@@ -15,6 +15,7 @@ lives --- the operator's own machine --- and never from a rented instance.
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from compute_ops.providers.vast.reply_text import shown_reply
 from compute_ops.providers.vast.retry import send_with_retries
 from compute_ops.providers.vast.vast_errors import MissingCredentialError
 from compute_ops.providers.vast.vast_requests import build_request
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
     from compute_ops.core.retry_recovery import Recovery
     from compute_ops.providers.vast.api_call import ApiCall
     from compute_ops.providers.vast.http_transport import HttpTransport
+    from compute_ops.providers.vast.http_types import HttpResponse
 
 DEFAULT_BASE_URL = "https://console.vast.ai"
 
@@ -57,14 +59,26 @@ class VastClient:
         once = replace(self._recovery, policy=policy)
         return VastClient(self._transport, self._api_key, once, self._base_url)
 
-    def perform(self, call: ApiCall) -> object:
-        """Carry out one call and return the data vast.ai answered with."""
+    def _exchange(self, call: ApiCall) -> HttpResponse:
         request = build_request(call, self._base_url, self._api_key)
-        response = send_with_retries(
+        return send_with_retries(
             self._transport,
             request,
             call.kind,
             call.description,
             self._recovery,
         )
+
+    def perform(self, call: ApiCall) -> object:
+        """Carry out one call and return the data vast.ai answered with."""
+        response = self._exchange(call)
         return decoded_payload(response, call.description, self._api_key)
+
+    def perform_shown(self, call: ApiCall) -> tuple[object, str]:
+        """As ``perform``, with the whole reply as the operator may be shown it.
+
+        For a create whose reply may still prove not to be a success.
+        """
+        response = self._exchange(call)
+        payload = decoded_payload(response, call.description, self._api_key)
+        return payload, shown_reply(response.status, response.body)

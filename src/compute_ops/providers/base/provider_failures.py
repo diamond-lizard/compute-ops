@@ -1,6 +1,6 @@
 """Provider failure facts and the core's transport retry policy."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 from compute_ops.providers.base.call_kinds import CallKind
@@ -33,12 +33,16 @@ class ProviderFailure:
 
     ``offer_gone`` says the reply reported the offer as gone. ``candidate_id`` is
     the one value kept from a damaged create reply. Neither proves anything.
+    ``shown`` is what the provider sent back, for the operator's eyes only: it
+    may hold a secret, so it is neither compared nor written in a repr, and no
+    state, report or error message may take it.
     """
 
     cause: FailureCause
     rejection: RejectionCertainty = RejectionCertainty.UNKNOWN
     offer_gone: bool = False
     candidate_id: str | None = None
+    shown: str | None = field(default=None, compare=False, repr=False)
 
 
 def is_retryable(kind: CallKind, failure: ProviderFailure) -> bool:

@@ -21,9 +21,9 @@ pytest_plugins = ("installed_fixtures",)
 if TYPE_CHECKING:
     from state_fixtures import Bound
 
-    from compute_ops.core.create_attempt_types import Unidentified
     from compute_ops.core.state.attempts import Attempt
     from compute_ops.core.state.creation_request import CreateRequest
+    from compute_ops.core.unidentified_reply import Unidentified
     from compute_ops.providers.base.identity import ResourceId
 
 

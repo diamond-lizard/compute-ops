@@ -56,5 +56,6 @@ def test_a_failed_volume_create_keeps_no_text_of_the_reply(
     with pytest.raises(VastApiError) as failure:
         create_volume(scripted_client(transport), 7, 64, "attempt")
     assert not any(SECRET in text for text in texts(failure.value))
+    assert SECRET in (failure.value.provider_failure.shown or "")
     assert failure.value.provider_failure.candidate_id is None
     assert len(transport.requests) == 1

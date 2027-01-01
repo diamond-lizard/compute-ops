@@ -11,10 +11,11 @@ from creation_support import started, status_of
 from state_fixtures import viewed
 
 from compute_ops.core.create_attempt import create_attempt
-from compute_ops.core.create_attempt_types import Created, Unidentified, Unresolved
+from compute_ops.core.create_attempt_types import Created, Unresolved
 from compute_ops.core.state.attempts import AttemptStatus
 from compute_ops.core.state.resources import Provenance
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.unidentified_reply import Unidentified
 from compute_ops.providers.base.provider_observation import (
     CompleteNegative,
     Inconclusive,
@@ -77,7 +78,7 @@ def test_nothing_undecided_is_ever_a_negative_or_a_match(
 def test_a_late_exact_match_is_recorded_with_rental_provenance(
     installed_bound: Bound, policy: Rental
 ) -> None:
-    reply = Unidentified.ACKNOWLEDGED if policy is FRESH else LOST
+    reply = Unidentified() if policy is FRESH else LOST
     script = [CompleteNegative(), exact("4242")]
     outcome, lookup, status = _run(installed_bound, script, reply, policy)
     assert isinstance(outcome, Created)

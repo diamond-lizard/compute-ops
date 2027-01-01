@@ -49,9 +49,9 @@ class HttpxTransport:
                 follow_redirects=False,
             )
         except httpx.RequestError as error:
-            # Exception messages can carry request data. The class is enough here.
+            # The text can carry request data: only a create's operator view takes it.
             raise NetworkFailureError(
-                request.method, request.url, type(error).__name__
+                request.method, request.url, type(error).__name__, str(error)
             ) from None
         return HttpResponse(response.status_code, response.content, response.headers)
 

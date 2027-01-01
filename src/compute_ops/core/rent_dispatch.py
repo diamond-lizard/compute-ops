@@ -26,7 +26,10 @@ def make_volume(flow: Flow) -> CreateOutcome:
         return flow.sent.create(attempt, partial(flow.ports.send_volume, order))
 
     again = partial(recheck, flow, flow.first, None)
-    return create_attempt(flow.run, send, flow.ports.lookup, flow.ports.waiting, again)
+    ports = flow.ports
+    return create_attempt(
+        flow.run, send, ports.lookup, ports.waiting, again, ports.warn
+    )
 
 
 def make_instance(flow: Flow) -> CreateOutcome:
@@ -48,4 +51,5 @@ def make_instance(flow: Flow) -> CreateOutcome:
         return flow.sent.create(attempt, partial(flow.ports.send_instance, order))
 
     again = partial(recheck, flow, flow.plan.terms, fresh)
-    return create_attempt(run, send, flow.ports.lookup, flow.ports.waiting, again)
+    ports = flow.ports
+    return create_attempt(run, send, ports.lookup, ports.waiting, again, ports.warn)

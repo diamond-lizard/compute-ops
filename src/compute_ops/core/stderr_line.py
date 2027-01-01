@@ -8,6 +8,13 @@ from io import BufferedWriter
 from typing import TextIO
 
 
+def _write_all(binary: BufferedWriter, data: bytes) -> None:
+    """Write through the raw stream, past short writes, until it takes nothing."""
+    rest = memoryview(data)
+    while rest and (taken := binary.raw.write(rest)):
+        rest = rest[taken:]
+
+
 def warn_on_stderr(text: str, stream: TextIO | None = None) -> None:
     """Show a warning on standard error, whether or not progress is wanted.
 
@@ -15,7 +22,7 @@ def warn_on_stderr(text: str, stream: TextIO | None = None) -> None:
     closed or unwritable stream is ignored: a lost warning must not fail a
     rental. The line bypasses the stream's buffer, because bytes left there by a
     failed write would make the interpreter exit with its own error status. A
-    write cut short loses its rest; the final result repeats the difference.
+    short write is continued until the line is written or a write takes nothing.
     """
     stream = sys.stderr if stream is None else stream
     if stream is None:
@@ -25,7 +32,7 @@ def warn_on_stderr(text: str, stream: TextIO | None = None) -> None:
         stream.flush()
         binary = getattr(stream, "buffer", None)
         if isinstance(binary, BufferedWriter):
-            binary.raw.write(line.encode())
+            _write_all(binary, line.encode())
         else:
             stream.write(line)
             stream.flush()

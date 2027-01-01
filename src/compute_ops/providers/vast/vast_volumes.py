@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from compute_ops.providers.base.call_kinds import CallKind
 from compute_ops.providers.vast.api_call import ApiCall
 from compute_ops.providers.vast.mutation_responses import delete_once
-from compute_ops.providers.vast.volume_create_reply import volume_create_number
+from compute_ops.providers.vast.volume_create_reply import volume_create_reply
 from compute_ops.providers.vast.volume_records import whole_records
 
 if TYPE_CHECKING:
@@ -37,12 +37,22 @@ def create_volume(
     Treated as cautiously as creating an instance: a volume costs storage from
     the moment it exists, so an unclear outcome is reported rather than retried.
     """
+    return create_volume_reply(client, offer_id, size_gb, name)[0]
+
+
+def create_volume_reply(
+    client: VastClient,
+    offer_id: int,
+    size_gb: int,
+    name: str | None = None,
+) -> tuple[int | None, str]:
+    """As ``create_volume``, with the whole reply text for the operator alone."""
     description = f"create a {size_gb}GiB volume from volume offer {offer_id}"
     payload: dict[str, object] = {"id": offer_id, "size": size_gb}
     if name is not None:
         payload["name"] = name
     call = ApiCall(CallKind.CREATE, "PUT", VOLUMES_PATH, description, payload=payload)
-    return volume_create_number(client, call)
+    return volume_create_reply(client, call)
 
 
 def list_volumes(
