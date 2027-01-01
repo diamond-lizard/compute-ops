@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Check that a failed Vast instance create keeps no text of its reply.
-"""The whole exception chain is walked, on scripted replies."""
+# Check that a failed Vast instance create keeps no text of its reply in an error.
+"""The whole exception chain is walked; only the display-only field holds the reply."""
 
 from typing import TYPE_CHECKING
 
@@ -64,6 +64,8 @@ def failure_of(status: int, body: str | bytes) -> VastApiError:
 def test_no_part_of_the_chain_holds_reply_text(status: int, body: str | bytes) -> None:
     error = failure_of(status, body)
     assert not any(SECRET in text for text in chain(error))
+    assert SECRET in (error.provider_failure.shown or "")
+    assert SECRET not in repr(error.provider_failure)
 
 
 @pytest.mark.parametrize(

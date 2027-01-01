@@ -25,6 +25,7 @@ The next `rent-instance` takes the cleanup up: after an acknowledged delete it
 only reads the list, otherwise it tries again. That may not end the billing. If
 the reply to the create is lost and the instance cannot be identified, nothing is
 destroyed and it may keep billing. Watch the instance in the Vast console.
+When a create is not a proven success, Vast's HTTP status and whole reply (or the exception, if no complete reply could be read) are printed on standard error, unfiltered: the text may contain secrets, so do not share it (see [commands](docs/commands.md)). It is never saved.
 
 The tool proves which account an API key belongs to before anything that
 depends on it (see [the account check](#the-account-check)).

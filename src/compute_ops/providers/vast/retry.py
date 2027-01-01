@@ -16,6 +16,7 @@ from compute_ops.providers.vast.http_types import (
     HttpResponse,
     NetworkFailureError,
 )
+from compute_ops.providers.vast.reply_text import shown_unread
 from compute_ops.providers.vast.retry_rules import (
     backoff_seconds,
     ensure_attempts_remain,
@@ -65,7 +66,8 @@ def attempt_send(
     try:
         response = transport.send(request)
     except NetworkFailureError as error:
-        return TransientFailure(TransientReason.NETWORK, error.reason)
+        shown = shown_unread(error.reason, error.text)
+        return TransientFailure(TransientReason.NETWORK, error.reason, shown=shown)
     failure = failure_in(response)
     if failure is not None:
         return failure

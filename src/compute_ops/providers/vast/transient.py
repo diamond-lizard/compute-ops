@@ -7,11 +7,12 @@ the notice. None of them proves a creation call was rejected before it could
 take effect, so none of them makes a creation call safe to repeat.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from compute_ops.providers.base.provider_failures import FailureCause, ProviderFailure
+from compute_ops.providers.vast.reply_text import shown_reply
 from compute_ops.providers.vast.vast_responses import new_contract_in, parse_json
 
 if TYPE_CHECKING:
@@ -36,11 +37,12 @@ class TransientFailure:
     reason: TransientReason
     detail: str
     new_contract: str | None = None
+    shown: str | None = field(default=None, compare=False, repr=False)
 
     @property
     def provider_failure(self) -> ProviderFailure:
         """Classify the cause without claiming the endpoint rejected a dispatch."""
-        return ProviderFailure(_CAUSES[self.reason])
+        return ProviderFailure(_CAUSES[self.reason], shown=self.shown)
 
 
 _CAUSES = {
@@ -57,11 +59,13 @@ def failure_in(response: HttpResponse) -> TransientFailure | None:
             TransientReason.RATE_LIMIT,
             "vast.ai asked for a slower rate of calls",
             new_contract_in(parse_json(response.body)),
+            shown_reply(response.status, response.body),
         )
     if response.status >= FIRST_SERVER_ERROR_STATUS:
         return TransientFailure(
             TransientReason.SERVER_ERROR,
             f"vast.ai answered {response.status}",
             new_contract_in(parse_json(response.body)),
+            shown_reply(response.status, response.body),
         )
     return None

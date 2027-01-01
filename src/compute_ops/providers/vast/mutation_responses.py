@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from compute_ops.providers.base.provider_outcomes import DestroyResult
 from compute_ops.providers.vast.offer_validation import is_offer_gone
+from compute_ops.providers.vast.reply_text import showing
 from compute_ops.providers.vast.vast_errors import (
     ApiStatusError,
     MalformedResponseError,
@@ -58,24 +59,28 @@ def instance_create_id(client: VastClient, call: ApiCall) -> int:
     the error that quoted it: nothing of it stays as cause or context.
     """
     try:
-        payload = client.perform(call)
+        payload, shown = client.perform_shown(call)
     except VastApiError as error:
         failed = wordless(error, error.new_contract)
     else:
-        return _created(payload, call.description)
+        return _created(payload, shown, call.description)
     raise failed
 
 
-def _created(payload: object, description: str) -> int:
-    """Return the new ID of an affirmed create, which is a positive whole number."""
+def _created(payload: object, shown: str, description: str) -> int:
+    """Return the new ID of an affirmed create, which is a positive whole number.
+
+    A reply that is not a proven success carries ``shown`` for the operator only.
+    """
     kept = new_contract_in(payload)
     try:
         require_success(payload, description)
     except MalformedResponseError as error:
         error.provider_failure = replace(error.provider_failure, candidate_id=kept)
-        raise
+        raise showing(error, shown) from None
     if kept is None:
-        raise MalformedResponseError(description, "invalid new instance identifier")
+        unnamed = MalformedResponseError(description, "invalid new instance identifier")
+        raise showing(unnamed, shown)
     return int(kept)
 
 

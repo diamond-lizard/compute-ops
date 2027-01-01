@@ -75,7 +75,7 @@ def test_a_damaged_reply_is_adopted_only_by_the_candidates_exact_label(
 
 
 @pytest.mark.parametrize("status", [200, 400, 404, 410, 429, 500])
-def test_nothing_else_of_a_damaged_reply_is_stored_or_shown(
+def test_a_damaged_reply_is_printed_whole_and_never_stored_or_reported(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     caplog: pytest.LogCaptureFixture,
@@ -94,5 +94,6 @@ def test_nothing_else_of_a_damaged_reply_is_stored_or_shown(
     files = (p.read_bytes() for p in rig.access.root.rglob("*") if p.is_file())
     assert not any(SECRET.encode() in data for data in files)
     shown = capsys.readouterr()
-    said = f"{result} {shown.out} {shown.err} {caplog.text}"
-    assert SECRET not in said
+    assert SECRET not in f"{result} {shown.out} {caplog.text}"
+    assert f"HTTP {status}" in shown.err
+    assert BODY.decode() in shown.err

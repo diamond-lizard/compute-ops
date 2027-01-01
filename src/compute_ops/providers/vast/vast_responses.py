@@ -13,6 +13,7 @@ from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 from compute_ops.core.redaction import summarise
+from compute_ops.providers.vast.reply_text import showing, shown_reply
 from compute_ops.providers.vast.vast_errors import (
     ApiStatusError,
     MalformedResponseError,
@@ -30,7 +31,8 @@ def decoded_payload(response: HttpResponse, description: str, api_key: str) -> o
         raise refusal(response, description, api_key)
     parsed = parse_json(response.body)
     if parsed is None:
-        raise MalformedResponseError(description, "the answer was not JSON")
+        error = MalformedResponseError(description, "the answer was not JSON")
+        raise showing(error, shown_reply(response.status, response.body))
     return parsed
 
 
@@ -46,11 +48,7 @@ def new_contract_in(parsed: object) -> str | None:
     return str(value)
 
 
-def refusal(
-    response: HttpResponse,
-    description: str,
-    api_key: str,
-) -> ApiStatusError:
+def refusal(response: HttpResponse, description: str, api_key: str) -> ApiStatusError:
     """Return the error describing how vast.ai refused a call."""
     parsed = parse_json(response.body)
     code = text_field(parsed, "error")
@@ -62,7 +60,7 @@ def refusal(
         summarise(detail, api_key),
     )
     error.new_contract = new_contract_in(parsed)
-    return error
+    return showing(error, shown_reply(response.status, response.body))
 
 
 def _reject_constant(_value: str) -> None:

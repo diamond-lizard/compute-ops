@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.create_attempt_types import RateWindow, Refused
+from compute_ops.core.create_reply_shown import recorded
 from compute_ops.core.state.rejections import Rejection, reject
 from compute_ops.core.state.retry import retry_wait
 from compute_ops.providers.base.provider_failures import FailureCause
@@ -44,7 +45,10 @@ def _resume(run: RentalRun, window: RetryWindow, request: CreateRequest | None) 
 
 
 def refuse(
-    run: RentalRun, failure: ProviderFailure, recheck: Recheck | None
+    run: RentalRun,
+    failure: ProviderFailure,
+    recheck: Recheck | None,
+    say: Callable[[], None],
 ) -> Refused | RateWindow | None:
     """Persist a proven refusal; None means a fresh rechecked attempt is armed.
 
@@ -52,12 +56,14 @@ def refuse(
     it leaves the retry window open and nothing is resent. The fresh attempt is
     durable before its grant is armed. Without ``recheck`` a rate window stays
     durable and is only reported; no entry point here can continue it later.
+    ``say`` tells the operator what the provider sent, once the rejection is durable.
     """
     limited = failure.cause is FailureCause.RATE_LIMIT
     reason = Rejection.RATE_LIMIT if limited else Rejection.REFUSED
-    at = run.clock()
-    with run.step(at) as db:
-        window = reject(db, run.proof, run.attempt.attempt_id, reason, at)
+    with recorded(say):
+        at = run.clock()
+        with run.step(at) as db:
+            window = reject(db, run.proof, run.attempt.attempt_id, reason, at)
     if window is None:
         return Refused(failure)
     if recheck is None:

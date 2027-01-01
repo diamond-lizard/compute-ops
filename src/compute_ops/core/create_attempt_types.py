@@ -3,8 +3,9 @@
 """Narrow send and lookup contracts, the single-use grant and typed outcomes."""
 
 from dataclasses import dataclass, field
-from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol
+
+from compute_ops.core.unidentified_reply import Unidentified
 
 if TYPE_CHECKING:
     from compute_ops.core.original_observation import Undecided
@@ -14,12 +15,6 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.provider_failures import ProviderFailure
     from compute_ops.providers.base.provider_observation import CompleteNegative
-
-
-class Unidentified(StrEnum):
-    """The provider acknowledged the create but named no resource."""
-
-    ACKNOWLEDGED = "acknowledged_without_id"
 
 
 @dataclass(frozen=True, slots=True)

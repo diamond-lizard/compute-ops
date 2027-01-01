@@ -30,8 +30,8 @@ def test_the_unresolved_message_names_the_id_the_reply_named(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize("reply", GONE, ids=["404", "404-worded", "410", "410-worded"])
-def test_a_gone_volume_offer_leaves_the_volume_unresolved_and_leaks_nothing(
-    tmp_path: Path, reply: HttpResponse
+def test_a_gone_volume_offer_is_unresolved_and_prints_its_wire_text_only(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], reply: HttpResponse
 ) -> None:
     rig, wire = rig_of(tmp_path)
     wire.volume_reply, wire.listed = reply, False
@@ -42,5 +42,9 @@ def test_a_gone_volume_offer_leaves_the_volume_unresolved_and_leaks_nothing(
     said = "Vast reports the offer gone, but a created volume has not been ruled out"
     assert said in done.detail
     assert SECRET not in f"{result.detail} {done.detail}"
+    printed = capsys.readouterr()
+    assert f"HTTP {reply.status}" in printed.err
+    assert reply.body.decode() in printed.err
+    assert SECRET not in printed.out
     assert sent(wire) == [("PUT", VOLUMES)]
     assert attempts(rig) == [("volume", "unclear", None)]

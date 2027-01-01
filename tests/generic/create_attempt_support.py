@@ -24,8 +24,8 @@ if TYPE_CHECKING:
 
     from state_fixtures import Bound
 
-    from compute_ops.core.create_attempt_types import Unidentified
     from compute_ops.core.state.attempts import Attempt
+    from compute_ops.core.unidentified_reply import Unidentified
     from compute_ops.core.waiting import Waiting
     from compute_ops.providers.base.identity import ResourceKind
     from compute_ops.providers.base.provider_observation import LookupResult

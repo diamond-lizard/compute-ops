@@ -4,11 +4,12 @@
 
 from typing import TYPE_CHECKING
 
-from compute_ops.core.create_attempt_types import Claimed, Unidentified
+from compute_ops.core.create_attempt_types import Claimed
 from compute_ops.core.native_ids import native_text
 from compute_ops.core.state.terms import VolumeTerms
+from compute_ops.core.unidentified_reply import Unidentified
 from compute_ops.providers.vast.rental_adapter_requests import OrderError, whole
-from compute_ops.providers.vast.vast_volumes import create_volume
+from compute_ops.providers.vast.vast_volumes import create_volume_reply
 
 if TYPE_CHECKING:
     from compute_ops.core.rent_orders import VolumeOrder
@@ -29,5 +30,5 @@ def send_ordered_volume(
         message = "the volume order differs from the accepted terms"
         raise OrderError(message)
     offer = whole(attempt.quote.handle, "the offer")
-    made = create_volume(client, offer, terms.requested_gb, attempt.label)
-    return Unidentified.ACKNOWLEDGED if made is None else Claimed(native_text(made))
+    made, shown = create_volume_reply(client, offer, terms.requested_gb, attempt.label)
+    return Unidentified(shown) if made is None else Claimed(native_text(made))

@@ -66,8 +66,8 @@ def test_no_error_reply_to_a_sent_create_proves_a_rejection(
 
 
 @pytest.mark.parametrize("reply", GONE, ids=["404", "404-worded", "410", "410-worded"])
-def test_a_gone_offer_is_unresolved_and_leaks_no_wire_text(
-    tmp_path: Path, reply: HttpResponse
+def test_a_gone_offer_is_unresolved_and_prints_its_wire_text_only(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], reply: HttpResponse
 ) -> None:
     rig = Rig(tmp_path)
     rig.wire.reply, rig.wire.lands = reply, False
@@ -83,3 +83,7 @@ def test_a_gone_offer_is_unresolved_and_leaks_no_wire_text(
     assert "has not been ruled out" in done.detail
     assert len(rig.wire.sent("PUT")) == 1
     assert "SECRET" not in f"{result.detail} {done.detail}"
+    printed = capsys.readouterr()
+    assert f"HTTP {reply.status}" in printed.err
+    assert reply.body.decode() in printed.err
+    assert "SECRET" not in printed.out
