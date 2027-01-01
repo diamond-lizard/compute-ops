@@ -53,3 +53,18 @@ def test_an_unproven_attachment_fails_the_rental_and_keeps_the_volume(
     assert said in done.stderr
     assert done.stdout == ""
     assert [urlsplit(r.url).path for r in machine.wire.sent("DELETE")] == [ONE]
+
+
+def test_a_timed_out_mount_names_its_stage_volume_path_and_limit(
+    tmp_path: Path,
+) -> None:
+    machine, root = machine_for(tmp_path)
+    listing(machine, [])
+    done = machine.run(*ARGS, state_dir=root)
+    assert done.exit_code == 1, done.stderr
+    assert [urlsplit(r.url).path for r in machine.wire.sent("DELETE")] == [ONE]
+    assert (
+        "AttachmentNotVerifiedError: the instance did not become ready; volume mount "
+        "stage timed out: no verified attachment of vast:9 at /data on vast:4242 "
+        "within 120s"
+    ) in done.stderr

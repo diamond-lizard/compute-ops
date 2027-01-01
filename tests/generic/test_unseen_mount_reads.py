@@ -16,8 +16,9 @@ from test_unseen_startup import Hiding
 from unheeded_support import unheeded
 from vast_rental_wire_support import RUNNING
 
+from compute_ops.core.readiness_terms import AttachmentNotVerifiedError
+from compute_ops.core.rent_delivery_reasons import reason
 from compute_ops.core.rental_readiness import ready_rental
-from compute_ops.core.ssh_errors import InstanceNeverReadyError
 from compute_ops.providers.vast.rental_adapter_readiness import Reach
 from compute_ops.providers.vast.rental_adapter_runtime import Runtime
 
@@ -55,7 +56,14 @@ def test_a_missed_read_with_a_live_or_unreadable_listing_is_read_again(
 def test_waiting_for_the_endpoint_stays_inside_the_mount_stage(tmp_path: Path) -> None:
     wire, world = Hiding(range(10**6), listed=True), World()
     began = world.clock.now
-    with pytest.raises(InstanceNeverReadyError):
+    with pytest.raises(AttachmentNotVerifiedError) as raised:
         mounted(tmp_path, wire, world)
     # The mount stage has 120 seconds; the whole readiness wait has 600.
     assert world.clock.now - began <= 120.0
+    assert world.seen == []
+    assert reason(raised.value) == (
+        "AttachmentNotVerifiedError: the instance did not become ready; volume mount "
+        "stage timed out: no verified attachment of vast:0011 at /data dir on "
+        "vast:4242 within 120s; last seen: the provider reported no endpoint before "
+        "the deadline"
+    )

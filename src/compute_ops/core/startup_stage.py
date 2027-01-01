@@ -5,6 +5,7 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from compute_ops.core.instance_names import qualified
 from compute_ops.core.readiness_deadlines import Deadline, timely
 from compute_ops.core.readiness_pin import bootstrap_pin
 from compute_ops.core.ssh_errors import InstanceNeverReadyError
@@ -61,5 +62,11 @@ def start_and_pin(  # noqa: PLR0913, PLR0917
         found = _endpoint(instance, target, ports, waiting, stage)
         bootstrap_pin(run, instance, found, ports.boot, waiting, stage)
     except (InstanceStartupFailedError, InstanceNeverReadyError) as error:
+        if isinstance(error, InstanceNeverReadyError):  # its bound may be the rest
+            ref = qualified(instance.target.identity)
+            error.cause = (
+                "; startup stage timed out: no working SSH with a recorded host key "
+                f"on {ref} within {seconds}s{error.cause}"
+            )
         unstarted(error)
         raise

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 from cli_rent_startup_wire import SAID, Broken
 from cli_rent_support import Machine
+from test_cli_rent_login import Deletable
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -51,3 +52,16 @@ def test_a_failed_startup_ends_the_rental(
     assert wire.deleted == wire.began + after
     tried = [line for line in machine.rig.ssh.commands if line[0] == "ssh"]
     assert len(tried) == logins
+
+
+def test_a_timed_out_startup_names_its_stage_and_limit(tmp_path: Path) -> None:
+    machine = Machine(tmp_path, wire=Deletable())
+    machine.rig.ssh.up = False
+    done = machine.run("vast:77", "--yes")
+    assert done.exit_code == 1, done.stderr
+    assert len(machine.rig.wire.sent("DELETE")) == 1
+    assert (
+        "InstanceNeverReadyError: the instance did not become ready; startup stage "
+        "timed out: no working SSH with a recorded host key on vast:4242 within "
+        "600s; last seen: ssh: connect to host: Connection refused"
+    ) in done.stderr

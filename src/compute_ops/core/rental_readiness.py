@@ -7,8 +7,8 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 from compute_ops.core.attachment_readiness import verify_mount
+from compute_ops.core.mount_pin import judge_pin
 from compute_ops.core.readiness_deadlines import Deadline
-from compute_ops.core.readiness_pin import judge_pin
 from compute_ops.core.readiness_terms import mount_target, read_terms
 from compute_ops.core.startup_stage import start_and_pin, unheard
 from compute_ops.core.state import completion
