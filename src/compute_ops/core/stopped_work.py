@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from compute_ops.core.destroy_resume_results import what
 from compute_ops.core.rent_prior_report import prior_lines
 from compute_ops.core.rent_report import Prior
+from compute_ops.core.rent_standing import held_back
 from compute_ops.core.rental_recovery_report import Handled, Recovery
 from compute_ops.core.rental_resource_report import resources
 from compute_ops.core.state.cleanup_state import cleanup_state
@@ -67,7 +68,8 @@ def _known(root: Path, tool: ToolIdentity, op_id: str) -> tuple[str, ...]:
     try:
         with installation(root) as tree, snapshot(tree) as db:
             work = cleanup_state(db, op_id)
-    except StateError, OSError, sqlite3.Error:
+            standing = held_back(db, work, tool.command_name)
+    except StateError, OSError, sqlite3.Error, ValueError, TypeError:
         return ("  Its record could not be read again.",)
     both = (("instance", work.instance), ("volume", work.volume))
     made = [
@@ -75,6 +77,8 @@ def _known(root: Path, tool: ToolIdentity, op_id: str) -> tuple[str, ...]:
         for kind, one in both
         if one is not None
     ]
+    if standing:
+        return (*made, standing)
     held = Handled(op_id, resources=resources(work, tool.command_name))
     return (*made, *prior_lines(Prior((), Recovery((held,)), tool))[1:])
 

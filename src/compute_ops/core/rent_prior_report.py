@@ -9,6 +9,7 @@ from compute_ops.core.destroy_resume_results import Status, destroy_command
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.misfit_text import UNDESTROYABLE
 from compute_ops.core.rent_report import cleanup_lines
+from compute_ops.core.rent_standing import undecided
 from compute_ops.core.rental_cleanup_describe import NOT_GONE
 from compute_ops.core.rental_repair_pin import PinRepair
 from compute_ops.core.rental_resource_report import Holding
@@ -62,7 +63,10 @@ def _handled(item: Handled, command: str) -> list[str]:
     if item.pin.outcome is not PinRepair.NONE:
         lines.append(f"  pin {item.pin.outcome.value}: {item.pin.detail}")
     lines += ["  readiness bookkeeping finished"] if item.completed else []
-    lines += [f"  {line}" for line in _resource_lines(item.resources, command)]
+    if item.pin.outcome is PinRepair.REFUSED and item.resources:  # may prove ready
+        lines += [f"  {r.detail}" for r in item.resources] + [undecided(command)]
+    else:
+        lines += [f"  {line}" for line in _resource_lines(item.resources, command)]
     if item.cleanup is not None:
         found, late = cleanup_lines(item.cleanup), item.cleanup.late
         if late is not None:  # the last cleanup line
