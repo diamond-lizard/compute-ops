@@ -51,12 +51,14 @@ def _handoff(delivery: Delivery) -> str:
     return "\n".join(lines)
 
 
-def outcome(result: RentResult) -> str:
+def outcome(result: RentResult, shown: list[str]) -> str:
     """Return the handoff of a ready rental, or raise with the whole report.
 
-    Earlier rounds of a deliberate retry are printed on standard error first.
+    Earlier rounds of a deliberate retry are printed on standard error first and
+    added to ``shown``.
     """
     for earlier in result.earlier:
+        shown.append(earlier.detail)
         warn_on_stderr(earlier.detail)  # a lost line must not lose the result
     if result.status is RentStatus.RENTED and result.delivery is not None:
         return _handoff(result.delivery)

@@ -80,5 +80,5 @@ def test_a_failure_after_readiness_still_reports_ready(
     assert "disk full" in done.detail
     assert "destroy" not in done.detail
     for shown in (done, replace(done, readiness=None)):
-        said = outcome(RentResult(RentStatus.RENTED, "ready", shown))
+        said = outcome(RentResult(RentStatus.RENTED, "ready", shown), [])
         assert said.startswith("Rented instance vast:4242: ")

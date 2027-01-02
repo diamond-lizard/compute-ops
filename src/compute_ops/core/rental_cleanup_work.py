@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core import rental_recovery_report as report
+from compute_ops.core.rent_standing import held_back
 from compute_ops.core.rental_cleanup import cleanup_rental
 from compute_ops.core.rental_cleanup_lookup import Cleaner, read_work
 from compute_ops.core.rental_recovery_recheck import recheck_unknown
@@ -74,4 +75,10 @@ def recover_one(
     live = end.policy in ("eligible", "required")
     command = run.tool.command_name
     held = cleanup.resources if cleanup else (() if done else resources(end, command))
-    return report.Handled(op_id, seen, pin, done, cleanup, None, stuck, live, held)
+    standing = ""
+    if pin.outcome is PinRepair.REFUSED:  # it may be ready, or yet prove so
+        with installation(run.owner.root) as tree, snapshot(tree) as db:
+            standing = held_back(db, end, command)
+    return report.Handled(
+        op_id, seen, pin, done, cleanup, None, stuck, live, held, standing
+    )

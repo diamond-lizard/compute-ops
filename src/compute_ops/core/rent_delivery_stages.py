@@ -5,7 +5,6 @@
 from typing import TYPE_CHECKING
 
 from compute_ops.core.deletion_port import Target
-from compute_ops.core.destroy_resume_results import destroy_command
 from compute_ops.core.rent_delivery_types import Delivery
 from compute_ops.core.rental_cleanup_lookup import read_work
 from compute_ops.core.rental_resource_report import Holding, resources
@@ -13,6 +12,7 @@ from compute_ops.core.state.cleanup import key_unchecked
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.readiness import readiness
+from compute_ops.core.volume_order_text import AFTER_USER, advice, after_held
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -67,14 +67,13 @@ def level(facts: Readiness) -> str:
 
 def detail(why: str, reports: tuple[ResourceReport, ...], command: str) -> str:
     """Name the failure, what each resource still is, and how to delete it."""
-    todo = [
-        f"to delete: {destroy_command(Target(found, r.kind), command)}"
-        for r in reports
-        if r.holding is Holding.SURVIVING and (found := r.identity) is not None
-    ]
-    said = [r.detail for r in reports]
-    todo = [advice for advice in todo if not any(advice in line for line in said)]
-    return "; ".join([why, *said, *todo])
+    after, parts = after_held(reports), [why]
+    for r in reports:  # the instance first, each followed by its own command
+        parts.append(r.detail)
+        if r.holding is Holding.SURVIVING and (found := r.identity) is not None:
+            step = advice(Target(found, r.kind), command, after)
+            parts += [] if step in r.detail or AFTER_USER in r.detail else [step]
+    return "; ".join(parts)
 
 
 def hold(

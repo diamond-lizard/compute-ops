@@ -60,6 +60,7 @@ def test_a_denied_account_deletes_nothing(tmp_path: Path) -> None:
         assert text in done.detail
     for text in ("destroy-instance vast:4242", "destroy-volume vast:0011"):
         assert text in done.detail
+    assert "vast:0011, only after instance vast:4242 is gone" in done.detail
 
 
 def test_an_unresolved_instance_is_only_reported(tmp_path: Path) -> None:

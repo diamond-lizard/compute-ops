@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Imported by rent_stop before it names a command which reads a rental attempt.
+# Imported by a rent's next step before it names a command which reads an attempt.
 """Read only; no account is proven and nothing is asked."""
 
 import sqlite3
@@ -17,12 +17,12 @@ from compute_ops.core.state.damaged_record import (
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.schema import StateError
-from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from compute_ops.core.state_access import StateAccess
+    from compute_ops.providers.base.identity import ResourceKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,13 +82,12 @@ def read_failure(root: Path, attempt_id: str) -> Unread | None:
     return None
 
 
-def volume_line(access: StateAccess, attempt_id: str) -> str:
-    """Name the release command of a volume only where it could read the attempt."""
+def release_or_console(access: StateAccess, attempt_id: str, kind: ResourceKind) -> str:
+    """Name the release command only where it could read the attempt."""
     failed = read_failure(access.root, attempt_id)
     if failed is None:
-        name = access.tool.command_name
-        return release_line(attempt_id, ResourceKind.VOLUME, name)
+        return release_line(attempt_id, kind, access.tool.command_name)
     return (
         f"{failed.error}. For rental attempt {attempt_id}: {failed.why} Check the "
-        "Vast console for its volume."
+        f"Vast console for its {kind.value}."
     )

@@ -35,10 +35,7 @@ def _entries(db: sqlite3.Connection) -> tuple[BlacklistEntry, ...]:
 def blacklist_run(command: str, action: str, machine: Machine) -> str:
     """Word how to ``add`` or ``remove`` this machine's entry, ending a sentence."""
     provider, number = line_safe(machine.provider), machine.machine_id
-    return (
-        f"run `{command} blacklist {action} --provider {provider} {number}` with "
-        "the same --config-file, if you used one."
-    )
+    return f"run `{command} blacklist {action} --provider {provider} {number}`."
 
 
 def require_unlisted(db: sqlite3.Connection, offer: Quote, command: str) -> None:

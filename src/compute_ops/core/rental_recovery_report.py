@@ -53,6 +53,7 @@ class Handled:
     unresolved: bool = False
     outstanding: bool = False
     resources: tuple[ResourceReport, ...] = ()
+    standing: str = ""  # said instead of how to delete ``resources``
 
     @property
     def adopted(self) -> bool:

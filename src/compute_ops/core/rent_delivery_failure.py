@@ -6,8 +6,9 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from compute_ops.core.rent_cleanup_start import announced_cleanup
+from compute_ops.core.rent_console_advice import not_destroyed
 from compute_ops.core.rent_delivery_cleanup import clean, session
-from compute_ops.core.rent_delivery_lost import lost, not_destroyed
+from compute_ops.core.rent_delivery_lost import lost
 from compute_ops.core.rent_delivery_proven import proven_facts, ready_anyway, settled
 from compute_ops.core.rent_delivery_reasons import reason
 from compute_ops.core.rent_delivery_stages import detail, hold, unresolved_create

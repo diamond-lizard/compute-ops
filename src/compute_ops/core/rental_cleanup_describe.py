@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from compute_ops.providers.base.verified_account import Sighted
 
 SETTLED = {"deleted": Status.DELETED, "gone": Status.GONE}
+NOT_GONE = "is not known to be gone"  # earlier-rental reports add no command
 
 
 def kept_volume(
@@ -34,7 +35,7 @@ def kept_volume(
         return None
     disk = Target(volume, kind).qualified
     server = Target(machine.identity, ResourceKind.INSTANCE).qualified
-    why = f"instance {server} is not known to be gone"
+    why = f"instance {server} {NOT_GONE}"
     return f"volume {disk} is kept: {why}; {BILLING}"
 
 

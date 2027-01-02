@@ -6,24 +6,25 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from compute_ops.core.contradiction_text import pending_refusals
-from compute_ops.core.destroy_resume import resume_interrupted
 from compute_ops.core.release_advice import release_advice
+from compute_ops.core.rent_earlier import earlier
 from compute_ops.core.rent_price_refusal import require_rates
-from compute_ops.core.rent_report import Prior, blockers
+from compute_ops.core.rent_report import blockers
 from compute_ops.core.rent_returned import check_returned
 from compute_ops.core.rent_stop import refused, with_prior
 from compute_ops.core.rent_terms import agreed_terms
 from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.rent_unseen import look_for_unseen
 from compute_ops.core.rent_unseen_stops import pending_unseen, seen_since, unseen_stops
-from compute_ops.core.rental_recovery import recover_rentals
 from compute_ops.core.rental_selection import begin
 from compute_ops.core.rental_selection_key import verified_account
 from compute_ops.core.rental_selection_ports import inspect_request
 from compute_ops.core.rental_selection_types import SelectionError
 from compute_ops.core.state.schema import StateError
+from compute_ops.core.stopped_work import done_before, keep, noting
 
 if TYPE_CHECKING:
+    from compute_ops.core.rent_report import Prior
     from compute_ops.core.rent_types import Preflight, RentRequest
     from compute_ops.core.rental_charge_review import Assessment
     from compute_ops.core.rental_selection_types import PreparedRental
@@ -55,13 +56,6 @@ def validate(access: StateAccess, ports: Preflight, request: RentRequest) -> Non
     begin(access.root)
 
 
-def earlier(owner: WriterLock, access: StateAccess, ports: Preflight) -> Prior:
-    """Resume ordinary deletions, then recheck earlier rentals, under the writer."""
-    shown = ports.recovery.progress
-    deletions = resume_interrupted(owner, access, ports.resolve, ports.sleep, shown)
-    return Prior(deletions, recover_rentals(owner, access, ports.recovery))
-
-
 def prepare(
     owner: WriterLock, access: StateAccess, request: RentRequest, ports: Preflight
 ) -> Preview | RentResult:
@@ -82,11 +76,12 @@ def prepare(
     shown = ports.recovery.progress
     looked = look_for_unseen(owner, access, ports.resolve, shown)
     prior = earlier(owner, access, ports)
-    failed = [] if looked.failed is None else [str(looked.failed)]
-    seen = seen_since(owner.root, looked.before)
-    stops = unseen_stops(seen, pending_unseen(owner.root), access.tool)
-    stops += pending_refusals(owner.root, access.tool.command_name)
-    found = [*failed, *blockers(prior), *release_advice(access, prior), *stops]
+    with noting(lambda: done_before(prior)):
+        failed = [] if looked.failed is None else [str(looked.failed)]
+        seen = seen_since(owner.root, looked.before)
+        stops = unseen_stops(seen, pending_unseen(owner.root), access.tool)
+        stops += pending_refusals(owner.root, access.tool.command_name)
+        found = [*failed, *blockers(prior), *release_advice(access, prior), *stops]
     try:
         returned = check_returned(access, ports.listing, proof)
         if found := [*found, *returned.stops]:
@@ -95,5 +90,8 @@ def prepare(
         prepared, assessed = agreed_terms(owner, access, request, ports)
     except (SelectionError, StateError) as error:
         return refused(error, prior)
+    except (Exception, KeyboardInterrupt) as error:
+        keep(error, done_before(prior))
+        raise
     quote = assessed.scope.quote
     return Preview(prepared, quote, assessed, prior, returned.notes, returned.shown)

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from compute_ops.core.destroy_resume_results import BILLING
 from compute_ops.core.instance_names import qualified
 from compute_ops.core.rental_cleanup_describe import volume_note
+from compute_ops.core.volume_order_text import ordered
 from compute_ops.providers.base.identity import ResourceKind
 
 if TYPE_CHECKING:
@@ -95,4 +96,4 @@ def resources(
             ResourceKind.VOLUME, Holding.RETAINED, None, work.existing, None, text
         )
         reports.append(retained)
-    return tuple(reports)
+    return ordered(tuple(reports), command)

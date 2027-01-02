@@ -74,6 +74,18 @@ def stops() -> Iterator[None]:
 
 
 @contextmanager
+def noted() -> Iterator[None]:
+    """Keep under a worded refusal what was noted on the error behind it."""
+    try:
+        yield
+    except click.ClickException as refusal:
+        if not (notes := getattr(refusal.__context__, "__notes__", ())):
+            raise
+        message = "\n".join([refusal.message, *notes])
+        raise click.ClickException(message) from None
+
+
+@contextmanager
 def interruption_notice() -> Iterator[None]:
     """Attach what an interrupted rental may have left to the interrupt itself."""
     try:

@@ -7,8 +7,10 @@ from typing import TYPE_CHECKING, Final
 
 from compute_ops.core.rent_delivery_reasons import reason
 from compute_ops.core.rent_delivery_types import Status as Delivered
-from compute_ops.core.rent_readable import read_failure, volume_line
-from compute_ops.core.rent_report import failure_text, prior_lines
+from compute_ops.core.rent_next_step import next_step
+from compute_ops.core.rent_prior_report import prior_lines
+from compute_ops.core.rent_readable import read_failure
+from compute_ops.core.rent_report import failure_text
 from compute_ops.core.rent_stop_unasked import pressed, unreleasable
 from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.retry_quit import Request as RetryRequest
@@ -61,9 +63,8 @@ def settle(args: Arguments, delivery: Delivery) -> RentResult:
     text = "\n".join([failure_text(delivery), *delivery.terms_lines()])
     ticket = None if delivery.cleanup is None else delivery.cleanup.ticket
     if ticket is None:
-        held = delivery.unresolved
-        if delivery.status is Delivered.UNRESOLVED_VOLUME and held is not None:
-            text = f"{text}\n{volume_line(access, held.attempt_id)}"
+        if (step := next_step(access, delivery)) is not None:
+            text = f"{text}\n{step}"
         return RentResult(Status.FOLLOW_UP, text, delivery)
     ask, why = RetryRequest(ticket, request.waiting, askers.retry, access.tool), ""
     try:

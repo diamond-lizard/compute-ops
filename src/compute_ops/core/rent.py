@@ -15,6 +15,7 @@ from compute_ops.core.rent_types import RentResult, Status
 from compute_ops.core.rental_charge_choice import MISSING, acknowledge
 from compute_ops.core.rental_selection_types import SelectionError
 from compute_ops.core.state.locks import writer
+from compute_ops.core.stopped_work import done_before, noting
 
 if TYPE_CHECKING:
     from compute_ops.core.confirmation import Confirmation
@@ -36,13 +37,15 @@ def _once(args: Arguments, consent: Confirmation) -> RentResult:
         seen = prepare(owner, access, request, pre)
     if isinstance(seen, RentResult):
         return seen
-    try:
-        pre.programs()  # after earlier rentals are dealt with, before any question
-    except SelectionError as error:
-        return refused(error, seen.prior)
-    scope = acknowledge(askers.charges, seen.assessment, access.tool.command_name)
-    if seen.assessment.items and scope is None:
-        return with_prior(Status.CHARGES, MISSING, seen.prior)
+    with noting(lambda: done_before(seen.prior)):  # nothing has shown it yet
+        try:
+            pre.programs()  # after earlier rentals are dealt with, before any question
+        except SelectionError as error:
+            return refused(error, seen.prior)
+        command = access.tool.command_name
+        scope = acknowledge(askers.charges, seen.assessment, command)
+        if seen.assessment.items and scope is None:
+            return with_prior(Status.CHARGES, MISSING, seen.prior)
     ref = seen.prepared.request.instance
     text = preview_text(seen.prepared, seen.prior, *seen.notes)
     try:
@@ -68,6 +71,7 @@ def _round(
             if isinstance(error, ConfirmationRequiredError)
             else reason(error)
         )
+        why = "\n".join([why, *getattr(error, "__notes__", ())])
         found = RentResult(Status.FOLLOW_UP, f"{why}\n{STOPPED}")
     keep = past[-1].delivery if past else None
     return replace(found, delivery=found.delivery or keep)

@@ -12,15 +12,22 @@ from compute_ops.core.listed_wait import Pace
 from compute_ops.core.state.database import snapshot
 from compute_ops.core.state.installation import installation
 from compute_ops.core.state.resumable_deletes import candidate, resumable_ids
+from compute_ops.core.stopped_work import deletion_stopped, noting
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from compute_ops.core.destroy_resume_results import Resolver
     from compute_ops.core.progress_preference import ProgressPreference
     from compute_ops.core.state.deletions import Deletion
     from compute_ops.core.state.locks import WriterLock
     from compute_ops.core.state_access import StateAccess
+
+
+def _candidate(root: Path, delete_id: str) -> Deletion | None:
+    with installation(root) as tree, snapshot(tree) as db:
+        return candidate(db, delete_id)
 
 
 def attend(
@@ -71,9 +78,11 @@ def resume_interrupted(
         order = resumable_ids(db)
     results: list[Result] = []
     pace = Pace(sleep, progress)
-    for delete_id in order:
-        with installation(owner.root) as tree, snapshot(tree) as db:
-            intent = candidate(db, delete_id)
-        if intent is not None:
+    target: Target | None = None
+    intents = (_candidate(owner.root, delete_id) for delete_id in order)
+    with noting(lambda: deletion_stopped(access.tool, target, results)):
+        for intent in filter(None, intents):  # each is read when its turn comes
+            target = Target(intent.identity, intent.kind)
             results.append(attend(owner, access, resolve, intent, pace))
+            target = None
     return tuple(results)
