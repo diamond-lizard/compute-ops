@@ -23,6 +23,25 @@ ansible = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+# Keep equal to the tracked top-level entries: git ls-tree --name-only HEAD
+[tool.hatch.build.targets.sdist]
+include = [
+    "/.ansible-lint",
+    "/.gitignore",
+    "/.importlinter",
+    "/.python-version",
+    "/.yamllint",
+    "/Makefile",
+    "/README.md",
+    "/bin",
+    "/config.example.yml",
+    "/docs",
+    "/pyproject.toml",
+    "/src",
+    "/tests",
+    "/uv.lock",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/compute_ops"]
 
