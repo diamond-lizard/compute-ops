@@ -1,23 +1,16 @@
-"""The SSH key that reaches a rented instance, checked and registered.
+"""The SSH key that reaches a rented instance, checked and read.
 
-Two things must be true before anything is rented, and both are checked here
-rather than discovered later on a machine already costing money: the configured
-private key is genuinely there and readable, and the matching public key is
-registered with vast.ai.
-
-Registration must come first because vast.ai installs an account's keys as an
-instance comes up. The private key never leaves the operator's own machine; only
-the public half is ever sent.
+The configured private key has to be genuinely there and readable before anything
+is rented, rather than found wanting later on a machine already costing money.
+The matching public key has to be registered with vast.ai: the operator registers
+it, and this project only reads the registration. The private key never leaves
+the operator's own machine.
 """
 
 from typing import TYPE_CHECKING
 
-from compute_ops.providers.vast.ssh_key_registration import ensure_ssh_key
-
 if TYPE_CHECKING:
     from pathlib import Path
-
-    from compute_ops.providers.vast.vast_client import VastClient
 
 PUBLIC_KEY_SUFFIX = ".pub"
 
@@ -56,20 +49,9 @@ def public_key_path(private_key_path: Path) -> Path:
 
 
 def read_public_key(private_key_path: Path) -> str:
-    """Return the public half of the configured key, as text to register."""
+    """Return the public half of the configured key, as text."""
     path = public_key_path(private_key_path)
     try:
         return path.read_text(encoding="utf-8").strip()
     except OSError as error:
         raise SshKeyUnusableError(path, f"could not be read: {error}") from error
-
-
-def prepare_ssh_access(client: VastClient, private_key_path: Path) -> None:
-    """Check the private key and register the public one, in that order.
-
-    Done before an instance exists, since a key registered afterwards may never
-    reach an instance that is already running. A key the account already has
-    counts as done: what matters is that it is there, not who put it there.
-    """
-    check_private_key(private_key_path)
-    ensure_ssh_key(client, read_public_key(private_key_path))
