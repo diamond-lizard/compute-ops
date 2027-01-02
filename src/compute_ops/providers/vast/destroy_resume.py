@@ -5,19 +5,14 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from compute_ops.core.destroy_resume import resume_interrupted
 from compute_ops.core.destroy_resume_results import Resolved
 from compute_ops.core.state.deletion_types import Presence
 from compute_ops.providers.vast.destroy_send import PROVIDER, VastDeletionPort
 from compute_ops.providers.vast.vast_errors import VastApiError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from compute_ops.core.deletion_port import Sent, Target
-    from compute_ops.core.destroy_resume_results import Resolver, Result
-    from compute_ops.core.state.locks import WriterLock
-    from compute_ops.core.state_access import StateAccess
+    from compute_ops.core.destroy_resume_results import Resolver
     from compute_ops.providers.base.identity import ResourceId
     from compute_ops.providers.base.verified_account import VerifiedAccount
     from compute_ops.providers.vast.vast_client import VastClient
@@ -66,14 +61,3 @@ def vast_resolver(client: VastClient, proof: VerifiedAccount) -> Resolver:
         return resolved if provider == PROVIDER else None
 
     return resolve
-
-
-def resume_vast_deletions(
-    client: VastClient,
-    owner: WriterLock,
-    access: StateAccess,
-    proof: VerifiedAccount,
-    sleep: Callable[[float], None],
-) -> tuple[Result, ...]:
-    """Resume interrupted Vast deletions under the caller's writer and proof."""
-    return resume_interrupted(owner, access, vast_resolver(client, proof), sleep)

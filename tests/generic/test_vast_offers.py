@@ -1,4 +1,4 @@
-"""Tests for the marketplace, volume-offer and SSH-key calls."""
+"""Tests for the marketplace and volume-offer calls."""
 
 import json
 from decimal import Decimal
@@ -6,7 +6,6 @@ from decimal import Decimal
 from fake_client import scripted_client
 from fake_transport import ScriptedTransport, ok
 
-from compute_ops.providers.vast.vast_keys import list_ssh_keys, register_ssh_key
 from compute_ops.providers.vast.vast_offers import search_offers, search_volume_offers
 
 OFFERS = (
@@ -43,15 +42,3 @@ def test_a_volume_offer_search_passes_its_query_through_unchanged() -> None:
     search_volume_offers(scripted_client(transport), {"machine_id": {"eq": 88888}})
     assert sent_body(transport) == {"machine_id": {"eq": 88888}}
     assert transport.requests[0].url.endswith("/api/v0/volumes/search/")
-
-
-def test_registering_an_ssh_key_sends_only_the_public_half() -> None:
-    transport = ScriptedTransport([ok('{"success": true, "key": {"id": 123}}')])
-    key = register_ssh_key(scripted_client(transport), "ssh-ed25519 AAAA...\n")
-    assert key["id"] == 123
-    assert sent_body(transport) == {"ssh_key": "ssh-ed25519 AAAA..."}
-
-
-def test_an_account_with_no_registered_keys_is_an_ordinary_answer() -> None:
-    transport = ScriptedTransport([ok("[]")])
-    assert list_ssh_keys(scripted_client(transport)) == []

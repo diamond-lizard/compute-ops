@@ -6,9 +6,8 @@ this project makes is therefore sorted into exactly one of three kinds, and the
 shared retry mechanism treats each kind differently:
 
 ``READ`` covers calls with nothing to duplicate --- searching offers, listing or
-inspecting instances and volumes --- and also the few calls whose only effect is
-one that costs nothing and can be repeated harmlessly, such as registering an
-SSH public key. Any transient failure on these is simply tried again.
+inspecting instances and volumes. Any transient failure on these is simply tried
+again.
 
 ``CREATE`` is reserved for calls that create something chargeable, an instance
 or a volume. No transient failure, a rate limit included, proves such a call was
